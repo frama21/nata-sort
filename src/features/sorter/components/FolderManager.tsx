@@ -9,6 +9,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/components/ui
 import { Button } from "@/shared/components/ui/button"
 import { Kbd } from "@/shared/components/ui/kbd"
 import { WithTooltip } from "@/shared/components/ui/tooltip"
+import { cn } from "@/shared/lib/utils"
+import { FolderDot } from "./FolderDot"
 import { PanelHeader } from "@/shared/components/ui/panel-header"
 import { addStatus } from "@/shared/stores/status.store"
 
@@ -205,10 +207,12 @@ export const FolderManager = ({
                     type="button"
                     onClick={() => setRecordingId(id => (id === folder.id ? null : folder.id))}
                     aria-label={t("folder.editShortcutAria", { name: folder.name })}
-                    className={`grid size-8 shrink-0 place-items-center rounded-md text-sm font-semibold text-white transition-[filter] duration-(--dur-fast) pointer-coarse:size-11 ${folder.color} ${
-                      recordingId === folder.id ? "ring-2 ring-accent-strong" : "hover:brightness-110"
-                    }`}
+                    className={cn(
+                      "relative grid size-8 shrink-0 place-items-center rounded-md border border-border-strong bg-surface-hover text-sm font-semibold text-foreground pointer-coarse:size-11",
+                      recordingId === folder.id && "ring-2 ring-accent-strong"
+                    )}
                   >
+                    <FolderDot color={folder.color} className="absolute top-1 right-1" />
                     {recordingId === folder.id ? "?" : folder.shortcut ? folder.shortcut.toUpperCase() : "•"}
                   </button>
                 </WithTooltip>

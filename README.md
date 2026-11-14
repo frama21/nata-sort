@@ -65,9 +65,11 @@ the [File System Access API](https://developer.mozilla.org/en-US/docs/Web/API/Fi
 ## Tech stack
 
 React 19 · TypeScript (strict) · Vite · React Router · Tailwind CSS v4 · Zustand · i18next ·
-ExifReader · mediainfo.js · libraw-wasm · vite-plugin-pwa. UI primitives are
-in-house components in `src/shared/components/ui` (native `<dialog>`, ARIA tabs,
-…), with no Radix or shadcn dependency. Tests: Vitest + React Testing Library +
+ExifReader · mediainfo.js · libraw-wasm · vite-plugin-pwa. UI primitives live in
+`src/shared/components/ui`: Dialog, Tooltip, Menu, Checkbox and Switch are built on
+[Base UI](https://base-ui.com) (`@base-ui/react`), styled to the suite guide in
+[`design-system/`](design-system/README.md); the rest are small in-house components, with no Radix or
+shadcn dependency. Tests: Vitest + React Testing Library +
 Playwright. Production server: nginx, configured inside the
 [`Dockerfile`](Dockerfile) (see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)).
 

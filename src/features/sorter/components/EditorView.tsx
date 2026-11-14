@@ -5,6 +5,7 @@ import { CheckCircle2, Image as ImageIcon, LayoutGrid, CheckCheck, FolderOpen, I
 import { Button } from "@/shared/components/ui/button"
 import { Alert, AlertTitle } from "@/shared/components/ui/alert"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/shared/components/ui/dialog"
+import { isInsideModal } from "@/shared/lib/modal"
 import { cn } from "@/shared/lib/utils"
 import { useMediaQuery } from "@/shared/lib/useMediaQuery"
 
@@ -15,6 +16,7 @@ import { BatchActionBar } from "./BatchActionBar"
 import { FolderManager } from "./FolderManager"
 import { ProgressBar } from "./ProgressBar"
 import { MobileActionBar } from "./MobileActionBar"
+import { ShortcutHelp } from "./ShortcutHelp"
 import { OperationLog } from "./OperationLog"
 import { MetadataPanel } from "./MetadataPanel"
 import { Stats } from "./Stats"
@@ -87,7 +89,7 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.defaultPrevented) return
       const t = e.target as HTMLElement | null
-      if (t?.closest("dialog[open]")) return
+      if (isInsideModal(t)) return
       if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return
       if ((e.ctrlKey || e.metaKey) && (e.key === "a" || e.key === "A")) {
         e.preventDefault()
@@ -258,6 +260,7 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
               onToggleSelect={onToggleSelect}
             />
           )}
+          <ShortcutHelp />
         </div>
 
         {isDesktop && (
@@ -281,10 +284,13 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
 
       {!isDesktop && (
         <>
-          <Dialog open={sheet === "folders"} onOpenChange={open => !open && setSheet(null)}>
+          {/* The folder panel docks above the action bar and is not modal: the photo stays visible and
+              the sort keys keep working while it is open (shortcuts only stop for data-modal="true"). */}
+          <Dialog modal={false} open={sheet === "folders"} onOpenChange={open => !open && setSheet(null)}>
             <DialogContent
-              side="left"
-              className="h-full content-start gap-3 overflow-y-auto overscroll-contain p-3 pt-18"
+              side="dock"
+              dialogClassName="bottom-18"
+              className="h-full content-start gap-3 overflow-y-auto overscroll-contain p-3 pt-12"
             >
               <DialogHeader className="sr-only">
                 <DialogTitle>{t("folder.title")}</DialogTitle>

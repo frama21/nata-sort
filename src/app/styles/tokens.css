@@ -60,6 +60,17 @@
     --focus-inner: #ffffff;
     --scrim: rgb(17 17 17 / 0.4);
 
+    /* Sort-folder colours: their own palette, apart from the catalogue labels and the accents. */
+    --folder-1: #b3345f;
+    --folder-2: #8d6420;
+    --folder-3: #66721a;
+    --folder-4: #1a6f7e;
+    --folder-5: #2f5fb0;
+    --folder-6: #5148b5;
+    --folder-7: #8d3a98;
+    --folder-8: #5d6672;
+    --mark-piece: 10px; /* the selection mark in the corner of a selected item */
+
     /* Layers: sticky bars, side panels, sheets, dialogs, popovers, toasts. */
     --z-base: 0;
     --z-sticky: 10;
@@ -123,6 +134,14 @@
     --focus-outer: #ffffff;
     --focus-inner: #111111;
     --scrim: rgb(0 0 0 / 0.6);
+    --folder-1: #e98aa7;
+    --folder-2: #d4b07a;
+    --folder-3: #b3bf6b;
+    --folder-4: #62b9c9;
+    --folder-5: #7fa6e8;
+    --folder-6: #9a93e6;
+    --folder-7: #cf8ad6;
+    --folder-8: #a9b0ba;
 
     --shadow-e1: 0 4px 16px rgb(0 0 0 / 0.28);
     --shadow-e2: 0 12px 32px rgb(0 0 0 / 0.4);

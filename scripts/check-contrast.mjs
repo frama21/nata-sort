@@ -44,6 +44,8 @@ const PAIRS = [
   // Catalogue label dots are UI, never text.
   ...["red", "yellow", "green", "blue", "purple"].map(c => [`label-${c}`, "surface-1", 3])
 ]
+// Sort-folder colours are dots on the panels and the canvas: UI, never text.
+for (let i = 1; i <= 8; i++) PAIRS.push([`folder-${i}`, "surface-1", 3], [`folder-${i}`, "canvas", 3])
 // Each suite accent, so choosing another one in Settings is safe: white text on the fill, and the
 // text/line variant on the surfaces. The logo colour itself is for marks and progress, not text.
 for (const app of ["nata", "rona", "kala"]) {

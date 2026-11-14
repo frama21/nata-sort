@@ -3,7 +3,7 @@ import { Copy, Scissors, X } from "lucide-react"
 
 import { Button } from "@/shared/components/ui/button"
 import { WithTooltip } from "@/shared/components/ui/tooltip"
-import { cn } from "@/shared/lib/utils"
+import { FolderDot } from "./FolderDot"
 import type { MoveMode, SortFolder } from "../types/sorter.types"
 
 interface BatchActionBarProps {
@@ -43,18 +43,20 @@ export const BatchActionBar = ({ count, folders, moveMode, onAssignFolder, onCle
             {folders.map(folder => (
               <Button
                 key={folder.id}
+                variant="outline"
                 onClick={() => onAssignFolder(folder.id)}
                 aria-label={t("batch.assignAria", { verb, count, name: folder.name })}
-                className={cn("h-auto min-w-[72px] flex-1 py-3 text-xs font-medium text-white", folder.color)}
+                className="h-auto min-w-[72px] flex-1 py-3 text-xs font-medium"
               >
                 <span className="flex flex-col items-center gap-0.5">
                   <span className="flex items-center gap-1">
+                    <FolderDot color={folder.color} />
                     {moveMode === "cut" ? (
                       <Scissors className="w-3 h-3 opacity-75" />
                     ) : (
                       <Copy className="w-3 h-3 opacity-75" />
                     )}
-                    {folder.shortcut && <span className="font-bold">{folder.shortcut.toUpperCase()}</span>}
+                    {folder.shortcut && <span className="font-semibold">{folder.shortcut.toUpperCase()}</span>}
                   </span>
                   <span className="block w-full truncate text-center">{folder.name}</span>
                 </span>

@@ -1,102 +1,77 @@
 import * as React from "react"
+import { Dialog as BaseDialog } from "@base-ui/react/dialog"
 import { XIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { cn } from "@/shared/lib/utils"
 
-// Built on the native <dialog> element: showModal() provides the top layer,
-// focus containment, an inert background, Escape to close, and focus return to
-// the opener, so none of that is reimplemented here.
+// Built on Base UI's Dialog (design-system/components/Dialog): focus containment, an inert background,
+// Escape and scrim clicks to close, and focus return to the opener come from the library; the look
+// and the motion (`[data-slot="dialog"]` rules in globals.css) are the suite's.
+//
+// Every popup carries `data-modal`: "true" for a dialog or sheet that blocks the page, "false" for the
+// docked sheet. The sorter's keyboard shortcuts switch off only while a `data-modal="true"` layer is
+// open (see `shared/lib/modal.ts`), so sorting keeps working with a docked panel on screen.
 
 interface DialogContextValue {
-  open: boolean
-  setOpen: (open: boolean) => void
-  titleId: string
-  descriptionId: string
+  /** A modal layer blocks the page behind it; the docked sheet does not. */
+  modal: boolean
 }
 
-const DialogContext = React.createContext<DialogContextValue | null>(null)
-
-const useDialog = (): DialogContextValue => {
-  const context = React.useContext(DialogContext)
-  if (!context) throw new Error("Dialog components must be used inside <Dialog>")
-  return context
-}
+const DialogContext = React.createContext<DialogContextValue>({ modal: true })
 
 interface DialogProps {
   children: React.ReactNode
   open?: boolean
   defaultOpen?: boolean
   onOpenChange?: (open: boolean) => void
+  /** Pass `false` for a docked sheet (see `side="dock"`): no scrim, the page stays usable. */
+  modal?: boolean
 }
 
 /** Dialog root. Controlled with `open`/`onOpenChange`, or uncontrolled. */
-function Dialog({ children, open, defaultOpen = false, onOpenChange }: DialogProps) {
-  const [uncontrolled, setUncontrolled] = React.useState(defaultOpen)
-  const id = React.useId()
-  const current = open ?? uncontrolled
-
-  const context = React.useMemo<DialogContextValue>(
-    () => ({
-      open: current,
-      setOpen: next => {
-        if (open === undefined) setUncontrolled(next)
-        onOpenChange?.(next)
-      },
-      titleId: `${id}-title`,
-      descriptionId: `${id}-description`
-    }),
-    [current, open, onOpenChange, id]
+function Dialog({ children, open, defaultOpen, onOpenChange, modal = true }: DialogProps) {
+  const context = React.useMemo(() => ({ modal }), [modal])
+  return (
+    <DialogContext.Provider value={context}>
+      <BaseDialog.Root
+        open={open}
+        defaultOpen={defaultOpen}
+        modal={modal}
+        // A docked sheet stays put while the user works on the page behind it (tapping the photo or
+        // a sort button must not close it); only its own close button does.
+        disablePointerDismissal={!modal}
+        onOpenChange={next => onOpenChange?.(next)}
+      >
+        {children}
+      </BaseDialog.Root>
+    </DialogContext.Provider>
   )
-
-  return <DialogContext.Provider value={context}>{children}</DialogContext.Provider>
 }
 
 /** A button that opens the dialog. Style it like any button (e.g. with `buttonVariants`). */
-function DialogTrigger({ onClick, ...props }: React.ComponentProps<"button">) {
-  const dialog = useDialog()
-  return (
-    <button
-      type="button"
-      aria-haspopup="dialog"
-      aria-expanded={dialog.open}
-      data-slot="dialog-trigger"
-      onClick={e => {
-        onClick?.(e)
-        dialog.setOpen(true)
-      }}
-      {...props}
-    />
-  )
+function DialogTrigger(props: React.ComponentProps<typeof BaseDialog.Trigger>) {
+  return <BaseDialog.Trigger data-slot="dialog-trigger" {...props} />
 }
 
 /** A button that closes the dialog. */
-function DialogClose({ onClick, ...props }: React.ComponentProps<"button">) {
-  const dialog = useDialog()
-  return (
-    <button
-      type="button"
-      data-slot="dialog-close"
-      onClick={e => {
-        onClick?.(e)
-        dialog.setOpen(false)
-      }}
-      {...props}
-    />
-  )
+function DialogClose(props: React.ComponentProps<typeof BaseDialog.Close>) {
+  return <BaseDialog.Close data-slot="dialog-close" {...props} />
 }
 
 const DIALOG_SIDES = {
+  // Centred on a desktop; a bottom sheet on a phone.
   center:
-    "m-auto max-w-[calc(100%-2rem)] rounded-lg sm:max-w-lg max-sm:mb-0 max-sm:max-w-full max-sm:rounded-b-none max-sm:rounded-t-xl",
-  // Drawer / sheet: the same native <dialog>, docked to an edge.
-  // Full width on phones; a 360px drawer once there is room beside the page.
-  left: "mr-auto ml-0 h-dvh max-h-dvh w-full max-w-full rounded-none border-0 pb-[env(safe-area-inset-bottom)] sm:w-[360px]",
+    "top-1/2 left-1/2 w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-lg max-sm:top-auto max-sm:bottom-0 max-sm:left-0 max-sm:w-full max-sm:max-w-full max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-b-none max-sm:rounded-t-xl max-sm:pb-[env(safe-area-inset-bottom)]",
+  // Drawer: full width on phones, a 360 px panel once there is room beside the page.
+  left: "inset-y-0 left-0 h-dvh max-h-dvh w-full rounded-none border-0 pb-[env(safe-area-inset-bottom)] sm:w-[360px]",
   bottom:
-    "mt-auto mb-0 max-h-[85dvh] max-w-full rounded-t-xl rounded-b-none border-b-0 pb-[env(safe-area-inset-bottom)]"
+    "inset-x-0 bottom-0 max-h-[85dvh] w-full rounded-t-xl rounded-b-none border-b-0 pb-[env(safe-area-inset-bottom)]",
+  // Docked sheet (use with `modal={false}`): a work panel that sticks to the bottom of a phone screen.
+  dock: "inset-x-0 bottom-0 h-[45dvh] w-full rounded-t-xl rounded-b-none border-b-0 pb-[env(safe-area-inset-bottom)]"
 } as const
 
-/** The modal itself. Closes on Escape, on a backdrop click, or via the close button. */
+/** The panel. Closes on Escape, on a scrim click (modal only), or via the close button. */
 function DialogContent({
   className,
   dialogClassName,
@@ -105,47 +80,41 @@ function DialogContent({
   ...props
 }: React.ComponentProps<"div"> & {
   side?: keyof typeof DIALOG_SIDES
-  /** Extra classes for the outer `<dialog>` (size, position); `className` styles the inner panel. */
+  /** Extra classes for the outer popup (size, position); `className` styles the inner panel. */
   dialogClassName?: string
 }) {
   const { t } = useTranslation()
-  const dialog = useDialog()
-  const ref = React.useRef<HTMLDialogElement>(null)
-
-  React.useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    if (dialog.open && !el.open) el.showModal()
-    if (!dialog.open && el.open) el.close()
-  }, [dialog.open])
+  const { modal } = React.useContext(DialogContext)
 
   return (
-    <dialog
-      ref={ref}
-      data-slot="dialog"
-      data-side={side}
-      aria-labelledby={dialog.titleId}
-      aria-describedby={dialog.descriptionId}
-      // Escape and form[method=dialog] close the element natively; sync our state. React bubbles
-      // `close` through the component tree, so a dialog nested in this one must not close it too.
-      onClose={e => e.target === e.currentTarget && dialog.open && dialog.setOpen(false)}
-      // The inner panel fills the dialog, so a click that lands on the <dialog>
-      // itself can only be on the backdrop.
-      onClick={e => e.target === e.currentTarget && dialog.setOpen(false)}
-      className={cn(
-        "w-full border border-border bg-surface-raised p-0 text-foreground shadow-e2 backdrop:bg-black/50",
-        DIALOG_SIDES[side],
-        dialogClassName
+    <BaseDialog.Portal>
+      {modal && (
+        <BaseDialog.Backdrop data-slot="dialog-backdrop" className="fixed inset-0 z-(--z-dialog) bg-scrim" />
       )}
-    >
-      <div data-slot="dialog-content" className={cn("relative grid gap-4 p-6", className)} {...props}>
-        {children}
-        <DialogClose className="absolute top-3 right-3 grid size-7 place-items-center rounded-md text-muted-foreground transition-colors duration-(--dur-base) hover:bg-surface-hover hover:text-foreground pointer-coarse:size-11 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0">
-          <XIcon />
-          <span className="sr-only">{t("common.close")}</span>
-        </DialogClose>
-      </div>
-    </dialog>
+      <BaseDialog.Popup
+        data-slot="dialog"
+        data-side={side}
+        data-modal={modal ? "true" : "false"}
+        aria-modal={modal}
+        className={cn(
+          "fixed z-(--z-dialog) overflow-hidden border border-border bg-surface-raised p-0 text-foreground shadow-e2",
+          DIALOG_SIDES[side],
+          dialogClassName
+        )}
+      >
+        <div
+          data-slot="dialog-content"
+          className={cn("relative grid max-h-[inherit] gap-4 p-6", className)}
+          {...props}
+        >
+          {children}
+          <DialogClose className="absolute top-3 right-3 grid size-7 place-items-center rounded-md text-muted-foreground transition-colors duration-(--dur-fast) hover:bg-surface-hover hover:text-foreground pointer-coarse:size-11 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0">
+            <XIcon />
+            <span className="sr-only">{t("common.close")}</span>
+          </DialogClose>
+        </div>
+      </BaseDialog.Popup>
+    </BaseDialog.Portal>
   )
 }
 
@@ -170,11 +139,9 @@ function DialogFooter({ className, ...props }: React.ComponentProps<"div">) {
 }
 
 /** The dialog's accessible name. */
-function DialogTitle({ className, ...props }: React.ComponentProps<"h2">) {
-  const dialog = useDialog()
+function DialogTitle({ className, ...props }: React.ComponentProps<typeof BaseDialog.Title>) {
   return (
-    <h2
-      id={dialog.titleId}
+    <BaseDialog.Title
       data-slot="dialog-title"
       className={cn("text-lg leading-none font-semibold", className)}
       {...props}
@@ -183,11 +150,9 @@ function DialogTitle({ className, ...props }: React.ComponentProps<"h2">) {
 }
 
 /** The dialog's accessible description. */
-function DialogDescription({ className, ...props }: React.ComponentProps<"p">) {
-  const dialog = useDialog()
+function DialogDescription({ className, ...props }: React.ComponentProps<typeof BaseDialog.Description>) {
   return (
-    <p
-      id={dialog.descriptionId}
+    <BaseDialog.Description
       data-slot="dialog-description"
       className={cn("text-muted-foreground text-sm", className)}
       {...props}

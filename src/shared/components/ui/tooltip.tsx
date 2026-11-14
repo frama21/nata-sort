@@ -1,83 +1,58 @@
 import * as React from "react"
+import { Tooltip } from "@base-ui/react/tooltip"
 
-import { placeFloating, type FloatingSide } from "@/shared/lib/floating"
+import { Kbd } from "@/shared/components/ui/kbd"
 import { cn } from "@/shared/lib/utils"
 
-// Tooltip shown on hover and keyboard focus of the wrapped control, linked to it
-// with aria-describedby. It is a native `popover`, so it lives in the top layer:
-// never clipped by an ancestor's `overflow`, and above modal <dialog>s. Placement
-// is computed on open: preferred side first, flipped when it doesn't fit, then
-// clamped to the viewport. Escape dismisses it.
+// Tooltip with a tail (design-system/components/Tooltip), on Base UI: it opens after 300 ms of mouse
+// hover or at once on keyboard focus, flips to the opposite side when there is no room and shifts to
+// stay 8 px from the screen edge. A second tooltip opening within 300 ms of one closing (moving along a
+// toolbar) shows at once, without animation. Touch never shows it: a label that matters must be in the UI.
 
-type TooltipSide = FloatingSide
+/** Wrap the app once so neighbouring tooltips share the 300 ms delay. */
+function TooltipProvider({ children }: { children: React.ReactNode }) {
+  return (
+    <Tooltip.Provider delay={300} closeDelay={0} timeout={300}>
+      {children}
+    </Tooltip.Provider>
+  )
+}
 
-const MARGIN = 8
+type TooltipSide = "top" | "right" | "bottom" | "left"
 
 interface WithTooltipProps {
   label: React.ReactNode
+  /** A keyboard shortcut to show next to the label, e.g. "Ctrl Z". */
+  kbd?: string
   /** Preferred side; flips automatically when there is no room. Defaults to above the control. */
   side?: TooltipSide
   /** A single interactive element (a Button, etc.) the tooltip describes. */
-  children: React.ReactElement<{ "aria-describedby"?: string }>
-  /** Classes for the wrapper, e.g. to position the control it wraps. */
+  children: React.ReactElement<{ className?: string }>
+  /** Classes added to the control itself, e.g. to position it. */
   className?: string
 }
 
 /** Shows `label` on hover/focus of its single child. */
-function WithTooltip({ label, side = "top", children, className }: WithTooltipProps) {
-  const id = React.useId()
-  const anchorRef = React.useRef<HTMLSpanElement>(null)
-  const tipRef = React.useRef<HTMLSpanElement>(null)
-  const [open, setOpen] = React.useState(false)
-
-  React.useLayoutEffect(() => {
-    const anchor = anchorRef.current
-    const tip = tipRef.current
-    if (!open || !anchor || !tip) return
-
-    tip.showPopover?.()
-    const reposition = () => {
-      const { left, top } = placeFloating(anchor.getBoundingClientRect(), tip.getBoundingClientRect(), side)
-      tip.style.left = `${left}px`
-      tip.style.top = `${top}px`
-    }
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false)
-    reposition()
-    window.addEventListener("scroll", reposition, true)
-    window.addEventListener("resize", reposition)
-    window.addEventListener("keydown", onKey)
-    return () => {
-      window.removeEventListener("scroll", reposition, true)
-      window.removeEventListener("resize", reposition)
-      window.removeEventListener("keydown", onKey)
-      if (tip.matches(":popover-open")) tip.hidePopover()
-    }
-  }, [open, side, label])
-
+function WithTooltip({ label, kbd, side = "top", children, className }: WithTooltipProps) {
   return (
-    <span
-      ref={anchorRef}
-      data-slot="tooltip"
-      className={cn("relative inline-flex", className)}
-      // Mouse only: a tap shouldn't leave a sticky tooltip behind.
-      onPointerEnter={e => e.pointerType === "mouse" && setOpen(true)}
-      onPointerLeave={() => setOpen(false)}
-      onFocus={e => e.target.matches(":focus-visible") && setOpen(true)}
-      onBlur={() => setOpen(false)}
-    >
-      {React.cloneElement(children, { "aria-describedby": id })}
-      <span
-        ref={tipRef}
-        id={id}
-        role="tooltip"
-        popover="manual"
-        style={{ maxWidth: `min(20rem, calc(100vw - ${MARGIN * 2}px))` }}
-        className="pointer-events-none inset-auto m-0 w-max overflow-visible rounded-md border border-border bg-surface-raised px-2.5 py-1 text-xs font-medium text-foreground shadow-e1"
-      >
-        {label}
-      </span>
-    </span>
+    <Tooltip.Root>
+      <Tooltip.Trigger
+        render={React.cloneElement(children, { className: cn(children.props.className, className) })}
+      />
+      <Tooltip.Portal>
+        <Tooltip.Positioner side={side} sideOffset={8} collisionPadding={8} className="z-(--z-popover)">
+          <Tooltip.Popup
+            data-slot="tooltip"
+            className="pointer-events-none flex max-w-80 origin-(--transform-origin) items-center gap-2 rounded-md border border-border bg-surface-raised px-2.5 py-1 text-xs font-medium text-foreground shadow-e1 transition-[opacity,scale] duration-(--dur-fast) ease-(--ease-out) data-ending-style:scale-[calc(1-0.04*var(--motion))] data-ending-style:opacity-0 data-instant:transition-none data-starting-style:scale-[calc(1-0.04*var(--motion))] data-starting-style:opacity-0"
+          >
+            {label}
+            {kbd && <Kbd>{kbd}</Kbd>}
+            <Tooltip.Arrow className="size-2 rotate-45 border-border bg-surface-raised data-[side=bottom]:-top-1 data-[side=bottom]:border-t data-[side=bottom]:border-l data-[side=left]:-right-1 data-[side=left]:border-t data-[side=left]:border-r data-[side=right]:-left-1 data-[side=right]:border-b data-[side=right]:border-l data-[side=top]:-bottom-1 data-[side=top]:border-r data-[side=top]:border-b" />
+          </Tooltip.Popup>
+        </Tooltip.Positioner>
+      </Tooltip.Portal>
+    </Tooltip.Root>
   )
 }
 
-export { WithTooltip }
+export { TooltipProvider, WithTooltip }

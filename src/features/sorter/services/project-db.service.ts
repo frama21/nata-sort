@@ -3,6 +3,7 @@ import { beginSave, endSave } from "@/shared/stores/save.store"
 import { t } from "@/shared/i18n"
 
 import type { PhotoMetadata } from "@/features/media"
+import { normalizeFolderColor } from "../constants/sorter.constants"
 import type { ProjectState, SortFolder, SortedMapping, MoveMode, SortOperation } from "../types/sorter.types"
 
 // Dot-prefixed so file managers hide it by default.
@@ -285,7 +286,8 @@ const sanitizeState = (s: CompleteProjectState): CompleteProjectState => ({
         typeof (f as { id?: unknown }).id === "string" &&
         typeof (f as { name?: unknown }).name === "string"
     )
-    .slice(0, MAX_FOLDERS),
+    .slice(0, MAX_FOLDERS)
+    .map(f => ({ ...f, color: normalizeFolderColor(f.color) })),
   sortedPhotos: safeRecord(s.sortedPhotos, (v): v is string => typeof v === "string", MAX_SORTED_ENTRIES),
   operations: (Array.isArray(s.operations) ? s.operations : []).slice(-MAX_OPERATIONS),
   metadataCache: safeRecord(

@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next"
 import {
   ChevronLeft,
   ChevronRight,
-  Check,
   AlertCircle,
   FileImage,
   ZoomIn,
@@ -17,7 +16,9 @@ import { Spinner } from "@/shared/components/ui/spinner"
 import { Badge } from "@/shared/components/ui/badge"
 import { Button } from "@/shared/components/ui/button"
 import { WithTooltip } from "@/shared/components/ui/tooltip"
+import { FolderDot } from "./FolderDot"
 import { useZoomPan } from "../hooks/useZoomPan"
+import { isInsideModal } from "@/shared/lib/modal"
 import { cn } from "@/shared/lib/utils"
 import { isReservedShortcutKey } from "../utils/shortcut.utils"
 import type { PhotoFile } from "../types/sorter.types"
@@ -153,7 +154,7 @@ export const ContentViewer = ({
       if (e.defaultPrevented) return
       // Don't hijack keystrokes while the user is typing in a form field.
       const target = e.target as HTMLElement | null
-      if (target?.closest("dialog[open]")) return
+      if (isInsideModal(target)) return
       if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) {
         return
       }
@@ -211,8 +212,8 @@ export const ContentViewer = ({
           {/* Sort status above the file type, both on the right. */}
           <div className="flex shrink-0 flex-col items-end gap-1.5">
             {currentFolder ? (
-              <Badge key={currentFolder.name} className={cn("max-w-40 text-white", currentFolder.color)}>
-                <Check className="w-3 h-3" />
+              <Badge key={currentFolder.name} variant="outline" className="max-w-40">
+                <FolderDot color={currentFolder.color} />
                 <span className="truncate">{currentFolder.name}</span>
               </Badge>
             ) : (
@@ -333,7 +334,7 @@ export const ContentViewer = ({
               {loupe && displayUrl && !isZoomed && (
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none fixed z-(--z-popover) hidden overflow-hidden rounded-full border-2 border-white shadow-e2 md:block"
+                  className="pointer-events-none fixed z-(--z-popover) hidden overflow-hidden rounded-full border-2 border-surface-raised shadow-e2 md:block"
                   style={{
                     width: LOUPE_SIZE,
                     height: LOUPE_SIZE,

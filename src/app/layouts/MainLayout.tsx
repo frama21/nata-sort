@@ -4,6 +4,7 @@ import { Outlet, useLocation, useMatches } from "react-router"
 
 import { UpdateBanner } from "@/shared/components/feedback/UpdateBanner"
 import { StatusIndicator } from "@/shared/components/feedback/StatusIndicator"
+import { isModalOpen } from "@/shared/lib/modal"
 import type { FeatureRoute } from "@/shared/types/route.types"
 import { appConfig } from "../config"
 import { Navbar } from "./Navbar"
@@ -40,7 +41,7 @@ export const MainLayout = ({ navRoutes }: MainLayoutProps) => {
       return
     }
     mainRef.current?.scrollTo(0, 0)
-    if (!document.querySelector("dialog[open]")) mainRef.current?.focus({ preventScroll: true })
+    if (!isModalOpen()) mainRef.current?.focus({ preventScroll: true })
   }, [pathname])
 
   return (

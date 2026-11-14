@@ -63,18 +63,47 @@ test("a dialog fades out instead of vanishing, and focus returns to its trigger"
   await page.goto("/")
   const trigger = page.getByRole("button", { name: "Help & settings" })
   await trigger.click()
-  const dialog = page.locator("dialog[open]")
+  const dialog = page.locator('[data-slot="dialog"]')
   await expect(dialog).toBeVisible()
+  await expect(dialog).toHaveAttribute("data-modal", "true")
 
-  // Closing flips `open` at once, but the dialog stays displayed while it transitions out.
-  const display = await dialog.evaluate(async (el: HTMLDialogElement) => {
-    el.close()
-    await new Promise(resolve => requestAnimationFrame(resolve))
-    return { open: el.open, display: getComputedStyle(el).display }
-  })
-  expect(display).toEqual({ open: false, display: "block" })
-  await expect(page.locator("dialog[data-slot=dialog]").first()).toBeHidden()
+  // Closing starts at once, but the popup stays mounted while it transitions out (~180 ms).
+  const leaving = page.evaluate(
+    () =>
+      new Promise<boolean>(resolve => {
+        const timer = setTimeout(() => resolve(false), 3000)
+        new MutationObserver(() => {
+          if (document.querySelector('[data-slot="dialog"][data-ending-style]')) {
+            clearTimeout(timer)
+            resolve(true)
+          }
+        }).observe(document.body, { subtree: true, childList: true, attributes: true })
+      })
+  )
+  await page.keyboard.press("Escape")
+  expect(await leaving).toBe(true)
+  await expect(dialog).toHaveCount(0)
   await expect(trigger).toBeFocused()
+})
+
+test("the shortcut legend is shown under the canvas, can be hidden, and comes back from Settings", async ({
+  page
+}) => {
+  await openProject(page)
+  const legend = page.getByRole("group", { name: "Main shortcuts" })
+  await expect(legend).toBeVisible()
+  await expect(legend).toContainText("Sort into a folder")
+
+  await page.getByRole("button", { name: "Hide shortcut hints" }).click()
+  await expect(legend).toHaveCount(0)
+  // The choice is remembered in this browser.
+  expect(await page.evaluate(() => localStorage.getItem("nata-sort-shortcut-hints"))).toBe("false")
+
+  await page.getByRole("button", { name: "Help & settings" }).click()
+  await page.getByRole("tab", { name: "Appearance" }).click()
+  await page.getByRole("switch", { name: "Show shortcut hints" }).click()
+  await page.keyboard.press("Escape")
+  await expect(legend).toBeVisible()
 })
 
 test("the Reduce motion switch in Settings stops slides and scales and survives a reload", async ({ page }) => {

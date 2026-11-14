@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, Scissors, Copy, FolderPlus } from "lucide-re
 
 import { Button } from "@/shared/components/ui/button"
 import { WithTooltip } from "@/shared/components/ui/tooltip"
+import { FolderDot } from "./FolderDot"
 import { cn } from "@/shared/lib/utils"
 import type { SortFolder, MoveMode } from "../types/sorter.types"
 
@@ -70,16 +71,20 @@ export const MobileActionBar = ({
             {folders.map(folder => (
               <Button
                 key={folder.id}
+                variant="outline"
                 onClick={() => onAssign(currentIndex, folder.id)}
                 aria-label={t("mobile.sortToAria", { name: folder.name })}
-                className={`h-full min-w-[60px] flex-1 text-xs font-medium text-white ${folder.color}`}
+                className="h-full min-w-[60px] flex-1 text-xs font-medium"
               >
-                <span className="flex flex-col items-center">
-                  {moveMode === "cut" ? (
-                    <Scissors className="size-3 opacity-75" />
-                  ) : (
-                    <Copy className="size-3 opacity-75" />
-                  )}
+                <span className="flex w-full flex-col items-center gap-0.5">
+                  <span className="flex items-center gap-1">
+                    <FolderDot color={folder.color} />
+                    {moveMode === "cut" ? (
+                      <Scissors className="size-3 opacity-75" />
+                    ) : (
+                      <Copy className="size-3 opacity-75" />
+                    )}
+                  </span>
                   <span className="block truncate w-full text-center">{folder.name}</span>
                 </span>
               </Button>

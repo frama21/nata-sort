@@ -2,6 +2,7 @@ import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 
 import { Switch } from "@/shared/components/ui/switch"
+import { useShortcutHints } from "@/shared/stores/shortcut-hints.store"
 import { cn } from "@/shared/lib/utils"
 import { useTheme } from "../../providers"
 import type { Accent } from "../../providers/ThemeProvider"
@@ -105,6 +106,8 @@ const Row = ({ label, children }: { label: string; children: ReactNode }) => (
 export const AppearanceTab = () => {
   const { t, i18n } = useTranslation()
   const { theme, setTheme, accent, setAccent, reduceMotion, setReduceMotion } = useTheme()
+  const showHints = useShortcutHints(s => s.show)
+  const setShowHints = useShortcutHints(s => s.setShow)
   const language = i18n.resolvedLanguage === "id" ? "id" : "en"
 
   return (
@@ -129,6 +132,13 @@ export const AppearanceTab = () => {
           value={language}
           options={LANGUAGES}
           onChange={lng => void i18n.changeLanguage(lng)}
+        />
+      </Row>
+      <Row label={t("settings.shortcutHints")}>
+        <Switch
+          checked={showHints}
+          onCheckedChange={checked => setShowHints(checked)}
+          aria-label={t("settings.shortcutHints")}
         />
       </Row>
       <Row label={t("settings.reduceMotion")}>

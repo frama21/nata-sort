@@ -2,7 +2,9 @@ import { useState } from "react"
 import { Check, FileImage, Video } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
+import { SelectionMark } from "@/shared/components/ui/selection-mark"
 import { cn } from "@/shared/lib/utils"
+import { FolderDot } from "./FolderDot"
 import type { PhotoFile } from "../types/sorter.types"
 
 /** The image, with a skeleton until it paints and the format placeholder if it cannot be decoded. */
@@ -93,6 +95,7 @@ export const Thumbnail = ({
       </button>
 
       {/* Selection checkbox (sibling of the open button — valid, focusable) */}
+      {isSelected && <SelectionMark />}
       <button
         type="button"
         onClick={e => onToggleSelect(index, e.shiftKey)}
@@ -101,8 +104,8 @@ export const Thumbnail = ({
         className={cn(
           "absolute left-1 top-1 flex size-6 cursor-pointer items-center justify-center rounded-sm border transition-colors duration-(--dur-fast)",
           isSelected
-            ? "border-accent-fill bg-accent-fill text-on-accent"
-            : "border-white/70 bg-black/40 text-transparent hover:text-white/80"
+            ? "border-foreground bg-foreground text-background"
+            : "border-foreground/60 bg-background/60 text-transparent hover:text-foreground"
         )}
       >
         <Check className="size-3.5" />
@@ -110,13 +113,10 @@ export const Thumbnail = ({
 
       {folderMeta && (
         <span
-          className={cn(
-            "absolute inset-x-1 bottom-1 flex items-center gap-1 rounded-sm px-1 py-0.5 text-xs leading-none text-white",
-            folderMeta.color
-          )}
+          className="absolute inset-x-1 bottom-1 flex items-center gap-1.5 rounded-sm border border-border bg-surface-raised px-1.5 py-0.5 text-xs leading-none text-foreground"
           title={folderMeta.name}
         >
-          <Check className="size-3 shrink-0" />
+          <FolderDot color={folderMeta.color} />
           {size === "md" && <span className="truncate">{folderMeta.name}</span>}
         </span>
       )}

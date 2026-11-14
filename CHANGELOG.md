@@ -16,6 +16,17 @@ All notable changes to this project are documented in this file.
   quicker (200-360 ms) and fades.
 - **Plainer wording.** Sentence case in English, "kamu" instead of "Anda" in Indonesian, no emoji,
   and the start action is **Open folder** (**Buka folder**).
+- **Dialogs, tooltips and menus** are built on Base UI (new dependency `@base-ui/react`, about +53 KB
+  gzip across the app's chunks). Tooltips have a tail, wait 300 ms on hover, appear at once on
+  keyboard focus and flip to stay on screen. Menus and dialogs open from where they belong.
+- **Folders no longer fill buttons with colour.** The batch bar, the phone action bar, thumbnails and
+  the viewer show a small colour dot next to the folder name; the colours are a new palette that does
+  not clash with the accent. Saved projects keep their folders and get the nearest new colour.
+- **A selected photo** shows a small teal square in its top-right corner as well as its outline.
+- **The main shortcuts are shown under the canvas** on desktop. Hide them with the X, or switch them
+  back on in Settings > Appearance.
+- **On a phone the folder panel docks** above the action bar instead of covering the screen, so the
+  photo stays in view and the sort buttons keep working.
 - **Phones.** Taps no longer flash, controls do not select their text on a long press, the page no
   longer pulls to refresh behind the app, and toasts and sheets keep clear of the notch and home bar.
 
