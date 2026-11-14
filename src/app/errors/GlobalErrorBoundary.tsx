@@ -41,7 +41,7 @@ export class GlobalErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoun
   override render() {
     if (this.state.error) {
       return (
-        <div className="min-h-screen flex items-center justify-center p-6">
+        <div className="min-h-svh flex items-center justify-center p-6">
           <Empty>
             <EmptyHeader>
               <EmptyMedia variant="icon" className="w-16 h-16 border-2">

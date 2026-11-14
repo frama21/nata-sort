@@ -16,7 +16,7 @@ const block = selector => {
   return Object.fromEntries([...body.matchAll(/--([\w-]+):\s*(#[0-9a-f]{6})\b/gi)].map(m => [m[1], m[2]]))
 }
 const light = block(":root")
-const dark = { ...light, ...block(":root.dark") }
+const dark = { ...light, ...block(':root[data-theme="dark"]') }
 
 const lin = c => ((c /= 255) <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
 const lum = hex => {
@@ -34,16 +34,26 @@ const PAIRS = [
   ["fg-muted", "surface-1", 4.5],
   ["fg-muted", "surface-3", 4.5],
   ["fg-subtle", "surface-2", 4.5],
-  ["accent", "surface-1", 4.5],
-  ["accent-fg", "accent", 4.5],
-  ["accent", "canvas", 3],
   ["border-strong", "surface-1", 3],
   ["border-strong", "surface-2", 3],
   ["success", "surface-1", 4.5],
   ["warning", "surface-1", 4.5],
   ["danger", "surface-1", 4.5],
-  ["danger-fg", "danger", 4.5]
+  // Delete buttons: white text on the crimson fill.
+  ["on-danger-fill", "danger-fill", 4.5],
+  // Catalogue label dots are UI, never text.
+  ...["red", "yellow", "green", "blue", "purple"].map(c => [`label-${c}`, "surface-1", 3])
 ]
+// Each suite accent, so choosing another one in Settings is safe: white text on the fill, and the
+// text/line variant on the surfaces. The logo colour itself is for marks and progress, not text.
+for (const app of ["nata", "rona", "kala"]) {
+  PAIRS.push(
+    [`on-${app}-fill`, `${app}-fill`, 4.5],
+    [`${app}-accent-strong`, "surface-1", 4.5],
+    [`${app}-accent-strong`, "surface-2", 4.5],
+    [`${app}-accent-strong`, "canvas", 3]
+  )
+}
 
 let failed = 0
 for (const [name, tokens] of [
@@ -51,6 +61,11 @@ for (const [name, tokens] of [
   ["dark", dark]
 ]) {
   for (const [fg, bg, min] of PAIRS) {
+    if (!tokens[fg] || !tokens[bg]) {
+      failed++
+      console.error(`FAIL ${name}: token --${!tokens[fg] ? fg : bg} is missing or not a #rrggbb colour`)
+      continue
+    }
     const r = ratio(tokens[fg], tokens[bg])
     if (r < min) {
       failed++

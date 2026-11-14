@@ -4,7 +4,15 @@
 @import "@fontsource-variable/inter";
 @import "./tokens.css";
 
-@custom-variant dark (&:where(.dark, .dark *));
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+/* Hover styles only where there is a real hover: a tap on a phone must not leave one stuck. */
+@custom-variant hover {
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      @slot;
+    }
+  }
+}
 @custom-variant data-checked (&:where([data-state="checked"], [data-checked]:not([data-checked="false"])));
 
 @theme inline {
@@ -19,16 +27,21 @@
   --color-border-strong: var(--border-strong);
   --color-muted-foreground: var(--fg-muted);
   --color-subtle: var(--fg-subtle);
+  /* --accent is the logo colour (progress, marks); the fill carries white text; -strong is for text and lines. */
   --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-fg);
+  --color-accent-fill: var(--accent-fill);
+  --color-on-accent: var(--on-accent);
+  --color-accent-strong: var(--accent-strong);
   --color-accent-soft: var(--accent-soft);
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-destructive: var(--danger);
-  --color-destructive-foreground: var(--danger-fg);
+  --color-danger-fill: var(--danger-fill);
+  --color-on-danger-fill: var(--on-danger-fill);
   --color-brand-ink: var(--brand-ink);
   --color-brand-accent: var(--brand-accent);
   --color-brand-paper: var(--brand-paper);
+  --radius-xs: var(--radius-xs);
   --radius-sm: var(--radius-sm);
   --radius-md: var(--radius-md);
   --radius-lg: var(--radius-lg);
@@ -41,36 +54,64 @@
   --color-card-foreground: var(--fg);
   --color-popover: var(--surface-2);
   --color-popover-foreground: var(--fg);
-  --color-primary: var(--accent);
-  --color-primary-foreground: var(--accent-fg);
+  --color-primary: var(--accent-strong);
+  --color-primary-foreground: var(--on-accent);
   --color-secondary: var(--surface-3);
   --color-secondary-foreground: var(--fg);
   --color-muted: var(--surface-3);
   --color-input: var(--border-strong);
-  --color-ring: var(--accent);
+  --color-ring: var(--accent-strong);
 
+  /* Motion vocabulary (design-system/README.md, "Gerak"). Slides and scales multiply by --motion, so
+     "Kurangi animasi" leaves only the fades. Entrances ease out; there is no ease-in. */
   --animate-rise: rise var(--dur-slow) var(--ease-out) backwards;
-  --animate-page-enter: page-enter var(--dur-slow) var(--ease-out) backwards;
+  --animate-page-enter: fade-in var(--dur-fast) var(--ease-out) backwards;
   --animate-fade-in: fade-in var(--dur-base) var(--ease-out) backwards;
-  --animate-pop-in: pop-in var(--dur-slow) var(--ease-out) backwards;
+  --animate-fade-out: fade-out 200ms var(--ease-out) forwards;
   --animate-slide-in-bottom: slide-in-bottom var(--dur-slow) var(--ease-out) backwards;
-  /* Welcome to workspace: the side panels glide in from their edges, the welcome screen lifts away. */
-  --animate-slide-in-left: slide-in-left var(--dur-xl) var(--ease-out) backwards;
-  --animate-slide-in-right: slide-in-right var(--dur-xl) var(--ease-out) backwards;
-  --animate-rise-lg: rise-lg var(--dur-xl) var(--ease-out) backwards;
-  --animate-welcome-out: welcome-out var(--dur-slow) var(--ease-in) forwards;
-  /* Closing a project: the mirror image of opening one. */
-  --animate-slide-out-left: slide-out-left var(--dur-slow) var(--ease-in) forwards;
-  --animate-slide-out-right: slide-out-right var(--dur-slow) var(--ease-in) forwards;
-  --animate-sink: sink var(--dur-slow) var(--ease-in) forwards;
-  --animate-slide-out-bottom: slide-out-bottom var(--dur-slow) var(--ease-in) forwards;
-  --animate-toast-out: toast-out var(--dur-base) var(--ease-in) forwards;
+  /* Opening a project: the side panels come in from their edges, the canvas rises. */
+  --animate-slide-in-left: slide-in-left var(--dur-slow) var(--ease-out) backwards;
+  --animate-slide-in-right: slide-in-right var(--dur-slow) var(--ease-out) backwards;
+  /* The start screen leaves with a fade and a slight shrink. */
+  --animate-welcome-out: welcome-out 200ms var(--ease-out) forwards;
+  --animate-toast-out: toast-out var(--dur-base) var(--ease-out) forwards;
   --animate-shimmer: shimmer 1.5s linear infinite;
 }
 
 @layer base {
   html {
     -webkit-font-smoothing: antialiased;
+    /* Mobile baseline: no grey flash on tap (every control has its own :active), no font inflation
+       in landscape, and no pull-to-refresh or rubber band behind the app. */
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    overscroll-behavior: none;
+  }
+  /* Controls tap at once (no double-tap-zoom wait), and holding a finger on one does not select its
+     label or open the long-press callout. Text that is content stays selectable. */
+  /* Icons use the suite's 1.75 stroke (lucide defaults to 2). */
+  .lucide {
+    stroke-width: 1.75;
+  }
+  button,
+  a,
+  summary,
+  [role="button"],
+  [role="tab"],
+  [role="switch"],
+  [role="radio"],
+  [role="menuitem"] {
+    touch-action: manipulation;
+  }
+  button,
+  [role="button"],
+  [role="tab"],
+  [role="switch"],
+  [role="radio"],
+  [role="menuitem"] {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
   }
   body {
     background: var(--bg);
@@ -145,60 +186,71 @@
     animation: var(--animate-page-enter);
   }
 
-  /* Hero: blocks rise one after another, 80 ms apart. */
+  /* Start screen ("Launcher"): each block rises 8 px and fades in over 360 ms, 60 ms apart. */
   .stagger > * {
-    animation: var(--animate-rise);
+    animation: rise 360ms var(--ease-out) backwards;
   }
   .stagger > *:nth-child(2) {
-    animation-delay: 80ms;
+    animation-delay: 60ms;
   }
   .stagger > *:nth-child(3) {
-    animation-delay: 160ms;
+    animation-delay: 120ms;
   }
   .stagger > *:nth-child(4) {
-    animation-delay: 240ms;
+    animation-delay: 180ms;
   }
   .stagger > *:nth-child(5) {
-    animation-delay: 320ms;
+    animation-delay: 240ms;
+  }
+  .stagger > *:nth-child(6) {
+    animation-delay: 300ms;
+  }
+
+  /* The teal piece of the mark drops into its corner: 420 ms, starting 240 ms in. Units are the
+     mark's 256-unit canvas. */
+  .mark-cut {
+    animation: cut-in 420ms var(--ease-out) 240ms backwards;
   }
 }
 
 /* Dialogs, drawers and sheets (native <dialog>): they animate in AND out. `@starting-style` gives the
    entry its start state; `display`/`overlay` with `allow-discrete` keep the element and its backdrop
-   on screen while the exit transition runs (Chromium 117+; elsewhere the close is just instant). */
+   on screen while the exit transition runs (Chromium 117+; elsewhere the close is just instant).
+   Dialogs grow from the centre; sheets come in from their edge. Offsets multiply by --motion. */
 dialog[data-slot="dialog"] {
-  --dialog-offset: scale(0.96);
+  --dialog-offset: scale(calc(1 - 0.04 * var(--motion)));
+  --dialog-ease: var(--ease-out);
   opacity: 0;
   transform: var(--dialog-offset);
   transition:
-    opacity var(--dur-base) var(--ease-in),
-    transform var(--dur-base) var(--ease-in),
+    opacity var(--dur-base) var(--ease-out),
+    transform var(--dur-base) var(--dialog-ease),
     overlay var(--dur-base) allow-discrete,
     display var(--dur-base) allow-discrete;
 }
 dialog[data-slot="dialog"][data-side="left"] {
-  --dialog-offset: translateX(-16px);
+  --dialog-offset: translateX(calc(-100% * var(--motion)));
+  --dialog-ease: var(--ease-sheet);
 }
 dialog[data-slot="dialog"][data-side="bottom"] {
-  --dialog-offset: translateY(16px);
+  --dialog-offset: translateY(calc(100% * var(--motion)));
+  --dialog-ease: var(--ease-sheet);
 }
 dialog[data-slot="dialog"][open] {
   opacity: 1;
   transform: none; /* a lingering transform would trap `position: fixed` descendants */
   transition-duration: var(--dur-slow);
-  transition-timing-function: var(--ease-out);
 }
 dialog[data-slot="dialog"]::backdrop {
   opacity: 0;
   transition:
-    opacity var(--dur-base) var(--ease-in),
+    opacity var(--dur-base) var(--ease-out),
     overlay var(--dur-base) allow-discrete,
     display var(--dur-base) allow-discrete;
 }
 dialog[data-slot="dialog"][open]::backdrop {
   opacity: 1;
   transition-duration: var(--dur-slow);
-  transition-timing-function: var(--ease-out);
 }
 @starting-style {
   dialog[data-slot="dialog"][open] {
@@ -211,77 +263,36 @@ dialog[data-slot="dialog"][open]::backdrop {
 }
 
 /* Only opacity and transform animate. `backwards` fill keeps no transform after the end
-   (a lingering transform would trap `position: fixed` descendants). */
+   (a lingering transform would trap `position: fixed` descendants). Every offset multiplies by
+   --motion, so with "Kurangi animasi" on only the fade remains. */
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(14px);
-  }
-}
-@keyframes page-enter {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.97);
-  }
-}
-@keyframes pop-in {
-  from {
-    opacity: 0;
-    transform: scale(0.96);
+    transform: translateY(calc(8px * var(--motion)));
   }
 }
 @keyframes slide-in-left {
   from {
     opacity: 0;
-    transform: translateX(-40px);
+    transform: translateX(calc(-8px * var(--motion)));
   }
 }
 @keyframes slide-in-right {
   from {
     opacity: 0;
-    transform: translateX(40px);
-  }
-}
-@keyframes slide-out-left {
-  to {
-    opacity: 0;
-    transform: translateX(-40px);
-  }
-}
-@keyframes slide-out-right {
-  to {
-    opacity: 0;
-    transform: translateX(40px);
-  }
-}
-@keyframes sink {
-  to {
-    opacity: 0;
-    transform: translateY(20px) scale(0.985);
-  }
-}
-@keyframes slide-out-bottom {
-  to {
-    opacity: 0;
-    transform: translateY(100%);
-  }
-}
-@keyframes rise-lg {
-  from {
-    opacity: 0;
-    transform: translateY(24px) scale(0.985);
-  }
-}
-@keyframes welcome-out {
-  to {
-    opacity: 0;
-    transform: translateY(-16px) scale(0.97);
+    transform: translateX(calc(8px * var(--motion)));
   }
 }
 @keyframes slide-in-bottom {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(calc(8px * var(--motion)));
+  }
+}
+@keyframes welcome-out {
+  to {
+    opacity: 0;
+    transform: scale(calc(1 - 0.02 * var(--motion)));
   }
 }
 @keyframes fade-in {
@@ -289,10 +300,21 @@ dialog[data-slot="dialog"][open]::backdrop {
     opacity: 0;
   }
 }
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
 @keyframes toast-out {
   to {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(calc(6px * var(--motion)));
+  }
+}
+@keyframes cut-in {
+  from {
+    opacity: 0;
+    transform: translate(calc(20px * var(--motion)), calc(-20px * var(--motion)));
   }
 }
 @keyframes shimmer {
@@ -301,27 +323,19 @@ dialog[data-slot="dialog"][open]::backdrop {
   }
 }
 
-/* Reduced motion (OS setting): the duration tokens are zeroed in tokens.css; this also
-   stops the looping shimmer. */
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.001ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.001ms !important;
-    scroll-behavior: auto !important;
+/* "Kurangi animasi" (app setting, data-reduce-motion on <html>): movement is already zeroed by
+   --motion above; the looping shimmer stops, and a frozen spinner would read as a hang, so it
+   pulses instead. */
+:root[data-reduce-motion="true"] {
+  .skeleton::after {
+    animation: none;
   }
-
-  /* A frozen spinner reads as a hang. Swap the rotation for a gentle opacity pulse so
-     "working" stays visible without movement. */
   .animate-spin {
-    animation: spinner-pulse 1.5s ease-in-out infinite !important;
+    animation: spinner-pulse 1.5s ease-in-out infinite;
   }
-
-  @keyframes spinner-pulse {
-    50% {
-      opacity: 0.35;
-    }
+}
+@keyframes spinner-pulse {
+  50% {
+    opacity: 0.35;
   }
 }

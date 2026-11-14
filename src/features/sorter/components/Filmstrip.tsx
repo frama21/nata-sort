@@ -34,7 +34,6 @@ export const Filmstrip = ({
   const { t } = useTranslation()
   const viewportRef = useRef<HTMLDivElement>(null)
   const currentRef = useRef<HTMLLIElement | null>(null)
-  const mounted = useRef(false)
 
   // Centre the current photo by scrolling the strip itself; scrollIntoView would also scroll
   // the page, shifting the viewer on every step when the strip is below the fold.
@@ -47,10 +46,8 @@ export const Filmstrip = ({
       el.getBoundingClientRect().left -
       root.getBoundingClientRect().left -
       (root.clientWidth - el.offsetWidth) / 2
-    // Glide while stepping; jump on first show and when the user asked for reduced motion.
-    const glide = mounted.current && !matchMedia("(prefers-reduced-motion: reduce)").matches
-    mounted.current = true
-    root.scrollTo({ left, behavior: glide ? "smooth" : "auto" })
+    // Stepping is a keyboard action (100+ a day): the strip jumps, it never glides.
+    root.scrollTo({ left, behavior: "auto" })
   }, [currentIndex])
 
   if (photos.length === 0) return null
@@ -59,7 +56,7 @@ export const Filmstrip = ({
     <ScrollArea
       orientation="horizontal"
       viewportRef={viewportRef}
-      className="w-full animate-fade-in rounded-md border border-border bg-surface"
+      className="w-full touch-pan-x animate-fade-in rounded-md border border-border bg-surface"
     >
       <ul aria-label={t("filmstrip.aria")} className="flex list-none gap-2 p-2">
         {photos.map((photo, i) => (

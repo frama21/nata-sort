@@ -31,7 +31,7 @@ export const BatchActionBar = ({ count, folders, moveMode, onAssignFolder, onCle
     <div
       role="toolbar"
       aria-label={t("batch.toolbarAria", { count })}
-      className="fixed inset-x-0 bottom-0 z-60 border-t border-border bg-surface p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+      className="fixed inset-x-0 bottom-0 z-(--z-panel) border-t border-border bg-surface p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
     >
       <div className="mx-auto flex max-w-7xl items-center gap-2">
         <span className="shrink-0 px-1 text-sm font-semibold tabular-nums">
@@ -43,7 +43,6 @@ export const BatchActionBar = ({ count, folders, moveMode, onAssignFolder, onCle
             {folders.map(folder => (
               <Button
                 key={folder.id}
-                size="lg"
                 onClick={() => onAssignFolder(folder.id)}
                 aria-label={t("batch.assignAria", { verb, count, name: folder.name })}
                 className={cn("h-auto min-w-[72px] flex-1 py-3 text-xs font-medium text-white", folder.color)}
@@ -67,7 +66,7 @@ export const BatchActionBar = ({ count, folders, moveMode, onAssignFolder, onCle
         )}
 
         <WithTooltip label={t("batch.clearAria")}>
-          <Button size="icon-lg" variant="outline" onClick={onClear} aria-label={t("batch.clearAria")}>
+          <Button size="icon" variant="outline" onClick={onClear} aria-label={t("batch.clearAria")}>
             <X />
           </Button>
         </WithTooltip>

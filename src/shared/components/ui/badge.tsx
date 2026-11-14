@@ -8,12 +8,13 @@ const badgeVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-accent text-accent-foreground [a]:hover:bg-accent/90",
+        default: "bg-accent-fill text-on-accent [a]:hover:bg-[color-mix(in_srgb,var(--accent-fill)_92%,black)]",
         secondary: "bg-surface-hover text-foreground [a]:hover:bg-surface-hover/80",
-        destructive: "bg-destructive text-destructive-foreground [a]:hover:bg-destructive/90",
+        destructive:
+          "bg-danger-fill text-on-danger-fill [a]:hover:bg-[color-mix(in_srgb,var(--danger-fill)_92%,black)]",
         outline: "border-border-strong text-foreground [a]:hover:bg-surface-hover",
         ghost: "hover:bg-surface-hover",
-        link: "text-accent underline-offset-4 hover:underline"
+        link: "text-accent-strong underline-offset-4 hover:underline"
       }
     },
     defaultVariants: {

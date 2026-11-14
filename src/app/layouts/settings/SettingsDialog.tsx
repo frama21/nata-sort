@@ -43,7 +43,7 @@ const TAB_LIST =
   "h-auto w-full shrink-0 flex-row items-stretch justify-start gap-1 overflow-x-auto rounded-none border-0 border-b bg-transparent p-2 pointer-coarse:h-auto sm:w-44 sm:flex-col sm:overflow-visible sm:border-r sm:border-b-0 sm:p-3"
 const TAB_TRIGGER =
   "h-9 flex-none justify-start px-3 text-sm data-[state=active]:bg-surface-hover pointer-coarse:h-11"
-const PANEL = "h-full overflow-y-auto p-5 sm:p-6"
+const PANEL = "h-full overflow-y-auto overscroll-contain p-5 sm:p-6"
 
 /**
  * The top bar's help button (?). Opens Settings on the Shortcuts tab; the other tabs hold

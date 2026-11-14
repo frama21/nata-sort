@@ -27,7 +27,7 @@ function Progress({ className, value = null, max = 100, ...props }: ProgressProp
     >
       <div
         data-slot="progress-indicator"
-        className="size-full flex-1 bg-accent transition-transform duration-(--dur-slow) ease-(--ease)"
+        className="size-full flex-1 bg-accent transition-transform duration-(--dur-fast) ease-(--ease-out)"
         style={{ transform: `translateX(-${100 - percent}%)` }}
       />
     </div>

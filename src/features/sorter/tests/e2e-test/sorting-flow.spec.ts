@@ -28,10 +28,10 @@ test.beforeEach(async ({ page }) => {
     }
   }, FOLDER)
 
-  await page.getByRole("button", { name: "Choose Photo Folder" }).click()
+  await page.getByRole("button", { name: "Open folder" }).click()
   await expect(page.getByRole("img", { name: "photo_1.png" })).toBeVisible()
-  await page.getByLabel("Add Folder", { exact: true }).fill("Keep")
-  await page.getByLabel("Add Folder", { exact: true }).press("Enter")
+  await page.getByRole("textbox", { name: "Add folder" }).fill("Keep")
+  await page.getByRole("textbox", { name: "Add folder" }).press("Enter")
   await expect(page.getByLabel("Change shortcut for folder Keep")).toHaveText("1")
   await page.getByRole("button", { name: "Single" }).focus()
 })

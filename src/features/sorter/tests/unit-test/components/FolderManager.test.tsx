@@ -35,7 +35,7 @@ const setup = (folders: SortFolder[] = []) => {
 describe("FolderManager", () => {
   it("adds a folder with Enter and clears the input", async () => {
     const { props, user } = setup()
-    const input = screen.getByLabelText(/Folder/)
+    const input = screen.getByLabelText("Add folder", { selector: "input" })
 
     await user.type(input, "  Keep  {Enter}")
 
@@ -47,7 +47,7 @@ describe("FolderManager", () => {
     const { user } = setup()
     const add = screen.getByRole("button", { name: "Add folder" })
     expect(add).toBeDisabled()
-    await user.type(screen.getByLabelText(/Folder/), "x")
+    await user.type(screen.getByLabelText("Add folder", { selector: "input" }), "x")
     expect(add).toBeEnabled()
   })
 
@@ -69,7 +69,7 @@ describe("FolderManager", () => {
 
   it("keeps a rejected name in the field and explains why", async () => {
     const { props, user } = setup([folder("f1", "Keep", "1")])
-    const input = screen.getByLabelText(/Folder/)
+    const input = screen.getByLabelText("Add folder", { selector: "input" })
 
     await user.type(input, "a/b{Enter}")
     expect(input).toHaveValue("a/b")
@@ -85,7 +85,7 @@ describe("FolderManager", () => {
   it("keeps the name when the folder could not be created", async () => {
     const { props, user } = setup()
     props.onAdd.mockResolvedValueOnce(false)
-    const input = screen.getByLabelText(/Folder/)
+    const input = screen.getByLabelText("Add folder", { selector: "input" })
 
     await user.type(input, "Keep{Enter}")
     expect(input).toHaveValue("Keep")

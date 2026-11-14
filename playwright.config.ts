@@ -1,6 +1,7 @@
 import { defineConfig, devices } from "@playwright/test"
 
-const PORT = 4173
+// Override with E2E_PORT when another process already holds 4175.
+const PORT = Number(process.env.E2E_PORT ?? 4175)
 
 // E2E specs live next to the feature they cover: src/**/tests/e2e-test/*.spec.ts.
 // Chromium only: the app requires the File System Access API.

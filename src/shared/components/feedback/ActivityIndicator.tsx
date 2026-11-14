@@ -28,8 +28,7 @@ export const ActivityIndicator = ({ activity }: { activity: Activity }) => {
         className={cn(
           "min-w-0 truncate max-md:max-w-[11rem] md:max-w-72",
           // Phones: the message comes and goes; the icon stays.
-          message === null && "max-md:hidden",
-          message !== null && "animate-fade-in"
+          message === null && "max-md:hidden"
         )}
       >
         {phase === "failed" ? message : text}

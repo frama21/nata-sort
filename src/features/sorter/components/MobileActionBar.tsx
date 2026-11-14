@@ -15,7 +15,7 @@ interface MobileActionBarProps {
   /** Opens the folders sheet, where the first folder is created. */
   onOpenFolders: () => void
   totalPhotos: number
-  /** The project is closing: slide the bar away. */
+  /** The project is closing: fade the bar away. */
   leaving?: boolean
 }
 
@@ -35,8 +35,8 @@ export const MobileActionBar = ({
   return (
     <div
       className={cn(
-        "fixed inset-x-0 bottom-0 z-50 h-18 border-t border-border bg-surface p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden",
-        leaving ? "animate-slide-out-bottom" : "animate-slide-in-bottom"
+        "fixed inset-x-0 bottom-0 z-(--z-panel) h-18 border-t border-border bg-surface p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden",
+        leaving ? "animate-fade-out" : "animate-slide-in-bottom"
       )}
     >
       <div className="flex h-full items-center justify-between gap-2">
@@ -46,7 +46,7 @@ export const MobileActionBar = ({
               onClick={() => onNavigate("prev")}
               disabled={currentIndex === 0}
               variant="outline"
-              size="icon-lg"
+              size="icon"
               aria-label={t("viewer.prevPhoto")}
             >
               <ChevronLeft />
@@ -73,7 +73,6 @@ export const MobileActionBar = ({
                 onClick={() => onAssign(currentIndex, folder.id)}
                 aria-label={t("mobile.sortToAria", { name: folder.name })}
                 className={`h-full min-w-[60px] flex-1 text-xs font-medium text-white ${folder.color}`}
-                size="lg"
               >
                 <span className="flex flex-col items-center">
                   {moveMode === "cut" ? (
@@ -94,7 +93,7 @@ export const MobileActionBar = ({
               onClick={() => onNavigate("next")}
               disabled={currentIndex === totalPhotos - 1}
               variant="outline"
-              size="icon-lg"
+              size="icon"
               aria-label={t("viewer.nextPhoto")}
             >
               <ChevronRight />

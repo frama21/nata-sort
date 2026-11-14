@@ -38,7 +38,7 @@ export const Navbar = ({ navRoutes }: NavbarProps) => {
   return (
     <header
       className={cn(
-        "z-50 shrink-0 border-b pt-[env(safe-area-inset-top)]",
+        "z-(--z-sticky) shrink-0 border-b pt-[env(safe-area-inset-top)]",
         minimal ? "border-transparent bg-transparent" : "border-border bg-surface"
       )}
     >
@@ -50,7 +50,7 @@ export const Navbar = ({ navRoutes }: NavbarProps) => {
             <NataMark className="size-6 text-brand-ink dark:text-brand-paper" />
             <h1
               className={cn(
-                "flex overflow-hidden transition-[max-width,opacity,translate] duration-(--dur-slow) ease-(--ease) max-md:max-w-24",
+                "flex overflow-hidden max-md:max-w-24",
                 messageShown && "max-md:-translate-y-3 max-md:max-w-0 max-md:opacity-0"
               )}
             >
@@ -72,7 +72,7 @@ export const Navbar = ({ navRoutes }: NavbarProps) => {
                 end
                 className={({ isActive }) =>
                   cn(
-                    "rounded-md px-3 py-1 text-[13px] font-medium text-muted-foreground transition-[color,background-color,scale] duration-(--dur-base) ease-(--ease) hover:text-foreground active:scale-[.97] pointer-coarse:py-2.5",
+                    "rounded-md px-3 py-1 text-[13px] font-medium text-muted-foreground transition-[color,background-color] duration-(--dur-fast) ease-(--ease) hover:text-foreground pointer-coarse:py-2.5",
                     isActive && "bg-surface-raised text-foreground"
                   )
                 }

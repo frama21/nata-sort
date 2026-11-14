@@ -21,7 +21,7 @@ const ThumbImage = ({ src, fallback }: { src: string; fallback: React.ReactNode 
         onLoad={() => setState("loaded")}
         onError={() => setState("error")}
         className={cn(
-          "h-full w-full object-cover transition-opacity duration-(--dur-slow)",
+          "h-full w-full object-cover transition-opacity duration-(--dur-fast)",
           state === "loaded" ? "opacity-100" : "opacity-0"
         )}
       />
@@ -76,10 +76,10 @@ export const Thumbnail = ({
   return (
     <div
       className={cn(
-        "relative shrink-0 overflow-hidden rounded-md border bg-surface-hover transition-[border-color,box-shadow] duration-(--dur-base)",
+        "relative shrink-0 overflow-hidden rounded-md border bg-surface-hover",
         size === "sm" ? "h-16 w-16 md:h-20 md:w-20" : "aspect-square w-full",
         // Current and selected both read as the accent ring; the check button tells them apart.
-        isCurrent || isSelected ? "border-accent ring-2 ring-accent" : "border-border"
+        isCurrent || isSelected ? "border-accent-strong ring-2 ring-accent-strong" : "border-border"
       )}
     >
       <button
@@ -101,7 +101,7 @@ export const Thumbnail = ({
         className={cn(
           "absolute left-1 top-1 flex size-6 cursor-pointer items-center justify-center rounded-sm border transition-colors duration-(--dur-fast)",
           isSelected
-            ? "border-accent bg-accent text-accent-foreground"
+            ? "border-accent-fill bg-accent-fill text-on-accent"
             : "border-white/70 bg-black/40 text-transparent hover:text-white/80"
         )}
       >
@@ -111,7 +111,7 @@ export const Thumbnail = ({
       {folderMeta && (
         <span
           className={cn(
-            "absolute inset-x-1 bottom-1 flex animate-pop-in items-center gap-1 rounded-sm px-1 py-0.5 text-xs leading-none text-white",
+            "absolute inset-x-1 bottom-1 flex items-center gap-1 rounded-sm px-1 py-0.5 text-xs leading-none text-white",
             folderMeta.color
           )}
           title={folderMeta.name}

@@ -5,27 +5,24 @@ import { Loader2Icon } from "lucide-react"
 import { cn } from "@/shared/lib/utils"
 
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-transparent text-sm font-medium transition-[color,background-color,border-color,scale] duration-(--dur-base) ease-(--ease) outline-none select-none active:scale-[.97] disabled:pointer-events-none disabled:opacity-50 aria-busy:pointer-events-none aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 pointer-coarse:[&_svg:not([class*='size-'])]:size-5",
+  "group/button inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-transparent text-sm font-medium transition-[color,background-color,border-color,scale] duration-(--dur-fast) ease-(--ease-out) outline-none select-none active:scale-[calc(1-0.03*var(--motion))] disabled:pointer-events-none disabled:opacity-50 aria-busy:pointer-events-none aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 pointer-coarse:[&_svg:not([class*='size-'])]:size-5",
   {
     variants: {
       variant: {
         // The ONE primary action per screen.
-        default: "bg-accent text-accent-foreground hover:bg-accent/90",
+        default: "bg-accent-fill text-on-accent hover:bg-[color-mix(in_srgb,var(--accent-fill)_92%,black)]",
         secondary: "bg-surface-hover text-foreground hover:bg-surface-hover/80",
         ghost: "hover:bg-surface-hover hover:text-foreground aria-expanded:bg-surface-hover",
         outline: "border-border-strong bg-transparent hover:bg-surface-hover aria-expanded:bg-surface-hover",
-        destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90",
-        link: "text-accent underline-offset-4 hover:underline"
+        destructive:
+          "bg-danger-fill text-on-danger-fill hover:bg-[color-mix(in_srgb,var(--danger-fill)_92%,black)]",
+        link: "text-accent-strong underline-offset-4 hover:underline"
       },
       size: {
         default: "h-8 px-3 pointer-coarse:h-11 pointer-coarse:px-4",
-        xs: "h-6 px-2 text-xs pointer-coarse:h-9 pointer-coarse:px-2.5",
         sm: "h-7 px-2 text-xs pointer-coarse:h-10 pointer-coarse:px-3 pointer-coarse:text-sm",
-        lg: "h-10 px-6 pointer-coarse:h-12",
         icon: "size-8 p-0 pointer-coarse:size-11",
-        "icon-xs": "size-6 p-0 pointer-coarse:size-9",
-        "icon-sm": "size-7 p-0 pointer-coarse:size-10",
-        "icon-lg": "size-10 p-0 pointer-coarse:size-12"
+        "icon-sm": "size-7 p-0 pointer-coarse:size-10"
       }
     },
     defaultVariants: {

@@ -780,7 +780,7 @@ Antarmuka dwibahasa (Inggris default, Indonesia) lewat i18next; semua string dar
 
 - Tes diletakkan di samping fitur: `src/**/tests/{unit-test,integration-test,e2e-test}/`.
 - **Vitest:** dua project (`unit`, `integration`), `jsdom`, `setupFiles: src/test/setup.ts`, `restoreMocks: true`. Mock File System Access ada di `src/test/global-mocks/file-system.ts`.
-- **Playwright:** Chromium (Desktop Chrome) saja, `testDir: src`, `fullyParallel`; `webServer` menjalankan `pnpm build && pnpm preview --port 4173 --strictPort` (timeout 180 s); di CI `forbidOnly` dan `retries: 1`; trace dipertahankan saat gagal.
+- **Playwright:** Chromium (Desktop Chrome) saja, `testDir: src`, `fullyParallel`; `webServer` menjalankan `pnpm build && pnpm preview --port ${E2E_PORT:-4175} --strictPort` (timeout 180 s); di CI `forbidOnly` dan `retries: 1`; trace dipertahankan saat gagal.
 - **Cakupan saat ini** (hitungan kasar dari pemanggilan `it`/`test`): ±47 tes — ±37 Vitest (9 unit, 2 integration) dan ±10 Playwright dalam 4 spec. Tes parameter mungkin terhitung kurang.
 
 | Jenis       | File (jumlah tes)                                                                                                                                       |

@@ -47,7 +47,7 @@ export const MainLayout = ({ navRoutes }: MainLayoutProps) => {
     <div className="flex h-dvh flex-col bg-background text-foreground">
       <a
         href="#main"
-        className="sr-only z-100 rounded-md bg-surface-raised px-3 py-2 text-sm font-medium focus:not-sr-only focus:absolute focus:top-2 focus:left-2"
+        className="sr-only z-(--z-toast) rounded-md bg-surface-raised px-3 py-2 text-sm font-medium focus:not-sr-only focus:absolute focus:top-2 focus:left-2"
       >
         {t("nav.skip")}
       </a>
@@ -57,7 +57,7 @@ export const MainLayout = ({ navRoutes }: MainLayoutProps) => {
         id="main"
         ref={mainRef}
         tabIndex={-1}
-        className="min-h-0 flex-1 overflow-y-auto outline-none focus-visible:shadow-none"
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain outline-none focus-visible:shadow-none"
       >
         <div key={pathname} className="animate-page-enter h-full">
           <Outlet />

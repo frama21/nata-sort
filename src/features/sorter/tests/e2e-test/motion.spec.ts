@@ -26,7 +26,7 @@ const seedProject = async (page: Page) => {
 
 const openProject = async (page: Page) => {
   await seedProject(page)
-  await page.getByRole("button", { name: "Choose Photo Folder" }).click()
+  await page.getByRole("button", { name: "Open folder" }).click()
   await expect(page.getByRole("img", { name: "photo_1.png" })).toBeVisible()
 }
 
@@ -48,12 +48,12 @@ test("while the app loads, a splash with the NATA mark and a moving bar is shown
   await expect(splash.locator(".boot-bar")).toHaveCSS("animation-name", "boot-slide")
 
   release()
-  await expect(page.getByRole("button", { name: "Choose Photo Folder" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Open folder" })).toBeVisible()
   await expect(splash).toHaveCount(0)
 })
 
-test("under reduced motion the splash bar pulses instead of sliding", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" })
+test("with Reduce motion on the splash bar pulses instead of sliding", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("nata-sort-reduce-motion", "true"))
   await page.route("**/assets/index-*.js", () => new Promise(() => {})) // never loads
   await page.goto("/", { waitUntil: "commit" })
   await expect(page.locator(".boot-bar")).toHaveCSS("animation-name", "boot-pulse")
@@ -77,21 +77,38 @@ test("a dialog fades out instead of vanishing, and focus returns to its trigger"
   await expect(trigger).toBeFocused()
 })
 
-test("under reduced motion a dialog closes instantly", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" })
+test("the Reduce motion switch in Settings stops slides and scales and survives a reload", async ({ page }) => {
   await page.goto("/")
+  const html = page.locator("html")
+  await expect(html).not.toHaveAttribute("data-reduce-motion", "true")
+  expect(await html.evaluate(el => getComputedStyle(el).getPropertyValue("--motion").trim())).toBe("1")
+
   await page.getByRole("button", { name: "Help & settings" }).click()
-  const display = await page.locator("dialog[open]").evaluate(async (el: HTMLDialogElement) => {
-    el.close()
-    await new Promise(resolve => requestAnimationFrame(resolve))
-    return getComputedStyle(el).display
-  })
-  expect(display).toBe("none")
+  await page.getByRole("tab", { name: "Appearance" }).click()
+  await page.getByRole("switch", { name: "Reduce motion" }).click()
+  await expect(html).toHaveAttribute("data-reduce-motion", "true")
+  expect(await html.evaluate(el => getComputedStyle(el).getPropertyValue("--motion").trim())).toBe("0")
+
+  // theme-init.js puts it back before the first paint.
+  await page.reload()
+  await expect(html).toHaveAttribute("data-reduce-motion", "true")
+})
+
+test("the accent colour can be switched to another suite logo colour", async ({ page }) => {
+  await page.goto("/")
+  const html = page.locator("html")
+  await expect(html).toHaveAttribute("data-accent", "nata")
+  await page.getByRole("button", { name: "Help & settings" }).click()
+  await page.getByRole("tab", { name: "Appearance" }).click()
+  await page.getByRole("radio", { name: "Ember" }).click()
+  await expect(html).toHaveAttribute("data-accent", "rona")
+  await page.reload()
+  await expect(html).toHaveAttribute("data-accent", "rona")
 })
 
 test("a toast slides out before it is removed", async ({ page }) => {
   await openProject(page)
-  const input = page.getByLabel("Add Folder", { exact: true })
+  const input = page.getByRole("textbox", { name: "Add folder" })
   await input.fill("Keep")
   await input.press("Enter")
 
@@ -114,11 +131,11 @@ test("a toast slides out before it is removed", async ({ page }) => {
   await expect(toast).toHaveCount(0)
 })
 
-test("stepping to a photo that is still decoding keeps the previous one on screen, then fades the new one in", async ({
+test("stepping to a photo that is still decoding keeps the previous one on screen, then swaps to the new one", async ({
   page
 }) => {
   await openProject(page)
-  // The first photo counts as "shown" once its fade-in has finished.
+  // The first photo counts as "shown" once nothing is animating on it.
   await expect
     .poll(() => page.getByRole("img", { name: "photo_1.png" }).evaluate(el => el.getAnimations().length))
     .toBe(0)
@@ -152,7 +169,7 @@ test("stepping to a photo that is still decoding keeps the previous one on scree
 
 test("opening a project lifts the start screen away while the workspace slides in", async ({ page }) => {
   await seedProject(page)
-  // The overlay lives ~300 ms, too short to poll for: watch the DOM from before the click.
+  // The overlay lives ~200 ms, too short to poll for: watch the DOM from before the click.
   const seen = page.evaluate(
     () =>
       new Promise<{ inert: boolean; text: boolean; left: boolean; right: boolean }>(resolve => {
@@ -165,7 +182,7 @@ test("opening a project lifts the start screen away while the workspace slides i
             clearTimeout(timer)
             resolve({
               inert: overlay.hasAttribute("inert"),
-              text: !!overlay.textContent?.includes("Choose Photo Folder"),
+              text: !!overlay.textContent?.includes("Open folder"),
               left: true,
               right: true
             })
@@ -173,11 +190,11 @@ test("opening a project lifts the start screen away while the workspace slides i
         }).observe(document.body, { subtree: true, childList: true, attributes: true })
       })
   )
-  await page.getByRole("button", { name: "Choose Photo Folder" }).click()
+  await page.getByRole("button", { name: "Open folder" }).click()
   expect(await seen).toEqual({ inert: true, text: true, left: true, right: true })
 
   await expect(page.locator(".animate-welcome-out")).toHaveCount(0)
-  await expect(page.getByRole("button", { name: "Choose Photo Folder" })).toHaveCount(0)
+  await expect(page.getByRole("button", { name: "Open folder" })).toHaveCount(0)
 })
 
 test.describe("on a short screen", () => {
@@ -186,14 +203,14 @@ test.describe("on a short screen", () => {
   test("the side panels scroll instead of squeezing their cards", async ({ page }) => {
     await openProject(page)
     for (const name of ["One", "Two", "Three"]) {
-      const input = page.getByLabel("Add Folder", { exact: true })
+      const input = page.getByRole("textbox", { name: "Add folder" })
       await input.fill(name)
       await input.press("Enter")
       await expect(page.getByLabel(`Change shortcut for folder ${name}`)).toBeVisible()
     }
 
     for (const panel of [
-      page.getByRole("navigation", { name: "Sort Folders" }),
+      page.getByRole("navigation", { name: "Sort folders" }),
       page.getByRole("complementary", { name: "Photo details" })
     ]) {
       const result = await panel.evaluate(el => ({

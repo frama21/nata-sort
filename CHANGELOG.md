@@ -2,6 +2,29 @@
 
 All notable changes to this project are documented in this file.
 
+## [Unreleased]
+
+### Changed
+
+- **Follows the suite design guide** (`design-system/`, shared with RONA and KALA). Dark is the default
+  and there are two themes, Dark and Light (`data-theme` on `<html>`; no "follow the system" option).
+  Primary buttons are white on a darker teal fill, delete buttons white on crimson, and hover only
+  applies to a mouse. Settings now offers an **Accent colour** (teal, ember or blue) and **Reduce motion**.
+- **Reduce motion is an app setting**, not the device one. It stops slides and scales and keeps fades.
+- **Fewer animations.** Anything you do by keyboard (sorting with 1-9, Space, U, arrows) no longer
+  animates: no photo fade, filmstrip glide, badge pop or log slide. Opening and closing a project is
+  quicker (200-360 ms) and fades.
+- **Plainer wording.** Sentence case in English, "kamu" instead of "Anda" in Indonesian, no emoji,
+  and the start action is **Open folder** (**Buka folder**).
+- **Phones.** Taps no longer flash, controls do not select their text on a long press, the page no
+  longer pulls to refresh behind the app, and toasts and sheets keep clear of the notch and home bar.
+
+### Fixed
+
+- **An unreadable project file is no longer lost.** If `.nata-sort-db.json` is corrupt, in the wrong
+  format or from an incompatible version, NATA used to rebuild the database over it. It now keeps the
+  original next to it as `.nata-sort-db.unreadable-<time>.json` first and says so.
+
 ## [2.7.0] - 2026-10-24
 
 ### Added

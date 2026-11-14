@@ -35,7 +35,7 @@ test.beforeEach(async ({ page }) => {
     },
     [FOLDER, COUNT] as const
   )
-  await page.getByRole("button", { name: "Choose Photo Folder" }).click()
+  await page.getByRole("button", { name: "Open folder" }).click()
   await expect(page.getByRole("img", { name: "photo_001.png" })).toBeVisible()
 })
 

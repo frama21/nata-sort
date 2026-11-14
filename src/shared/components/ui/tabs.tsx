@@ -105,7 +105,7 @@ function TabsTrigger({ className, value, onClick, ...props }: TabsTriggerProps) 
       data-slot="tabs-trigger"
       data-state={active ? "active" : "inactive"}
       className={cn(
-        "relative inline-flex h-full flex-1 items-center justify-center gap-1.5 rounded-md px-2 text-[13px] font-medium whitespace-nowrap text-muted-foreground transition-[color,background-color,scale] duration-(--dur-slow) ease-(--ease) hover:text-foreground active:scale-[.97] disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "relative inline-flex h-full flex-1 items-center justify-center gap-1.5 rounded-md px-2 text-[13px] font-medium whitespace-nowrap text-muted-foreground transition-[color,background-color] duration-(--dur-fast) ease-(--ease) hover:text-foreground disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         "data-[state=active]:bg-surface-raised data-[state=active]:text-foreground",
         className
       )}

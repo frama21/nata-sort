@@ -29,7 +29,7 @@ const openProject = async (page: Page) => {
       await writable.close()
     }
   }, FOLDER)
-  await page.getByRole("button", { name: "Choose Photo Folder" }).click()
+  await page.getByRole("button", { name: "Open folder" }).click()
   await expect(page.getByRole("img", { name: "photo_1.png" })).toBeVisible()
   // Let the entrance finish so the exit is the only thing animating the panels.
   await expect(page.locator(".animate-welcome-out")).toHaveCount(0)
@@ -38,32 +38,35 @@ const openProject = async (page: Page) => {
 test("closing a project plays the workspace exit before returning to the start screen", async ({ page }) => {
   await openProject(page)
 
-  // The exit lasts ~280 ms, too short to poll for: watch the DOM from before the click.
+  // The exit lasts ~200 ms, too short to poll for: watch the DOM from before the click.
   const seen = page.evaluate(
     () =>
-      new Promise<{ left: boolean; right: boolean; inert: boolean }>(resolve => {
-        const timer = setTimeout(() => resolve({ left: false, right: false, inert: false }), 4000)
+      new Promise<{ fading: boolean; inert: boolean }>(resolve => {
+        const timer = setTimeout(() => resolve({ fading: false, inert: false }), 4000)
         new MutationObserver(() => {
-          const left = !!document.querySelector("nav.animate-slide-out-left")
-          const right = !!document.querySelector("aside.animate-slide-out-right")
-          if (left && right) {
+          // The whole workspace fades out (200 ms); its panels are inert meanwhile.
+          const fading = document.querySelector("[inert].animate-fade-out")
+          if (fading?.querySelector("nav")) {
             clearTimeout(timer)
-            resolve({ left, right, inert: !!document.querySelector("[inert] nav") })
+            resolve({ fading: true, inert: true })
           }
         }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["class", "inert"] })
       })
   )
   await page.getByRole("button", { name: "Close project" }).click()
-  expect(await seen).toEqual({ left: true, right: true, inert: true })
+  expect(await seen).toEqual({ fading: true, inert: true })
 
-  await expect(page.getByRole("button", { name: "Choose Photo Folder" })).toBeVisible()
-  await expect(page.getByRole("navigation", { name: "Sort Folders" })).toHaveCount(0)
+  await expect(page.getByRole("button", { name: "Open folder" })).toBeVisible()
+  await expect(page.getByRole("navigation", { name: "Sort folders" })).toHaveCount(0)
 })
 
-test("under reduced motion closing a project is immediate", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" })
+test("with Reduce motion on, closing a project still fades out and returns to the start screen", async ({
+  page
+}) => {
+  // "Reduce motion" is an app setting (not the OS one); the fade stays, only slides and scales stop.
+  await page.addInitScript(() => localStorage.setItem("nata-sort-reduce-motion", "true"))
   await openProject(page)
+  await expect(page.locator("html")).toHaveAttribute("data-reduce-motion", "true")
   await page.getByRole("button", { name: "Close project" }).click()
-  // No exit to wait for: well under the 280 ms an exit would take.
-  await expect(page.getByRole("button", { name: "Choose Photo Folder" })).toBeVisible({ timeout: 200 })
+  await expect(page.getByRole("button", { name: "Open folder" })).toBeVisible()
 })

@@ -125,15 +125,17 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
   )
 
   return (
-    <div inert={closing} className="flex min-h-full flex-col lg:h-full lg:min-h-0">
+    <div
+      inert={closing}
+      className={cn("flex min-h-full flex-col lg:h-full lg:min-h-0", closing && "animate-fade-out")}
+    >
       <div className="flex flex-1 flex-col lg:min-h-0 lg:flex-row">
         {isDesktop && (
           <nav
             aria-label={t("folder.title")}
             // Children keep their height (`*:shrink-0`): on a short screen the panel scrolls instead of squeezing its cards.
             className={cn(
-              "flex w-72 shrink-0 flex-col gap-3 overflow-y-auto border-r border-border bg-surface p-3 *:shrink-0",
-              closing ? "animate-slide-out-left" : "animate-slide-in-left"
+              "flex w-72 shrink-0 flex-col gap-3 overscroll-contain overflow-y-auto border-r border-border bg-surface p-3 *:shrink-0 animate-slide-in-left"
             )}
           >
             {foldersPanel}
@@ -143,8 +145,7 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
         {/* Canvas: view toggle + selection controls, progress, viewer / grid, filmstrip */}
         <div
           className={cn(
-            "flex min-w-0 flex-1 flex-col gap-3 bg-canvas p-3 pb-24 lg:min-h-0 lg:overflow-y-auto lg:pb-3",
-            closing ? "animate-sink" : "animate-rise-lg [animation-delay:45ms]"
+            "flex min-w-0 flex-1 flex-col gap-3 bg-canvas p-3 pb-24 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:pb-3 animate-rise"
           )}
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -263,8 +264,7 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
           <aside
             aria-label={t("editor.infoPanel")}
             className={cn(
-              "flex w-80 shrink-0 flex-col gap-3 overflow-y-auto border-l border-border bg-surface p-3 *:shrink-0",
-              closing ? "animate-slide-out-right" : "animate-slide-in-right [animation-delay:90ms]"
+              "flex w-80 shrink-0 flex-col gap-3 overscroll-contain overflow-y-auto border-l border-border bg-surface p-3 *:shrink-0 animate-slide-in-right"
             )}
           >
             {infoPanel}
@@ -282,7 +282,10 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
       {!isDesktop && (
         <>
           <Dialog open={sheet === "folders"} onOpenChange={open => !open && setSheet(null)}>
-            <DialogContent side="left" className="h-full content-start gap-3 overflow-y-auto p-3 pt-18">
+            <DialogContent
+              side="left"
+              className="h-full content-start gap-3 overflow-y-auto overscroll-contain p-3 pt-18"
+            >
               <DialogHeader className="sr-only">
                 <DialogTitle>{t("folder.title")}</DialogTitle>
               </DialogHeader>
@@ -290,7 +293,10 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
             </DialogContent>
           </Dialog>
           <Dialog open={sheet === "info"} onOpenChange={open => !open && setSheet(null)}>
-            <DialogContent side="bottom" className="max-h-[85dvh] content-start gap-3 overflow-y-auto p-3 pt-18">
+            <DialogContent
+              side="bottom"
+              className="max-h-[85dvh] content-start gap-3 overflow-y-auto overscroll-contain p-3 pt-18"
+            >
               <DialogHeader className="sr-only">
                 <DialogTitle>{t("editor.infoPanel")}</DialogTitle>
               </DialogHeader>

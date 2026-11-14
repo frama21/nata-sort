@@ -206,7 +206,7 @@ export const FolderManager = ({
                     onClick={() => setRecordingId(id => (id === folder.id ? null : folder.id))}
                     aria-label={t("folder.editShortcutAria", { name: folder.name })}
                     className={`grid size-8 shrink-0 place-items-center rounded-md text-sm font-semibold text-white transition-[filter] duration-(--dur-fast) pointer-coarse:size-11 ${folder.color} ${
-                      recordingId === folder.id ? "ring-2 ring-accent" : "hover:brightness-110"
+                      recordingId === folder.id ? "ring-2 ring-accent-strong" : "hover:brightness-110"
                     }`}
                   >
                     {recordingId === folder.id ? "?" : folder.shortcut ? folder.shortcut.toUpperCase() : "•"}

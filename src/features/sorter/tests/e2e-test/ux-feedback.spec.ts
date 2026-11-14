@@ -30,11 +30,11 @@ const open = async (page: Page, files: Seed) => {
     },
     [FOLDER, files] as const
   )
-  await page.getByRole("button", { name: "Choose Photo Folder" }).click()
+  await page.getByRole("button", { name: "Open folder" }).click()
 }
 
 const addFolder = async (page: Page, name: string) => {
-  const input = page.getByLabel("Add Folder", { exact: true })
+  const input = page.getByRole("textbox", { name: "Add folder" })
   await input.fill(name)
   await input.press("Enter")
   await expect(page.getByLabel(`Change shortcut for folder ${name}`)).toBeVisible()
@@ -49,7 +49,7 @@ test("a folder with nothing to sort explains why, and the message can be dismiss
 
   await alert.getByRole("button", { name: "Close" }).click()
   await expect(alert).toHaveCount(0)
-  await expect(page.getByRole("button", { name: "Choose Photo Folder" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Open folder" })).toBeVisible()
 })
 
 test("a photo that cannot be decoded shows an error with a working retry, not a broken image", async ({
@@ -127,8 +127,8 @@ test("closing the tab is only blocked while a write is in flight", async ({ page
   expect(await wouldBlockUnload()).toBe(false)
 })
 
-test("under reduced motion a loading spinner pulses instead of freezing", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" })
+test("with Reduce motion on, a loading spinner pulses instead of freezing", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("nata-sort-reduce-motion", "true"))
   await page.goto("/")
   const animation = await page.evaluate(() => {
     const el = document.createElement("div")

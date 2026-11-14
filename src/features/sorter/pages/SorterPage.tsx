@@ -13,11 +13,11 @@ import { EditorView } from "../components/EditorView"
 import { WelcomeView } from "../components/WelcomeView"
 import { useFileSystem } from "../hooks/useFileSystem"
 
-/** How long the start screen stays to lift away once a project opens (matches `--dur-slow`). */
-const WELCOME_EXIT_MS = 300
+/** How long the start screen stays to fade away once a project opens (matches the 200 ms `welcome-out`). */
+const WELCOME_EXIT_MS = 200
 
-/** How long the workspace plays its exit before the project is actually closed (matches `--dur-slow`). */
-const WORKSPACE_EXIT_MS = 280
+/** How long the workspace fades out before the project is actually closed (matches the 200 ms `fade-out`). */
+const WORKSPACE_EXIT_MS = 200
 
 /** The sorting workspace: pick a folder, then preview and file each photo. */
 export const SorterPage = () => {
@@ -47,10 +47,7 @@ export const SorterPage = () => {
   // The panels are inert meanwhile, so a second click or a stray key does nothing.
   const { projectName, closeProject } = fs
   const [closing, setClosing] = useState(false)
-  const requestClose = useCallback(() => {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) closeProject()
-    else setClosing(true)
-  }, [closeProject])
+  const requestClose = useCallback(() => setClosing(true), [])
   useEffect(() => {
     if (!closing) return
     const timer = setTimeout(() => {
@@ -106,7 +103,7 @@ export const SorterPage = () => {
             aria-hidden={welcomeLeaving || undefined}
             className={
               welcomeLeaving
-                ? "pointer-events-none absolute inset-0 z-10 animate-welcome-out bg-background"
+                ? "pointer-events-none absolute inset-0 z-(--z-sticky) animate-welcome-out bg-background"
                 : "h-full"
             }
           >

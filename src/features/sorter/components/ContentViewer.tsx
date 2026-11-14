@@ -75,7 +75,7 @@ export const ContentViewer = ({
   // Set once the automatic retries are used up (or a video cannot play); shows the error with a manual retry.
   const [loadFailed, setLoadFailed] = useState(false)
   // The last photo that finished showing. It stays on screen, under a loading chip, while the next one
-  // loads or decodes, and the new photo fades in over it (no blank or skeleton flash between photos).
+  // loads or decodes, and the new photo replaces it at once (no blank or skeleton flash between photos).
   const [shown, setShown] = useState<{ key: string; url: string } | null>(null)
   const [trackedKey, setTrackedKey] = useState(photo?.key)
   const imgRef = useRef<HTMLImageElement | null>(null)
@@ -192,7 +192,7 @@ export const ContentViewer = ({
 
   if (!photo) {
     return (
-      <div className="flex h-[50vh] items-center justify-center rounded-lg border border-border bg-canvas lg:h-auto lg:flex-1">
+      <div className="flex h-[50dvh] items-center justify-center rounded-lg border border-border bg-canvas lg:h-auto lg:flex-1">
         <div className="text-center">
           <AlertCircle className="mx-auto mb-3 size-10 text-muted-foreground" />
           <p className="text-sm text-muted-foreground">{t("viewer.noPhoto")}</p>
@@ -211,11 +211,7 @@ export const ContentViewer = ({
           {/* Sort status above the file type, both on the right. */}
           <div className="flex shrink-0 flex-col items-end gap-1.5">
             {currentFolder ? (
-              // Keyed by folder so the badge pops when a sort lands (or changes) on this photo.
-              <Badge
-                key={currentFolder.name}
-                className={cn("max-w-40 animate-pop-in text-white", currentFolder.color)}
-              >
+              <Badge key={currentFolder.name} className={cn("max-w-40 text-white", currentFolder.color)}>
                 <Check className="w-3 h-3" />
                 <span className="truncate">{currentFolder.name}</span>
               </Badge>
@@ -248,7 +244,7 @@ export const ContentViewer = ({
             <video
               key={photo.key}
               src={displayUrl!}
-              className="max-h-[75vh] w-full object-contain lg:max-h-full"
+              className="max-h-[75dvh] w-full object-contain lg:max-h-full"
               controls
               onError={() => setLoadFailed(true)}
             />
@@ -269,7 +265,7 @@ export const ContentViewer = ({
                   alt=""
                   aria-hidden
                   draggable={false}
-                  className="absolute inset-0 m-auto max-h-[75vh] w-full object-contain lg:max-h-full"
+                  className="absolute inset-0 m-auto max-h-[75dvh] w-full object-contain lg:max-h-full"
                   onError={() => setShown(null)} // its blob URL was revoked
                 />
               )}
@@ -283,7 +279,7 @@ export const ContentViewer = ({
               {held && !imgLoaded && (
                 <div
                   role="status"
-                  className="absolute top-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 rounded-full border border-border bg-surface-raised px-3 py-1.5 text-xs shadow-e1 [animation-delay:150ms] animate-fade-in"
+                  className="absolute top-3 left-1/2 z-(--z-sticky) flex -translate-x-1/2 items-center gap-2 rounded-full border border-border bg-surface-raised px-3 py-1.5 text-xs shadow-e1 [animation-delay:150ms] animate-fade-in"
                 >
                   <Spinner className="size-3.5" />
                   {rawPending ? t("viewer.decodingRaw") : t("common.loading")}
@@ -296,9 +292,10 @@ export const ContentViewer = ({
                   src={displayUrl!}
                   alt={photo.name || t("viewer.photoPreviewAlt")}
                   className={cn(
-                    "max-h-[75vh] w-full object-contain will-change-transform lg:max-h-full",
-                    // Hidden until decoded, then fades in over the held photo.
-                    imgLoaded ? "animate-fade-in" : "opacity-0"
+                    "max-h-[75dvh] w-full object-contain will-change-transform lg:max-h-full",
+                    // Hidden until decoded, then it replaces the held photo at once: navigating is a
+                    // keyboard action (100+ a day), so no fade.
+                    !imgLoaded && "opacity-0"
                   )}
                   style={{ transform: transform }}
                   draggable={false}
@@ -306,15 +303,18 @@ export const ContentViewer = ({
                   onMouseMove={updateLoupe}
                   onMouseLeave={hideLoupe}
                   onLoad={e => {
-                    // `load` can fire before the bitmap is decoded; start the fade only once it can paint,
-                    // or it would finish on a blank image and the photo would pop in.
+                    // `load` can fire before the bitmap is decoded; show the photo only once it can paint,
+                    // or it would appear blank first. Once shown it is the one held under the next photo.
                     const img = e.currentTarget
                     void img
                       .decode()
                       .catch(() => {})
-                      .finally(() => img.isConnected && setImgLoaded(true))
+                      .finally(() => {
+                        if (!img.isConnected) return
+                        setImgLoaded(true)
+                        if (displayUrl) setShown({ key: photo.key, url: displayUrl })
+                      })
                   }}
-                  onAnimationEnd={() => displayUrl && setShown({ key: photo.key, url: displayUrl })}
                   onError={() => {
                     // Some large images fail the first decode; recreate the
                     // object URL and retry instead of needing a manual reload.
@@ -333,7 +333,7 @@ export const ContentViewer = ({
               {loupe && displayUrl && !isZoomed && (
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none fixed z-30 hidden overflow-hidden rounded-full border-2 border-white shadow-e2 md:block"
+                  className="pointer-events-none fixed z-(--z-popover) hidden overflow-hidden rounded-full border-2 border-white shadow-e2 md:block"
                   style={{
                     width: LOUPE_SIZE,
                     height: LOUPE_SIZE,
@@ -358,7 +358,7 @@ export const ContentViewer = ({
                 >
                   <WithTooltip label={t("viewer.zoomOut")}>
                     <Button
-                      size="icon-xs"
+                      size="icon-sm"
                       variant="ghost"
 
                       aria-label={t("viewer.zoomOut")}
@@ -370,7 +370,7 @@ export const ContentViewer = ({
                   </WithTooltip>
                   <WithTooltip label={t("viewer.zoomReset")}>
                     <Button
-                      size="icon-xs"
+                      size="icon-sm"
                       variant="ghost"
 
                       aria-label={t("viewer.zoomReset")}
@@ -382,7 +382,7 @@ export const ContentViewer = ({
                   </WithTooltip>
                   <WithTooltip label={t("viewer.zoomIn")}>
                     <Button
-                      size="icon-xs"
+                      size="icon-sm"
                       variant="ghost"
 
                       aria-label={t("viewer.zoomIn")}
@@ -431,7 +431,7 @@ export const ContentViewer = ({
         >
           <Button
             variant="secondary"
-            size="icon-lg"
+            size="icon"
             aria-label={t("viewer.prevPhoto")}
             className="rounded-full border-border-strong bg-surface-raised shadow-e1 hover:bg-surface-hover"
             disabled={currentIndex === 0}
@@ -448,7 +448,7 @@ export const ContentViewer = ({
         >
           <Button
             variant="secondary"
-            size="icon-lg"
+            size="icon"
             aria-label={t("viewer.nextPhoto")}
             className="rounded-full border-border-strong bg-surface-raised shadow-e1 hover:bg-surface-hover"
             disabled={currentIndex === totalPhotos - 1}

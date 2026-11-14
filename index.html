@@ -1,14 +1,16 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-app="nata">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/png" href="/icon.png" />
     <link rel="apple-touch-icon" href="/icon.png" />
     <!-- Allow user zoom (WCAG 1.4.4 / 1.4.10); viewport-fit handles notches. -->
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F3F3F3" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1C1C1C" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content"
+    />
+    <meta name="theme-color" content="#232323" />
     <script src="/theme-init.js"></script>
     <!--
       Boot splash. Paints before the app bundle and its stylesheet load, so it is inline (the CSP
@@ -18,10 +20,10 @@
     -->
     <style>
       html {
-        background: #f3f3f3;
-      }
-      html.dark {
         background: #1c1c1c;
+      }
+      html[data-theme="light"] {
+        background: #f3f3f3;
       }
       body {
         margin: 0;
@@ -33,10 +35,10 @@
         align-items: center;
         justify-content: center;
         gap: 28px;
-        color: #111111;
-      }
-      html.dark .boot {
         color: #f3f3f3;
+      }
+      html[data-theme="light"] .boot {
+        color: #111111;
       }
       .boot-mark {
         width: 64px;
@@ -53,11 +55,11 @@
         width: 40%;
         height: 100%;
         border-radius: 3px;
-        background: #0a6a6d;
+        background: #4fd1c5;
         animation: boot-slide 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
       }
-      html.dark .boot-bar {
-        background: #4fd1c5;
+      html[data-theme="light"] .boot-bar {
+        background: #0a6a6d;
       }
       .boot-sr {
         position: absolute;
@@ -94,15 +96,14 @@
           transform: translateX(250%);
         }
       }
-      @media (prefers-reduced-motion: reduce) {
-        .boot-bar {
-          width: 100%;
-          animation: boot-pulse 1.5s ease-in-out infinite;
-        }
-        .boot-html,
-        .boot-piece {
-          animation: none;
-        }
+      /* "Reduce motion" is an app setting (data-reduce-motion on <html>, set by theme-init.js). */
+      html[data-reduce-motion="true"] .boot-bar {
+        width: 100%;
+        animation: boot-pulse 1.5s ease-in-out infinite;
+      }
+      html[data-reduce-motion="true"] .boot-html,
+      html[data-reduce-motion="true"] .boot-piece {
+        animation: none;
       }
       @keyframes boot-pulse {
         50% {

@@ -45,8 +45,7 @@ const Row = ({
         <span className="min-w-0">
           <span className="block truncate text-sm font-medium">{project.name}</span>
           <span className="block truncate text-xs text-muted-foreground">
-            {t("welcome.recent.photos", { count: project.photoCount })} ·{" "}
-            {t("welcome.recent.updated", { when: updated })}
+            {t("welcome.recent.meta", { count: project.photoCount, when: updated })}
           </span>
         </span>
       </button>
@@ -84,10 +83,7 @@ export const RecentProjects = ({ disabled, onOpen }: RecentProjectsProps) => {
 
   return (
     <section aria-labelledby="recent-projects-title" className="w-full text-left">
-      <h2
-        id="recent-projects-title"
-        className="mb-2 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase"
-      >
+      <h2 id="recent-projects-title" className="mb-2 text-xs font-medium text-muted-foreground">
         {t("welcome.recent.title")}
       </h2>
       <div

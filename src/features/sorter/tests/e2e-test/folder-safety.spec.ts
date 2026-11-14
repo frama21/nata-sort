@@ -22,12 +22,12 @@ test.beforeEach(async ({ page }) => {
       await writable.close()
     }
   }, FOLDER)
-  await page.getByRole("button", { name: "Choose Photo Folder" }).click()
+  await page.getByRole("button", { name: "Open folder" }).click()
   await expect(page.getByRole("img", { name: "photo_1.png" })).toBeVisible()
 })
 
 const addFolder = async (page: Page, name: string) => {
-  const input = page.getByLabel("Add Folder", { exact: true })
+  const input = page.getByRole("textbox", { name: "Add folder" })
   await input.fill(name)
   await input.press("Enter")
   await expect(page.getByLabel(`Change shortcut for folder ${name}`)).toBeVisible()
@@ -51,8 +51,8 @@ const filesIn = (page: Page, name: string) =>
   )
 
 for (const [mode, verb] of [
-  ["Copy", "Copy"],
-  ["Cut", "Move"]
+  ["Copy", "Copied"],
+  ["Cut", "Moved"]
 ] as const) {
   test(`${mode}: a shortcut that fires twice before the first sort finishes sorts the photo once`, async ({
     page
@@ -74,14 +74,14 @@ for (const [mode, verb] of [
       page
         .locator("aside")
         .getByRole("listitem")
-        .filter({ hasText: `${verb} → Keep` })
+        .filter({ hasText: `${verb} to Keep` })
     ).toHaveCount(1)
     expect(await filesIn(page, "Keep")).toEqual(["photo_1.png"])
   })
 }
 
 test("a rejected folder name stays in the field with an inline error", async ({ page }) => {
-  const input = page.getByLabel("Add Folder", { exact: true })
+  const input = page.getByRole("textbox", { name: "Add folder" })
   await input.fill("a/b")
   await input.press("Enter")
 
@@ -134,5 +134,5 @@ test("on a tablet, Escape cancels the delete confirmation but keeps the folders 
 test("on a tablet with no folder, the action bar leads to the folders sheet", async ({ page }) => {
   await page.setViewportSize({ width: 820, height: 1180 })
   await page.getByRole("button", { name: "Add a folder to start sorting" }).click()
-  await expect(page.getByLabel("Add Folder", { exact: true })).toBeVisible()
+  await expect(page.getByRole("textbox", { name: "Add folder" })).toBeVisible()
 })

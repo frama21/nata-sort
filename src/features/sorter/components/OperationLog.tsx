@@ -26,10 +26,10 @@ export const OperationLog = ({ operations }: OperationLogProps) => {
         <ul className="flex flex-col gap-1.5">
           {recentOps.map((op, i) => (
             // A batch can log several operations in the same millisecond. The index counts from the
-            // start of the log, so a new entry mounts (and rises) alone instead of re-keying the rest.
+            // start of the log, so a new entry mounts alone instead of re-keying the rest.
             <li
               key={`${op.timestamp}-${operations.length - 1 - i}`}
-              className="flex animate-rise items-center gap-3 rounded-md border border-border px-3 py-2"
+              className="flex items-center gap-3 rounded-md border border-border px-3 py-2"
             >
               <span
                 aria-hidden
@@ -46,7 +46,7 @@ export const OperationLog = ({ operations }: OperationLogProps) => {
                   {op.mode === "cut" ? <Scissors className="size-3" /> : <Copy className="size-3" />}
                   <span className="truncate">
                     {op.success
-                      ? `${op.mode === "cut" ? t("batch.verbMove") : t("batch.verbCopy")} → ${op.folderName}`
+                      ? t(op.mode === "cut" ? "log.movedTo" : "log.copiedTo", { folder: op.folderName })
                       : op.error || t("log.failed")}
                   </span>
                 </p>

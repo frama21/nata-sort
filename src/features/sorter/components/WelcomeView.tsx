@@ -26,11 +26,11 @@ export const WelcomeView = ({ isLoading, onLoadDirectory, onOpenRecent }: Welcom
     <div className="stagger mx-auto flex min-h-full w-full max-w-md flex-col items-center justify-center gap-4 p-6 text-center">
       {/* Decorative: the top bar carries the page's "NATA" heading. */}
       <div aria-hidden className="mb-2 flex flex-col items-center gap-5">
-        <NataMark className="size-20 text-brand-ink dark:text-brand-paper" />
+        <NataMark enter className="size-20 text-brand-ink dark:text-brand-paper" />
         <NataWordmark className="h-6 w-auto text-brand-ink dark:text-brand-paper" />
       </div>
       <p className="text-base text-balance text-muted-foreground">{t("welcome.description")}</p>
-      <Button size="lg" loading={isLoading} onClick={onLoadDirectory}>
+      <Button loading={isLoading} onClick={onLoadDirectory}>
         {!isLoading && <FolderOpen />}
         {isLoading ? t("welcome.ctaLoading") : t("welcome.cta")}
       </Button>

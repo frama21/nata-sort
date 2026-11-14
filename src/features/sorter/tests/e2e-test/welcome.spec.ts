@@ -6,18 +6,18 @@ test("shows the start screen with the folder picker", async ({ page }) => {
   await page.goto("/")
   await expect(page).toHaveTitle("NATA — Local Photo & Video Sorter")
   await expect(page.getByRole("heading", { name: "NATA", level: 1 })).toBeAttached()
-  await expect(page.getByRole("button", { name: "Choose Photo Folder" })).toBeEnabled()
+  await expect(page.getByRole("button", { name: "Open folder" })).toBeEnabled()
 })
 
 test("theme and language are set in the Appearance tab of the settings dialog", async ({ page }) => {
   await page.goto("/")
   const html = page.locator("html")
-  await expect(html).toHaveClass(/dark/)
+  await expect(html).toHaveAttribute("data-theme", "dark")
   await page.getByRole("button", { name: "Help & settings" }).click()
   await page.getByRole("tab", { name: "Appearance" }).click()
 
   await page.getByRole("radio", { name: "Light" }).click()
-  await expect(html).not.toHaveClass(/dark/)
+  await expect(html).toHaveAttribute("data-theme", "light")
 
   await page.getByRole("radio", { name: "Bahasa Indonesia" }).click()
   await expect(page.getByRole("dialog", { name: "Pengaturan" })).toBeVisible()
