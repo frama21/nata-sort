@@ -196,29 +196,23 @@
     animation: var(--animate-page-enter);
   }
 
-  /* Start screen ("Launcher"): each block rises 8 px and fades in over 360 ms, 60 ms apart. */
-  .stagger > * {
-    animation: rise 360ms var(--ease-out) backwards;
-  }
-  .stagger > *:nth-child(2) {
-    animation-delay: 60ms;
-  }
-  .stagger > *:nth-child(3) {
-    animation-delay: 120ms;
-  }
-  .stagger > *:nth-child(4) {
-    animation-delay: 180ms;
-  }
-  .stagger > *:nth-child(5) {
-    animation-delay: 240ms;
-  }
-  .stagger > *:nth-child(6) {
-    animation-delay: 300ms;
+  /* Start screen ("Launcher"): each block rises 8 px and fades in over 360 ms, 60 ms apart (--i is its
+     index). Only this screen and the workspace panels animate in. */
+  .enter {
+    animation: rise 360ms var(--ease-out) calc(var(--i, 0) * 60ms) backwards;
   }
 
-  /* The teal piece of the mark drops into its corner: 420 ms, starting 240 ms in. Units are the
-     mark's 256-unit canvas. */
-  .mark-cut {
+  /* The teal piece of the logo on the corner of the "Open folder" target; it drops in last (420 ms,
+     starting 240 ms in). */
+  .launcher-drop::after {
+    content: "";
+    position: absolute;
+    top: -10px;
+    right: -10px;
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    background: var(--accent);
     animation: cut-in 420ms var(--ease-out) 240ms backwards;
   }
 }

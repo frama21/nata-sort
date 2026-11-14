@@ -27,7 +27,8 @@ interface NavbarProps {
 export const Navbar = ({ navRoutes }: NavbarProps) => {
   const { t } = useTranslation()
   const closeProject = useProjectStore(s => s.close)
-  const projectOpen = useProjectStore(s => s.name !== null)
+  const projectName = useProjectStore(s => s.name)
+  const projectOpen = projectName !== null
   const { pathname } = useLocation()
   const activity = useActivity()
   // The start screen is the sorter route ("/") with no project open.
@@ -83,7 +84,8 @@ export const Navbar = ({ navRoutes }: NavbarProps) => {
             ))}
           </nav>
         ) : (
-          <span />
+          // With no view tabs, the middle of the bar names the open project (design-system TopBar).
+          <span className="hidden min-w-0 truncate text-sm text-muted-foreground md:block">{projectName}</span>
         )}
 
         <div className="col-start-3 flex min-w-0 items-center justify-end gap-1">

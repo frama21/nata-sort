@@ -4,6 +4,10 @@ declare global {
   interface Window {
     showDirectoryPicker(): Promise<FileSystemDirectoryHandle>
   }
+  // A dropped file or folder as a File System Access handle (Chromium); not part of lib.dom.
+  interface DataTransferItem {
+    getAsFileSystemHandle?: () => Promise<FileSystemHandle | null>
+  }
   // File System Access permission API (Chromium); not part of lib.dom.
   interface FileSystemHandle {
     queryPermission(descriptor?: { mode?: "read" | "readwrite" }): Promise<PermissionState>

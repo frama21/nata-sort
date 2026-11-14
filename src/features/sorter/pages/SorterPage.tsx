@@ -43,6 +43,12 @@ export const SorterPage = () => {
     return () => clearTimeout(timer)
   }, [welcomeLeaving])
 
+  // The start screen can be scrolled (a short screen); the workspace must start at the top.
+  const hasProject = totalPhotos > 0
+  useEffect(() => {
+    if (hasProject) document.getElementById("main")?.scrollTo(0, 0)
+  }, [hasProject])
+
   // Closing a project first plays the workspace's exit (the mirror of opening one), then closes it.
   // The panels are inert meanwhile, so a second click or a stray key does nothing.
   const { projectName, closeProject } = fs
@@ -112,6 +118,7 @@ export const SorterPage = () => {
               isLoading={fs.isLoading}
               onLoadDirectory={fs.loadDirectory}
               onOpenRecent={fs.openRecentProject}
+              onDropFolder={fs.openDroppedFolder}
             />
           </div>
         )}

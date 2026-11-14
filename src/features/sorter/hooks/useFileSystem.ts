@@ -87,6 +87,11 @@ export interface FileSystemHook {
   loadDirectory: () => Promise<void>
   /** Reopens a folder from the recent-projects list (asks for access again if needed). */
   openRecentProject: (id: string) => Promise<void>
+  /**
+   * Opens a folder dragged onto the start screen. Pass the promise from `item.getAsFileSystemHandle()`,
+   * called inside the drop event (the item is only valid there).
+   */
+  openDroppedFolder: (handle: Promise<FileSystemHandle | null>) => Promise<void>
   /** Closes the open project and returns to the start screen. Progress is already saved. */
   closeProject: () => void
   /** Resolves to true when the folder was created (false: nothing was created, the reason is shown). */
@@ -422,6 +427,25 @@ export const useFileSystem = (): FileSystemHook => {
           }
         }
         return recent.handle
+      }),
+    [openProject]
+  )
+
+  const openDroppedFolder = useCallback(
+    (dropped: Promise<FileSystemHandle | null>) =>
+      openProject(async () => {
+        const handle = await dropped
+        if (!handle || handle.kind !== "directory") throw new Error(t("toast.dropNotFolder"))
+        // A drop counts as a user gesture, so the browser may ask for write access here.
+        const dir = handle as FileSystemDirectoryHandle
+        const options = { mode: "readwrite" } as const
+        if (
+          (await dir.queryPermission(options)) !== "granted" &&
+          (await dir.requestPermission(options)) !== "granted"
+        ) {
+          throw new Error(t("toast.recentPermissionDenied"))
+        }
+        return dir
       }),
     [openProject]
   )
@@ -1129,6 +1153,7 @@ export const useFileSystem = (): FileSystemHook => {
     projectName,
     loadDirectory,
     openRecentProject,
+    openDroppedFolder,
     closeProject,
     addFolder,
     removeFolder,

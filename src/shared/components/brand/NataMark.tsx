@@ -2,9 +2,9 @@
  * NATA's mark: a tile with one corner open and a teal piece about to drop into it
  * ("every photo finds its place"). Solid fills only, built on a 256-unit canvas.
  * The tile follows `currentColor` (ink on light, paper on dark); the piece is the brand teal.
- * With `enter`, the piece drops into its corner (start screen). Brand kit and usage rules: `docs/brand/`.
+ * Brand kit and usage rules: `docs/brand/`.
  */
-export const NataMark = ({ className, enter = false }: { className?: string; enter?: boolean }) => (
+export const NataMark = ({ className }: { className?: string }) => (
   <svg aria-hidden viewBox="0 0 256 256" className={className} focusable="false">
     <g transform="translate(-6 2)">
       <path
@@ -13,7 +13,7 @@ export const NataMark = ({ className, enter = false }: { className?: string; ent
       />
       <path
         d="M176 20H224A12 12 0 0 1 236 32V80A12 12 0 0 1 224 92H176A12 12 0 0 1 164 80V32A12 12 0 0 1 176 20Z"
-        className={enter ? "fill-brand-accent mark-cut" : "fill-brand-accent"}
+        className="fill-brand-accent"
       />
     </g>
   </svg>

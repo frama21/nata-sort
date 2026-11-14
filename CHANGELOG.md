@@ -40,6 +40,9 @@ All notable changes to this project are documented in this file.
 - **Phones, tidier.** The folder panel is shorter (40% of the screen, 35% on a short one), the toolbar
   is icons only, toasts sit at the bottom above the action bar, and the shortcut legend and its setting
   only appear where there is a mouse.
+- **A new start screen.** One title, one sentence, the recent projects, and one main action: a framed
+  **Open folder** target with the logo's teal piece on its corner. You can also drag a project folder
+  onto it. Everything rises in once; the top bar shows the open project's name.
 - **Phones.** Taps no longer flash, controls do not select their text on a long press, the page no
   longer pulls to refresh behind the app, and toasts and sheets keep clear of the notch and home bar.
 
