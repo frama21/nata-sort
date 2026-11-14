@@ -1,0 +1,13 @@
+<!-- @dsCard group="Primitif" height=110 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>NumberField</title></head>
+<body>
+<div id="root"></div>
+<script>
+  var C = window.CS, h = React.createElement;
+  function apps(f){return h('div',{className:'cs-apps'},['nata','rona','kala'].map(function(a){return h('div',{key:a,'data-app':a},h('div',{className:'cs-app-label'},h(C.SelectionMark,{app:a,inline:true}),C.APPS[a].name),f(a));}));}
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div',{className:'cs-row'},h(C.NumberField,{label:'Lebar',defaultValue:'3840',unit:'px'}),h(C.NumberField,{label:'Kualitas',defaultValue:'90',unit:'%'}),h(C.NumberField,{label:'Durasi',defaultValue:'4,0',unit:'dtk'})));
+</script>
+</body>
+</html>

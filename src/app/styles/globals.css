@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* The suite guide (design-system/) has its own preview pages; keep their classes out of NATA's CSS. */
+@source not "../../../design-system";
 @import "@fontsource-variable/inter";
 @import "./tokens.css";
 

@@ -9,6 +9,9 @@ pnpm-lock.yaml
 # mermaid diagrams — kept out of the code formatter.
 *.md
 
+# Suite design-system guide, copied by the sync script; must stay byte-identical.
+design-system
+
 # Tooling / local state
 .claude
 .firebase

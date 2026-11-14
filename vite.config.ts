@@ -95,6 +95,8 @@ export default defineConfig({
     })
   ],
   optimizeDeps: {
+    // Only crawl the app entry; other *.html (design-system previews, graphify-out) are not the app.
+    entries: ["index.html"],
     exclude: ["mediainfo.js"]
   },
   resolve: {

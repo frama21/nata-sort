@@ -39,7 +39,8 @@ const boundaryRules = [
 ]
 
 export default defineConfig([
-  globalIgnores(["dist", "playwright-report", "test-results"]),
+  // design-system/ is the suite guide copied in by the sync script; it is not app code.
+  globalIgnores(["dist", "playwright-report", "test-results", "design-system"]),
   {
     files: ["**/*.{ts,tsx}"],
     extends: [

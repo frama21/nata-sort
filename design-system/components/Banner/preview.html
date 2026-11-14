@@ -1,0 +1,13 @@
+<!-- @dsCard group="Non-primitif" height=200 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Banner</title></head>
+<body>
+<div id="root"></div>
+<script>
+  var C = window.CS, h = React.createElement;
+  function apps(f){return h('div',{className:'cs-apps'},['nata','rona','kala'].map(function(a){return h('div',{key:a,'data-app':a},h('div',{className:'cs-app-label'},h(C.SelectionMark,{app:a,inline:true}),C.APPS[a].name),f(a));}));}
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div',{className:'cs-col'},h(C.Banner,{tone:'info',title:'Dibuka hanya baca'},'Project ini disimpan oleh versi yang lebih baru. Perbarui app untuk mengedit.'),h(C.Banner,{tone:'warning',title:'3 file tidak ditemukan',action:h(C.Button,{size:'dense'},'Cari ulang')},'File dipindah di luar app. Metadata tetap tersimpan.'),h(C.Banner,{tone:'danger',title:'Katalog rusak'},'Dipulihkan dari cadangan terakhir. Perubahan 5 menit terakhir mungkin hilang.')));
+</script>
+</body>
+</html>

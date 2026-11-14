@@ -4,6 +4,7 @@
 node_modules
 dist
 docs
+design-system
 *.log
 .DS_Store
 **/.DS_Store

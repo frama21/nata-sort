@@ -99,6 +99,7 @@ src/
 │   └── media/  # format registry, metadata extraction, RAW decoding (no routes, public API in index.ts)
 ├── shared/     # business-agnostic building blocks: UI primitives, i18n, status toasts, cn(), route types
 └── test/       # global test setup and test doubles (in-memory File System Access handles)
+design-system/  # suite guide copied by the sync script; reference only, never imported (see Documentation)
 ```
 
 Each feature uses only the folders it needs (`components/`, `hooks/`, `pages/`,
@@ -266,6 +267,19 @@ Detailed project documentation lives in [`docs/`](docs/):
 | [DEPLOYMENT.md](docs/DEPLOYMENT.md) | Deployment guide — Docker Compose, the server, and Firebase Hosting. |
 | [SECURITY.md](docs/SECURITY.md) | Security policy, threat model, and audit report. |
 | [brand/](docs/brand/README.md) | Logo kit (SVG/PNG), colours, and usage rules. |
+
+### Suite design system guide
+
+[`design-system/`](design-system/README.md) is the shared guide for NATA, RONA, and KALA: spec, tokens,
+component guidance and previews, logos, and the `.creative-suite.json` contract. It is a reference, not app
+code: nothing in `src/` imports it, and it is excluded from ESLint, Prettier, Tailwind's class scan, Vite's
+dependency scan, and the Docker build context. It is included in the graphify knowledge graph, so the design
+language is searchable alongside the code.
+
+Do not edit it here. It is a copy of the single source at the root of the creative-suite workspace and is
+updated with `node design-system/scripts/sync.mjs --only nata-sort`, run from the workspace root
+(`--check` reports drift if the copy was edited by hand). NATA's own components follow the guide but live in
+`src/`.
 
 ## Changelog
 

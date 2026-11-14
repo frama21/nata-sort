@@ -1,0 +1,40 @@
+<!-- @dsCard height=288 -->
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Cover</title>
+<style>
+  html, body { margin: 0; padding: 0; background: var(--bg); }
+  .cover { position: relative; width: 960px; height: 288px; background: var(--bg); overflow: hidden; font-family: var(--font-sans); font-feature-settings: "cv11"; }
+  .art { position: absolute; left: 480px; top: 0; width: 480px; height: 288px; }
+  .frame { fill: var(--frame); }
+  .ember { fill: var(--rona-accent); }
+  .teal { fill: var(--nata-accent); }
+  .blue { fill: var(--kala-accent); }
+  .text { position: absolute; left: 40px; bottom: 32px; max-width: 440px; display: flex; flex-direction: column; gap: 12px; }
+  .name { margin: 0; font-size: 84px; line-height: 0.95; font-weight: 600; letter-spacing: -0.02em; color: var(--fg); }
+  .tag { margin: 0; font-size: 14px; line-height: 20px; color: var(--fg-muted); }
+</style>
+</head>
+<body>
+<div class="cover">
+  <!--
+    blocks: frame (paper/ink) 200x200 at radius-xl x2, rona-accent disc r34, nata-accent tile 64 at radius-lg, kala-accent slab 20x216 at radius-full
+    arrangement: one large frame with its top-right corner open, the ember disc sitting in the opening, teal tile and blue playhead as satellites, mirroring the three logos
+    pattern row: literal motif (the frame and its piece), chosen because every app logo is built from this frame-and-piece rule
+    steps and radii: space-6 (24) gaps, space-8 (32) insets; radius-lg 12, radius-xl 16 doubled to 32 for the frame corners
+  -->
+  <svg class="art" viewBox="0 0 480 288" aria-hidden="true">
+    <path class="frame" d="M182 56 H254 A16 16 0 0 1 270 72 V120 A16 16 0 0 0 286 136 H334 A16 16 0 0 1 350 152 V224 A32 32 0 0 1 318 256 H182 A32 32 0 0 1 150 224 V88 A32 32 0 0 1 182 56 Z"/>
+    <circle class="ember" cx="314" cy="92" r="34"/>
+    <rect class="teal" x="62" y="168" width="64" height="64" rx="12"/>
+    <rect class="blue" x="390" y="40" width="20" height="216" rx="10"/>
+  </svg>
+  <div class="text">
+    <h1 class="name">Creative<br>Suite</h1>
+    <p class="tag">Satu bingkai, tiga potongan: NATA, RONA, KALA.</p>
+  </div>
+</div>
+</body>
+</html>

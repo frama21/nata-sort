@@ -5,6 +5,10 @@
 > (teal), the mark and the screens are NATA's own**.
 >
 > Related: [DESIGN.md](DESIGN.md) · [ARCHITECTURE.md](ARCHITECTURE.md) · [SECURITY.md](SECURITY.md) · [PRINCIPLES.md](PRINCIPLES.md)
+>
+> **Migration target:** the suite guide in [`design-system/`](../design-system/README.md) (shared with RONA and
+> KALA). This document describes what is implemented today; where the two differ, the guide is where NATA is
+> heading. The guide is a synced copy: do not edit it in this repo.
 
 ## 1. Principles
 
