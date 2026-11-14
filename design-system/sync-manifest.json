@@ -1,7 +1,7 @@
 {
   "note": "Salinan otomatis. Jangan edit di sini; ubah sumber di design-system/ root workspace lalu jalankan sync.",
   "files": {
-    "README.md": "8890053e23494980a5e2f054d76f479049a0185e2e8c09abca613ca6715000e6",
+    "README.md": "3f9aed61736e3d760ff0a0e2041af18b7c77efc53bafe1d7f07ab026ab0780e2",
     "assets/Logos/README.md": "1443597135ebd3cf529a06cb20d435379fe3ea4298989a6260f2fd56c0a57a1f",
     "assets/Logos/kala-horizontal-color.svg": "3ada9e0d62fe28ea39f8a50329f67c95d921a6e43fbad5fb04eb35b9f38a31a3",
     "assets/Logos/kala-horizontal-reversed.svg": "69a237620484a6714b6023ff3352c204a3ee39aff079448d79e75cd20c63c684",
@@ -91,7 +91,7 @@
     "components/index.d.ts": "0abf0df06c43048ce16653bcad22e3bf959f4d08af610f1ce8be3408466d66ab",
     "fonts/OFL.txt": "3b0a5fca3d17942cde889069889dedbbbd075e9b599968c82a95f4d944e9b345",
     "fonts/inter-latin-wght-normal.woff2": "3100e775e8616cd2611beecfa23a4263d7037586789b43f035236a2e6fbd4c62",
-    "showcase/index.html": "9a66e09a967f24e43ffee2327314733b38a2801d96d647175f06a49282eb0cde",
+    "showcase/index.html": "3e4ab1377083940f1f2e34f49ee1f1c5040f3bfc6a9dc47ce957839b87facdc3",
     "tokens.css": "4dc53035acf299fe4875cd58886112c268833ecea7c6e3c33d8e91a193989448",
     "tokens.json": "82901d0273c677955e9d813619f3afa9fc34cb2351edf52fa103c75b33f97f52"
   }

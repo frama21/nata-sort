@@ -84,7 +84,7 @@ Baseline yang wajib ada di ketiga app:
 
 - Meta viewport `width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content`. Jangan pernah `user-scalable=no` atau `maximum-scale=1`.
 - `-webkit-tap-highlight-color: transparent` dan `-webkit-text-size-adjust: 100%` di `html`.
-- Semua `:hover` di dalam `@media (hover: hover) and (pointer: fine)`; umpan balik sentuh lewat `:active`.
+- Semua `:hover` di dalam `@media (hover: hover) and (pointer: fine)`; umpan balik sentuh lewat `:active`. Di Tailwind v4, bila varian `hover` ingin ikut menuntut pointer halus, tulis dalam bentuk blok: `@custom-variant hover { @media (hover: hover) and (pointer: fine) { &:hover { @slot; } } }`. Bentuk satu baris `@custom-variant hover (@media ... { &:hover })` lolos build tapi menghapus semua aturan `hover:` dari CSS; periksa CSS hasil build setelah mengubahnya.
 - Tombol, tab, chip, dan item: `touch-action: manipulation` dan `user-select: none`. Teks konten tetap bisa dipilih.
 - Input, textarea, select 16px saat `pointer: coarse` agar iOS tidak zoom.
 - Kerangka app `100dvh`, bukan `100vh`. `overscroll-behavior: none` di `html, body`; panel dan isi sheet `overscroll-behavior: contain`.
