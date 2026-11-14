@@ -298,8 +298,33 @@ const sanitizeState = (s: CompleteProjectState): CompleteProjectState => ({
 })
 
 /**
+ * A state file the app cannot use is the user's data, and the fresh database that follows would
+ * overwrite it. Copy it aside under a unique name first (best effort, never throws).
+ * @param dirHandle Handle of the opened project folder.
+ * @param content The unreadable file's text.
+ * @returns The backup's file name, or `null` if it could not be written.
+ */
+const keepUnreadableDatabase = async (
+  dirHandle: FileSystemDirectoryHandle,
+  content: string
+): Promise<string | null> => {
+  const name = `.nata-sort-db.unreadable-${new Date().toISOString().replace(/[:.]/g, "-")}.json`
+  try {
+    const writable = await (await dirHandle.getFileHandle(name, { create: true })).createWritable()
+    await writable.write(content)
+    await writable.close()
+    addStatus({ type: "success", message: t("toast.dbKept", { name }), icon: "db" })
+    return name
+  } catch (err) {
+    console.error("[DB] Could not keep a copy of the unreadable file:", err)
+    return null
+  }
+}
+
+/**
  * Load project state from database file. Returns null (and warns the user) for
- * a missing, corrupt, or incompatible-version file — never throws.
+ * a missing, corrupt, or incompatible-version file — never throws. An unusable file is copied aside
+ * (`keepUnreadableDatabase`) before the caller starts a fresh database over it.
  * @param dirHandle Handle of the opened project folder.
  * @returns The saved state, or `null` if it is missing or unusable.
  */
@@ -325,6 +350,7 @@ const loadProjectState = async (dirHandle: FileSystemDirectoryHandle): Promise<C
       icon: "db"
     })
     console.error("[DB] Corrupt JSON, ignoring:", err)
+    await keepUnreadableDatabase(dirHandle, content)
     return null
   }
 
@@ -335,6 +361,7 @@ const loadProjectState = async (dirHandle: FileSystemDirectoryHandle): Promise<C
       icon: "db"
     })
     console.warn("[DB] Invalid state shape, ignoring")
+    await keepUnreadableDatabase(dirHandle, content)
     return null
   }
 
@@ -345,6 +372,7 @@ const loadProjectState = async (dirHandle: FileSystemDirectoryHandle): Promise<C
       icon: "db"
     })
     console.warn(`[DB] Version mismatch (${parsed.version} != ${DB_VERSION}), resetting`)
+    await keepUnreadableDatabase(dirHandle, content)
     return null
   }
 

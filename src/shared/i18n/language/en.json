@@ -187,6 +187,7 @@
   "toast.dbModeFailed": "Failed to update mode",
   "toast.dbCreated": "New project database created",
   "toast.dbCorrupt": "Database corrupt, rebuilt",
+  "toast.dbKept": "The unreadable file was kept as {name}",
   "toast.dbInvalid": "Invalid database format, rebuilt",
   "toast.dbIncompatible": "Database version {version} incompatible, rebuilt",
   "toast.recentRemoved": "Removed from recent projects. Your files were not touched.",

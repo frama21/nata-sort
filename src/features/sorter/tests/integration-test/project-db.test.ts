@@ -71,6 +71,35 @@ describe("project database (service + folder handle)", () => {
     expect((await readDb(dir)).version).toBe("2.0")
   })
 
+  it.each([
+    ["corrupt JSON", "{not json"],
+    ["an invalid shape", JSON.stringify({ hello: "world" })],
+    ["an old version", JSON.stringify(validState({ version: "1.0" }))]
+  ])("keeps the unusable file under another name instead of losing it (%s)", async (_, content) => {
+    const dir = new MemoryDirectoryHandle()
+    dir.addFile(DB, content)
+
+    await initProjectDatabase(dir.asHandle())
+
+    const kept = [...dir.files.keys()].filter(name => name.startsWith(".nata-sort-db.unreadable-"))
+    expect(kept).toHaveLength(1)
+    expect(await dir.files.get(kept[0])?.text()).toBe(content) // byte for byte
+    expect(useStatusStore.getState().statuses.map(s => s.message)).toContain(
+      `The unreadable file was kept as ${kept[0]}`
+    )
+  })
+
+  it("makes no copy when the database is fine or missing", async () => {
+    const fresh = new MemoryDirectoryHandle()
+    await initProjectDatabase(fresh.asHandle())
+    const good = new MemoryDirectoryHandle()
+    good.addFile(DB, JSON.stringify(validState()))
+    await initProjectDatabase(good.asHandle())
+
+    for (const dir of [fresh, good])
+      expect([...dir.files.keys()].some(name => name.includes("unreadable"))).toBe(false)
+  })
+
   it.each(["nata-sort-db.json", "nata-photo-db.json", "photo-sorter-db.json"])(
     "migrates progress from the older %s",
     async legacy => {

@@ -186,6 +186,7 @@
   "toast.dbModeFailed": "Gagal update mode",
   "toast.dbCreated": "Database project baru dibuat",
   "toast.dbCorrupt": "Database rusak, dibuat ulang",
+  "toast.dbKept": "File yang tidak terbaca disimpan sebagai {name}",
   "toast.dbInvalid": "Format database tidak valid, dibuat ulang",
   "toast.dbIncompatible": "Database versi {version} tidak kompatibel, dibuat ulang",
   "toast.recentRemoved": "Dihapus dari proyek terbaru. Filemu tidak disentuh.",
