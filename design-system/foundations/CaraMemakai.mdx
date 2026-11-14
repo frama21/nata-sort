@@ -1,0 +1,50 @@
+import { Meta } from "@storybook/addon-docs/blocks"
+
+<Meta title="Mulai/Cara memakai" />
+
+# Cara memakai
+
+Design system ini adalah acuan untuk NATA, RONA, dan KALA. Tiap app membangun komponennya sendiri mengikuti acuan ini; tidak ada paket bersama yang diimpor.
+
+## Membuka Storybook
+
+Dari folder `design-system/` di root workspace:
+
+```sh
+pnpm install
+pnpm storybook
+```
+
+Lalu buka http://127.0.0.1:6006.
+
+## Toolbar
+
+- **App**: "Ketiga app" merender tiap story tiga kali berdampingan dengan aksen dan penanda pilihan masing-masing app. Pilih satu app untuk melihat satu kolom.
+- **Tema**: Gelap atau Terang, dipasang lewat `data-theme` di `<html>` seperti skrip boot app.
+- **Gerak**: Kurangi animasi, dipasang lewat `data-reduce-motion="true"`. Ini pengaturan app, bukan pengaturan OS.
+- **Viewport** untuk lebar HP, dan tab **Accessibility** untuk pemeriksaan aksesibilitas tiap story.
+
+## Isi tiap komponen
+
+- **Docs**: panduan (kapan dipakai, aturan, gerak), tabel props dari tipe TypeScript, lalu semua story.
+- **Playground**: semua props bisa diubah lewat panel Controls.
+- Story lain menampilkan tiap varian dan state.
+
+## Struktur sumber
+
+| Folder | Isi |
+|---|---|
+| `components/<Nama>/` | `<Nama>.tsx` (implementasi acuan), `<Nama>.stories.tsx` (semua varian), `README.md` (panduan) |
+| `components/styles.css` | Gaya semua komponen, memakai token |
+| `lib/` | Ikon, data app, logo, util bersama |
+| `foundations/` | Halaman Mulai dan Fondasi |
+| `tokens.json` | Sumber token. `tokens.css` dibangun darinya |
+
+## Mengubah design system
+
+1. Ubah sumber di `design-system/` root workspace, bukan salinan di repo.
+2. Bila `tokens.json` berubah: `pnpm tokens`.
+3. Periksa: `pnpm typecheck`.
+4. Salin ke ketiga repo: `pnpm sync`, lalu `pnpm sync:check`.
+
+Salinan di `rona-photo/design-system`, `nata-sort/design-system`, dan `kala-video/design-system` berisi sumber yang sama (tanpa konfigurasi Storybook dan `node_modules`) agar sesi app dan graphify bisa membacanya.

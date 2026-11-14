@@ -12,4 +12,4 @@ Bagian Tampilan di Pengaturan, sama di tiga app: tema, warna aksen, bahasa, dan 
 - Simpan per app (origin berbeda): `theme`, `accent`, `reduceMotion`.
 - Pasang `data-theme`, `data-accent`, dan `data-reduce-motion` di `<html>` sebelum paint lewat skrip kecil dari origin app sendiri (mis. `/boot-prefs.js`), karena CSP melarang skrip inline. Ini juga mencegah kilatan tema.
 - Perbarui `<meta name="theme-color">` dari skrip yang sama setiap tema berganti, dengan warna `surface-1` tema aktif.
-- Preview ini mengubah tema, aksen, dan Kurangi animasi untuk seluruh halaman preview.
+- Lewat prop `target`, atribut dapat dipasang di elemen lain selain `<html>`. Story di Storybook memakai ini agar hanya bingkai story yang berubah.

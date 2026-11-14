@@ -1,0 +1,347 @@
+/* Creative Suite components. Nilai datang dari tokens.css; file ini memetakan aksen dan menata komponen. */
+
+/* ---------- Aksen ----------
+   data-app   : identitas app (bentuk SelectionMark, aksen bawaan).
+   data-accent: pilihan aksen user di Pengaturan (nata | rona | kala). Menimpa bawaan. */
+:root, [data-app="rona"], [data-accent="rona"] { --accent: var(--rona-accent); --accent-strong: var(--rona-accent-strong); --accent-on-soft: color-mix(in srgb, var(--accent-strong) 75%, var(--fg)); --accent-soft: var(--rona-accent-soft); --accent-fill: var(--rona-fill); --on-accent: var(--on-rona-fill); }
+[data-app="nata"], [data-accent="nata"] { --accent: var(--nata-accent); --accent-strong: var(--nata-accent-strong); --accent-on-soft: color-mix(in srgb, var(--accent-strong) 75%, var(--fg)); --accent-soft: var(--nata-accent-soft); --accent-fill: var(--nata-fill); --on-accent: var(--on-nata-fill); }
+[data-app="kala"], [data-accent="kala"] { --accent: var(--kala-accent); --accent-strong: var(--kala-accent-strong); --accent-on-soft: color-mix(in srgb, var(--accent-strong) 75%, var(--fg)); --accent-soft: var(--kala-accent-soft); --accent-fill: var(--kala-fill); --on-accent: var(--on-kala-fill); }
+[data-app][data-accent="rona"] { --accent: var(--rona-accent); --accent-strong: var(--rona-accent-strong); --accent-on-soft: color-mix(in srgb, var(--accent-strong) 75%, var(--fg)); --accent-soft: var(--rona-accent-soft); --accent-fill: var(--rona-fill); --on-accent: var(--on-rona-fill); }
+[data-app][data-accent="nata"] { --accent: var(--nata-accent); --accent-strong: var(--nata-accent-strong); --accent-on-soft: color-mix(in srgb, var(--accent-strong) 75%, var(--fg)); --accent-soft: var(--nata-accent-soft); --accent-fill: var(--nata-fill); --on-accent: var(--on-nata-fill); }
+[data-app][data-accent="kala"] { --accent: var(--kala-accent); --accent-strong: var(--kala-accent-strong); --accent-on-soft: color-mix(in srgb, var(--accent-strong) 75%, var(--fg)); --accent-soft: var(--kala-accent-soft); --accent-fill: var(--kala-fill); --on-accent: var(--on-kala-fill); }
+
+/* ---------- Gerak ----------
+   --motion 1 = normal, 0 = Kurangi animasi (switch app, bukan pengaturan OS).
+   Gerak geser/skala dikalikan --motion; fade opacity tetap berjalan. */
+:root { --motion: 1; }
+[data-reduce-motion="true"] { --motion: 0; }
+[data-reduce-motion="true"] .cs-skeleton { animation: none; opacity: 0.8; }
+
+/* ---------- Baseline mobile ---------- */
+html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
+html, body { background: var(--bg); color: var(--fg); font-family: var(--font-sans); font-size: 14px; line-height: 20px; font-feature-settings: "cv11"; -webkit-font-smoothing: antialiased; }
+body { margin: 0; padding: 16px; }
+button, a, [role="button"], [role="tab"], [role="switch"], label.cs-choice, .cs-chip, .cs-thumb, .cs-suite-item { touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+
+.cs-num { font-variant-numeric: tabular-nums; }
+.cs-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.cs-col { display: flex; flex-direction: column; gap: var(--space-3); }
+.cs-apps { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--space-4); }
+.cs-app-label { font-size: 12px; line-height: 16px; color: var(--fg-muted); margin-bottom: var(--space-2); display: flex; align-items: center; gap: var(--space-2); }
+.cs-stagebox { position: relative; min-height: 320px; border-radius: var(--radius-lg); overflow: hidden; background: var(--bg); border: 1px solid var(--border); }
+
+/* Fokus: cincin dua lapis, sama di semua elemen. */
+.cs-btn:focus-visible, .cs-input:focus-visible, .cs-seg-item:focus-visible, .cs-tab:focus-visible, .cs-check:focus-visible, .cs-switch:focus-visible, .cs-thumb:focus-visible, .cs-menu-item:focus-visible, .cs-select:focus-visible, .cs-star:focus-visible, .cs-chip:focus-visible, .cs-suite-item:focus-visible, .cs-drop:focus-visible, .cs-swatch:focus-visible {
+  outline: none; box-shadow: 0 0 0 2px var(--focus-inner), 0 0 0 4px var(--focus-outer);
+}
+.cs-icon { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.cs-icon-lg { width: 20px; height: 20px; }
+.cs-icon-xl { width: 40px; height: 40px; stroke-width: 1.5; }
+
+/* ---------- Button ----------
+   Warna (neutral, accent, danger) mengisi variabel lokal; varian (elevated, flat, tonal, outlined, text, plain)
+   hanya memilih variabel mana yang dipakai. --b-ink lolos 4.6:1 di surface, soft, dan hover di dua tema. */
+.cs-btn { --b-fill: color-mix(in srgb, var(--fg) 16%, var(--surface-1)); --b-on: var(--fg); --b-ink: var(--fg); --b-line: var(--border-strong); --b-soft: color-mix(in srgb, var(--fg) 8%, var(--surface-1));
+  position: relative; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; height: var(--control); padding: 0 var(--space-4); border-radius: var(--radius-md); border: 1px solid transparent; background: transparent; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; white-space: nowrap; text-decoration: none;
+  transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out); }
+.cs-btn-accent { --b-fill: var(--accent-fill); --b-on: var(--on-accent); --b-ink: var(--accent-on-soft); --b-line: var(--accent); --b-soft: var(--accent-soft); }
+.cs-btn-danger { --b-fill: var(--danger-fill); --b-on: var(--on-danger-fill); --b-ink: color-mix(in srgb, var(--danger) 75%, var(--fg)); --b-line: var(--danger); --b-soft: color-mix(in srgb, var(--danger) 16%, var(--surface-1)); }
+.cs-btn-content { display: inline-flex; align-items: center; gap: var(--space-2); }
+.cs-btn:active:not(:disabled) { transform: scale(calc(1 - 0.03 * var(--motion))); }
+.cs-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.cs-btn-elevated, .cs-btn-flat { background: var(--b-fill); color: var(--b-on); }
+.cs-btn-elevated { box-shadow: var(--shadow-e1); }
+.cs-btn-accent.cs-btn-elevated, .cs-btn-accent.cs-btn-flat, .cs-btn-danger.cs-btn-elevated, .cs-btn-danger.cs-btn-flat { font-weight: 600; }
+.cs-btn-tonal { background: var(--b-soft); color: var(--b-ink); }
+.cs-btn-outlined { color: var(--b-ink); border-color: var(--b-line); }
+.cs-btn-text { color: var(--b-ink); }
+.cs-btn-plain { color: var(--b-ink); }
+.cs-btn-plain.cs-btn-neutral { color: var(--fg-muted); }
+/* Ukuran: tinggi, padding kiri-kanan, jarak ikon, dan ukuran teks naik bersama. */
+.cs-btn-small { height: var(--control-sm); padding: 0 var(--space-3); font-size: 13px; }
+.cs-btn-small .cs-btn-content { gap: 6px; }
+.cs-btn-large { height: var(--control-lg); padding: 0 var(--space-6); font-size: 16px; }
+.cs-btn-large .cs-icon { width: 20px; height: 20px; }
+.cs-btn-block { display: flex; width: 100%; }
+/* Ikon saja: lingkaran, lebar = tinggi. */
+.cs-btn-icon { width: var(--control); padding: 0; border-radius: var(--radius-full); }
+.cs-btn-icon.cs-btn-small { width: var(--control-sm); }
+.cs-btn-icon.cs-btn-large { width: var(--control-lg); }
+/* Loader: isi disembunyikan tapi tetap memegang lebar, spinner di tengah memakai warna teks tombol. */
+.cs-btn[aria-busy="true"] { cursor: progress; opacity: 1; }
+.cs-btn[aria-busy="true"] .cs-btn-content { visibility: hidden; }
+.cs-btn > .cs-spinner { position: absolute; inset: 0; margin: auto; border-color: color-mix(in srgb, currentColor 30%, transparent); border-top-color: currentColor; }
+.cs-btn-text:active:not(:disabled), .cs-btn-outlined:active:not(:disabled) { background: color-mix(in srgb, var(--fg) 6%, transparent); }
+
+/* ---------- Field ---------- */
+.cs-field { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.cs-label { font-weight: 500; }
+.cs-hint { font-size: 12px; line-height: 16px; color: var(--fg-muted); }
+.cs-hint-error { color: var(--danger); display: flex; gap: var(--space-1); align-items: center; }
+.cs-input { height: var(--control); padding: 0 var(--space-3); border-radius: var(--radius-md); border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--fg); font: inherit; min-width: 0; }
+.cs-input::placeholder { color: var(--fg-muted); }
+.cs-input[aria-invalid="true"] { border-color: var(--danger); }
+.cs-number { display: flex; align-items: center; }
+.cs-number .cs-input { width: 72px; text-align: right; font-variant-numeric: tabular-nums; border-radius: var(--radius-md) 0 0 var(--radius-md); }
+.cs-unit { height: var(--control); box-sizing: border-box; display: inline-flex; align-items: center; padding: 0 var(--space-2); border: 1px solid var(--border-strong); border-left: 0; border-radius: 0 var(--radius-md) var(--radius-md) 0; color: var(--fg-muted); background: var(--surface-1); font-size: 13px; }
+
+/* ---------- Checkbox, Switch ---------- */
+.cs-choice { display: inline-flex; align-items: flex-start; gap: var(--space-2); cursor: pointer; min-height: 24px; }
+.cs-choice-text { display: flex; flex-direction: column; gap: 2px; padding-top: 2px; }
+.cs-choice-desc { font-size: 13px; line-height: 18px; color: var(--fg-muted); }
+.cs-check { appearance: none; margin: 2px 0 0; flex: none; width: 16px; height: 16px; border-radius: var(--radius-xs); border: 1px solid var(--border-strong); background: var(--surface-1); display: grid; place-content: center; cursor: pointer; transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out); }
+.cs-check:checked { background: var(--fg); border-color: var(--fg); }
+.cs-check::after { content: ""; width: 12px; height: 12px; background: var(--bg); opacity: 0; transform: scale(calc(1 - 0.2 * var(--motion))); transition: opacity var(--dur-fast) var(--ease-out), transform calc(var(--dur-fast) * var(--motion)) var(--ease-out);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27black%27 stroke-width=%273%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M20 6 9 17l-5-5%27/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27black%27 stroke-width=%273%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M20 6 9 17l-5-5%27/%3E%3C/svg%3E") center / contain no-repeat; }
+.cs-check:checked::after { opacity: 1; transform: none; }
+.cs-check-accent:checked { background: var(--accent-fill); border-color: var(--accent-fill); }
+.cs-check-accent::after { background: var(--on-accent); }
+.cs-check-danger:checked { background: var(--danger-fill); border-color: var(--danger-fill); }
+.cs-check-danger::after { background: var(--on-danger-fill); }
+.cs-check:disabled, .cs-check:disabled + .cs-choice-text { opacity: 0.5; cursor: not-allowed; }
+.cs-switch { appearance: none; margin: 0; flex: none; width: 36px; height: 20px; border-radius: var(--radius-full); border: 1px solid var(--border-strong); background: var(--surface-3); position: relative; cursor: pointer; transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out); }
+.cs-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--fg-muted); transition: transform calc(var(--dur-fast) * var(--motion)) var(--ease-out), background-color var(--dur-fast) var(--ease-out); }
+.cs-switch:checked { background: var(--accent-fill); border-color: var(--accent-fill); }
+.cs-switch:checked::after { transform: translateX(16px); background: var(--on-accent); }
+
+/* ---------- Segmented, Tabs: indikator yang bergeser (transform saja) ---------- */
+.cs-seg { position: relative; display: inline-flex; padding: 2px; gap: 2px; border-radius: var(--radius-md); background: var(--surface-1); border: 1px solid var(--border); }
+.cs-seg-thumb { position: absolute; top: 2px; bottom: 2px; left: 0; width: 100px; border-radius: 6px; background: var(--surface-3); transform-origin: left center; transition: transform calc(var(--dur-base) * var(--motion)) var(--ease-in-out); pointer-events: none; }
+.cs-seg-item { position: relative; height: calc(var(--control) - 6px); padding: 0 var(--space-3); border: 0; border-radius: 6px; background: transparent; color: var(--fg-muted); font: inherit; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: var(--space-1); transition: color var(--dur-base) var(--ease-out); }
+.cs-seg-item[aria-pressed="true"] { color: var(--fg); }
+.cs-tabs { position: relative; display: flex; gap: var(--space-4); border-bottom: 1px solid var(--border); }
+.cs-tab { position: relative; height: var(--control); padding: 0; border: 0; background: none; color: var(--fg-muted); font: inherit; font-weight: 500; cursor: pointer; transition: color var(--dur-base) var(--ease-out); }
+.cs-tab[aria-selected="true"] { color: var(--fg); }
+.cs-tab-ink { position: absolute; left: 0; bottom: -1px; width: 100px; height: 2px; border-radius: 2px; background: var(--accent-strong); transform-origin: left center; transition: transform calc(var(--dur-base) * var(--motion)) var(--ease-in-out); pointer-events: none; }
+
+/* ---------- Slider (native range) ---------- */
+.cs-slider { display: grid; grid-template-columns: 1fr auto; gap: var(--space-1) var(--space-3); align-items: center; min-width: 0; }
+.cs-slider-value { font-size: 13px; color: var(--fg-muted); font-variant-numeric: tabular-nums; }
+.cs-range { grid-column: 1 / -1; -webkit-appearance: none; appearance: none; width: 100%; height: 24px; background: transparent; margin: 0; cursor: pointer; touch-action: pan-y; }
+.cs-range::-webkit-slider-runnable-track { height: 2px; border-radius: 2px; background: linear-gradient(var(--accent-strong), var(--accent-strong)) 0 / var(--fill, 50%) 100% no-repeat, var(--surface-3); }
+.cs-range::-moz-range-track { height: 2px; border-radius: 2px; background: var(--surface-3); }
+.cs-range::-moz-range-progress { height: 2px; background: var(--accent-strong); }
+.cs-range::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -6px; border-radius: 50%; background: var(--fg); border: 2px solid var(--bg); }
+.cs-range::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--fg); border: 2px solid var(--bg); }
+.cs-range:focus-visible { outline: none; }
+.cs-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 2px var(--focus-inner), 0 0 0 4px var(--focus-outer); }
+.cs-range:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 2px var(--focus-inner), 0 0 0 4px var(--focus-outer); }
+@media (pointer: coarse) { .cs-range::-webkit-slider-thumb { width: 22px; height: 22px; margin-top: -10px; } }
+
+/* ---------- Select, Menu, Tooltip: lapisan yang keluar dari pemicunya ---------- */
+.cs-select { display: inline-flex; align-items: center; justify-content: space-between; gap: var(--space-2); height: var(--control); min-width: 160px; padding: 0 var(--space-2) 0 var(--space-3); border-radius: var(--radius-md); border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--fg); font: inherit; cursor: pointer; }
+.cs-select .cs-icon { color: var(--fg-muted); }
+.cs-layer { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-e1); }
+.cs-anchor { position: relative; display: inline-block; }
+.cs-pop { position: absolute; top: calc(100% + 6px); left: 0; z-index: var(--z-popover); transform-origin: top left;
+  transition: opacity var(--dur-base) var(--ease-out), transform calc(var(--dur-base) * var(--motion)) var(--ease-out), visibility 0s linear var(--dur-base); }
+.cs-pop[data-open="true"] { transition-delay: 0s; }
+.cs-pop[data-open="false"] { opacity: 0; visibility: hidden; pointer-events: none; transform: scale(calc(1 - 0.05 * var(--motion))); }
+.cs-menu { min-width: 220px; padding: var(--space-1); display: flex; flex-direction: column; }
+.cs-menu-item { display: flex; align-items: center; gap: var(--space-2); height: var(--control-sm); padding: 0 var(--space-2); border: 0; border-radius: 6px; background: none; color: var(--fg); font: inherit; text-align: left; cursor: pointer; }
+.cs-menu-item[data-active="true"] { background: var(--surface-3); }
+.cs-menu-item[aria-checked="true"] .cs-menu-check { color: var(--accent-strong); }
+.cs-menu-item .cs-kbd { margin-left: auto; }
+.cs-menu-danger { color: var(--danger); }
+.cs-menu-sep { height: 1px; margin: var(--space-1) 0; background: var(--border); }
+.cs-menu-check { width: 16px; display: inline-flex; }
+/* Tooltip: posisi dihitung JS (sisi, geser saat mepet tepi, pindah sisi bila tidak muat). Ekor menunjuk ke tengah pemicu. */
+.cs-tip-anchor { position: relative; display: inline-flex; align-self: flex-start; width: fit-content; }
+.cs-tip { position: absolute; top: 0; left: 0; z-index: var(--z-popover); pointer-events: none; opacity: 0; transform: scale(calc(1 - 0.04 * var(--motion)));
+  transition: opacity var(--dur-fast) var(--ease-out), transform calc(var(--dur-fast) * var(--motion)) var(--ease-out); }
+.cs-tip[data-open="true"] { opacity: 1; transform: none; }
+.cs-tip[data-instant="true"] { transition-duration: 0ms; }
+.cs-tooltip { position: relative; display: inline-flex; align-items: center; gap: var(--space-2); padding: 6px var(--space-3); border-radius: var(--radius-sm); background: var(--fg); color: var(--bg); font-size: 12px; line-height: 16px; font-weight: 400; box-shadow: var(--shadow-e1); white-space: nowrap; }
+.cs-tooltip .cs-kbd { background: transparent; color: inherit; border-color: currentColor; opacity: 0.75; }
+.cs-tip-arrow { position: absolute; width: 10px; height: 10px; background: var(--fg); border-radius: 2px; transform: rotate(45deg); }
+.cs-tip[data-side="top"] .cs-tip-arrow { bottom: -3px; margin-left: -5px; }
+.cs-tip[data-side="bottom"] .cs-tip-arrow { top: -3px; margin-left: -5px; }
+.cs-tip[data-side="left"] .cs-tip-arrow { right: -3px; margin-top: -5px; }
+.cs-tip[data-side="right"] .cs-tip-arrow { left: -3px; margin-top: -5px; }
+
+/* ---------- Dialog, Sheet ---------- */
+.cs-scrim { position: absolute; inset: 0; z-index: var(--z-dialog); background: var(--scrim); display: grid; place-items: center; padding: var(--space-4); transition: opacity var(--dur-slow) var(--ease-out), visibility 0s linear var(--dur-slow); }
+.cs-scrim[data-open="true"] { transition-delay: 0s; }
+.cs-scrim[data-open="false"] { opacity: 0; visibility: hidden; }
+.cs-scrim-static { position: static; border-radius: var(--radius-lg); padding: var(--space-6); }
+.cs-scrim-static .cs-sheet { border-radius: var(--radius-xl); padding-bottom: var(--space-6); }
+.cs-dialog { width: 100%; max-width: 420px; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-e2); padding: var(--space-6); display: flex; flex-direction: column; gap: var(--space-3); box-sizing: border-box;
+  transition: opacity var(--dur-slow) var(--ease-out), transform calc(var(--dur-slow) * var(--motion)) var(--ease-out); }
+.cs-scrim[data-open="false"] .cs-dialog { opacity: 0; transform: scale(calc(1 - 0.04 * var(--motion))); }
+.cs-dialog-title { margin: 0; font-size: 16px; line-height: 22px; font-weight: 600; }
+.cs-dialog-body { margin: 0; color: var(--fg-muted); }
+.cs-dialog-actions { display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-2); flex-wrap: wrap; }
+.cs-scrim-sheet { place-items: end center; padding: 0; }
+.cs-sheet { max-width: 420px; border-radius: var(--radius-xl) var(--radius-xl) 0 0; padding-top: var(--space-3); padding-bottom: calc(var(--space-6) + env(safe-area-inset-bottom, 0px)); overscroll-behavior: contain;
+  transition: transform calc(var(--dur-slow) * var(--motion)) var(--ease-sheet), opacity var(--dur-slow) var(--ease-out); }
+.cs-scrim[data-open="false"] .cs-sheet { opacity: var(--motion); transform: translateY(calc(100% * var(--motion))); }
+.cs-sheet-handle { width: 36px; height: 4px; border-radius: 2px; background: var(--border-strong); align-self: center; touch-action: none; }
+
+/* ---------- Toast, Banner, Badge, Kbd ---------- */
+.cs-toasts { position: absolute; right: var(--space-3); bottom: calc(var(--space-3) + env(safe-area-inset-bottom, 0px)); z-index: var(--z-toast); display: flex; flex-direction: column; gap: var(--space-2); align-items: flex-end; pointer-events: none; }
+.cs-toast { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3); min-height: 40px; max-width: 420px; box-sizing: border-box; pointer-events: auto;
+  transition: opacity var(--dur-slow) var(--ease-out), transform calc(var(--dur-slow) * var(--motion)) var(--ease-out); }
+.cs-toast[data-open="false"] { opacity: 0; transform: translateY(calc(100% * var(--motion))); }
+@starting-style { .cs-toast[data-open="true"] { opacity: 0; transform: translateY(calc(100% * var(--motion))); } }
+.cs-toast-text { flex: 1; min-width: 0; }
+.cs-tone-success, .cs-tone-warning, .cs-tone-danger, .cs-tone-info, .cs-tone-progress { display: inline-flex; }
+.cs-tone-success { color: var(--success); } .cs-tone-warning { color: var(--warning); } .cs-tone-danger { color: var(--danger); } .cs-tone-info { color: var(--fg-muted); }
+.cs-banner { display: flex; gap: var(--space-3); align-items: flex-start; padding: var(--space-3); border-radius: var(--radius-md); background: var(--surface-1); border: 1px solid var(--border); }
+.cs-banner-warning { border-color: var(--warning); } .cs-banner-danger { border-color: var(--danger); }
+.cs-banner-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.cs-banner-title { font-weight: 500; }
+.cs-banner > .cs-btn { align-self: center; flex: none; }
+.cs-badge { display: inline-flex; align-items: center; gap: var(--space-1); height: 20px; padding: 0 var(--space-2); border-radius: var(--radius-full); font-size: 12px; font-weight: 500; background: var(--surface-3); color: var(--fg); white-space: nowrap; }
+.cs-badge-accent { background: var(--accent-soft); color: var(--fg); }
+.cs-badge-dot::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--dot, var(--fg-muted)); }
+.cs-kbd { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: var(--radius-sm); border: 1px solid var(--border-strong); background: var(--surface-1); color: var(--fg-muted); font-family: inherit; font-size: 12px; line-height: 1; font-variant-numeric: tabular-nums; }
+
+/* ---------- Progress, Spinner, Skeleton ---------- */
+.cs-progress { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.cs-progress-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-2); }
+.cs-progress-track { height: 4px; border-radius: 2px; background: var(--surface-3); overflow: hidden; }
+.cs-progress-fill { height: 100%; width: 100%; background: var(--accent); border-radius: 2px; transform-origin: left center; transition: transform var(--dur-base) linear; }
+.cs-spinner { display: inline-block; box-sizing: border-box; flex: none; width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--surface-3); border-top-color: var(--accent-strong); animation: cs-spin 0.8s linear infinite; }
+@keyframes cs-spin { to { transform: rotate(360deg); } }
+.cs-skeleton { background: var(--surface-3); border-radius: var(--radius-sm); animation: cs-pulse 1.2s ease-in-out infinite alternate; }
+@keyframes cs-pulse { from { opacity: 0.55; } to { opacity: 1; } }
+
+/* ---------- Penanda pilihan: potongan logo app (muncul instan; pilihan sering lewat keyboard) ---------- */
+.cs-piece { position: absolute; top: 6px; right: 6px; z-index: 1; width: var(--mark-piece); height: var(--mark-piece); background: var(--accent); box-shadow: 0 0 0 2px var(--canvas); pointer-events: none; }
+.cs-piece-rona { border-radius: 50%; }
+.cs-piece-nata { border-radius: 3px; }
+.cs-piece-kala { width: 4px; height: 14px; border-radius: 2px; top: 4px; right: 8px; }
+.cs-piece-inline { position: static; display: inline-block; box-shadow: none; }
+
+/* ---------- MediaThumbnail ---------- */
+.cs-thumb { position: relative; display: flex; flex-direction: column; gap: var(--space-1); width: 160px; padding: 0; border: 0; background: none; color: var(--fg); font: inherit; text-align: left; cursor: pointer; border-radius: var(--radius-lg); }
+.cs-thumb-img { position: relative; aspect-ratio: 3 / 2; border-radius: var(--radius-lg); background: var(--canvas); overflow: hidden; }
+.cs-thumb-img::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--border); pointer-events: none; }
+.cs-thumb[aria-selected="true"] .cs-thumb-img::after { box-shadow: inset 0 0 0 2px var(--accent-strong); }
+.cs-thumb-art { position: absolute; inset: 0; }
+.cs-thumb-name { font-size: 12px; line-height: 16px; color: var(--fg-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cs-thumb-marks { position: absolute; left: 6px; bottom: 6px; right: 6px; display: flex; flex-wrap: wrap-reverse; gap: var(--space-1); align-items: center; }
+.cs-thumb-chip { display: inline-flex; flex: none; align-items: center; gap: 4px; height: 20px; padding: 0 6px; border-radius: 6px; background: rgba(17, 17, 17, 0.72); color: #f4f4f5; font-size: 12px; font-variant-numeric: tabular-nums; }
+.cs-thumb-dur { margin-left: auto; flex: none; white-space: nowrap; }
+
+/* ---------- CatalogMarks ---------- */
+.cs-marks { display: inline-flex; align-items: center; gap: var(--space-2); }
+.cs-stars { display: inline-flex; gap: 2px; }
+.cs-star { display: inline-flex; padding: 2px; border: 0; background: none; color: var(--fg-subtle); cursor: pointer; border-radius: 4px; }
+.cs-star svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linejoin: round; }
+.cs-star[data-on="true"] { color: var(--fg); }
+.cs-star[data-on="true"] svg { fill: currentColor; }
+.cs-label-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--dot); flex: none; }
+.cs-flag { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--fg-muted); }
+.cs-flag-pick { color: var(--success); } .cs-flag-reject { color: var(--danger); }
+.cs-thumb-chip .cs-star { padding: 0; color: #f4f4f5; }
+.cs-thumb-chip .cs-star svg { width: 12px; height: 12px; }
+
+/* ---------- SuiteMark, Switcher, TopBar, StatusBar, AppShell ---------- */
+.cs-mark { display: inline-block; flex: none; }
+.cs-mark .frame { fill: var(--frame); }
+.cs-mark .piece-rona { fill: var(--rona-accent); } .cs-mark .piece-nata { fill: var(--nata-accent); } .cs-mark .piece-kala { fill: var(--kala-accent); }
+.cs-suite { display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--radius-md); background: var(--surface-2); border: 1px solid var(--border); }
+.cs-suite-item { display: inline-flex; align-items: center; gap: var(--space-2); height: 28px; padding: 0 var(--space-2); border: 0; border-radius: 6px; background: none; color: var(--fg-muted); font: inherit; font-weight: 500; text-decoration: none; cursor: pointer; transition: color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out); }
+.cs-suite-item[aria-current="page"] { background: var(--surface-3); color: var(--fg); cursor: default; }
+.cs-topbar { display: flex; align-items: center; gap: var(--space-3); min-height: var(--topbar); padding: env(safe-area-inset-top, 0px) max(var(--space-3), env(safe-area-inset-right, 0px)) 0 max(var(--space-3), env(safe-area-inset-left, 0px)); background: var(--surface-1); border-bottom: 1px solid var(--border); box-sizing: border-box; min-width: 0; }
+.cs-topbar-project { display: flex; flex-direction: column; min-width: 0; }
+.cs-topbar-name { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cs-topbar-path { font-size: 12px; line-height: 16px; color: var(--fg-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cs-topbar-end { margin-left: auto; display: flex; align-items: center; gap: var(--space-1); }
+@media (max-width: 720px) { .cs-topbar .cs-suite-item span.cs-suite-name { display: none; } .cs-topbar-path { display: none; } }
+.cs-statusbar { display: flex; align-items: center; gap: var(--space-4); height: var(--statusbar); padding: 0 var(--space-3); background: var(--surface-1); border-top: 1px solid var(--border); font-size: 12px; line-height: 16px; color: var(--fg-muted); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; }
+.cs-statusbar-end { margin-left: auto; display: flex; gap: var(--space-4); }
+.cs-shell { display: grid; grid-template-rows: auto 1fr auto; height: 420px; border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; background: var(--bg); }
+.cs-shell-body { display: grid; grid-template-columns: 200px 1fr 272px; min-height: 0; }
+.cs-panel { background: var(--surface-1); padding: var(--space-3); display: flex; flex-direction: column; gap: var(--space-3); overflow: auto; overscroll-behavior: contain; min-width: 0; }
+.cs-panel-left { border-right: 1px solid var(--border); } .cs-panel-right { border-left: 1px solid var(--border); }
+.cs-panel-title { font-weight: 500; }
+.cs-stage { background: var(--canvas); display: grid; place-items: center; padding: var(--space-4); min-width: 0; }
+[data-app="kala"] .cs-stage { background: var(--stage); }
+@media (max-width: 720px) { .cs-shell-body { grid-template-columns: 1fr; } .cs-panel-left, .cs-panel-right { display: none; } .cs-shell > .cs-statusbar { display: none; } }
+
+/* ---------- Launcher ---------- */
+.cs-launcher { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-8); align-items: start; max-width: 880px; }
+.cs-launcher-intro { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+.cs-drop { position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: var(--space-2); min-height: 200px; padding: var(--space-6); border-radius: 28px; background: var(--surface-1); border: 1px dashed var(--border-strong); color: var(--fg); font: inherit; text-align: left; cursor: pointer; box-sizing: border-box; transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out); }
+.cs-drop::after { content: ""; position: absolute; top: -10px; right: -10px; width: 44px; height: 44px; background: var(--accent); }
+.cs-drop[data-app="rona"]::after { border-radius: 50%; }
+.cs-drop[data-app="nata"]::after { border-radius: 10px; }
+.cs-drop[data-app="kala"]::after { width: 12px; height: 72px; top: -14px; right: 28px; border-radius: 6px; }
+.cs-drop:active { background: var(--surface-2); }
+.cs-drop[data-over="true"] { background: var(--accent-soft); border-color: var(--accent-strong); border-style: solid; }
+.cs-recent { display: flex; flex-direction: column; }
+.cs-recent-item { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--border); min-width: 0; }
+.cs-recent-item:last-child { border-bottom: 0; }
+.cs-recent-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.cs-recent-name { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cs-recent-meta { font-size: 12px; line-height: 16px; color: var(--fg-muted); }
+@media (max-width: 640px) { .cs-launcher { grid-template-columns: 1fr; gap: var(--space-6); } }
+
+/* ---------- Settings: Tampilan ---------- */
+.cs-settings { display: flex; flex-direction: column; max-width: 520px; }
+.cs-setting { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding: var(--space-3) 0; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.cs-setting:last-child { border-bottom: 0; }
+.cs-setting-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 200px; }
+.cs-swatches { display: inline-flex; gap: var(--space-2); }
+.cs-swatch { display: inline-flex; align-items: center; gap: var(--space-2); height: var(--control); padding: 0 var(--space-3) 0 var(--space-2); border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--surface-2); color: var(--fg); font: inherit; cursor: pointer; transition: border-color var(--dur-fast) var(--ease-out); }
+.cs-swatch-dot { width: 14px; height: 14px; border-radius: 50%; background: var(--sw); flex: none; }
+.cs-swatch[aria-checked="true"] { border-color: var(--fg); box-shadow: inset 0 0 0 1px var(--fg); }
+
+/* ---------- EmptyState, ShortcutHelp, FilterBar, MetadataPanel ---------- */
+.cs-empty { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); padding: var(--space-8) var(--space-4); text-align: center; color: var(--fg-muted); }
+.cs-empty-title { margin: 0; color: var(--fg); font-size: 16px; line-height: 22px; font-weight: 600; }
+.cs-empty-body { margin: 0; max-width: 36ch; }
+.cs-keys { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--surface-1); border: 1px solid var(--border); font-size: 12px; line-height: 16px; color: var(--fg-muted); }
+.cs-key { display: inline-flex; align-items: center; gap: var(--space-1); }
+.cs-filter { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.cs-chip { display: inline-flex; align-items: center; gap: var(--space-1); height: var(--control-sm); padding: 0 var(--space-2); border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--surface-1); color: var(--fg-muted); font: inherit; font-size: 13px; cursor: pointer; transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out); }
+.cs-chip[aria-pressed="true"] { border-color: var(--accent-strong); color: var(--fg); background: var(--accent-soft); }
+.cs-filter-count { margin-left: auto; font-size: 12px; color: var(--fg-muted); font-variant-numeric: tabular-nums; }
+.cs-meta { display: flex; flex-direction: column; gap: var(--space-4); width: 248px; max-width: 100%; }
+.cs-meta-group { display: flex; flex-direction: column; gap: var(--space-2); }
+.cs-meta-title { font-weight: 500; }
+.cs-meta-row { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: var(--space-2); font-size: 13px; line-height: 18px; }
+.cs-meta-key { color: var(--fg-muted); }
+.cs-meta-val { font-variant-numeric: tabular-nums; overflow-wrap: break-word; }
+
+/* ---------- Hover: hanya untuk pointer halus (touch memicu hover palsu) ---------- */
+@media (hover: hover) and (pointer: fine) {
+  .cs-btn-elevated:hover:not(:disabled), .cs-btn-flat:hover:not(:disabled) { background: color-mix(in srgb, var(--b-fill) 92%, black); }
+  .cs-btn-neutral.cs-btn-elevated:hover:not(:disabled), .cs-btn-neutral.cs-btn-flat:hover:not(:disabled) { background: color-mix(in srgb, var(--b-fill) 90%, var(--fg)); }
+  .cs-btn-tonal:hover:not(:disabled) { background: color-mix(in srgb, var(--fg) 6%, var(--b-soft)); }
+  .cs-btn-text:hover:not(:disabled), .cs-btn-outlined:hover:not(:disabled) { background: color-mix(in srgb, var(--fg) 6%, transparent); }
+  .cs-btn-plain:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 3px; }
+  .cs-btn-plain.cs-btn-neutral:hover:not(:disabled) { color: var(--fg); }
+  .cs-menu-item:hover { background: var(--surface-3); }
+  .cs-suite-item[href]:hover { color: var(--fg); background: var(--surface-1); }
+  .cs-drop:hover { background: var(--surface-2); }
+  .cs-chip:hover { color: var(--fg); }
+  .cs-swatch:hover { border-color: var(--border-strong); }
+}
+
+/* ---------- Input di pointer kasar: 16px agar iOS tidak zoom ---------- */
+@media (pointer: coarse) {
+  .cs-input, select { font-size: 16px; }
+  .cs-btn, .cs-input, .cs-select, .cs-seg-item, .cs-tab, .cs-swatch { min-height: var(--control-touch); }
+  .cs-btn-icon { min-width: var(--control-touch); }
+  .cs-menu-item { height: var(--control-touch); }
+}
+
+/* ---------- Launcher: animasi masuk dan tutup (satu-satunya animasi masuk di suite) ---------- */
+.cs-enter { animation: cs-rise 360ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 60ms); }
+@keyframes cs-rise { from { opacity: 0; transform: translateY(calc(8px * var(--motion))); } }
+.cs-drop.cs-enter::after { animation: cs-piece 420ms var(--ease-out) 240ms both; }
+@keyframes cs-piece { from { opacity: 0; transform: translate(calc(-16px * var(--motion)), calc(16px * var(--motion))) scale(calc(1 - 0.2 * var(--motion))); } }
+.cs-launcher { transition: opacity 200ms var(--ease-out), transform calc(200ms * var(--motion)) var(--ease-out); }
+.cs-launcher[data-closing="true"] { opacity: 0; transform: scale(calc(1 - 0.02 * var(--motion))); pointer-events: none; }
+
+/* ---------- Workspace: panel masuk dari sisinya saat project dibuka ---------- */
+.cs-shell .cs-panel-left { animation: cs-in-left 280ms var(--ease-out) both; }
+.cs-shell .cs-panel-right { animation: cs-in-right 280ms var(--ease-out) both; }
+@keyframes cs-in-left { from { opacity: 0; transform: translateX(calc(-8px * var(--motion))); } }
+@keyframes cs-in-right { from { opacity: 0; transform: translateX(calc(8px * var(--motion))); } }
+.cs-shell[data-closing="true"] { opacity: 0; transition: opacity 200ms var(--ease-out); }
+@media not all and (hover: hover) and (pointer: fine) { .cs-drop-hint { display: none; } }

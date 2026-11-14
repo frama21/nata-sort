@@ -1,0 +1,15 @@
+import { Meta } from "@storybook/addon-docs/blocks"
+import { FAMILIES, FamilyTable } from "./Tokens.tsx"
+
+<Meta title="Fondasi/Ukuran dan gerak" />
+
+# Ukuran dan gerak
+
+Spasi, radius, bayangan, ukuran kontrol, lapisan, durasi, dan kurva gerak. Tabel dibaca langsung dari `tokens.json`.
+
+{FAMILIES.map((f) => (
+  <div key={f}>
+    <h2>{f}</h2>
+    <FamilyTable family={f} />
+  </div>
+))}

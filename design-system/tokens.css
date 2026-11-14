@@ -106,8 +106,9 @@
   --radius-lg: 12px;
   --radius-xl: 16px;
   --radius-full: 9999px;
-  --control-dense: 28px;
-  --control: 32px;
+  --control-sm: 32px;
+  --control: 40px;
+  --control-lg: 48px;
   --control-touch: 44px;
   --topbar: 48px;
   --statusbar: 24px;

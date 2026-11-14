@@ -1,0 +1,18 @@
+/* Gaya halaman Fondasi. Nilai dari tokens.css. */
+.fd-cover-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-lg); margin: 0 0 var(--space-6); }
+.fd-cover { position: relative; width: 960px; height: 288px; background: var(--bg); overflow: hidden; font-family: var(--font-sans); font-feature-settings: "cv11"; }
+.fd-cover-art { position: absolute; left: 480px; top: 0; width: 480px; height: 288px; }
+.fd-frame { fill: var(--frame); }
+.fd-ember { fill: var(--rona-accent); }
+.fd-teal { fill: var(--nata-accent); }
+.fd-blue { fill: var(--kala-accent); }
+.fd-cover-text { position: absolute; left: 40px; bottom: 32px; max-width: 440px; display: flex; flex-direction: column; gap: 12px; }
+.fd-cover-name { margin: 0; font-size: 84px; line-height: 0.95; font-weight: 600; letter-spacing: -0.02em; color: var(--fg); border: 0; }
+.fd-cover-tag { margin: 0; font-size: 14px; line-height: 20px; color: var(--fg-muted); }
+
+.fd-table { overflow-x: auto; margin: 0 0 var(--space-6); }
+.fd-table table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.fd-table th, .fd-table td { text-align: left; vertical-align: top; padding: 8px 12px; }
+.fd-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fd-swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -3px; margin-right: 8px; box-shadow: inset 0 0 0 1px rgba(127, 127, 127, 0.45); }
+.fd-table td:first-child code, .fd-num code { white-space: nowrap; }

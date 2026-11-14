@@ -1,6 +1,6 @@
 Satu sistem visual untuk tiga web app yang dipakai berurutan pada satu folder project: **NATA** menyortir (nata.frama.my.id), **RONA** mengedit foto (rona.frama.my.id), **KALA** mengedit video (kala.frama.my.id). Siapa pun yang pindah dari satu app ke app lain harus langsung mengenali tempatnya: permukaan, ukuran, kontrol, dan bahasa sama; hanya warna aksen yang berubah, mengikuti logo app.
 
-Status: v0.3, disetujui 2026-11-14. Panduan ini adalah acuan, bukan kode yang diimpor app; komponen dibuat sendiri oleh tiap app mengikuti panduan (migrasi E1-5 NATA, E1-6 RONA, E1-7 KALA di Notion hub creative-suite). Lihat semua token dan komponen di `showcase/index.html`. Sumber ada di `design-system/` root workspace; salinan di tiap repo diperbarui dengan `node design-system/scripts/sync.mjs` dan tidak diedit langsung.
+Status: v0.4, disetujui 2026-11-14. Panduan ini adalah acuan, bukan kode yang diimpor app; komponen dibuat sendiri oleh tiap app mengikuti panduan (migrasi E1-5 NATA, E1-6 RONA, E1-7 KALA di Notion hub creative-suite). Semua token, komponen, varian, dan props bisa dilihat di Storybook: dari `design-system/` root workspace jalankan `pnpm storybook`, lalu buka http://127.0.0.1:6006. Sumber ada di `design-system/` root workspace (TypeScript); salinan di tiap repo diperbarui dengan `pnpm sync` dan tidak diedit langsung.
 
 ## Ide: bingkai dan potongan
 
@@ -19,12 +19,13 @@ Pasang `data-app="nata"`, `"rona"`, atau `"kala"` di `<html>`: itu identitas app
 | Variabel | Pakai untuk | Sumber |
 |---|---|---|
 | `--accent` | SelectionMark, progres, playhead, titik identitas | `nata-accent`, `rona-accent`, `kala-accent` (warna logo persis) |
-| `--accent-fill` | Isian tombol primary dan switch aktif (checkbox memakai `fg`, netral) | `nata-fill` #0e8376, `rona-fill` #cb4936, `kala-fill` #3472d8 |
+| `--accent-fill` | Isian tombol flat dan elevated warna accent, switch aktif (checkbox memakai `fg`, netral) | `nata-fill` #0e8376, `rona-fill` #cb4936, `kala-fill` #3472d8 |
 | `--on-accent` | Teks dan ikon di atas `--accent-fill` | `on-*-fill`, putih di ketiga app (4.6:1) |
 | `--accent-strong` | Aksen sebagai teks, ikon, garis tab aktif, garis pilihan | `*-accent-strong` (lolos 4.5:1 di kedua tema) |
 | `--accent-soft` | Latar baris atau chip terpilih | `*-accent-soft` |
+| `--accent-on-soft` | Teks dan ikon di atas `--accent-soft` (chip, baris terpilih, tombol tonal). Jangan pakai `--accent-strong` di sana: di tema terang hanya 4.0 sampai 4.3:1 | `color-mix(in srgb, var(--accent-strong) 75%, var(--fg))`, minimum 4.6:1 di soft dan saat hover, dua tema, tiga aksen |
 
-Tombol primary di ketiga app bertuliskan putih. Warna logo asli terlalu terang untuk teks putih (ember 3.7:1, teal 2.5:1, biru 3.7:1), jadi isian tombol memakai versi yang lebih gelap dengan rona yang sama. Ketiga isian punya kecerahan yang hampir sama, sehingga tombol terasa setara di tiga app. Warna logo asli tetap dipakai untuk logo, SelectionMark, progres, dan playhead.
+Tombol berisi warna accent (flat, elevated) di ketiga app bertuliskan putih. Warna logo asli terlalu terang untuk teks putih (ember 3.7:1, teal 2.5:1, biru 3.7:1), jadi isian tombol memakai versi yang lebih gelap dengan rona yang sama. Ketiga isian punya kecerahan yang hampir sama, sehingga tombol terasa setara di tiga app. Warna logo asli tetap dipakai untuk logo, SelectionMark, progres, dan playhead.
 
 ## Warna dasar
 
@@ -44,7 +45,7 @@ Tombol primary di ketiga app bertuliskan putih. Warna logo asli terlalu terang u
 
 ## Ukuran, jarak, bentuk
 
-- Tinggi kontrol `control` 32px di desktop, `control-dense` 28px di toolbar panel, `control-touch` 44px saat pointer kasar. Top bar `topbar` 48px, status bar `statusbar` 24px.
+- Tinggi kontrol: `control-sm` 32px (tombol small, item menu, chip, toolbar panel), `control` 40px (default tombol, input, select, segmented, tab), `control-lg` 48px (tombol large), `control-touch` 44px minimum saat pointer kasar. Padding kiri-kanan tombol 12/16/24px mengikuti ukurannya. Top bar `topbar` 48px, status bar `statusbar` 24px.
 - Jarak dari `space-1` sampai `space-8` (basis 4px).
 - Radius: `radius-xs` 4px untuk checkbox dan elemen 16px ke bawah, `radius-md` untuk kontrol, `radius-lg` untuk popover, menu, dialog, thumbnail grid, `radius-sm` untuk kbd dan chip kecil, `radius-xl` untuk sheet, `radius-full` untuk badge.
 - Bayangan hanya untuk lapisan yang melayang: `shadow-e1` (menu, tooltip, toast), `shadow-e2` (dialog, sheet).
@@ -84,11 +85,11 @@ Baseline yang wajib ada di ketiga app:
 
 - Meta viewport `width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content`. Jangan pernah `user-scalable=no` atau `maximum-scale=1`.
 - `-webkit-tap-highlight-color: transparent` dan `-webkit-text-size-adjust: 100%` di `html`.
-- Semua `:hover` di dalam `@media (hover: hover) and (pointer: fine)`; umpan balik sentuh lewat `:active`. Di Tailwind v4, bila varian `hover` ingin ikut menuntut pointer halus, tulis dalam bentuk blok: `@custom-variant hover { @media (hover: hover) and (pointer: fine) { &:hover { @slot; } } }`. Bentuk satu baris `@custom-variant hover (@media ... { &:hover })` lolos build tapi menghapus semua aturan `hover:` dari CSS; periksa CSS hasil build setelah mengubahnya.
+- Semua `:hover` di dalam `@media (hover: hover) and (pointer: fine)`; umpan balik sentuh lewat `:active`. Di Tailwind v4, bila varian `hover` ingin ikut menuntut pointer halus, tulis dalam bentuk blok: `@custom-variant hover { @media (hover: hover) and (pointer: fine) { &:hover { @slot; } } }`. Bentuk satu baris `@custom-variant hover (@media ... { &:hover })` lolos build tapi menghapus semua aturan `hover:` dari CSS; periksa CSS hasil build setelah mengubahnya. Varian arbitrer juga perlu diperhatikan: `[&>a:hover]:bg-x` tidak ikut dijaga media query; tulis `[&>a]:hover:bg-x`.
 - Tombol, tab, chip, dan item: `touch-action: manipulation` dan `user-select: none`. Teks konten tetap bisa dipilih.
 - Input, textarea, select 16px saat `pointer: coarse` agar iOS tidak zoom.
 - Kerangka app `100dvh`, bukan `100vh`. `overscroll-behavior: none` di `html, body`; panel dan isi sheet `overscroll-behavior: contain`.
-- Top bar, sheet, toast, dan bilah bawah memakai `env(safe-area-inset-*)`.
+- Top bar, sheet, toast, dan bilah bawah memakai `env(safe-area-inset-*)`. Nilai inset baru terlihat saat app dipasang sebagai PWA (mode standalone); di tab browser biasa nilainya 0, jadi uji safe-area dari app yang terpasang.
 - Permukaan geser: slider dan filmstrip horizontal `touch-action: pan-y`; pegangan sheet `touch-action: none`.
 - `<meta name="theme-color">` diperbarui oleh skrip app setiap tema berganti (tema dipilih di app, bukan mengikuti OS), dengan warna `surface-1` tema aktif.
 - Diuji di perangkat asli. Emulasi browser tidak menampilkan hover lengket, tap delay, safe area, atau keyboard.
@@ -124,7 +125,7 @@ Baseline yang wajib ada di ketiga app:
 
 ## Komponen
 
-Primitif dipakai di mana saja dan tidak tahu konteks app: Button, IconButton, Input, NumberField, Checkbox, Switch, SegmentedControl, Tabs, Slider, Select, Menu, Tooltip, Dialog, Toast, Badge, Kbd, Progress, Spinner, Skeleton, SelectionMark. Tidak ada paket bersama: tiap app membangun primitifnya sendiri mengikuti panduan ini, disarankan di atas `@base-ui/react`.
+Primitif dipakai di mana saja dan tidak tahu konteks app: Button (termasuk mode ikon bulat), Input, NumberField, Checkbox, Switch, SegmentedControl, Tabs, Slider, Select, Menu, Tooltip, Dialog, Toast, Badge, Kbd, Progress, Spinner, Skeleton, SelectionMark. Tidak ada paket bersama: tiap app membangun primitifnya sendiri mengikuti panduan ini, disarankan di atas `@base-ui/react`.
 
 Non-primitif adalah susunan khas suite: SuiteMark, SuiteSwitcher, TopBar, StatusBar, AppShell, Launcher, MediaThumbnail, CatalogMarks, FilterBar, MetadataPanel, EmptyState, Banner, ConfirmDialog, ShortcutHelp, SettingsAppearance.
 

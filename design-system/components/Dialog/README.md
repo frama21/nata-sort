@@ -4,7 +4,7 @@ Dialog di tengah (desktop) dan sheet bawah (mobile) dengan judul, isi, dan aksi.
 
 ## Aturan
 - Judul berupa pertanyaan atau aksi ("Ganti nama folder").
-- Aksi di kanan bawah: batal (ghost) lalu aksi utama (primary).
+- Aksi di kanan bawah: batal (`variant="text"`) lalu aksi utama (`variant="flat"` + `color="accent"`).
 - Scrim `scrim` tanpa blur. Panel `surface-2`, `radius-lg`, `shadow-e2`. Sheet memakai `radius-xl` di sudut atas.
 
 ## Gerak
@@ -13,6 +13,7 @@ Dialog di tengah (desktop) dan sheet bawah (mobile) dengan judul, isi, dan aksi.
 - Escape dan klik scrim menutup. Kurangi animasi: hanya fade.
 
 ## Sheet menempel (dock)
-- Varian non-modal untuk panel kerja di HP (inspector dan efek KALA, panel edit RONA, panel folder NATA): menempel di bawah setinggi 45dvh, tanpa scrim, kanvas tetap terlihat dan bisa dipakai.
+- Varian non-modal untuk panel kerja di HP (inspector dan efek KALA, panel edit RONA, panel folder NATA): menempel di bawah, tinggi maksimal 40dvh (35dvh bila tinggi layar di bawah 760px), tanpa scrim, kanvas tetap terlihat dan bisa dipakai. Toolbar di atasnya dibuat ringkas di HP (ikon saja, kontrol 44px).
+- Tidak tertutup oleh ketukan di luar panel, karena user memang bekerja di kanvas sambil panel terbuka. Di Base UI pakai `disablePointerDismissal`; tutup lewat tombol tutup, pegangan, atau Escape.
 - Pegangan, radius, safe-area, dan gerak `ease-sheet` sama dengan sheet modal. Menggantikan dock khusus KALA.
 - Bedakan secara eksplisit: sheet modal memakai `role="dialog"` + `aria-modal="true"` dan `data-modal="true"`; sheet menempel memakai `aria-modal="false"` dan `data-modal="false"`. Penjaga pintasan keyboard app hanya mematikan pintasan saat ada lapisan `data-modal="true"` terbuka, supaya sortir dan edit tetap jalan saat panel menempel.
