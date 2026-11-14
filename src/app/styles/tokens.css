@@ -69,6 +69,14 @@
     --folder-6: #5148b5;
     --folder-7: #8d3a98;
     --folder-8: #5d6672;
+    /* Control heights: small (toolbars, dense rows), regular (buttons, inputs, tabs) and large. Touch
+       screens raise every control to at least 44 px. */
+    --control-sm: 32px;
+    --control: 40px;
+    --control-lg: 48px;
+    --control-touch: 44px;
+    /* Accent as text on a surface, soft background or hover (4.6:1 in both themes). */
+    --accent-text: color-mix(in srgb, var(--accent-strong) 75%, var(--fg));
     --mark-piece: 10px; /* the selection mark in the corner of a selected item */
 
     /* Layers: sticky bars, side panels, sheets, dialogs, popovers, toasts. */

@@ -11,6 +11,7 @@ import { cn } from "@/shared/lib/utils"
 import { useProjectStore } from "@/shared/stores/project.store"
 import type { FeatureRoute } from "@/shared/types/route.types"
 import { appConfig } from "../config"
+import { SuiteSwitcher } from "./SuiteSwitcher"
 import { SettingsDialog } from "./settings/SettingsDialog"
 
 interface NavbarProps {
@@ -89,11 +90,12 @@ export const Navbar = ({ navRoutes }: NavbarProps) => {
           {/* Open project: always. Start screen: only while something is happening (e.g. reading a folder). */}
           {(projectOpen || isBusy(activity)) && <ActivityIndicator activity={activity} />}
           {closeProject && (
-            <Button variant="ghost" onClick={closeProject}>
+            <Button variant="text" onClick={closeProject}>
               <FolderX />
               <span className="max-sm:sr-only">{t("project.close")}</span>
             </Button>
           )}
+          <SuiteSwitcher />
           <SettingsDialog />
         </div>
       </div>

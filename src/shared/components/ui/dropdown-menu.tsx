@@ -25,12 +25,21 @@ interface DropdownMenuProps {
 
 /** A "more actions" (⋮) button that opens a menu of `items`. */
 function DropdownMenu({ label, items, className }: DropdownMenuProps) {
+  // A menu opened from the keyboard appears without animation (design-system/components/Menu): that is
+  // a repeated, deliberate action. A keyboard-made click has `detail === 0`; a mouse or touch tap does not.
+  const [fromKeyboard, setFromKeyboard] = React.useState(false)
   return (
-    <Menu.Root>
+    <Menu.Root
+      onOpenChange={(open, details) => {
+        if (!open) return
+        const e = details.event
+        setFromKeyboard(e instanceof KeyboardEvent || (e instanceof MouseEvent && e.detail === 0))
+      }}
+    >
       <Menu.Trigger
         aria-label={label}
         data-slot="dropdown-menu-trigger"
-        render={<Button variant="ghost" size="icon" className={className} />}
+        render={<Button variant="text" icon className={className} />}
       >
         <MoreVertical aria-hidden />
       </Menu.Trigger>
@@ -38,7 +47,8 @@ function DropdownMenu({ label, items, className }: DropdownMenuProps) {
         <Menu.Positioner side="bottom" align="end" sideOffset={4} collisionPadding={8} className="z-(--z-popover)">
           <Menu.Popup
             data-slot="dropdown-menu"
-            className="min-w-44 origin-(--transform-origin) rounded-lg border border-border bg-surface-raised p-1 text-foreground shadow-e1 transition-[opacity,scale] duration-(--dur-base) ease-(--ease-out) outline-none data-ending-style:scale-[calc(1-0.05*var(--motion))] data-ending-style:opacity-0 data-starting-style:scale-[calc(1-0.05*var(--motion))] data-starting-style:opacity-0"
+            data-keyboard={fromKeyboard || undefined}
+            className="min-w-44 origin-(--transform-origin) rounded-lg border border-border bg-surface-raised p-1 text-foreground shadow-e1 transition-[opacity,scale] duration-(--dur-base) ease-(--ease-out) outline-none data-keyboard:transition-none data-ending-style:scale-[calc(1-0.05*var(--motion))] data-ending-style:opacity-0 data-starting-style:scale-[calc(1-0.05*var(--motion))] data-starting-style:opacity-0"
           >
             {items.map(item => (
               <Menu.Item

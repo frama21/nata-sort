@@ -88,7 +88,7 @@ export const SorterPage = () => {
           <AlertTriangleIcon />
           <AlertTitle>{fs.error}</AlertTitle>
           <AlertAction>
-            <Button variant="ghost" size="icon-sm" aria-label={t("common.close")} onClick={fs.clearError}>
+            <Button variant="text" icon size="small" label={t("common.close")} onClick={fs.clearError}>
               <XIcon />
             </Button>
           </AlertAction>
@@ -128,10 +128,8 @@ export const SorterPage = () => {
             <DialogDescription>{t("sorter.leaveConfirm")}</DialogDescription>
           </DialogHeader>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <Button variant="outline" onClick={() => blocker.state === "blocked" && blocker.reset()}>
-              {t("sorter.leaveStay")}
-            </Button>
-            <Button variant="destructive" onClick={() => blocker.state === "blocked" && blocker.proceed()}>
+            <Button onClick={() => blocker.state === "blocked" && blocker.reset()}>{t("sorter.leaveStay")}</Button>
+            <Button variant="flat" color="danger" onClick={() => blocker.state === "blocked" && blocker.proceed()}>
               {t("sorter.leaveGo")}
             </Button>
           </div>

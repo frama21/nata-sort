@@ -30,7 +30,7 @@ export const WelcomeView = ({ isLoading, onLoadDirectory, onOpenRecent }: Welcom
         <NataWordmark className="h-6 w-auto text-brand-ink dark:text-brand-paper" />
       </div>
       <p className="text-base text-balance text-muted-foreground">{t("welcome.description")}</p>
-      <Button loading={isLoading} onClick={onLoadDirectory}>
+      <Button variant="flat" color="accent" size="large" loading={isLoading} onClick={onLoadDirectory}>
         {!isLoading && <FolderOpen />}
         {isLoading ? t("welcome.ctaLoading") : t("welcome.cta")}
       </Button>

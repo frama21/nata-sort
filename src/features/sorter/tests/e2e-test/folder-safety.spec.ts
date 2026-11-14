@@ -58,7 +58,7 @@ for (const [mode, verb] of [
     page
   }) => {
     await addFolder(page, "Keep")
-    await page.getByRole("tab", { name: mode }).click()
+    await page.getByRole("radio", { name: mode }).click()
     await page.getByRole("button", { name: "Single" }).focus()
 
     // Two keydowns in the same tick, like key auto-repeat or a double-click on "Sort".

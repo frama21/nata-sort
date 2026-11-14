@@ -2,65 +2,97 @@ import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 import { Loader2Icon } from "lucide-react"
 
+import { WithTooltip } from "@/shared/components/ui/tooltip"
 import { cn } from "@/shared/lib/utils"
 
+// One button for every action (design-system/components/Button): six variants for the shape, three
+// colours, three sizes, a round icon mode, `block`, prepend/append icons and a loader. The colour comes
+// from the `--b-*` custom properties that `[data-color]` sets in globals.css, so a variant is written
+// once for all three colours. Hover applies to a mouse only (the `hover:` variant is gated).
+
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-transparent text-sm font-medium transition-[color,background-color,border-color,scale] duration-(--dur-fast) ease-(--ease-out) outline-none select-none active:scale-[calc(1-0.03*var(--motion))] disabled:pointer-events-none disabled:opacity-50 aria-busy:pointer-events-none aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 pointer-coarse:[&_svg:not([class*='size-'])]:size-5",
+  "group/button relative inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-md border border-transparent font-medium transition-[color,background-color,border-color,scale] duration-(--dur-fast) ease-(--ease-out) outline-none select-none active:scale-[calc(1-0.03*var(--motion))] disabled:pointer-events-none disabled:opacity-50 aria-busy:pointer-events-none aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 pointer-coarse:min-h-11",
   {
     variants: {
       variant: {
-        // The ONE primary action per screen.
-        default: "bg-accent-fill text-on-accent hover:bg-[color-mix(in_srgb,var(--accent-fill)_92%,black)]",
-        secondary: "bg-surface-hover text-foreground hover:bg-surface-hover/80",
-        ghost: "hover:bg-surface-hover hover:text-foreground aria-expanded:bg-surface-hover",
-        outline: "border-border-strong bg-transparent hover:bg-surface-hover aria-expanded:bg-surface-hover",
-        destructive:
-          "bg-danger-fill text-on-danger-fill hover:bg-[color-mix(in_srgb,var(--danger-fill)_92%,black)]",
-        link: "text-accent-strong underline-offset-4 hover:underline"
+        // Full fill with a shadow: for an action floating over the canvas or a photo.
+        elevated: "bg-(--b-fill) text-(--b-on) shadow-e1 hover:bg-[color-mix(in_srgb,var(--b-fill)_92%,black)]",
+        // Full fill: the main action on a plain surface (accent: one per screen).
+        flat: "bg-(--b-fill) text-(--b-on) hover:bg-[color-mix(in_srgb,var(--b-fill)_92%,black)]",
+        // Soft background, coloured text: a second action that still stands out.
+        tonal: "bg-(--b-soft) text-(--b-text) hover:bg-[color-mix(in_srgb,var(--fg)_6%,var(--b-soft))]",
+        // A line and nothing else: the companion action (default).
+        outlined:
+          "border-(--b-line) bg-transparent text-(--b-text) hover:bg-[color-mix(in_srgb,var(--fg)_6%,transparent)] aria-expanded:bg-[color-mix(in_srgb,var(--fg)_6%,transparent)]",
+        // No background or line until hovered or pressed: toolbars, dense rows, actions in a toast or dialog.
+        text: "text-(--b-text) hover:bg-[color-mix(in_srgb,var(--fg)_6%,transparent)] aria-expanded:bg-[color-mix(in_srgb,var(--fg)_6%,transparent)]",
+        // No background at all, even on hover (an underline instead): a small action inside text.
+        plain: "text-(--b-text) underline-offset-4 hover:underline"
       },
+      color: { neutral: "", accent: "", danger: "" },
       size: {
-        default: "h-8 px-3 pointer-coarse:h-11 pointer-coarse:px-4",
-        sm: "h-7 px-2 text-xs pointer-coarse:h-10 pointer-coarse:px-3 pointer-coarse:text-sm",
-        icon: "size-8 p-0 pointer-coarse:size-11",
-        "icon-sm": "size-7 p-0 pointer-coarse:size-10"
-      }
+        small: "h-(--control-sm) gap-1.5 px-3 text-[13px] [&_svg:not([class*='size-'])]:size-4",
+        regular: "h-(--control) gap-2 px-4 text-sm [&_svg:not([class*='size-'])]:size-4",
+        large: "h-(--control-lg) gap-2 px-6 text-base [&_svg:not([class*='size-'])]:size-5"
+      },
+      // A round, icon-only button: as wide as it is tall.
+      icon: { true: "aspect-square rounded-full px-0 pointer-coarse:min-w-11", false: "" },
+      block: { true: "w-full", false: "" }
     },
-    defaultVariants: {
-      variant: "default",
-      size: "default"
-    }
+    defaultVariants: { variant: "outlined", color: "neutral", size: "regular", icon: false, block: false }
   }
 )
 
-type ButtonProps = React.ComponentProps<"button"> &
+type ButtonProps = Omit<React.ComponentProps<"button">, "color"> &
   VariantProps<typeof buttonVariants> & {
-    /** Shows a spinner, sets `aria-busy` and ignores repeat clicks. */
+    /** Icon-only mode: the children are the icon; `label` is then required. */
+    icon?: boolean
+    /** Accessible name and tooltip of an icon button. */
+    label?: string
+    /** An icon before the text (an action: download, folder, bin). */
+    prependIcon?: React.ReactNode
+    /** An icon after the text (a direction or a menu: a chevron). */
+    appendIcon?: React.ReactNode
+    /** Hides the content (the width stays) and shows a spinner; sets `aria-busy` and ignores clicks. */
     loading?: boolean
   }
 
 function Button({
   className,
-  variant = "default",
-  size = "default",
+  variant = "outlined",
+  color = "neutral",
+  size = "regular",
+  icon = false,
+  block = false,
+  label,
+  prependIcon,
+  appendIcon,
   loading = false,
   onClick,
   children,
   ...props
 }: ButtonProps) {
-  return (
+  const button = (
     <button
       data-slot="button"
       data-variant={variant}
+      data-color={color}
       data-size={size}
+      aria-label={icon ? label : undefined}
       aria-busy={loading || undefined}
-      className={cn(buttonVariants({ variant, size, className }))}
+      className={cn(buttonVariants({ variant, color, size, icon, block, className }))}
       onClick={loading ? undefined : onClick}
       {...props}
     >
-      {loading && <Loader2Icon aria-hidden className="animate-spin" />}
-      {children}
+      {loading && <Loader2Icon aria-hidden className="absolute animate-spin" />}
+      <span className={cn("inline-flex items-center justify-center gap-[inherit]", loading && "invisible")}>
+        {prependIcon}
+        {children}
+        {appendIcon}
+      </span>
     </button>
   )
+  return icon && label ? <WithTooltip label={label}>{button}</WithTooltip> : button
 }
 
 // eslint-disable-next-line react-refresh/only-export-components

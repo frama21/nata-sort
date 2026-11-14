@@ -31,7 +31,7 @@ export const NotFoundPage = () => {
         <EmptyDescription>{t("route.notFound.description")}</EmptyDescription>
       </EmptyHeader>
       <EmptyContent className="flex-row justify-center">
-        <Link to="/" className={buttonVariants()}>
+        <Link to="/" className={buttonVariants({ variant: "flat", color: "accent" })}>
           {t("route.backHome")}
         </Link>
       </EmptyContent>
@@ -66,8 +66,10 @@ export const RouteErrorBoundary = () => {
         <EmptyDescription>{message}</EmptyDescription>
       </EmptyHeader>
       <EmptyContent className="flex-row justify-center gap-2">
-        <Button onClick={() => location.reload()}>{t("route.reload")}</Button>
-        <Link to="/" className={buttonVariants({ variant: "outline" })}>
+        <Button variant="flat" color="accent" onClick={() => location.reload()}>
+          {t("route.reload")}
+        </Button>
+        <Link to="/" className={buttonVariants()}>
           {t("route.backHome")}
         </Link>
       </EmptyContent>

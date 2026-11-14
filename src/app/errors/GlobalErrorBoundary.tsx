@@ -51,10 +51,10 @@ export class GlobalErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoun
               <EmptyDescription>{this.state.error.message || t("error.description")}</EmptyDescription>
             </EmptyHeader>
             <EmptyContent className="flex-row justify-center gap-2">
-              <Button onClick={this.handleReset}>{t("error.retry")}</Button>
-              <Button variant="outline" onClick={() => location.reload()}>
-                {t("error.reload")}
+              <Button variant="flat" color="accent" onClick={this.handleReset}>
+                {t("error.retry")}
               </Button>
+              <Button onClick={() => location.reload()}>{t("error.reload")}</Button>
             </EmptyContent>
           </Empty>
         </div>

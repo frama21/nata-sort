@@ -41,6 +41,7 @@
   --color-accent-fill: var(--accent-fill);
   --color-on-accent: var(--on-accent);
   --color-accent-strong: var(--accent-strong);
+  --color-accent-text: var(--accent-text);
   --color-accent-soft: var(--accent-soft);
   --color-success: var(--success);
   --color-warning: var(--warning);
@@ -265,6 +266,55 @@
   [data-slot="dialog"][data-side="center"] {
     --dialog-offset: translateY(calc(100% * var(--motion)));
     --dialog-ease: var(--ease-sheet);
+  }
+}
+
+/* Button colours (see ui/button.tsx): the variants read these --b-* properties. Neutral is the text colour
+   at 16% over the surface (8% for the soft tone); accent and danger use the suite fills. */
+[data-color="neutral"] {
+  --b-fill: color-mix(in srgb, var(--fg) 16%, var(--surface-1));
+  --b-on: var(--fg);
+  --b-text: var(--fg);
+  --b-soft: color-mix(in srgb, var(--fg) 8%, var(--surface-1));
+  --b-line: var(--border-strong);
+}
+[data-color="accent"] {
+  --b-fill: var(--accent-fill);
+  --b-on: var(--on-accent);
+  --b-text: var(--accent-text);
+  --b-soft: var(--accent-soft);
+  --b-line: var(--accent);
+}
+[data-color="danger"] {
+  --b-fill: var(--danger-fill);
+  --b-on: var(--on-danger-fill);
+  --b-text: var(--danger);
+  --b-soft: color-mix(in srgb, var(--danger) 14%, var(--surface-1));
+  --b-line: var(--danger);
+}
+
+/* Toasts on a phone sit at the bottom centre, above the action bar (4.5 rem) and, when the folder panel
+   is docked, above that too (its height is 40dvh, or 35dvh on a short screen). They never cover the top
+   bar or the toolbar. */
+@media (max-width: 767px) {
+  [data-slot="toast-region"] {
+    bottom: calc(4.5rem + env(safe-area-inset-bottom) + 0.5rem);
+  }
+  body:has([data-slot="dialog"][data-side="dock"]) [data-slot="toast-region"] {
+    bottom: calc(4.5rem + env(safe-area-inset-bottom) + 40dvh + 0.5rem);
+  }
+}
+@media (max-width: 767px) and (max-height: 759px) {
+  body:has([data-slot="dialog"][data-side="dock"]) [data-slot="toast-region"] {
+    bottom: calc(4.5rem + env(safe-area-inset-bottom) + 35dvh + 0.5rem);
+  }
+}
+/* With the on-screen keyboard open the viewport is tiny, and a toast stacked above the action bar and the
+   dock would land on the toolbar. It drops to the bottom edge instead (it is brief). */
+@media (max-width: 767px) and (max-height: 500px) {
+  [data-slot="toast-region"],
+  body:has([data-slot="dialog"][data-side="dock"]) [data-slot="toast-region"] {
+    bottom: calc(0.5rem + env(safe-area-inset-bottom));
   }
 }
 

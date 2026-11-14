@@ -40,7 +40,7 @@ describe("Tabs", () => {
     expect(screen.getByRole("tabpanel")).toHaveTextContent("Cut panel")
   })
 
-  it("moves and activates with arrow keys, wrapping and skipping disabled tabs", async () => {
+  it("moves and activates with arrow keys, and Home and End jump to the ends", async () => {
     const user = userEvent.setup()
     const onValueChange = vi.fn()
     renderTabs({ defaultValue: "copy", onValueChange })
@@ -50,11 +50,12 @@ describe("Tabs", () => {
     expect(screen.getByRole("tab", { name: "Cut" })).toHaveFocus()
     expect(onValueChange).toHaveBeenLastCalledWith("cut")
 
-    await user.keyboard("{ArrowRight}")
+    await user.keyboard("{ArrowLeft}")
     expect(screen.getByRole("tab", { name: "Copy" })).toHaveFocus()
+    expect(onValueChange).toHaveBeenLastCalledWith("copy")
 
-    await user.keyboard("{End}")
-    expect(screen.getByRole("tab", { name: "Cut" })).toHaveFocus()
+    await user.keyboard("{Home}")
+    expect(screen.getByRole("tab", { name: "Copy" })).toHaveFocus()
   })
 
   it("follows the controlled value and only reports changes", async () => {

@@ -76,6 +76,29 @@ for (const [name, tokens] of [
   }
 }
 
+// --accent-text is a colour-mix (accent-strong 75% + fg 25%), so it is computed here rather than read:
+// it is the text colour of tonal, outlined, text and plain buttons on the surface and on the soft tint.
+const mixHex = (a, b, share) => {
+  const ch = i =>
+    Math.round(parseInt(a.slice(i, i + 2), 16) * share + parseInt(b.slice(i, i + 2), 16) * (1 - share))
+  return "#" + [1, 3, 5].map(i => ch(i).toString(16).padStart(2, "0")).join("")
+}
+for (const [name, tokens] of [
+  ["light", light],
+  ["dark", dark]
+]) {
+  for (const app of ["nata", "rona", "kala"]) {
+    const text = mixHex(tokens[`${app}-accent-strong`], tokens.fg, 0.75)
+    for (const bg of ["surface-1", `${app}-accent-soft`]) {
+      const r = ratio(text, tokens[bg])
+      if (r < 4.5) {
+        failed++
+        console.error(`FAIL ${name}: ${app} accent-text on ${bg} = ${r.toFixed(2)} (needs 4.5)`)
+      }
+    }
+  }
+}
+
 // Components use tokens only: no hex/rgb/hsl/oklch literals outside tokens.css.
 const LITERAL = /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|oklch)\(/
 const walk = dir =>

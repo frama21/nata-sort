@@ -72,7 +72,7 @@ test("copy keeps the original; a shortcut sorts and advances", async ({ page }) 
 })
 
 test("cut moves the file and undo moves it back", async ({ page }) => {
-  await page.getByRole("tab", { name: "Cut" }).click()
+  await page.getByRole("radio", { name: "Cut" }).click()
   await page.getByRole("button", { name: "Single" }).focus()
 
   await page.keyboard.press("1")
@@ -83,10 +83,10 @@ test("cut moves the file and undo moves it back", async ({ page }) => {
   await expect(page.getByRole("img", { name: "photo_1.png" })).toBeVisible()
 })
 
-test("arrow keys in the mode tabs switch tabs without changing the photo", async ({ page }) => {
-  await page.getByRole("tab", { name: "Copy" }).focus()
+test("arrow keys in the move mode control switch the mode without changing the photo", async ({ page }) => {
+  await page.getByRole("radio", { name: "Copy" }).focus()
   await page.keyboard.press("ArrowRight")
-  await expect(page.getByRole("tab", { name: "Cut" })).toHaveAttribute("aria-selected", "true")
+  await expect(page.getByRole("radio", { name: "Cut" })).toBeChecked()
   await expect(page.getByRole("img", { name: "photo_1.png" })).toBeVisible()
 })
 
@@ -121,7 +121,7 @@ test("the settings dialog opens on Shortcuts and has Appearance, About and Chang
 
   await dialog.getByRole("tab", { name: "Changelog" }).click()
   const timeline = dialog.getByRole("region", { name: "Changelog" })
-  await expect(timeline.getByRole("heading", { name: /^v\d+\.\d+\.\d+$/ }).first()).toBeVisible()
+  await expect(timeline.getByRole("heading", { name: /^(v\d+\.\d+\.\d+|Unreleased)$/ }).first()).toBeVisible()
   // Virtualized: the oldest release is not mounted until scrolled to.
   await expect(timeline.getByRole("heading", { name: "v1.1.0" })).toHaveCount(0)
   await timeline.evaluate(el => el.scrollTo({ top: el.scrollHeight }))

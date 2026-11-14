@@ -38,9 +38,7 @@ export const AboutTab = () => {
           <h3 className="text-sm font-semibold">{t("pwa.installTitle")}</h3>
           <p className="text-sm text-muted-foreground">{t("pwa.installBody")}</p>
           {canInstall ? (
-            <Button variant="secondary" onClick={promptInstall}>
-              {t("pwa.installButton")}
-            </Button>
+            <Button onClick={promptInstall}>{t("pwa.installButton")}</Button>
           ) : (
             <p className="text-sm text-muted-foreground">{t("pwa.installHint")}</p>
           )}

@@ -2,7 +2,6 @@ import { useTranslation } from "react-i18next"
 import { Copy, Scissors, X } from "lucide-react"
 
 import { Button } from "@/shared/components/ui/button"
-import { WithTooltip } from "@/shared/components/ui/tooltip"
 import { FolderDot } from "./FolderDot"
 import type { MoveMode, SortFolder } from "../types/sorter.types"
 
@@ -43,7 +42,7 @@ export const BatchActionBar = ({ count, folders, moveMode, onAssignFolder, onCle
             {folders.map(folder => (
               <Button
                 key={folder.id}
-                variant="outline"
+
                 onClick={() => onAssignFolder(folder.id)}
                 aria-label={t("batch.assignAria", { verb, count, name: folder.name })}
                 className="h-auto min-w-[72px] flex-1 py-3 text-xs font-medium"
@@ -67,11 +66,9 @@ export const BatchActionBar = ({ count, folders, moveMode, onAssignFolder, onCle
           <span className="flex-1 px-1 text-xs text-muted-foreground">{t("batch.createFolderPrompt")}</span>
         )}
 
-        <WithTooltip label={t("batch.clearAria")}>
-          <Button size="icon" variant="outline" onClick={onClear} aria-label={t("batch.clearAria")}>
-            <X />
-          </Button>
-        </WithTooltip>
+        <Button icon onClick={onClear} label={t("batch.clearAria")}>
+          <X />
+        </Button>
       </div>
     </div>
   )

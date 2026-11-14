@@ -46,7 +46,8 @@ describe("app router", () => {
     ])
     expect(await screen.findByRole("heading", { name: "Home" })).toBeInTheDocument()
     expect(screen.queryByRole("navigation", { name: "Main navigation" })).not.toBeInTheDocument()
-    expect(screen.queryByRole("link", { name: "NATA" })).not.toBeInTheDocument()
+    // No logo link; the suite switcher's "NATA" is the current app, marked aria-current.
+    expect(screen.queryByRole("link", { name: "NATA", current: false })).not.toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Help & settings" })).toBeInTheDocument()
   })
 

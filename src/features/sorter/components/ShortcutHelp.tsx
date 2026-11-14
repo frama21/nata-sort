@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next"
 
 import { Button } from "@/shared/components/ui/button"
 import { Kbd, KbdGroup } from "@/shared/components/ui/kbd"
+import { useMediaQuery } from "@/shared/lib/useMediaQuery"
 import { useShortcutHints } from "@/shared/stores/shortcut-hints.store"
 
 /**
@@ -15,7 +16,8 @@ export const ShortcutHelp = () => {
   const { t } = useTranslation()
   const show = useShortcutHints(s => s.show)
   const setShow = useShortcutHints(s => s.setShow)
-  if (!show) return null
+  const hasMouse = useMediaQuery("(hover: hover) and (pointer: fine)")
+  if (!show || !hasMouse) return null
 
   const items: { keys: React.ReactNode; label: string }[] = [
     {
@@ -55,7 +57,7 @@ export const ShortcutHelp = () => {
       data-slot="shortcut-help"
       aria-label={t("shortcutHelp.aria")}
       role="group"
-      className="hidden items-center gap-x-5 gap-y-1 rounded-md border border-border bg-surface px-3 py-1.5 text-[13px] text-muted-foreground lg:flex lg:flex-wrap"
+      className="flex flex-wrap items-center gap-x-5 gap-y-1 rounded-md border border-border bg-surface px-3 py-1.5 text-[13px] text-muted-foreground"
     >
       {items.map(item => (
         <span key={item.label} className="flex items-center gap-2">
@@ -64,10 +66,12 @@ export const ShortcutHelp = () => {
         </span>
       ))}
       <Button
-        variant="ghost"
-        size="icon-sm"
+        variant="text"
+        icon
+        size="small"
+
         className="ml-auto"
-        aria-label={t("shortcutHelp.hide")}
+        label={t("shortcutHelp.hide")}
         onClick={() => setShow(false)}
       >
         <X />

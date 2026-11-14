@@ -15,7 +15,6 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/
 import { Spinner } from "@/shared/components/ui/spinner"
 import { Badge } from "@/shared/components/ui/badge"
 import { Button } from "@/shared/components/ui/button"
-import { WithTooltip } from "@/shared/components/ui/tooltip"
 import { FolderDot } from "./FolderDot"
 import { useZoomPan } from "../hooks/useZoomPan"
 import { isInsideModal } from "@/shared/lib/modal"
@@ -119,6 +118,7 @@ export const ContentViewer = ({
   const {
     bindContainer,
     transform,
+    transition,
     touchAction,
     isZoomed,
     reset: resetZoom,
@@ -235,7 +235,7 @@ export const ContentViewer = ({
                 <EmptyDescription>{t("viewer.loadFailedHint")}</EmptyDescription>
               </EmptyHeader>
               {!isRaw && (
-                <Button variant="outline" onClick={retryLoad}>
+                <Button onClick={retryLoad}>
                   <RefreshCw />
                   {t("common.retry")}
                 </Button>
@@ -298,7 +298,7 @@ export const ContentViewer = ({
                     // keyboard action (100+ a day), so no fade.
                     !imgLoaded && "opacity-0"
                   )}
-                  style={{ transform: transform }}
+                  style={{ transform, transition }}
                   draggable={false}
                   decoding="async"
                   onMouseMove={updateLoupe}
@@ -357,41 +357,40 @@ export const ContentViewer = ({
                   onTouchStart={e => e.stopPropagation()}
                   onDoubleClick={e => e.stopPropagation()}
                 >
-                  <WithTooltip label={t("viewer.zoomOut")}>
-                    <Button
-                      size="icon-sm"
-                      variant="ghost"
+                  <Button
+                    variant="text"
+                    icon
+                    size="small"
 
-                      aria-label={t("viewer.zoomOut")}
-                      disabled={!isZoomed}
-                      onClick={zoomOut}
-                    >
-                      <ZoomOut className="size-4" />
-                    </Button>
-                  </WithTooltip>
-                  <WithTooltip label={t("viewer.zoomReset")}>
-                    <Button
-                      size="icon-sm"
-                      variant="ghost"
+                    label={t("viewer.zoomOut")}
+                    disabled={!isZoomed}
+                    onClick={zoomOut}
+                  >
+                    <ZoomOut className="size-4" />
+                  </Button>
 
-                      aria-label={t("viewer.zoomReset")}
-                      disabled={!isZoomed}
-                      onClick={resetZoom}
-                    >
-                      <Maximize className="size-4" />
-                    </Button>
-                  </WithTooltip>
-                  <WithTooltip label={t("viewer.zoomIn")}>
-                    <Button
-                      size="icon-sm"
-                      variant="ghost"
+                  <Button
+                    variant="text"
+                    icon
+                    size="small"
 
-                      aria-label={t("viewer.zoomIn")}
-                      onClick={zoomIn}
-                    >
-                      <ZoomIn className="size-4" />
-                    </Button>
-                  </WithTooltip>
+                    label={t("viewer.zoomReset")}
+                    disabled={!isZoomed}
+                    onClick={resetZoom}
+                  >
+                    <Maximize className="size-4" />
+                  </Button>
+
+                  <Button
+                    variant="text"
+                    icon
+                    size="small"
+
+                    label={t("viewer.zoomIn")}
+                    onClick={zoomIn}
+                  >
+                    <ZoomIn className="size-4" />
+                  </Button>
                 </div>
               )}
             </div>
@@ -415,7 +414,7 @@ export const ContentViewer = ({
                 <EmptyDescription>{t("viewer.previewUnavailable")}</EmptyDescription>
               </EmptyHeader>
               {isRaw && (
-                <Button variant="outline" onClick={() => onRetryRaw(photo.key)}>
+                <Button onClick={() => onRetryRaw(photo.key)}>
                   <RefreshCw />
                   {t("common.retry")}
                 </Button>
@@ -425,39 +424,27 @@ export const ContentViewer = ({
         </div>
 
         {/* Navigation  */}
-        <WithTooltip
+        <Button
+          icon
+          variant="elevated"
           label={t("viewer.prevPhoto")}
-          side="right"
           className="absolute top-1/2 left-3 hidden -translate-y-1/2 md:inline-flex"
+          disabled={currentIndex === 0}
+          onClick={() => onNavigate("prev")}
         >
-          <Button
-            variant="secondary"
-            size="icon"
-            aria-label={t("viewer.prevPhoto")}
-            className="rounded-full border-border-strong bg-surface-raised shadow-e1 hover:bg-surface-hover"
-            disabled={currentIndex === 0}
-            onClick={() => onNavigate("prev")}
-          >
-            <ChevronLeft />
-          </Button>
-        </WithTooltip>
+          <ChevronLeft />
+        </Button>
 
-        <WithTooltip
+        <Button
+          icon
+          variant="elevated"
           label={t("viewer.nextPhoto")}
-          side="left"
           className="absolute top-1/2 right-3 hidden -translate-y-1/2 md:inline-flex"
+          disabled={currentIndex === totalPhotos - 1}
+          onClick={() => onNavigate("next")}
         >
-          <Button
-            variant="secondary"
-            size="icon"
-            aria-label={t("viewer.nextPhoto")}
-            className="rounded-full border-border-strong bg-surface-raised shadow-e1 hover:bg-surface-hover"
-            disabled={currentIndex === totalPhotos - 1}
-            onClick={() => onNavigate("next")}
-          >
-            <ChevronRight />
-          </Button>
-        </WithTooltip>
+          <ChevronRight />
+        </Button>
       </div>
     </section>
   )

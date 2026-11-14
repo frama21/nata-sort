@@ -27,6 +27,19 @@ All notable changes to this project are documented in this file.
   back on in Settings > Appearance.
 - **On a phone the folder panel docks** above the action bar instead of covering the screen, so the
   photo stays in view and the sort buttons keep working.
+- **One button component.** Buttons come in six shapes (elevated, flat, tonal, outlined, text, plain),
+  three colours and three sizes (32, 40 and 48 px; at least 44 px on a touch screen), with round icon
+  buttons that carry their own tooltip. Inputs, tabs and the move-mode switch share the 40 px height.
+- **Tabs and segmented controls** (theme, accent, language, Copy/Cut) are built on Base UI, with a line
+  or highlight that slides to the chosen option.
+- **A suite switcher** in the top bar links to RONA and KALA. They open in a new tab; pick the same
+  project folder there.
+- **A photo follows your finger** when you swipe on a phone, and snaps back if you do not go far enough.
+- **Menus opened with the keyboard appear at once.** Settings loads when you first open it, so the
+  first download is smaller.
+- **Phones, tidier.** The folder panel is shorter (40% of the screen, 35% on a short one), the toolbar
+  is icons only, toasts sit at the bottom above the action bar, and the shortcut legend and its setting
+  only appear where there is a mouse.
 - **Phones.** Taps no longer flash, controls do not select their text on a long press, the page no
   longer pulls to refresh behind the app, and toasts and sheets keep clear of the notch and home bar.
 

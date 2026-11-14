@@ -5,7 +5,7 @@ import { Plus, Trash2, FolderOpen, Scissors, Copy, Undo2, SkipForward, CircleAle
 import { Card, CardContent } from "@/shared/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/components/ui/dialog"
 import { Input } from "@/shared/components/ui/input"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/components/ui/tabs"
+import { SegmentedControl } from "@/shared/components/ui/segmented-control"
 import { Button } from "@/shared/components/ui/button"
 import { Kbd } from "@/shared/components/ui/kbd"
 import { WithTooltip } from "@/shared/components/ui/tooltip"
@@ -114,38 +114,40 @@ export const FolderManager = ({
         {/* Move mode */}
         <div className="space-y-2">
           <p className="text-xs font-medium text-muted-foreground">{t("folder.moveMode")}</p>
-          <Tabs
+          <SegmentedControl
+            label={t("folder.moveMode")}
             value={moveMode}
             onValueChange={v => onMoveModeChange(v === "cut" ? "cut" : "copy")}
-            className="w-full gap-2"
-          >
-            <TabsList className="w-full">
-              <TabsTrigger value="copy" className="min-w-0 py-1.5">
-                <Copy className="w-3.5 h-3.5" />
-                {t("folder.copy")}
-              </TabsTrigger>
-              <TabsTrigger value="cut" className="min-w-0 py-1.5">
-                <Scissors className="w-3.5 h-3.5" />
-                {t("folder.cut")}
-              </TabsTrigger>
-            </TabsList>
-            <TabsContent
-              value="copy"
-              className="rounded-md bg-surface-hover px-3 py-2.5 text-xs leading-5 text-muted-foreground"
-            >
-              {t("folder.copyHintPre")}
-              <strong className="font-semibold text-foreground">{t("folder.copyHintStrong")}</strong>
-              {t("folder.copyHintPost")}
-            </TabsContent>
-            <TabsContent
-              value="cut"
-              className="rounded-md bg-surface-hover px-3 py-2.5 text-xs leading-5 text-muted-foreground"
-            >
-              {t("folder.cutHintPre")}
-              <strong className="font-semibold text-foreground">{t("folder.cutHintStrong")}</strong>
-              {t("folder.cutHintPost")}
-            </TabsContent>
-          </Tabs>
+            className="flex w-full"
+            itemClassName="min-w-0 flex-1 py-1.5"
+            options={[
+              {
+                value: "copy",
+                label: (
+                  <>
+                    <Copy className="size-3.5" />
+                    {t("folder.copy")}
+                  </>
+                )
+              },
+              {
+                value: "cut",
+                label: (
+                  <>
+                    <Scissors className="size-3.5" />
+                    {t("folder.cut")}
+                  </>
+                )
+              }
+            ]}
+          />
+          <p className="rounded-md bg-surface-hover px-3 py-2.5 text-xs leading-5 text-muted-foreground">
+            {moveMode === "cut" ? t("folder.cutHintPre") : t("folder.copyHintPre")}
+            <strong className="font-semibold text-foreground">
+              {moveMode === "cut" ? t("folder.cutHintStrong") : t("folder.copyHintStrong")}
+            </strong>
+            {moveMode === "cut" ? t("folder.cutHintPost") : t("folder.copyHintPost")}
+          </p>
         </div>
 
         {/* Add folder */}
@@ -171,17 +173,15 @@ export const FolderManager = ({
                 }
               }}
             />
-            <WithTooltip label={t("folder.addAria")}>
-              <Button
-                variant="secondary"
-                size="icon"
-                aria-label={t("folder.addAria")}
-                disabled={!newFolderName.trim()}
-                onClick={handleAdd}
-              >
-                <Plus />
-              </Button>
-            </WithTooltip>
+            <Button
+              icon
+
+              label={t("folder.addAria")}
+              disabled={!newFolderName.trim()}
+              onClick={handleAdd}
+            >
+              <Plus />
+            </Button>
           </div>
           {nameError && (
             <p id={nameErrorId} role="alert" className="flex items-start gap-1.5 text-xs leading-5">
@@ -230,14 +230,15 @@ export const FolderManager = ({
                     )}
                   </p>
                 </div>
-                <Button variant="secondary" size="sm" onClick={() => onAssign(currentIndex, folder.id)}>
+                <Button size="small" onClick={() => onAssign(currentIndex, folder.id)}>
                   {t("common.sort")}
                 </Button>
                 <WithTooltip label={t("folder.removeAria", { name: folder.name })}>
                   <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={t("folder.removeAria", { name: folder.name })}
+                    variant="text"
+                    icon
+
+                    label={t("folder.removeAria", { name: folder.name })}
                     className="text-muted-foreground hover:text-destructive"
                     onClick={() => setRemoving(folder)}
                   >
@@ -251,11 +252,11 @@ export const FolderManager = ({
 
         {/* Quick actions */}
         <div className="flex flex-row gap-2 border-t border-border pt-4">
-          <Button variant="outline" className="flex-1" disabled={!canUndo} onClick={onUndo}>
+          <Button className="flex-1" disabled={!canUndo} onClick={onUndo}>
             <Undo2 className="w-3.5 h-3.5" />
             {t("common.undo")}
           </Button>
-          <Button variant="outline" className="flex-1" onClick={onJumpUnsorted}>
+          <Button className="flex-1" onClick={onJumpUnsorted}>
             <SkipForward className="w-3.5 h-3.5" />
             {t("folder.jumpUnsorted")}
           </Button>
@@ -269,11 +270,11 @@ export const FolderManager = ({
             <DialogDescription>{t("folder.deleteBody")}</DialogDescription>
           </DialogHeader>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <Button variant="outline" onClick={() => setRemoving(null)}>
-              {t("folder.deleteKeep")}
-            </Button>
+            <Button onClick={() => setRemoving(null)}>{t("folder.deleteKeep")}</Button>
             <Button
-              variant="destructive"
+              variant="flat"
+              color="danger"
+
               onClick={() => {
                 if (removing) void onRemove(removing.id)
                 setRemoving(null)

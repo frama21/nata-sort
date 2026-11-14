@@ -68,7 +68,7 @@ const DIALOG_SIDES = {
   bottom:
     "inset-x-0 bottom-0 max-h-[85dvh] w-full rounded-t-xl rounded-b-none border-b-0 pb-[env(safe-area-inset-bottom)]",
   // Docked sheet (use with `modal={false}`): a work panel that sticks to the bottom of a phone screen.
-  dock: "inset-x-0 bottom-0 h-[45dvh] w-full rounded-t-xl rounded-b-none border-b-0 pb-[env(safe-area-inset-bottom)]"
+  dock: "inset-x-0 bottom-0 h-[40dvh] w-full [@media(max-height:759px)]:h-[35dvh] rounded-t-xl rounded-b-none border-b-0 pb-[env(safe-area-inset-bottom)]"
 } as const
 
 /** The panel. Closes on Escape, on a scrim click (modal only), or via the close button. */
@@ -107,6 +107,9 @@ function DialogContent({
           className={cn("relative grid max-h-[inherit] gap-4 p-6", className)}
           {...props}
         >
+          {(side === "bottom" || side === "dock") && (
+            <span aria-hidden className="mx-auto -mb-2 h-1 w-9 rounded-full bg-border-strong" />
+          )}
           {children}
           <DialogClose className="absolute top-3 right-3 grid size-7 place-items-center rounded-md text-muted-foreground transition-colors duration-(--dur-fast) hover:bg-surface-hover hover:text-foreground pointer-coarse:size-11 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0">
             <XIcon />

@@ -22,10 +22,10 @@ export const UpdateBanner = () => {
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-surface-raised px-3 py-2 text-sm md:px-4">
           <RefreshCw aria-hidden className="size-4 shrink-0 text-muted-foreground" />
           <p className="min-w-0 flex-1">{t("pwa.updateReady")}</p>
-          <Button size="sm" onClick={applyUpdate} disabled={saving}>
+          <Button variant="flat" color="accent" size="small" onClick={applyUpdate} disabled={saving}>
             {saving ? t("statusbar.saving") : t("pwa.reload")}
           </Button>
-          <Button size="sm" variant="ghost" onClick={dismissUpdate}>
+          <Button variant="text" size="small" onClick={dismissUpdate}>
             {t("pwa.later")}
           </Button>
         </div>

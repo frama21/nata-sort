@@ -153,24 +153,32 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1" role="group" aria-label={t("editor.viewMode")}>
               <Button
-                variant="outline"
-                className={viewMode === "single" ? "bg-accent-soft hover:bg-accent-soft" : undefined}
-                size="sm"
+                size="small"
+
+                className={cn(
+                  "max-sm:w-11 max-sm:px-0",
+                  viewMode === "single" ? "bg-accent-soft hover:bg-accent-soft" : undefined
+                )}
+
                 aria-pressed={viewMode === "single"}
                 onClick={() => setViewMode("single")}
               >
                 <ImageIcon />
-                {t("editor.single")}
+                <span className="max-sm:sr-only">{t("editor.single")}</span>
               </Button>
               <Button
-                variant="outline"
-                className={viewMode === "grid" ? "bg-accent-soft hover:bg-accent-soft" : undefined}
-                size="sm"
+                size="small"
+
+                className={cn(
+                  "max-sm:w-11 max-sm:px-0",
+                  viewMode === "grid" ? "bg-accent-soft hover:bg-accent-soft" : undefined
+                )}
+
                 aria-pressed={viewMode === "grid"}
                 onClick={() => setViewMode("grid")}
               >
                 <LayoutGrid />
-                {t("editor.grid")}
+                <span className="max-sm:sr-only">{t("editor.grid")}</span>
               </Button>
             </div>
 
@@ -180,24 +188,40 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
                   {t("editor.selectedCount", { count: selectedCount })}
                 </span>
               )}
-              <Button variant="outline" size="sm" onClick={fs.selectAllUnsorted} disabled={unsortedCount === 0}>
+              <Button
+                size="small"
+
+                className="max-sm:w-11 max-sm:px-0"
+                onClick={fs.selectAllUnsorted}
+                disabled={unsortedCount === 0}
+              >
                 <CheckCheck />
-                {t("editor.selectUnsorted")}
+                <span className="max-sm:sr-only">{t("editor.selectUnsorted")}</span>
               </Button>
               {selectedCount > 0 && (
-                <Button variant="ghost" size="sm" onClick={fs.clearSelection}>
+                <Button variant="text" size="small" onClick={fs.clearSelection}>
                   {t("common.clear")}
                 </Button>
               )}
               {!isDesktop && (
                 <>
-                  <Button variant="outline" size="sm" onClick={() => setSheet("folders")}>
+                  <Button
+                    size="small"
+
+                    className="max-sm:w-11 max-sm:px-0"
+                    onClick={() => setSheet("folders")}
+                  >
                     <FolderOpen />
-                    {t("editor.openFolders")}
+                    <span className="max-sm:sr-only">{t("editor.openFolders")}</span>
                   </Button>
-                  <Button variant="outline" size="sm" onClick={() => setSheet("info")}>
+                  <Button
+                    size="small"
+
+                    className="max-sm:w-11 max-sm:px-0"
+                    onClick={() => setSheet("info")}
+                  >
                     <Info />
-                    {t("editor.openInfo")}
+                    <span className="max-sm:sr-only">{t("editor.openInfo")}</span>
                   </Button>
                 </>
               )}

@@ -1,0 +1,89 @@
+import * as React from "react"
+import { Radio } from "@base-ui/react/radio"
+import { RadioGroup } from "@base-ui/react/radio-group"
+
+import { cn } from "@/shared/lib/utils"
+
+// Two to four exclusive options that are always visible (design-system/components/SegmentedControl).
+// The chosen option's background slides to the new one (a transform; the width follows at once). With
+// "Reduce motion" it jumps. More than four options belong in a Select.
+
+export interface SegmentedOption<T extends string> {
+  value: T
+  label: React.ReactNode
+}
+
+interface SegmentedControlProps<T extends string> {
+  /** Accessible name of the group. */
+  label: string
+  value: T
+  options: SegmentedOption<T>[]
+  onValueChange: (value: T) => void
+  className?: string
+  /** Extra classes for every option, e.g. to let them share the width equally. */
+  itemClassName?: string
+}
+
+/** A radio group drawn as joined buttons with a sliding highlight. */
+function SegmentedControl<T extends string>({
+  label,
+  value,
+  options,
+  onValueChange,
+  className,
+  itemClassName
+}: SegmentedControlProps<T>) {
+  const ref = React.useRef<HTMLDivElement>(null)
+  const [pill, setPill] = React.useState<{ x: number; w: number } | null>(null)
+
+  React.useLayoutEffect(() => {
+    const root = ref.current
+    if (!root) return
+    const measure = () => {
+      const active = root.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]')
+      if (active) setPill({ x: active.offsetLeft, w: active.offsetWidth })
+    }
+    measure()
+    if (typeof ResizeObserver === "undefined") return
+    const observer = new ResizeObserver(measure)
+    observer.observe(root)
+    return () => observer.disconnect()
+  }, [value, options.length])
+
+  return (
+    <RadioGroup
+      ref={ref}
+      aria-label={label}
+      value={value}
+      onValueChange={next => onValueChange(next as T)}
+      data-slot="segmented-control"
+      className={cn(
+        "relative inline-flex h-(--control) items-stretch rounded-md border border-border bg-surface p-0.5 pointer-coarse:h-11",
+        className
+      )}
+    >
+      {pill && (
+        <span
+          aria-hidden
+          // Mounted only after it is measured, so it appears in place and slides only on later changes.
+          className="pointer-events-none absolute top-0.5 bottom-0.5 left-0 rounded-md bg-surface-hover transition-transform duration-(--dur-base) ease-(--ease-in-out) [transition-duration:calc(var(--dur-base)*var(--motion))]"
+          style={{ width: pill.w, transform: `translateX(${pill.x}px)` }}
+        />
+      )}
+      {options.map(option => (
+        <Radio.Root
+          key={option.value}
+          value={option.value}
+          className={cn(
+            "relative z-10 inline-flex items-center justify-center gap-2 rounded-md px-3 text-[13px] font-medium whitespace-nowrap text-muted-foreground outline-none transition-colors duration-(--dur-fast) ease-(--ease) hover:text-foreground data-checked:text-foreground",
+            itemClassName
+          )}
+        >
+          {option.label}
+        </Radio.Root>
+      ))}
+    </RadioGroup>
+  )
+}
+
+export { SegmentedControl }
