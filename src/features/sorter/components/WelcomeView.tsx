@@ -133,9 +133,13 @@ export const WelcomeView = ({ isLoading, onLoadDirectory, onOpenRecent, onDropFo
         style={index(5)}
       >
         <p className="text-xs text-muted-foreground">{t("welcome.requirement")}</p>
-        <Button variant="text" size="small" onClick={() => showSettings("about")}>
+        <button
+          type="button"
+          onClick={() => showSettings("about")}
+          className="rounded-sm text-xs text-muted-foreground transition-colors duration-(--dur-fast) hover:text-foreground"
+        >
           {t("welcome.about")}
-        </Button>
+        </button>
         <p className="text-xs text-muted-foreground tabular-nums">{t("welcome.version", { version })}</p>
       </footer>
     </div>

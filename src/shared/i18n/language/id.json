@@ -10,7 +10,7 @@
   "welcome.description": "Sortir foto dan video ke folder dengan satu tombol. File aslimu tidak diubah.",
   "welcome.title": "Buka folder untuk mulai",
   "welcome.dropHint": "Atau seret folder project ke sini.",
-  "welcome.about": "Tentang NATA",
+  "welcome.about": "Tentang",
   "welcome.dropOver": "Lepaskan untuk membuka folder.",
   "toast.dropNotFolder": "Seret sebuah folder, bukan file.",
   "welcome.cta": "Buka folder",
@@ -18,7 +18,7 @@
   "welcome.requirement": "Berjalan di Chrome, Edge, dan Opera. Filemu tidak pernah keluar dari perangkat ini.",
   "welcome.version": "Versi {version}",
   "welcome.recent.title": "Proyek terbaru",
-  "welcome.recent.meta_other": "{count} foto, diperbarui {when}",
+  "welcome.recent.meta_other": "{n} foto, diperbarui {when}",
   "welcome.recent.actions": "Aksi untuk {name}",
   "welcome.recent.remove": "Hapus dari daftar",
 

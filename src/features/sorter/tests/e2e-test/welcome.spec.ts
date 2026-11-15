@@ -62,7 +62,7 @@ test("? opens the grouped shortcut guide and Ctrl+, opens Settings; Escape close
 
 test("the start screen's About link opens Settings on the About tab", async ({ page }) => {
   await page.goto("/")
-  await page.getByRole("button", { name: "About NATA" }).click()
+  await page.getByRole("button", { name: "About" }).click()
   const dialog = page.getByRole("dialog", { name: "Settings" })
   await expect(dialog.getByRole("tab", { name: "About" })).toHaveAttribute("aria-selected", "true")
 })

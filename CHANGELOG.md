@@ -16,7 +16,7 @@ All notable changes to this project are documented in this file.
   dragged there.
   The block now sits in the middle of the screen, at most 1000 px wide (the frame is half of it minus the
   gap), and the footer is pinned to the bottom of the screen in one row.
-  The footer also has an "About NATA" link that opens Settings on the About tab.
+  The footer also has an "About" link that opens Settings on the About tab.
 - **Shortcut guide in the suite's new form.** Settings > Shortcuts now groups the shortcuts (Sort, Navigate,
   Select photos, General) and lists only ones that work in NATA. The legend under the canvas gains a
   "All shortcuts" hint. Press `?` anywhere (outside a text field) to open the guide, or Ctrl/⌘+`,` to open

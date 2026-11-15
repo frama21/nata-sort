@@ -63,7 +63,7 @@ describe("WelcomeView (Launcher)", () => {
 
   it("the footer's About link opens Settings on the About tab", () => {
     setup()
-    fireEvent.click(screen.getByRole("button", { name: "About NATA" }))
+    fireEvent.click(screen.getByRole("button", { name: "About" }))
     expect(useSettingsDialog.getState()).toMatchObject({ open: true, tab: "about" })
   })
 })

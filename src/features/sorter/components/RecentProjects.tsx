@@ -50,7 +50,11 @@ const Row = ({
         <span className="min-w-0">
           <span className="block truncate text-sm font-medium">{project.name}</span>
           <span className="block truncate text-xs text-muted-foreground">
-            {t("welcome.recent.meta", { count: project.photoCount, when: updated })}
+            {t("welcome.recent.meta", {
+              count: project.photoCount,
+              n: new Intl.NumberFormat(i18n.language).format(project.photoCount),
+              when: updated
+            })}
           </span>
         </span>
       </button>
