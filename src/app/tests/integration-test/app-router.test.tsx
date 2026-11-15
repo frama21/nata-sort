@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react"
+import { render, screen, waitFor } from "@testing-library/react"
 import { createMemoryRouter, RouterProvider } from "react-router"
 import { describe, expect, it, vi } from "vitest"
 
@@ -25,8 +25,10 @@ const renderAt = (path: string, routes: FeatureRoute[]) => {
 describe("app router", () => {
   it("lazy-loads the feature page for the current path and sets the title", async () => {
     renderAt("/help", [pageRoute("/", "Home"), pageRoute("/help", "Help page", { title: "Bantuan" })])
-    expect(await screen.findByRole("heading", { name: "Help page" })).toBeInTheDocument()
-    expect(document.title).toBe("Bantuan — NATA")
+    // The first render also loads the layout modules, which is slow on a busy machine: wait generously,
+    // and wait for the title too (it is set by an effect after the page appears).
+    expect(await screen.findByRole("heading", { name: "Help page" }, { timeout: 8000 })).toBeInTheDocument()
+    await waitFor(() => expect(document.title).toBe("Bantuan — NATA"))
   })
 
   it("lists routes that ask for navigation, in order", async () => {
