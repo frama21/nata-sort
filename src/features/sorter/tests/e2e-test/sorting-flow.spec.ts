@@ -33,7 +33,7 @@ test.beforeEach(async ({ page }) => {
   await page.getByRole("textbox", { name: "Add folder" }).fill("Keep")
   await page.getByRole("textbox", { name: "Add folder" }).press("Enter")
   await expect(page.getByLabel("Change shortcut for folder Keep")).toHaveText("1")
-  await page.getByRole("button", { name: "Single" }).focus()
+  await page.getByRole("radio", { name: "Single" }).focus()
 })
 
 /** Sorted file tree of the test folder (DB file excluded): files first, then folders. */
@@ -72,7 +72,7 @@ test("copy keeps the original; a shortcut sorts and advances", async ({ page }) 
 
 test("cut moves the file and undo moves it back", async ({ page }) => {
   await page.getByRole("radio", { name: "Cut" }).click()
-  await page.getByRole("button", { name: "Single" }).focus()
+  await page.getByRole("radio", { name: "Single" }).focus()
 
   await page.keyboard.press("1")
   await expect.poll(() => tree(page)).toEqual(["photo_2.png", "photo_3.png", { Keep: ["photo_1.png"] }])

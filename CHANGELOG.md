@@ -6,6 +6,9 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
+- **The workspace top bar follows the suite's TopBar.** Logo, the project name, then the Single | Grid
+  switch centred on the bar (it moves into the editor's toolbar on phones and tablets), and on the right
+  the activity indicator (narrow screens), Close project, the suite switcher, Help and Settings.
 - **Help is a menu.** The help button opens a menu with Keyboard shortcuts (key ?) and About NATA; the settings
   button opens Settings on the tab used last, About at first.
 - **Grid thumbnails select the way the suite's MediaThumbnail does.** A click selects only that photo, Ctrl or

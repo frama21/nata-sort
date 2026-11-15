@@ -7,6 +7,7 @@ import { Alert, AlertTitle } from "@/shared/components/ui/alert"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/shared/components/ui/dialog"
 import { isInsideModal } from "@/shared/lib/modal"
 import { cn } from "@/shared/lib/utils"
+import { useViewMode } from "@/shared/stores/view-mode.store"
 import { useMediaQuery } from "@/shared/lib/useMediaQuery"
 
 import { ContentViewer } from "./ContentViewer"
@@ -23,7 +24,6 @@ import { Stats } from "./Stats"
 import { StatusBar } from "./StatusBar"
 
 import type { FileSystemHook } from "../hooks/useFileSystem"
-import type { ViewMode } from "../types/sorter.types"
 
 interface EditorViewProps {
   fs: FileSystemHook
@@ -41,7 +41,11 @@ interface EditorViewProps {
  */
 export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
   const { t } = useTranslation()
-  const [viewMode, setViewMode] = useState<ViewMode>("single")
+  // The Single/Grid switch is in the top bar on wide screens (a store both read); the buttons below
+  // are the phone and tablet version of it.
+  const viewMode = useViewMode(s => s.viewMode)
+  const setViewMode = useViewMode(s => s.setViewMode)
+  useEffect(() => () => useViewMode.getState().setViewMode("single"), [])
   // Below 1024 px the side panels move into sheets; each renders in one place only.
   const isDesktop = useMediaQuery("(min-width: 1024px)")
   const [sheet, setSheet] = useState<"folders" | "info" | null>(null)
@@ -151,7 +155,7 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
           )}
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1" role="group" aria-label={t("editor.viewMode")}>
+            <div className="flex items-center gap-1 md:hidden" role="group" aria-label={t("editor.viewMode")}>
               <Button
                 size="small"
 

@@ -180,7 +180,7 @@ test("stepping to a photo that is still decoding keeps the previous one on scree
     ;(window as unknown as { __release: () => void }).__release = release
   })
 
-  await page.getByRole("button", { name: "Single" }).focus()
+  await page.getByRole("radio", { name: "Single" }).focus()
   await page.keyboard.press("ArrowRight")
 
   const viewer = page.locator("section", { has: page.getByText("photo_2.png", { exact: true }) })

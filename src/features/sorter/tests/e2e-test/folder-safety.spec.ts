@@ -59,7 +59,7 @@ for (const [mode, verb] of [
   }) => {
     await addFolder(page, "Keep")
     await page.getByRole("radio", { name: mode }).click()
-    await page.getByRole("button", { name: "Single" }).focus()
+    await page.getByRole("radio", { name: "Single" }).focus()
 
     // Two keydowns in the same tick, like key auto-repeat or a double-click on "Sort".
     await page.evaluate(() => {
@@ -96,7 +96,7 @@ test("a rejected folder name stays in the field with an inline error", async ({ 
 
 test("deleting a folder asks first; cancel keeps it and its files", async ({ page }) => {
   await addFolder(page, "Keep")
-  await page.getByRole("button", { name: "Single" }).focus()
+  await page.getByRole("radio", { name: "Single" }).focus()
   await page.keyboard.press("1")
   await expect.poll(() => filesIn(page, "Keep")).toEqual(["photo_1.png"])
 

@@ -85,7 +85,7 @@ test("a sort that fails keeps the photo on screen so it can be retried", async (
     await root.removeEntry("Keep", { recursive: true })
   }, FOLDER)
 
-  await page.getByRole("button", { name: "Single" }).focus()
+  await page.getByRole("radio", { name: "Single" }).focus()
   await page.keyboard.press("1")
   // A failure is a danger toast (not an indicator state), announced through the assertive live region.
   await expect(page.getByText("Failed to process the file")).toHaveCount(1)
@@ -118,7 +118,7 @@ test("closing the tab is only blocked while a write is in flight", async ({ page
       return original.apply(this, args)
     }
   })
-  await page.getByRole("button", { name: "Single" }).focus()
+  await page.getByRole("radio", { name: "Single" }).focus()
   await page.keyboard.press("1")
   expect(await wouldBlockUnload()).toBe(true)
 
