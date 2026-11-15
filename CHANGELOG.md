@@ -6,6 +6,10 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
+- **Badges, empty screens and the update message follow the suite.** Badges have only the neutral and accent
+  tones and status dots; empty and error screens show an icon, a title, one sentence and one button (the
+  error pages keep one button each: Try again, Reload, Back to home); the "new version" message is the
+  suite's Banner with a title and what reloading does.
 - **The text field has the suite's Input form.** The Add folder field has its label above, a folder marker
   inside the box, the error under the box in the error colour, and the focus ring and error border on the
   whole box.
