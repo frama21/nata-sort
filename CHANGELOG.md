@@ -6,6 +6,10 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
+- **The loading splash is just the mark.** The 48 px NATA mark on the page background, with no progress bar,
+  and it fades out in 200 ms when the app is ready (at once with Reduce motion).
+- **The shortcut legend hides only on touch-only screens** (it used to need a mouse), and its x button turns
+  the "Show shortcut hints" setting off.
 - **Sort folder rows follow the panel guide.** Each row is 40 px: a colour dot, the name, how many photos are in
   it, its key, and a ⋮ menu (Change shortcut, Change color, Delete, which still asks first). A click on the
   row sorts the photo you are viewing into it. A folder's colour can now be changed (it is only the dot).

@@ -34,32 +34,14 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 28px;
         color: #f3f3f3;
       }
       html[data-theme="light"] .boot {
         color: #111111;
       }
       .boot-mark {
-        width: 64px;
-        height: 64px;
-      }
-      .boot-track {
-        width: 176px;
-        height: 3px;
-        overflow: hidden;
-        border-radius: 3px;
-        background: rgb(127 127 127 / 0.28);
-      }
-      .boot-bar {
-        width: 40%;
-        height: 100%;
-        border-radius: 3px;
-        background: #4fd1c5;
-        animation: boot-slide 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-      }
-      html[data-theme="light"] .boot-bar {
-        background: #0a6a6d;
+        width: 48px;
+        height: 48px;
       }
       .boot-sr {
         position: absolute;
@@ -88,27 +70,27 @@
           transform: translate(10px, -10px);
         }
       }
-      @keyframes boot-slide {
-        from {
-          transform: translateX(-100%);
-        }
+      /* When the app is ready the React copy leaves as a ghost that fades out in 200 ms (BootSplash.tsx). */
+      .boot-ghost {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        pointer-events: none;
+        background: #1c1c1c;
+        animation: boot-out 200ms ease-out forwards;
+      }
+      html[data-theme="light"] .boot-ghost {
+        background: #f3f3f3;
+      }
+      @keyframes boot-out {
         to {
-          transform: translateX(250%);
+          opacity: 0;
         }
       }
       /* "Reduce motion" is an app setting (data-reduce-motion on <html>, set by theme-init.js). */
-      html[data-reduce-motion="true"] .boot-bar {
-        width: 100%;
-        animation: boot-pulse 1.5s ease-in-out infinite;
-      }
       html[data-reduce-motion="true"] .boot-html,
       html[data-reduce-motion="true"] .boot-piece {
         animation: none;
-      }
-      @keyframes boot-pulse {
-        50% {
-          opacity: 0.35;
-        }
       }
     </style>
     <title>NATA — Local Photo & Video Sorter</title>
@@ -135,7 +117,6 @@
             />
           </g>
         </svg>
-        <div class="boot-track" aria-hidden="true"><div class="boot-bar"></div></div>
         <span class="boot-sr">NATA</span>
       </div>
     </div>

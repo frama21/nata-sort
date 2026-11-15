@@ -45,18 +45,11 @@ test("while the app loads, a splash with the NATA mark and a moving bar is shown
   const splash = page.locator(".boot")
   await expect(splash).toHaveAttribute("role", "status")
   await expect(splash.locator("svg.boot-mark")).toBeVisible()
-  await expect(splash.locator(".boot-bar")).toHaveCSS("animation-name", "boot-slide")
+  await expect(splash.locator(".boot-bar, .boot-track")).toHaveCount(0) // the mark alone
 
   release()
   await expect(page.getByRole("button", { name: "Open folder" })).toBeVisible()
   await expect(splash).toHaveCount(0)
-})
-
-test("with Reduce motion on the splash bar pulses instead of sliding", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("nata-sort-reduce-motion", "true"))
-  await page.route("**/assets/index-*.js", () => new Promise(() => {})) // never loads
-  await page.goto("/", { waitUntil: "commit" })
-  await expect(page.locator(".boot-bar")).toHaveCSS("animation-name", "boot-pulse")
 })
 
 test("a dialog fades out instead of vanishing, and focus returns to its trigger", async ({ page }) => {
