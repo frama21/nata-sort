@@ -3,7 +3,7 @@
 Pintasan keyboard yang terlihat di layar kerja dan di panduan lengkap, bukan hanya tersembunyi di Pengaturan. User belajar tanpa diberi tahu. Dua bentuk dari satu komponen.
 
 ## Bentuk
-- **Legenda ringkas** (`items`): satu baris di bawah kanvas. Tiap butir: tombol lalu nama aksi. Maksimal 6 pintasan paling penting untuk layar itu; jarak antarbutir 24px, jarak tombol ke nama aksinya 8px, rentang ditulis ringkas "1 – 9".
+- **Legenda ringkas** (`items`): satu baris di bawah kanvas; bila kolom kanvas terlalu sempit untuk semua butir, legenda membungkus ke baris kedua (butir dan teks tidak dikurangi atau dipendekkan), tetap datar tanpa kotak. Tiap butir: tombol lalu nama aksi. Maksimal 6 pintasan paling penting untuk layar itu; jarak antarbutir 24px, jarak tombol ke nama aksinya 8px, rentang ditulis ringkas "1 – 9".
 - **Panduan berkelompok** (`groups`, dengan `title` dan `hint`): untuk dialog yang dibuka lewat `?` dan bagian Pintasan di Pengaturan. Kelompok disusun dalam kolom (satu kolom di bawah 640px). Tiap kelompok berjudul dengan garis di bawahnya. Tiap baris: nama aksi di kiri (kata kerja di depan), tombol di kanan rata, garis tipis antarbaris, keterangan satu kalimat 12px di bawah nama aksi bila perlu.
 
 ## Menulis tombol
