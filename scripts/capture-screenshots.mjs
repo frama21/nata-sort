@@ -16,7 +16,13 @@ const shots = [
 
 const browser = await chromium.launch()
 for (const { file, viewport, scale, ...rest } of shots) {
-  const context = await browser.newContext({ viewport, deviceScaleFactor: scale, colorScheme: "dark", serviceWorkers: "block", ...rest })
+  const context = await browser.newContext({
+    viewport,
+    deviceScaleFactor: scale,
+    colorScheme: "dark",
+    serviceWorkers: "block",
+    ...rest
+  })
   const page = await context.newPage()
   await page.addInitScript(() => {
     window.showDirectoryPicker = async () =>
