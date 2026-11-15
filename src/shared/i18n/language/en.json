@@ -111,6 +111,8 @@
   "stats.total": "Total",
   "stats.sorted": "Sorted",
   "stats.remaining": "Left",
+  "stats.success": "ok",
+  "stats.failed": "failed",
 
   "batch.toolbarAria": "Actions for {count} selected photos",
   "batch.createFolderPrompt": "Create a folder to sort into",

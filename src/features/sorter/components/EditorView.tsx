@@ -142,7 +142,7 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
     <>
       <MetadataPanel photo={currentPhoto} />
       <OperationLog operations={fs.operations} />
-      <Stats totalPhotos={totalPhotos} sortedCount={sortedCount} />
+      <Stats totalPhotos={totalPhotos} sortedCount={sortedCount} stats={fs.getOperationStats()} />
     </>
   )
 

@@ -123,6 +123,7 @@ export interface FileSystemHook {
   getCurrentFolder: () => { name: string; color: string } | null
   /** Display metadata (name + color) for a folder id, or null if unknown. */
   getFolderMeta: (folderId: string | undefined) => { name: string; color: string } | null
+  getOperationStats: () => { success: number; failed: number; total: number }
 }
 
 export const useFileSystem = (): FileSystemHook => {
@@ -1139,6 +1140,11 @@ export const useFileSystem = (): FileSystemHook => {
     return photos[currentIndex] ?? null
   }, [photos, currentIndex])
 
+  const getOperationStats = useCallback(() => {
+    const success = operations.filter(o => o.success).length
+    return { success, failed: operations.length - success, total: operations.length }
+  }, [operations])
+
   const getFolderMeta = useCallback(
     (folderId: string | undefined) => {
       if (!folderId) return null
@@ -1198,6 +1204,7 @@ export const useFileSystem = (): FileSystemHook => {
     batchAssignToFolder,
     getCurrentPhoto,
     getCurrentFolder,
-    getFolderMeta
+    getFolderMeta,
+    getOperationStats
   }
 }

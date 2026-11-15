@@ -110,6 +110,8 @@
   "stats.total": "Total",
   "stats.sorted": "Disortir",
   "stats.remaining": "Sisa",
+  "stats.success": "sukses",
+  "stats.failed": "gagal",
 
   "batch.toolbarAria": "Aksi untuk {count} foto terpilih",
   "batch.createFolderPrompt": "Buat folder untuk menyortir",
