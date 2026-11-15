@@ -1,8 +1,7 @@
 import { useTranslation } from "react-i18next"
 import { Image, Video } from "lucide-react"
 
-import { Card, CardContent } from "@/shared/components/ui/card"
-import { PanelHeader } from "@/shared/components/ui/panel-header"
+import { PanelSection } from "@/shared/components/ui/panel-section"
 import i18n from "@/shared/i18n"
 
 import type { PhotoFile } from "../types/sorter.types"
@@ -46,11 +45,11 @@ export const MetadataPanel = ({ photo }: MetadataPanelProps) => {
 
   if (!photo) {
     return (
-      <Card size="sm" className="w-full">
-        <CardContent>
-          <p className="text-muted-foreground text-sm text-center py-4">{t("info.selectPrompt")}</p>
-        </CardContent>
-      </Card>
+      <PanelSection icon={<Image />} title={t("info.titlePhoto")}>
+        <p className="py-3 text-center text-[13px] leading-[18px] text-muted-foreground">
+          {t("info.selectPrompt")}
+        </p>
+      </PanelSection>
     )
   }
 
@@ -110,14 +109,12 @@ export const MetadataPanel = ({ photo }: MetadataPanelProps) => {
   ]
 
   return (
-    <Card size="sm" className="w-full">
-      <PanelHeader
-        icon={isVideo ? <Video /> : <Image />}
-        title={isVideo ? t("info.titleVideo") : t("info.titlePhoto")}
-        subtitle={photo.name}
-      />
-
-      <CardContent className="flex flex-col gap-4">
+    <PanelSection
+      icon={isVideo ? <Video /> : <Image />}
+      title={isVideo ? t("info.titleVideo") : t("info.titlePhoto")}
+      subtitle={photo.name}
+    >
+      <div className="flex flex-col gap-4">
         {groups.map(g => (
           <section key={g.title} aria-label={g.title} className="flex flex-col gap-2">
             <h3 className="text-sm font-medium">{g.title}</h3>
@@ -133,7 +130,7 @@ export const MetadataPanel = ({ photo }: MetadataPanelProps) => {
             ))}
           </section>
         ))}
-      </CardContent>
-    </Card>
+      </div>
+    </PanelSection>
   )
 }

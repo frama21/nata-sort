@@ -2,16 +2,16 @@ import { useState, useEffect } from "react"
 import { useTranslation } from "react-i18next"
 import { Plus, Trash2, FolderOpen, Scissors, Copy, Undo2, SkipForward } from "lucide-react"
 
-import { Card, CardContent } from "@/shared/components/ui/card"
+import { PanelSection } from "@/shared/components/ui/panel-section"
 import { ConfirmDialog } from "@/shared/components/ui/confirm-dialog"
 import { Input } from "@/shared/components/ui/input"
 import { SegmentedControl } from "@/shared/components/ui/segmented-control"
+import { Badge } from "@/shared/components/ui/badge"
 import { Button } from "@/shared/components/ui/button"
 import { Kbd } from "@/shared/components/ui/kbd"
 import { WithTooltip } from "@/shared/components/ui/tooltip"
 import { cn } from "@/shared/lib/utils"
 import { FolderDot } from "./FolderDot"
-import { PanelHeader } from "@/shared/components/ui/panel-header"
 import { addStatus } from "@/shared/stores/status.store"
 
 import { validateFolderName } from "../utils/folder-name.utils"
@@ -99,17 +99,8 @@ export const FolderManager = ({
   }
 
   return (
-    <Card className="w-full">
-      <PanelHeader
-        icon={<FolderOpen />}
-        title={t("folder.title")}
-        trailing={
-          <span className="rounded-full bg-surface-hover px-2 py-0.5 text-xs font-medium text-muted-foreground tabular-nums">
-            {totalFolder}
-          </span>
-        }
-      />
-      <CardContent className="space-y-5">
+    <PanelSection icon={<FolderOpen />} title={t("folder.title")} trailing={<Badge>{totalFolder}</Badge>}>
+      <div className="space-y-5">
         {/* Move mode */}
         <div className="space-y-2">
           <p className="text-xs font-medium text-muted-foreground">{t("folder.moveMode")}</p>
@@ -244,16 +235,16 @@ export const FolderManager = ({
 
         {/* Quick actions */}
         <div className="flex flex-row gap-2 border-t border-border pt-4">
-          <Button className="flex-1" disabled={!canUndo} onClick={onUndo}>
+          <Button className="min-w-0 flex-1 px-2" disabled={!canUndo} onClick={onUndo}>
             <Undo2 className="w-3.5 h-3.5" />
             {t("common.undo")}
           </Button>
-          <Button className="flex-1" onClick={onJumpUnsorted}>
+          <Button className="min-w-0 flex-1 px-2" onClick={onJumpUnsorted}>
             <SkipForward className="w-3.5 h-3.5" />
             {t("folder.jumpUnsorted")}
           </Button>
         </div>
-      </CardContent>
+      </div>
 
       <ConfirmDialog
         open={removing !== null}
@@ -269,6 +260,6 @@ export const FolderManager = ({
       >
         {t("folder.deleteBody")}
       </ConfirmDialog>
-    </Card>
+    </PanelSection>
   )
 }

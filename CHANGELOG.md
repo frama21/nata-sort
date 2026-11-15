@@ -6,6 +6,8 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
+- **The side panels are flat.** Sort folders, Photo info, Recent log and Statistics are sections of a 240 px
+  left and a 280 px right panel, separated by lines, instead of cards (the suite's PanelSection).
 - **The workspace top bar follows the suite's TopBar.** Logo, the project name, then the Single | Grid
   switch centred on the bar (it moves into the editor's toolbar on phones and tablets), and on the right
   the activity indicator (narrow screens), Close project, the suite switcher, Help and Settings.

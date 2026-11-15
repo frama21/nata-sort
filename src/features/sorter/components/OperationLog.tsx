@@ -1,8 +1,7 @@
 import { useTranslation } from "react-i18next"
 import { Check, X, Scissors, Copy, Logs } from "lucide-react"
 
-import { Card, CardContent } from "@/shared/components/ui/card"
-import { PanelHeader } from "@/shared/components/ui/panel-header"
+import { PanelSection } from "@/shared/components/ui/panel-section"
 import { cn } from "@/shared/lib/utils"
 
 import type { SortOperation } from "../types/sorter.types"
@@ -17,12 +16,11 @@ export const OperationLog = ({ operations }: OperationLogProps) => {
   const recentOps = operations.slice(-3).reverse()
 
   return (
-    <Card size="sm" className="w-full">
-      <PanelHeader icon={<Logs />} title={t("log.title")} subtitle={t("log.subtitle")} />
-      <CardContent>
-        {recentOps.length === 0 && (
-          <p className="px-1 py-2 text-center text-xs text-muted-foreground">{t("log.empty")}</p>
-        )}
+    <PanelSection icon={<Logs />} title={t("log.title")} subtitle={t("log.subtitle")}>
+      {recentOps.length === 0 && (
+        <p className="py-3 text-center text-[13px] leading-[18px] text-muted-foreground">{t("log.empty")}</p>
+      )}
+      {recentOps.length > 0 && (
         <ul className="flex flex-col gap-1.5">
           {recentOps.map((op, i) => (
             // A batch can log several operations in the same millisecond. The index counts from the
@@ -54,7 +52,7 @@ export const OperationLog = ({ operations }: OperationLogProps) => {
             </li>
           ))}
         </ul>
-      </CardContent>
-    </Card>
+      )}
+    </PanelSection>
   )
 }

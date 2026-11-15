@@ -1,8 +1,7 @@
 import { useTranslation } from "react-i18next"
 import { ChartColumnDecreasing, CheckCircle2, XCircle } from "lucide-react"
 
-import { Card, CardContent } from "@/shared/components/ui/card"
-import { PanelHeader } from "@/shared/components/ui/panel-header"
+import { PanelSection } from "@/shared/components/ui/panel-section"
 import { Progress } from "@/shared/components/ui/progress"
 
 interface StatsProps {
@@ -29,13 +28,12 @@ export const Stats = ({ totalPhotos, sortedCount, stats }: StatsProps) => {
   const pct = totalPhotos > 0 ? Math.round((sortedCount / totalPhotos) * 100) : 0
 
   return (
-    <Card size="sm" className="w-full">
-      <PanelHeader
-        icon={<ChartColumnDecreasing />}
-        title={t("stats.title")}
-        trailing={<span className="text-[13px] font-medium tabular-nums">{pct}%</span>}
-      />
-      <CardContent className="space-y-3">
+    <PanelSection
+      icon={<ChartColumnDecreasing />}
+      title={t("stats.title")}
+      trailing={<span className="text-xs text-muted-foreground tabular-nums">{pct}%</span>}
+    >
+      <div className="space-y-3">
         {/* Sorting progress */}
         <Progress label={t("progress.sortAria")} value={pct} />
 
@@ -58,7 +56,7 @@ export const Stats = ({ totalPhotos, sortedCount, stats }: StatsProps) => {
             </span>
           )}
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </PanelSection>
   )
 }

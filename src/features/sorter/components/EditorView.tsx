@@ -139,9 +139,9 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
         {isDesktop && (
           <nav
             aria-label={t("folder.title")}
-            // Children keep their height (`*:shrink-0`): on a short screen the panel scrolls instead of squeezing its cards.
+            // Flat panel (design-system PanelSection): its sections keep their height and the panel scrolls.
             className={cn(
-              "flex w-72 shrink-0 flex-col gap-3 overscroll-contain overflow-y-auto border-r border-border bg-surface p-3 *:shrink-0 animate-slide-in-left"
+              "flex w-60 shrink-0 flex-col overscroll-contain overflow-y-auto border-r border-border bg-surface animate-slide-in-left"
             )}
           >
             {foldersPanel}
@@ -301,7 +301,7 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
           <aside
             aria-label={t("editor.infoPanel")}
             className={cn(
-              "flex w-80 shrink-0 flex-col gap-3 overscroll-contain overflow-y-auto border-l border-border bg-surface p-3 *:shrink-0 animate-slide-in-right"
+              "flex w-70 shrink-0 flex-col overscroll-contain overflow-y-auto border-l border-border bg-surface animate-slide-in-right"
             )}
           >
             {infoPanel}
@@ -324,7 +324,7 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
             <DialogContent
               side="dock"
               dialogClassName="bottom-18"
-              className="h-full content-start gap-3 overflow-y-auto overscroll-contain p-3 pt-12"
+              className="h-full content-start gap-0 overflow-y-auto overscroll-contain p-0 pt-12"
             >
               <DialogHeader className="sr-only">
                 <DialogTitle>{t("folder.title")}</DialogTitle>
@@ -335,7 +335,7 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
           <Dialog open={sheet === "info"} onOpenChange={open => !open && setSheet(null)}>
             <DialogContent
               side="bottom"
-              className="max-h-[85dvh] content-start gap-3 overflow-y-auto overscroll-contain p-3 pt-18"
+              className="max-h-[85dvh] content-start gap-0 overflow-y-auto overscroll-contain p-0 pt-18"
             >
               <DialogHeader className="sr-only">
                 <DialogTitle>{t("editor.infoPanel")}</DialogTitle>
