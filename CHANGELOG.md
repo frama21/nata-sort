@@ -6,6 +6,12 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
+- **The start screen follows the redesigned Launcher.** Two equal columns once there is room (one on a
+  phone): the logo, title and sentence with the recent projects on the left, and on the right a dashed
+  frame holding the "Open folder" button and the drag hint. Pressing the frame around the button also
+  opens the picker. Recent projects are now a card of full-width rows (the whole row opens the project;
+  the ⋮ menu still removes it). The logo piece on the frame's corner is larger and ringed in the
+  background colour.
 - **Shortcut guide in the suite's new form.** Settings > Shortcuts now groups the shortcuts (Sort, Navigate,
   Select photos, General) and lists only ones that work in NATA. The legend under the canvas gains a
   "All shortcuts" hint. Press `?` anywhere (outside a text field) to open the guide, or Ctrl/⌘+`,` to open

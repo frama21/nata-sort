@@ -29,9 +29,17 @@ describe("WelcomeView (Launcher)", () => {
     expect(onLoadDirectory).toHaveBeenCalledTimes(1)
   })
 
+  it("pressing the frame around the button runs the same action once", () => {
+    const { onLoadDirectory } = setup()
+    fireEvent.click(screen.getByRole("button", { name: "Open folder" }).closest("[data-over]")!)
+    expect(onLoadDirectory).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByRole("button", { name: "Open folder" }))
+    expect(onLoadDirectory).toHaveBeenCalledTimes(2) // the button does not also trigger the frame
+  })
+
   it("hands a dropped folder's handle promise to the opener and shows the drag state meanwhile", async () => {
     const { onDropFolder } = setup()
-    const target = screen.getByRole("button", { name: "Open folder" })
+    const target = screen.getByRole("button", { name: "Open folder" }).closest("[data-over]") as HTMLElement
     const handle = { kind: "directory", name: "Liburan" }
     const getAsFileSystemHandle = vi.fn(async () => handle)
 
@@ -46,7 +54,7 @@ describe("WelcomeView (Launcher)", () => {
 
   it("ignores a drop while a folder is already being read", () => {
     const { onDropFolder } = setup({ isLoading: true })
-    fireEvent.drop(screen.getByRole("button", { name: "Reading folder…" }), {
+    fireEvent.drop(screen.getByRole("button", { name: "Reading folder…" }).closest("[data-over]")!, {
       dataTransfer: { items: [{ kind: "file", getAsFileSystemHandle: async () => null }] }
     })
     expect(onDropFolder).not.toHaveBeenCalled()

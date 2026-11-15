@@ -10,6 +10,7 @@
   "welcome.description": "Sortir foto dan video ke folder dengan satu tombol. File aslimu tidak diubah.",
   "welcome.title": "Buka folder untuk mulai",
   "welcome.dropHint": "Atau seret folder project ke sini.",
+  "welcome.dropOver": "Lepaskan untuk membuka folder.",
   "toast.dropNotFolder": "Seret sebuah folder, bukan file.",
   "welcome.cta": "Buka folder",
   "welcome.ctaLoading": "Membaca folder…",

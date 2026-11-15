@@ -1,9 +1,9 @@
 import { useState, type DragEvent } from "react"
 import { useTranslation } from "react-i18next"
-import { FolderOpen, Loader2 } from "lucide-react"
+import { FolderOpen } from "lucide-react"
 
 import { NataMark, NataWordmark } from "@/shared/components/brand/NataMark"
-import { cn } from "@/shared/lib/utils"
+import { Button } from "@/shared/components/ui/button"
 
 import { version } from "../../../../package.json"
 import { RecentProjects } from "./RecentProjects"
@@ -17,10 +17,11 @@ interface WelcomeViewProps {
 }
 
 /**
- * The start screen ("Launcher", design-system/components/Launcher): the logo, a title, one sentence about
- * the app, the recent projects, and one main action: "Open folder", a framed target that also takes a
- * dragged folder. The teal piece of the logo sits on its corner. Everything rises in once (360 ms, 60 ms
- * apart, the `enter` class and its `--i` index); the piece drops in last.
+ * The start screen ("Launcher", design-system/components/Launcher): two equal columns once its container
+ * is wider than 800 px, one column below. Left: the logo, a title, one sentence about the app and the
+ * recent projects. Right: a dashed frame with the "Open folder" button (the one main action) that also
+ * takes a dragged folder; the teal piece of the logo sits on its corner. Everything rises in once
+ * (360 ms, 60 ms apart, the `enter` class and its `--i` index); the piece drops in last.
  * @returns The start screen.
  */
 export const WelcomeView = ({ isLoading, onLoadDirectory, onOpenRecent, onDropFolder }: WelcomeViewProps) => {
@@ -39,70 +40,81 @@ export const WelcomeView = ({ isLoading, onLoadDirectory, onOpenRecent, onDropFo
   }
 
   return (
-    <div
-      data-launcher
-      className="mx-auto flex min-h-full w-full max-w-[880px] flex-col justify-center gap-8 p-6 max-md:pb-20"
-    >
-      <div className="grid gap-8 sm:grid-cols-2 sm:items-start">
-        {/* Decorative: the top bar carries the page's "NATA" heading. */}
-        <div className="flex min-w-0 flex-col gap-4">
-          <div aria-hidden className="enter flex items-center gap-3" style={index(0)}>
-            <NataMark className="size-10 text-brand-ink dark:text-brand-paper" />
-            <NataWordmark className="h-5 w-auto text-brand-ink dark:text-brand-paper" />
+    <div data-launcher className="@container mx-auto min-h-full w-full max-w-[1000px] p-6 max-md:pb-20">
+      <div className="flex min-h-full flex-col justify-center gap-6 @min-[800px]:gap-8">
+        <div className="grid grid-cols-1 gap-6 @min-[800px]:grid-cols-2 @min-[800px]:gap-x-12">
+          {/* Left column (it dissolves into the grid in one column, where the frame sits between its two
+              blocks). The logo is decorative: the top bar carries the page's "NATA" heading. */}
+          <div className="contents @min-[800px]:col-start-1 @min-[800px]:row-start-1 @min-[800px]:flex @min-[800px]:min-w-0 @min-[800px]:flex-col @min-[800px]:justify-center @min-[800px]:gap-8">
+            <div className="order-1 flex flex-col gap-4">
+              <div aria-hidden className="enter flex items-center gap-3" style={index(0)}>
+                <NataMark className="size-10 text-brand-ink dark:text-brand-paper" />
+                <NataWordmark className="h-5 w-auto text-brand-ink dark:text-brand-paper" />
+              </div>
+              <div className="flex flex-col gap-3">
+                <h2 className="enter text-[28px] leading-8 font-semibold tracking-[-0.01em]" style={index(1)}>
+                  {t("welcome.title")}
+                </h2>
+                <p className="enter max-w-[44ch] text-sm text-muted-foreground" style={index(2)}>
+                  {t("welcome.description")}
+                </p>
+              </div>
+            </div>
+            <div className="enter order-3 min-w-0 empty:hidden" style={index(4)}>
+              <RecentProjects disabled={isLoading} onOpen={onOpenRecent} />
+            </div>
           </div>
-          <h2 className="enter text-[28px] leading-8 font-semibold tracking-[-0.01em]" style={index(1)}>
-            {t("welcome.title")}
-          </h2>
-          <p className="enter max-w-[40ch] text-sm text-muted-foreground" style={index(2)}>
-            {t("welcome.description")}
-          </p>
-        </div>
 
-        <button
-          type="button"
-          disabled={isLoading}
-          aria-busy={isLoading || undefined}
-          aria-labelledby="welcome-drop-title"
-          aria-describedby="welcome-drop-hint"
-          onClick={onLoadDirectory}
-          onDragEnter={e => {
-            e.preventDefault()
-            setOver(true)
-          }}
-          onDragOver={e => e.preventDefault()}
-          onDragLeave={() => setOver(false)}
-          onDrop={onDrop}
-          data-over={over}
-          style={index(3)}
-          className={cn(
-            "enter launcher-drop relative flex min-h-[200px] cursor-pointer flex-col items-start justify-end gap-2 rounded-[28px] border border-dashed border-border-strong bg-surface p-6 text-left text-foreground transition-colors duration-(--dur-fast) ease-(--ease-out) outline-none hover:bg-surface-raised active:bg-surface-raised disabled:cursor-progress sm:row-span-2 sm:col-start-2 sm:row-start-1",
-            "data-[over=true]:border-solid data-[over=true]:border-accent-strong data-[over=true]:bg-accent-soft"
-          )}
-        >
-          {isLoading ? (
-            <Loader2 aria-hidden className="size-8 animate-spin" />
-          ) : (
-            <FolderOpen aria-hidden className="size-8" />
-          )}
-          <span id="welcome-drop-title" className="text-base font-semibold">
-            {isLoading ? t("welcome.ctaLoading") : t("welcome.cta")}
-          </span>
-          <span
-            id="welcome-drop-hint"
-            className="hidden text-[13px] text-muted-foreground [@media(hover:hover)_and_(pointer:fine)]:inline"
+          {/* The frame is not a button (no button inside a button): the button is the focusable action, and
+              pressing the frame around it runs the same action. */}
+          <div
+            data-over={over}
+            style={index(3)}
+            onClick={() => !isLoading && onLoadDirectory()}
+            onDragEnter={e => {
+              e.preventDefault()
+              setOver(true)
+            }}
+            onDragOver={e => e.preventDefault()}
+            onDragLeave={() => setOver(false)}
+            onDrop={onDrop}
+            className="enter launcher-drop relative order-2 flex min-h-52 cursor-pointer flex-col items-center justify-center gap-4 rounded-[28px] border border-dashed border-border-strong bg-surface px-4 py-6 text-center transition-colors duration-(--dur-fast) ease-(--ease-out) hover:bg-surface-raised data-[over=true]:border-solid data-[over=true]:border-accent-strong data-[over=true]:bg-accent-soft @min-[800px]:order-none @min-[800px]:col-start-2 @min-[800px]:row-start-1 @min-[800px]:min-h-80 @min-[800px]:px-6 @min-[800px]:py-8"
           >
-            {t("welcome.dropHint")}
-          </span>
-        </button>
-
-        <div className="enter min-w-0 sm:col-start-1 sm:row-start-2" style={index(4)}>
-          <RecentProjects disabled={isLoading} onOpen={onOpenRecent} />
+            <span
+              aria-hidden
+              className="grid size-12 place-items-center rounded-2xl bg-surface-hover @min-[800px]:size-16 @min-[800px]:rounded-[20px]"
+            >
+              <FolderOpen className="size-6 @min-[800px]:size-7" />
+            </span>
+            <Button
+              variant="flat"
+              color="accent"
+              size="large"
+              prependIcon={<FolderOpen />}
+              loading={isLoading}
+              disabled={isLoading}
+              aria-describedby="welcome-drop-hint"
+              className="max-sm:w-full"
+              onClick={e => {
+                e.stopPropagation()
+                onLoadDirectory()
+              }}
+            >
+              {isLoading ? t("welcome.ctaLoading") : t("welcome.cta")}
+            </Button>
+            <span
+              id="welcome-drop-hint"
+              className="max-w-[32ch] text-[13px] leading-[18px] text-muted-foreground [@media(pointer:coarse)_and_(hover:none)]:hidden"
+            >
+              {over ? t("welcome.dropOver") : t("welcome.dropHint")}
+            </span>
+          </div>
         </div>
-      </div>
 
-      <div className="enter flex flex-col items-center gap-1 text-center" style={index(5)}>
-        <p className="text-xs text-muted-foreground">{t("welcome.requirement")}</p>
-        <p className="text-xs text-muted-foreground tabular-nums">{t("welcome.version", { version })}</p>
+        <div className="enter flex flex-col items-center gap-1 text-center" style={index(5)}>
+          <p className="text-xs text-muted-foreground">{t("welcome.requirement")}</p>
+          <p className="text-xs text-muted-foreground tabular-nums">{t("welcome.version", { version })}</p>
+        </div>
       </div>
     </div>
   )

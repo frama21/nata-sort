@@ -208,12 +208,23 @@
     content: "";
     position: absolute;
     top: -10px;
-    right: -10px;
-    width: 44px;
-    height: 44px;
-    border-radius: 10px;
+    right: -8px;
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
     background: var(--accent);
+    box-shadow: 0 0 0 6px var(--bg);
     animation: cut-in 420ms var(--ease-out) 240ms backwards;
+  }
+  @container (min-width: 800px) {
+    .launcher-drop::after {
+      top: -14px;
+      right: -14px;
+      width: 56px;
+      height: 56px;
+      border-radius: 14px;
+      box-shadow: 0 0 0 8px var(--bg);
+    }
   }
 }
 

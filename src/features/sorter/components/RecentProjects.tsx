@@ -33,15 +33,20 @@ const Row = ({
   const updated = formatRelativeTime(project.updatedAt, i18n.language)
 
   return (
-    <div className="flex h-14 items-center gap-1 rounded-md pr-1 transition-colors duration-(--dur-fast) hover:bg-surface-hover">
+    <div className="group/row flex min-h-14 items-center border-t border-border transition-colors duration-(--dur-fast) hover:bg-surface-raised">
       <button
         type="button"
         disabled={disabled}
         onClick={() => onOpen(project.id)}
         title={new Date(project.updatedAt).toLocaleString(i18n.language)}
-        className="flex h-full min-w-0 flex-1 items-center gap-3 rounded-md px-3 text-left disabled:pointer-events-none disabled:opacity-50"
+        className="flex h-full min-h-14 min-w-0 flex-1 items-center gap-3 px-4 py-2 text-left outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--focus-inner),inset_0_0_0_4px_var(--focus-outer)] disabled:pointer-events-none disabled:opacity-50"
       >
-        <Folder aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+        <span
+          aria-hidden
+          className="grid size-8 shrink-0 place-items-center rounded-md bg-surface-hover text-muted-foreground"
+        >
+          <Folder className="size-4" />
+        </span>
         <span className="min-w-0">
           <span className="block truncate text-sm font-medium">{project.name}</span>
           <span className="block truncate text-xs text-muted-foreground">
@@ -49,17 +54,19 @@ const Row = ({
           </span>
         </span>
       </button>
-      <DropdownMenu
-        label={t("welcome.recent.actions", { name: project.name })}
-        items={[
-          {
-            label: t("welcome.recent.remove"),
-            icon: <Trash2 />,
-            destructive: true,
-            onSelect: () => onRemove(project.id)
-          }
-        ]}
-      />
+      <div className="pr-2">
+        <DropdownMenu
+          label={t("welcome.recent.actions", { name: project.name })}
+          items={[
+            {
+              label: t("welcome.recent.remove"),
+              icon: <Trash2 />,
+              destructive: true,
+              onSelect: () => onRemove(project.id)
+            }
+          ]}
+        />
+      </div>
     </div>
   )
 }
@@ -83,39 +90,43 @@ export const RecentProjects = ({ disabled, onOpen }: RecentProjectsProps) => {
 
   return (
     <section aria-labelledby="recent-projects-title" className="w-full text-left">
-      <h2 id="recent-projects-title" className="mb-2 text-xs font-medium text-muted-foreground">
-        {t("welcome.recent.title")}
-      </h2>
-      <div
-        ref={scrollRef}
-        className="rounded-lg border border-border bg-surface-raised p-1"
-        style={scrolls ? { height: VISIBLE_ROWS * ROW_HEIGHT + 8, overflowY: "auto" } : undefined}
-      >
-        {scrolls ? (
-          <ul
-            aria-label={t("welcome.recent.title")}
-            className="relative"
-            style={{ height: virtualizer.getTotalSize() }}
-          >
-            {virtualizer.getVirtualItems().map(item => (
-              <li
-                key={projects[item.index].id}
-                className="absolute top-0 left-0 w-full"
-                style={{ height: item.size, transform: `translateY(${item.start}px)` }}
-              >
-                <Row project={projects[item.index]} disabled={disabled} onOpen={onOpen} onRemove={remove} />
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <ul aria-label={t("welcome.recent.title")}>
-            {projects.map(project => (
-              <li key={project.id}>
-                <Row project={project} disabled={disabled} onOpen={onOpen} onRemove={remove} />
-              </li>
-            ))}
-          </ul>
-        )}
+      <div className="overflow-hidden rounded-xl border border-border bg-surface">
+        <h2
+          id="recent-projects-title"
+          className="px-4 pt-3 pb-2 text-[13px] leading-[18px] font-medium text-muted-foreground"
+        >
+          {t("welcome.recent.title")}
+        </h2>
+        <div
+          ref={scrollRef}
+          style={scrolls ? { height: VISIBLE_ROWS * ROW_HEIGHT, overflowY: "auto" } : undefined}
+        >
+          {scrolls ? (
+            <ul
+              aria-label={t("welcome.recent.title")}
+              className="relative"
+              style={{ height: virtualizer.getTotalSize() }}
+            >
+              {virtualizer.getVirtualItems().map(item => (
+                <li
+                  key={projects[item.index].id}
+                  className="absolute top-0 left-0 w-full"
+                  style={{ height: item.size, transform: `translateY(${item.start}px)` }}
+                >
+                  <Row project={projects[item.index]} disabled={disabled} onOpen={onOpen} onRemove={remove} />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <ul aria-label={t("welcome.recent.title")}>
+              {projects.map(project => (
+                <li key={project.id}>
+                  <Row project={project} disabled={disabled} onOpen={onOpen} onRemove={remove} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </div>
     </section>
   )
