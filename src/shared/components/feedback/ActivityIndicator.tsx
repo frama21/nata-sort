@@ -22,9 +22,15 @@ export const ActivityIndicator = ({ activity, flush }: { activity: Activity; flu
 
   return (
     <>
-      <div className={cn("flex min-w-0 items-center py-1 text-xs text-muted-foreground", !flush && "px-2")}>
-        {/* The text is announced by the live region below, so the visible copy is hidden from assistive tech. */}
-        <span aria-hidden className="flex min-w-0 items-center gap-2">
+      {/* The group carries the full text as its name (the text itself is dropped under 480 px); the live
+          region below announces changes. */}
+      <div
+        role="group"
+        aria-label={text}
+        title={text}
+        className={cn("flex min-w-0 items-center py-1 text-xs text-muted-foreground", !flush && "px-2")}
+      >
+        <span className="flex min-w-0 items-center gap-2">
           {busy ? (
             <Loader2Icon className="size-4 shrink-0 animate-spin text-foreground" />
           ) : (
@@ -33,8 +39,9 @@ export const ActivityIndicator = ({ activity, flush }: { activity: Activity; flu
           <span
             className={cn(
               "min-w-0 truncate max-md:max-w-[11rem] md:max-w-72",
-              // Phones: the message comes and goes; the icon stays.
-              message === null && "max-md:hidden"
+              // Phones: the message comes and goes; the icon stays. Under 480 px only the icon is drawn.
+              message === null && "max-md:hidden",
+              "max-[479px]:hidden"
             )}
           >
             {text}

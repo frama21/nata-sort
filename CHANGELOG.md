@@ -145,6 +145,8 @@ All notable changes to this project are documented in this file.
 
 ### Fixed
 
+- On a phone narrower than 480 px the activity indicator in the top bar is just its icon (check or spinner),
+  with the full text as its name and tooltip, so it no longer crowds the project name.
 - A focused text field shows one focus ring around its box, not a second one on the input inside it.
 - On a phone the filmstrip has no visible scrollbar and sits right on top of the action bar, and the two tool
   buttons above the canvas (select unsorted, show details) are the same small text icon buttons.
