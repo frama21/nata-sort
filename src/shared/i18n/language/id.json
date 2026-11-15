@@ -102,7 +102,9 @@
   "info.none": "Tidak ada",
   "info.groupFile": "File",
   "info.groupCamera": "Kamera",
-  "info.exposure": "Eksposur",
+  "info.iso": "ISO",
+  "info.shutter": "Shutter",
+  "info.aperture": "Aperture",
 
   "log.title": "Log Terakhir",
   "log.subtitle": "3 operasi terbaru",

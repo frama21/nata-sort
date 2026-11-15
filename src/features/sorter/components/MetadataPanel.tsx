@@ -65,10 +65,6 @@ export const MetadataPanel = ({ photo }: MetadataPanelProps) => {
   const dimsPending = photo.format.category === "raw" && metadata.dimensions.width === 0
   const dims =
     metadata.dimensions.width === 0 ? "" : `${metadata.dimensions.width} × ${metadata.dimensions.height}`
-  const exposure = [metadata.shutterSpeed, metadata.aperture, metadata.iso ? `ISO ${metadata.iso}` : ""]
-    .filter(Boolean)
-    .join(", ")
-
   const groups: Group[] = [
     {
       title: t("info.groupFile"),
@@ -101,7 +97,9 @@ export const MetadataPanel = ({ photo }: MetadataPanelProps) => {
             ]
           : [
               { label: t("info.lens"), value: metadata.lens || "" },
-              { label: t("info.exposure"), value: exposure },
+              { label: t("info.iso"), value: metadata.iso || "" },
+              { label: t("info.shutter"), value: metadata.shutterSpeed || "" },
+              { label: t("info.aperture"), value: metadata.aperture || "" },
               { label: t("info.focalLength"), value: String(metadata.focalLength || "") }
             ])
       ]

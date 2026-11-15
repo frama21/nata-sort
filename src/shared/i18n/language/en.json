@@ -103,7 +103,9 @@
   "info.none": "None",
   "info.groupFile": "File",
   "info.groupCamera": "Camera",
-  "info.exposure": "Exposure",
+  "info.iso": "ISO",
+  "info.shutter": "Shutter",
+  "info.aperture": "Aperture",
 
   "log.title": "Recent log",
   "log.subtitle": "3 latest operations",
