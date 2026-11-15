@@ -6,6 +6,9 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
+- **The text field has the suite's Input form.** The Add folder field has its label above, a folder marker
+  inside the box, the error under the box in the error colour, and the focus ring and error border on the
+  whole box.
 - **Deleting a folder uses the suite's ConfirmDialog.** Question, a sentence about what happens, then one row of
   actions: "Keep folder" on the left and "Delete folder" (danger, with a trash icon) on the right. Dialog
   actions are always one row now, also on phones.

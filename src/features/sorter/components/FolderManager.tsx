@@ -1,6 +1,6 @@
-import { useState, useEffect, useId } from "react"
+import { useState, useEffect } from "react"
 import { useTranslation } from "react-i18next"
-import { Plus, Trash2, FolderOpen, Scissors, Copy, Undo2, SkipForward, CircleAlert } from "lucide-react"
+import { Plus, Trash2, FolderOpen, Scissors, Copy, Undo2, SkipForward } from "lucide-react"
 
 import { Card, CardContent } from "@/shared/components/ui/card"
 import { ConfirmDialog } from "@/shared/components/ui/confirm-dialog"
@@ -55,7 +55,6 @@ export const FolderManager = ({
   const totalFolder = folders.length
   // Why the typed name was rejected; shown under the field until the name changes.
   const [nameError, setNameError] = useState<string | null>(null)
-  const nameErrorId = useId()
   // Folder waiting for the user to confirm its deletion (removing deletes it, and its files, from disk).
   const [removing, setRemoving] = useState<SortFolder | null>(null)
 
@@ -150,18 +149,17 @@ export const FolderManager = ({
           </p>
         </div>
 
-        {/* Add folder */}
-        <div className="space-y-2">
-          <label htmlFor="new-folder-name" className="text-xs font-medium text-muted-foreground">
-            {t("folder.add")}
-          </label>
-          <div className="flex gap-2">
+        {/* Add folder: the field has its label, folder marker and error; the button is its neighbour (it is an
+            action, so it is not an icon inside the box) and lines up with the box, below the label. */}
+        <div className="flex items-start gap-2">
+          <div className="min-w-0 flex-1">
             <Input
               id="new-folder-name"
+              label={t("folder.add")}
               placeholder={t("folder.namePlaceholder")}
+              prependInnerIcon={<FolderOpen />}
               value={newFolderName}
-              aria-invalid={nameError ? true : undefined}
-              aria-describedby={nameError ? nameErrorId : undefined}
+              error={nameError ?? undefined}
               onChange={e => {
                 setNewFolderName(e.target.value)
                 setNameError(null)
@@ -173,22 +171,16 @@ export const FolderManager = ({
                 }
               }}
             />
-            <Button
-              icon
-
-              label={t("folder.addAria")}
-              disabled={!newFolderName.trim()}
-              onClick={handleAdd}
-            >
-              <Plus />
-            </Button>
           </div>
-          {nameError && (
-            <p id={nameErrorId} role="alert" className="flex items-start gap-1.5 text-xs leading-5">
-              <CircleAlert aria-hidden className="mt-0.5 size-3.5 shrink-0 text-destructive" />
-              {nameError}
-            </p>
-          )}
+          <Button
+            icon
+            className="mt-6"
+            label={t("folder.addAria")}
+            disabled={!newFolderName.trim()}
+            onClick={handleAdd}
+          >
+            <Plus />
+          </Button>
         </div>
 
         {/* Folder list */}
