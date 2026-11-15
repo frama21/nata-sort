@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **Catalog contract:** `src/shared/lib/catalog` holds `catalogStatus` and `mergeCatalog` for the shared `.creative-suite.json` v1; a unit test runs every design-system fixture. Not used by the app yet.
+
 ### Changed
 
 - **Shared components, no duplicates:** the inline messages use one `Banner` (new `success` tone; the old `Alert` is removed), the colour circles of the folder palette and the accent picker are one `SwatchRadio` (the accent picker now shows the keyboard focus ring), the activity indicator uses `Spinner`, the toast's close button is a `Button`, and the two-tone focus ring is `focus-ring` / `focus-ring-inset` in `globals.css`. Behaviour, texts and aria are unchanged.
