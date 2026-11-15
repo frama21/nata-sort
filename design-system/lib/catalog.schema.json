@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://creative-suite.local/catalog.schema.json",
+  "title": ".creative-suite.json v1",
+  "description": "Katalog bersama NATA, RONA, KALA. schemaVersion > 1 dibuka read-only (lihat Fondasi/Katalog). Kunci tak dikenal diizinkan dan dipertahankan.",
+  "type": "object",
+  "required": ["app", "schemaVersion", "revision", "updatedAt", "writer", "files", "collections", "ext"],
+  "properties": {
+    "app": { "const": "creative-suite" },
+    "schemaVersion": { "type": "integer", "minimum": 1 },
+    "revision": { "type": "integer", "minimum": 0 },
+    "updatedAt": { "type": "string" },
+    "writer": {
+      "type": "object",
+      "required": ["app", "version"],
+      "properties": {
+        "app": { "enum": ["nata-sort", "rona-photo", "kala-video"] },
+        "version": { "type": "string" }
+      }
+    },
+    "files": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["path", "size", "mtime", "fp", "rating", "colorLabel", "flag", "keywords"],
+        "properties": {
+          "path": { "type": "string" },
+          "size": { "type": "integer", "minimum": 0 },
+          "mtime": { "type": "number", "minimum": 0 },
+          "fp": { "type": "string", "minLength": 1 },
+          "rating": { "type": "integer", "minimum": 0, "maximum": 5 },
+          "colorLabel": { "enum": ["red", "yellow", "green", "blue", "purple", null] },
+          "flag": { "enum": ["pick", "reject", null] },
+          "keywords": { "type": "array", "items": { "type": "string" } },
+          "missing": { "type": "boolean" }
+        }
+      }
+    },
+    "collections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "fileIds", "createdAt"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "fileIds": { "type": "array", "items": { "type": "string" } },
+          "createdAt": { "type": "string" }
+        }
+      }
+    },
+    "ext": { "type": "object" }
+  }
+}

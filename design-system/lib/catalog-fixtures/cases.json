@@ -1,0 +1,77 @@
+[
+  {
+    "file": "valid-minimal.json",
+    "expect": "valid",
+    "why": "katalog baru tanpa file"
+  },
+  {
+    "file": "valid-full.json",
+    "expect": "valid",
+    "why": "contoh lengkap: tiga file (satu missing), koleksi, ext dan kunci atas tak dikenal dipertahankan"
+  },
+  {
+    "file": "readonly-future-version.json",
+    "expect": "readonly",
+    "why": "schemaVersion 2 dari app yang lebih baru: baca saja, jangan tulis"
+  },
+  {
+    "file": "corrupt-truncated.json",
+    "expect": "corrupt",
+    "why": "JSON terpotong (tulis terputus)"
+  },
+  {
+    "file": "corrupt-rating.json",
+    "expect": "corrupt",
+    "why": "rating 6 di luar 0..5"
+  },
+  {
+    "file": "corrupt-label.json",
+    "expect": "corrupt",
+    "why": "colorLabel orange tidak dikenal"
+  },
+  {
+    "file": "corrupt-flag.json",
+    "expect": "corrupt",
+    "why": "flag maybe tidak dikenal"
+  },
+  {
+    "file": "corrupt-no-revision.json",
+    "expect": "corrupt",
+    "why": "revision hilang"
+  },
+  {
+    "file": "corrupt-app.json",
+    "expect": "corrupt",
+    "why": "app bukan creative-suite"
+  },
+  {
+    "file": "corrupt-writer.json",
+    "expect": "corrupt",
+    "why": "writer.app tidak dikenal"
+  },
+  {
+    "file": "corrupt-empty-fp.json",
+    "expect": "corrupt",
+    "why": "fingerprint kosong"
+  },
+  {
+    "file": "corrupt-collection.json",
+    "expect": "corrupt",
+    "why": "fileIds bukan array"
+  },
+  {
+    "file": "corrupt-schema-zero.json",
+    "expect": "corrupt",
+    "why": "schemaVersion 0"
+  },
+  {
+    "file": "corrupt-array.json",
+    "expect": "corrupt",
+    "why": "isi bukan objek"
+  },
+  {
+    "file": "merge-concurrent.json",
+    "expect": "merge",
+    "why": "gabung tiga arah: base, mine, disk -> expected"
+  }
+]

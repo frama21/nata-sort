@@ -38,3 +38,16 @@ Rating, label warna, penanda, kata kunci, dan koleksi disimpan satu kali di `.cr
 ## Tampil di UI
 
 Rating, label, dan penanda ditampilkan oleh komponen CatalogMarks (kolom Non-primitif). Katalog yang kosong tidak memunculkan penanda apa pun.
+
+## Kontrak dan fixture (E2-1, E2-2)
+
+- **Skema:** `lib/catalog-schema.ts` (tipe), `lib/catalog.schema.json` (JSON Schema 2020-12 untuk alat lain), contoh lengkap `lib/catalog-fixtures/valid-full.json`.
+- **Implementasi acuan:** `lib/catalog-reference.ts`, TypeScript murni tanpa dependensi: `catalogStatus(text)` dan `mergeCatalog(base, mine, disk)`. App boleh menyalinnya atau menulis sendiri (zod di KALA); yang mengikat adalah fixture.
+- **Fixture:** `lib/catalog-fixtures/cases.json` memetakan tiap file ke hasil yang wajib sama di tiga app:
+  - `valid`: boleh dibaca dan ditulis.
+  - `readonly`: `schemaVersion` lebih baru dari yang dikenal app; baca saja, jangan pernah tulis.
+  - `corrupt`: JSON rusak atau bentuk salah; jangan timpa, buka read-only, pulihkan dari `.bak` atau karantina `.creative-suite.corrupt-<waktu>.json`.
+  - `merge`: gabung tiga arah; `mergeCatalog(base, mine, disk)` harus sama persis dengan `expected`.
+- **Aturan gabung:** perubahan saya (mine dibanding base, yang saya baca) menang per field; field yang tidak saya ubah diambil dari disk; file atau koleksi yang saya hapus tetap terhapus bila disk tidak mengubahnya; hasil `revision = disk.revision + 1`; `ext` dari disk ditimpa kunci milik saya. Kata kunci digabung per field (yang terakhir menang).
+- **Kunci tak dikenal** di tingkat atas, di `ext`, dan di versi skema lebih baru tidak membuat file rusak dan wajib dipertahankan saat tulis ulang.
+- **Cek di panduan:** `pnpm catalog` menjalankan implementasi acuan pada semua fixture. Tiap app menjalankan fixture yang sama di tes unitnya sendiri.
