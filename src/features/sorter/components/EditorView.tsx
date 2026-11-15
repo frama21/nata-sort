@@ -78,9 +78,6 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
     return p && p.format.category !== "video" ? p.url : null
   }
 
-  const onToggleSelect = (index: number, rangeSelect: boolean) =>
-    rangeSelect ? fs.selectRangeTo(index) : fs.toggleSelect(index)
-
   // With a multi-selection active, sorting (folder button or shortcut) applies to
   // the WHOLE selection; otherwise it sorts just the given (current) photo.
   const assignToFolder = (index: number, folderId: string) =>
@@ -265,12 +262,10 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
               <Filmstrip
                 photos={fs.photos}
                 currentIndex={fs.currentIndex}
-                selectedKeys={fs.selectedKeys}
                 sortedPhotos={fs.sortedPhotos}
                 rawPreviewUrls={fs.rawThumbUrls}
                 getFolderMeta={fs.getFolderMeta}
                 onOpen={fs.goToIndex}
-                onToggleSelect={onToggleSelect}
               />
             </>
           ) : (

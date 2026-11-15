@@ -61,7 +61,7 @@ test("a photo that cannot be decoded shows an error with a working retry, not a 
   ])
   await expect(page.getByRole("img", { name: "a_good.png" })).toBeVisible()
 
-  await page.getByRole("button", { name: "View b_bad.png" }).click()
+  await page.getByRole("option", { name: "b_bad.png" }).click()
   await expect(page.getByText("This file could not be displayed")).toBeVisible()
   const retry = page.getByRole("button", { name: "Try again" })
   await expect(retry).toBeVisible()

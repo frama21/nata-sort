@@ -204,10 +204,6 @@
   "toast.filesUnreadable": "{count} berkas tidak dapat dibaca dan dilewati",
   "toast.undoFailed": "Tidak dapat mengurungkan aksi terakhir",
 
-  "thumb.view": "Lihat {name}",
-  "thumb.select": "Pilih {name}",
-  "thumb.deselect": "Batalkan pilih {name}",
-
   "statusbar.saved": "Tersimpan",
   "statusbar.saving": "Menyimpan…",
   "statusbar.saveFailed": "Gagal menyimpan",

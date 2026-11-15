@@ -77,7 +77,7 @@ test.describe("on a short screen", () => {
     // The strip glides to the current photo, so wait for it to settle.
     await expect
       .poll(() =>
-        page.getByRole("button", { name: "View photo_016.png" }).evaluate(el => {
+        page.getByRole("option", { name: "photo_016.png" }).evaluate(el => {
           const strip = el.closest('[data-slot="scroll-area-viewport"]')!.getBoundingClientRect()
           const thumb = el.getBoundingClientRect()
           return thumb.left >= strip.left - 1 && thumb.right <= strip.right + 1

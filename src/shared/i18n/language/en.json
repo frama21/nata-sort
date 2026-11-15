@@ -205,10 +205,6 @@
   "toast.filesUnreadable": "{count} files could not be read and were skipped",
   "toast.undoFailed": "Could not undo the last action",
 
-  "thumb.view": "View {name}",
-  "thumb.select": "Select {name}",
-  "thumb.deselect": "Deselect {name}",
-
   "statusbar.saved": "Saved",
   "statusbar.saving": "Saving…",
   "statusbar.saveFailed": "Save failed",

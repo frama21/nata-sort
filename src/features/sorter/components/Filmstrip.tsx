@@ -8,28 +8,26 @@ import type { PhotoFile, SortedMapping } from "../types/sorter.types"
 interface FilmstripProps {
   photos: PhotoFile[]
   currentIndex: number
-  selectedKeys: Set<string>
   sortedPhotos: SortedMapping
   rawPreviewUrls: Map<string, string>
   getFolderMeta: (folderId: string | undefined) => { name: string; color: string } | null
   onOpen: (index: number) => void
-  onToggleSelect: (index: number, rangeSelect: boolean) => void
 }
 
 /**
- * A horizontally scrollable strip of thumbnails for quick navigation and
- * selection. Keeps the current photo centred in the strip. Works the same on
- * desktop and mobile (native horizontal scroll).
+ * The strip of thumbnails under the canvas (design-system/components/Filmstrip): it is for moving between
+ * photos, not for selecting. A click or tap goes to that photo; the one being viewed has a 2 px accent
+ * outline. It is 88 px high (64 px on phones), scrolls sideways, and keeps the current photo centred.
+ * The arrow keys move between photos through the viewer's own key handling.
+ * @returns The strip.
  */
 export const Filmstrip = ({
   photos,
   currentIndex,
-  selectedKeys,
   sortedPhotos,
   rawPreviewUrls,
   getFolderMeta,
-  onOpen,
-  onToggleSelect
+  onOpen
 }: FilmstripProps) => {
   const { t } = useTranslation()
   const viewportRef = useRef<HTMLDivElement>(null)
@@ -56,21 +54,25 @@ export const Filmstrip = ({
     <ScrollArea
       orientation="horizontal"
       viewportRef={viewportRef}
-      className="w-full touch-pan-x animate-fade-in rounded-md border border-border bg-surface"
+      className="h-22 w-full touch-pan-x animate-fade-in rounded-md border border-border bg-surface max-sm:h-16"
     >
-      <ul aria-label={t("filmstrip.aria")} className="flex list-none gap-2 p-2">
+      <ul
+        role="listbox"
+        aria-orientation="horizontal"
+        aria-label={t("filmstrip.aria")}
+        className="flex list-none gap-2 p-2"
+      >
         {photos.map((photo, i) => (
-          <li key={photo.key} ref={i === currentIndex ? currentRef : undefined}>
+          <li key={photo.key} role="presentation" ref={i === currentIndex ? currentRef : undefined}>
             <Thumbnail
               photo={photo}
               index={i}
               size="sm"
               isCurrent={i === currentIndex}
-              isSelected={selectedKeys.has(photo.key)}
+              isSelected={false}
               folderMeta={getFolderMeta(sortedPhotos[photo.key])}
               rawPreviewUrl={rawPreviewUrls.get(photo.key)}
               onOpen={onOpen}
-              onToggleSelect={onToggleSelect}
             />
           </li>
         ))}

@@ -1,6 +1,5 @@
 import { useRef, useState } from "react"
-import { Check, FileImage, Video } from "lucide-react"
-import { useTranslation } from "react-i18next"
+import { FileImage, Video } from "lucide-react"
 
 import { SelectionMark } from "@/shared/components/ui/selection-mark"
 import { cn } from "@/shared/lib/utils"
@@ -42,15 +41,13 @@ interface ThumbnailProps {
   /** Sort status shown as a colored badge, or null when unsorted. */
   folderMeta: { name: string; color: string } | null
   rawPreviewUrl?: string | null
-  /** "sm" for the filmstrip, "md" for the grid. */
+  /** "sm" for the filmstrip (72 px high, 48 px on phones), "md" for the grid. */
   size?: "sm" | "md"
   onOpen: (index: number) => void
-  /** rangeSelect is true when the modifier (shift) was held. */
-  onToggleSelect?: (index: number, rangeSelect: boolean) => void
   /**
    * The grid's model (design-system/components/MediaThumbnail): a click selects only this photo, Ctrl or ⌘
    * adds or removes it, Shift selects a range, a double click or Enter opens it, and there is no checkbox.
-   * Without it (the filmstrip) a click opens the photo and a checkbox button selects.
+   * Without it (the filmstrip, design-system/components/Filmstrip) a click goes to that photo: no selecting.
    */
   onSelect?: (index: number, mode: "only" | "toggle" | "range") => void
   /** Grid only: something is selected. On a touch screen a tap then adds or removes a photo instead of opening it. */
@@ -72,11 +69,9 @@ export const Thumbnail = ({
   rawPreviewUrl,
   size = "md",
   onOpen,
-  onToggleSelect,
   onSelect,
   selectionMode = false
 }: ThumbnailProps) => {
-  const { t } = useTranslation()
   const isVideo = photo.format.category === "video"
   const isRaw = photo.format.category === "raw"
   const thumbSrc = isVideo ? null : isRaw ? (rawPreviewUrl ?? null) : photo.url
@@ -121,13 +116,18 @@ export const Thumbnail = ({
   }
 
   return (
-    <div className={cn("flex shrink-0 flex-col gap-1", size === "sm" ? "h-16 w-16 md:h-20 md:w-20" : "w-full")}>
+    <div
+      className={cn(
+        "flex shrink-0 flex-col gap-1",
+        size === "sm" ? "h-18 w-27 max-sm:h-12 max-sm:w-18" : "w-full"
+      )}
+    >
       <div
         className={cn(
           // The picture sits on the canvas with large corners; a 1 px outline, or 2 px accent-strong when it is
           // the current or a selected one, is drawn over it (design-system/components/MediaThumbnail).
-          "relative overflow-hidden rounded-lg bg-canvas after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:content-['']",
-          size === "sm" ? "size-full" : "aspect-[3/2] w-full",
+          "relative overflow-hidden bg-canvas after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:content-['']",
+          size === "sm" ? "size-full rounded-md" : "aspect-[3/2] w-full rounded-lg",
           marked
             ? "after:shadow-[inset_0_0_0_2px_var(--accent-strong)]"
             : "after:shadow-[inset_0_0_0_1px_var(--border)]"
@@ -154,35 +154,20 @@ export const Thumbnail = ({
             {thumbSrc ? <ThumbImage key={thumbSrc} src={thumbSrc} fallback={placeholder} /> : placeholder}
           </button>
         ) : (
+          // Filmstrip item: an option of a listbox; a click or tap goes to this photo.
           <button
             type="button"
-            onClick={e => (e.shiftKey ? onToggleSelect?.(index, true) : onOpen(index))}
-            aria-label={t("thumb.view", { name: photo.name })}
-            aria-current={isCurrent ? "true" : undefined}
+            role="option"
+            aria-selected={isCurrent}
+            onClick={() => onOpen(index)}
+            aria-label={photo.name}
             className="block h-full w-full cursor-pointer"
           >
             {thumbSrc ? <ThumbImage key={thumbSrc} src={thumbSrc} fallback={placeholder} /> : placeholder}
           </button>
         )}
 
-        {/* The selection mark (top right) is shared; the filmstrip also has a checkbox button. */}
         {isSelected && <SelectionMark />}
-        {!onSelect && (
-          <button
-            type="button"
-            onClick={e => onToggleSelect?.(index, e.shiftKey)}
-            aria-label={t(isSelected ? "thumb.deselect" : "thumb.select", { name: photo.name })}
-            aria-pressed={isSelected}
-            className={cn(
-              "absolute left-1 top-1 z-10 flex size-6 cursor-pointer items-center justify-center rounded-sm border transition-colors duration-(--dur-fast)",
-              isSelected
-                ? "border-foreground bg-foreground text-background"
-                : "border-foreground/60 bg-background/60 text-transparent hover:text-foreground"
-            )}
-          >
-            <Check className="size-3.5" />
-          </button>
-        )}
 
         {/* The sort status is a dark chip at the bottom left, readable on any photo. */}
         {folderMeta && (

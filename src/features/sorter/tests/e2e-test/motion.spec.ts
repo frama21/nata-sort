@@ -180,10 +180,10 @@ test("stepping to a photo that is still decoding keeps the previous one on scree
     ;(window as unknown as { __release: () => void }).__release = release
   })
 
-  await page.getByRole("radio", { name: "Single" }).focus()
+  await page.getByRole("button", { name: "Close project" }).focus()
   await page.keyboard.press("ArrowRight")
 
-  const viewer = page.locator("section", { has: page.getByText("photo_2.png", { exact: true }) })
+  const viewer = page.locator("section", { has: page.getByRole("img", { name: "photo_2.png" }) })
   // The photo that was on screen stays, with a (delayed) loading chip, and nothing blank or skeleton in between.
   await expect(viewer.locator("img[aria-hidden=true]")).toBeVisible()
   await expect(viewer.getByText("Loading…")).toBeVisible()
