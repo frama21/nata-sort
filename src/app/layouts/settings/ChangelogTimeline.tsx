@@ -116,7 +116,7 @@ export const ChangelogTimeline = () => {
       role="region"
       tabIndex={0}
       aria-label={t("changelog.aria")}
-      className="h-full overflow-y-auto overscroll-contain rounded-md pr-2"
+      className="h-full overflow-y-auto overscroll-contain rounded-md pr-2 [scrollbar-width:thin] [scrollbar-color:var(--border-strong)_transparent]"
     >
       <div className="relative w-full" style={{ height: virtualizer.getTotalSize() }}>
         {virtualizer.getVirtualItems().map(item => (

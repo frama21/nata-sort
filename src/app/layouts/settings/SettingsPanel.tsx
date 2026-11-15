@@ -35,7 +35,8 @@ const TAB_LIST =
 // The selected section has a neutral surface-3 background (design-system/components/SettingsDialog), not the accent line.
 const TAB_TRIGGER =
   "flex-none justify-start px-3 text-sm hover:bg-surface data-active:bg-surface-hover data-active:hover:bg-surface-hover"
-const PANEL = "h-full overflow-y-auto overscroll-contain p-5 sm:p-6"
+const PANEL =
+  "h-full overflow-y-auto overscroll-contain p-5 sm:p-6 [scrollbar-width:thin] [scrollbar-color:var(--border-strong)_transparent]"
 
 /**
  * The top bar's help button (?). Opens Settings on the Shortcuts tab; the other tabs hold
@@ -66,7 +67,7 @@ export const SettingsPanel = ({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent dialogClassName="sm:max-w-3xl" className="gap-0 p-0">
+      <DialogContent dialogClassName="sm:max-w-[720px]" className="gap-0 p-0">
         <DialogHeader className="px-5 pt-6 pb-4 sm:px-6 sm:py-4">
           <DialogTitle>{t("settings.title")}</DialogTitle>
           <DialogDescription className="sr-only">{t("settings.description")}</DialogDescription>

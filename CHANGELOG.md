@@ -8,7 +8,8 @@ All notable changes to this project are documented in this file.
 
 - **Settings follow the suite's SettingsDialog.** Appearance now reads Language (a select, with its hint),
   Theme (Light or Dark with icons), Accent color (three round swatches with a check, its hint below) and Reduce
-  animations (a switch with its hint). The sections are ordered About, Appearance, Shortcuts, Changelog. The selected section in the list has a neutral background instead of the accent
+  animations (a switch with its hint). The sections are ordered About, Appearance, Shortcuts, Changelog.
+  The dialog is at most 720 px wide and its scrollbars are thin. The selected section in the list has a neutral background instead of the accent
   line, the content area is a fixed 408 px that scrolls on its own, and About lists the database format.
 - **The start screen follows the redesigned Launcher.** Two equal columns once there is room (one on a
   phone): the logo, title and sentence with the recent projects on the left, and on the right a dashed
