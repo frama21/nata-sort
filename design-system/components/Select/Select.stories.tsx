@@ -33,3 +33,27 @@ export const WithoutLabel: Story = {
   name: "Tanpa label",
   args: { label: undefined, value: "Urut menurut tanggal potret" }
 }
+
+/** Ikon luar dan dalam kotak. Panah kanan-dalam tetap bawaan; ganti lewat `appendInnerIcon`. */
+export const WithIcons: Story = {
+  name: "Dengan ikon",
+  render: () => (
+    <div className="cs-row">
+      <Select label="Format" value="JPEG" prependIcon="image" />
+      <Select label="Folder tujuan" value="Ceremony" prependInnerIcon="folder" />
+      <Select label="Bahasa" value="Bahasa Indonesia" prependIcon="settings" prependInnerIcon="help" appendIcon="info" />
+    </div>
+  )
+}
+
+/** Selama `loading`, spinner menggantikan panah dan `aria-busy` menyala (mis. daftar opsi dimuat). */
+export const Loading: Story = {
+  name: "Loading",
+  args: { label: "Folder tujuan", value: "Memuat folder", prependInnerIcon: "folder", loading: true }
+}
+
+/** Nonaktif memudarkan seluruh pemicu. */
+export const Disabled: Story = {
+  name: "Nonaktif",
+  args: { label: "Resolusi pratinjau", value: "1920 px, seimbang", disabled: true }
+}

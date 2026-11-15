@@ -127,6 +127,6 @@ Baseline yang wajib ada di ketiga app:
 
 Primitif dipakai di mana saja dan tidak tahu konteks app: Button (termasuk mode ikon bulat), Input, NumberField, Checkbox, Switch, SegmentedControl, Tabs, Slider, Select, Menu, Tooltip, Dialog, Toast, Badge, Kbd, Progress, Spinner, Skeleton, SelectionMark. Tidak ada paket bersama: tiap app membangun primitifnya sendiri mengikuti panduan ini, disarankan di atas `@base-ui/react`.
 
-Non-primitif adalah susunan khas suite: SuiteMark, SuiteSwitcher, TopBar, StatusBar, AppShell, Launcher, MediaThumbnail, CatalogMarks, FilterBar, MetadataPanel, EmptyState, Banner, ConfirmDialog, ShortcutHelp, SettingsAppearance.
+Non-primitif adalah susunan khas suite: SuiteMark, SuiteSwitcher, TopBar, StatusBar, AppShell, Launcher, MediaThumbnail, CatalogMarks, FilterBar, MetadataPanel, EmptyState, Banner, ConfirmDialog, ShortcutHelp, SettingsDialog.
 
 Tetap per app (memakai token yang sama, tidak masuk paket bersama): viewer dan panel edit RONA, timeline, curves, scopes KALA, tampilan sortir NATA.

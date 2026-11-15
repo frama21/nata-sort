@@ -3,6 +3,7 @@
 Dialog di tengah (desktop) dan sheet bawah (mobile) dengan judul, isi, dan aksi.
 
 ## Aturan
+- Tombol aksi selalu satu baris, rata kanan: batal (text) di kiri, aksi utama di kanan. Jangan menumpuk ke bawah; persingkat label bila tidak muat (lebar dialog minimal 304px di HP).
 - Judul berupa pertanyaan atau aksi ("Ganti nama folder").
 - Aksi di kanan bawah: batal (`variant="text"`) lalu aksi utama (`variant="flat"` + `color="accent"`).
 - Scrim `scrim` tanpa blur. Panel `surface-2`, `radius-lg`, `shadow-e2`. Sheet memakai `radius-xl` di sudut atas.

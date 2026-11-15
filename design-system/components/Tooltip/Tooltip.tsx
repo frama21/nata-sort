@@ -22,20 +22,31 @@ const OFFSET = 6, EDGE = 8
 const OPPOSITE: Record<TooltipSide, TooltipSide> = { top: "bottom", bottom: "top", left: "right", right: "left" }
 const finePointer = () => !window.matchMedia || window.matchMedia("(hover: hover) and (pointer: fine)").matches
 
-/** Pilih sisi, geser agar tetap 8px dari tepi layar; ekor selalu menunjuk tengah pemicu. */
+/** Batas yang memotong: layar dipotong oleh setiap induk ber-overflow (panel, kotak gulir), bukan hanya viewport. */
+function boundary(el: HTMLElement) {
+  let l = 0, t = 0, r = document.documentElement.clientWidth, b = document.documentElement.clientHeight
+  for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+    if (getComputedStyle(p).overflow === "visible") continue
+    const c = p.getBoundingClientRect()
+    l = Math.max(l, c.left); t = Math.max(t, c.top); r = Math.min(r, c.right); b = Math.min(b, c.bottom)
+  }
+  return { l, t, r, b }
+}
+
+/** Pilih sisi, geser agar tetap 8px dari tepi batas (layar atau panel pemotong); ekor selalu menunjuk tengah pemicu. */
 function placeTip(anchor: HTMLElement, tip: HTMLElement, want: TooltipSide) {
   const a = anchor.getBoundingClientRect(), tw = tip.offsetWidth, th = tip.offsetHeight
-  const vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight
-  const room = { top: a.top, bottom: vh - a.bottom, left: a.left, right: vw - a.right }
+  const { l: bl, t: bt, r: br, b: bb } = boundary(anchor)
+  const room = { top: a.top - bt, bottom: bb - a.bottom, left: a.left - bl, right: br - a.right }
   const need = { top: th + OFFSET + EDGE, bottom: th + OFFSET + EDGE, left: tw + OFFSET + EDGE, right: tw + OFFSET + EDGE }
   const side = room[want] >= need[want] ? want : room[OPPOSITE[want]] >= need[OPPOSITE[want]] ? OPPOSITE[want] : want
   let x: number, y: number, ax: number | null, ay: number | null
   if (side === "top" || side === "bottom") {
-    const left = Math.max(EDGE, Math.min(a.left + a.width / 2 - tw / 2, vw - EDGE - tw))
+    const left = Math.max(bl + EDGE, Math.min(a.left + a.width / 2 - tw / 2, br - EDGE - tw))
     x = left - a.left; y = side === "top" ? -th - OFFSET : a.height + OFFSET
     ax = Math.max(10, Math.min(a.left + a.width / 2 - left, tw - 10)); ay = null
   } else {
-    const top = Math.max(EDGE, Math.min(a.top + a.height / 2 - th / 2, vh - EDGE - th))
+    const top = Math.max(bt + EDGE, Math.min(a.top + a.height / 2 - th / 2, bb - EDGE - th))
     y = top - a.top; x = side === "left" ? -tw - OFFSET : a.width + OFFSET
     ay = Math.max(8, Math.min(a.top + a.height / 2 - top, th - 8)); ax = null
   }

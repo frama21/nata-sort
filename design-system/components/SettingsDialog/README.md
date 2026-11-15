@@ -1,0 +1,36 @@
+# SettingsDialog
+
+Pengaturan app: dialog dengan daftar bagian di kiri dan isi di kanan. Sama di tiga app.
+
+## Susunan
+- Judul "Pengaturan" di kiri atas, tombol tutup (`text`, `small`, ikon `x`) di kanan atas.
+- Daftar bagian di kiri, lebar 176px, garis pemisah tipis ke isi. Item setinggi kontrol (40px), teks rata kiri. Item terpilih berlatar `surface-3` dengan teks `fg`; item lain `fg-muted`. Hover hanya di pointer halus.
+- Isi di kanan: tiap baris pengaturan dipisah garis `border`; nama di kiri, nilai atau kontrol di kanan.
+- Lebar maksimum 720px; tinggi isi tetap sekitar 288px supaya dialog tidak melompat saat ganti bagian.
+
+## Bagian
+Lima bagian tetap, urut dari atas, nama sama di tiga app. Isi dialog bergulir sendiri (tinggi dialog tetap sekitar 408px) supaya tidak melompat saat ganti bagian.
+- **Tentang**: Aplikasi, Versi, Format database sebagai `KeyValue`; garis; status project ("Belum ada yang dibuka." bila kosong); garis; satu kalimat privasi ("berjalan sepenuhnya di browser kamu") dan satu kalimat penjelasnya.
+- **Tampilan** (urut): **Bahasa** (select di kanan, petunjuk "Berlaku langsung, tanpa muat ulang."), garis; **Tema** (segmented dengan ikon matahari "Terang" dan bulan "Gelap"); **Warna aksen** (lingkaran 28px, tiga warna logo suite, yang terpilih bercentang dan bercincin; petunjuk "Mewarnai cincin pilihan, baris aktif di sidebar, dan target seret"); **Kurangi animasi** (switch di kanan dengan petunjuk).
+- **Performa**: tiap pengaturan ditumpuk: label, kontrol, petunjuk 12px di bawahnya. Select yang belum bisa dipakai tampil `disabled` dengan petunjuk cara membukanya. Status dukungan perangkat memakai petunjuk hijau (`success`). Switch memakai baris kiri-kanan dengan garis pemisah. Ditutup tombol "Atur ulang ke bawaan" (`small`, outlined) dan petunjuk apa saja yang dikembalikan. Isinya milik app, dikirim lewat `content.performa`; contoh bawaan adalah milik RONA.
+- **Penyimpanan**: `KeyValue` berisi jenis penyimpanan, Penyimpanan permanen (Diizinkan atau Belum diizinkan), dan jumlah Project. Bila belum permanen tampil peringatan kuning (`warning`): "Tanpa penyimpanan permanen, browser bisa menghapus data project saat penyimpanan penuh."
+- **Perubahan**: garis waktu rilis, terbaru di atas. Tiap rilis: titik di garis (aksen untuk yang terbaru, abu untuk lainnya), versi dengan "v", tanggal, badge "Terbaru", ringkasan; lalu kelompok per jenis (Ditambah, Diubah, Diperbaiki) dengan badge, butirnya berawalan frasa tebal. Label badge sentence case, bukan huruf kapital.
+
+## Tampilan: penerapan di app
+- Tidak ada opsi tema ikuti sistem. Pengaturan reduce motion perangkat tidak dipakai; yang berlaku hanya switch ini.
+- Bentuk SelectionMark tetap bentuk app; hanya warnanya yang ikut aksen.
+- Simpan per app (origin berbeda): `theme`, `accent`, `reduceMotion`, bahasa.
+- Pasang `data-theme`, `data-accent`, dan `data-reduce-motion` di `<html>` sebelum paint lewat skrip kecil dari origin app sendiri (mis. `/boot-prefs.js`), karena CSP melarang skrip inline. Ini juga mencegah kilatan tema.
+- Perbarui `<meta name="theme-color">` dari skrip yang sama setiap tema berganti, dengan warna `surface-1` tema aktif.
+- Lewat prop `target`, atribut dapat dipasang di elemen lain selain `<html>`. Story di Storybook memakai ini agar hanya bingkai story yang berubah.
+
+## Keyboard
+- Daftar adalah tablist vertikal: panah atas dan bawah memindah bagian dan fokus, Home dan End ke ujung. Hanya item terpilih yang bisa di-Tab.
+- Fokus awal di item terpilih. Escape menutup dialog; fokus kembali ke pemicu.
+
+## HP
+- Di bawah 640px daftar menjadi satu baris tab mendatar di atas isi (dapat digulir, tanpa bar gulir wajib). Panah kiri dan kanan ikut berlaku.
+- Dialog tampil sebagai sheet penuh lebar di bawah; ikuti aturan Dialog untuk sheet. Bagian Tampilan wajib muat tanpa gulir mendatar.
+
+## Teks
+- Sentence case dan "kamu" di bahasa Indonesia. Judul bagian sama di tiga app.

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { Icon } from "./icons.tsx"
+import { Icon, type IconName } from "./icons.tsx"
 
 export interface FieldProps {
   id: string
@@ -20,6 +20,24 @@ export function Field({ id, label, hint, error, children }: FieldProps) {
       ) : hint ? (
         <span className="cs-hint" id={`${id}-msg`}>{hint}</span>
       ) : null}
+    </div>
+  )
+}
+
+/** Ikon penanda di dalam kotak; `loading` menggantikannya dengan spinner. */
+export function InnerIcon({ name, loading }: { name?: IconName; loading?: boolean }) {
+  if (!name && !loading) return null
+  return <span className="cs-input-icon" aria-hidden="true">{loading ? <span className="cs-spinner" /> : <Icon name={name!} />}</span>
+}
+
+/** Ikon penanda di luar kotak, sebelum (`prepend`) dan sesudah (`append`) kontrol, sejajar dengan kotak. Tanpa ikon, kontrol dikembalikan apa adanya. */
+export function OuterIcons({ prepend, append, children }: { prepend?: IconName; append?: IconName; children: ReactNode }) {
+  if (!prepend && !append) return <>{children}</>
+  return (
+    <div className="cs-input-row">
+      {prepend && <span className="cs-input-outer" aria-hidden="true"><Icon name={prepend} /></span>}
+      {children}
+      {append && <span className="cs-input-outer" aria-hidden="true"><Icon name={append} /></span>}
     </div>
   )
 }

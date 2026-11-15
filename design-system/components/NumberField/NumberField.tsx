@@ -1,5 +1,7 @@
 import { useId } from "react"
-import { Field } from "../../lib/Field.tsx"
+import { Field, InnerIcon, OuterIcons } from "../../lib/Field.tsx"
+import type { IconName } from "../../lib/icons.tsx"
+import { cx } from "../../lib/utils.ts"
 
 export interface NumberFieldProps {
   /** Label di atas field. */
@@ -10,17 +12,41 @@ export interface NumberFieldProps {
   defaultValue?: string
   /** Satuan di sisi kanan: px, %, dtk, fps. */
   unit?: string
+  /** Ikon penanda di luar kotak, sebelum field. */
+  prependIcon?: IconName
+  /** Ikon penanda di dalam kotak, di kiri angka. */
+  prependInnerIcon?: IconName
+  /** Ikon penanda di dalam kotak, di kanan angka (sebelum satuan). Digantikan spinner selama `loading`. */
+  appendInnerIcon?: IconName
+  /** Ikon penanda di luar kotak, setelah satuan. */
+  appendIcon?: IconName
+  /** Nilai sedang dihitung atau dimuat: spinner di kanan angka dan `aria-busy`. */
+  loading?: boolean
+  /** Menonaktifkan field. */
+  disabled?: boolean
 }
 
-/** Isian angka dengan satuan, rata kanan, angka tabular. */
-export function NumberField({ label, hint, defaultValue, unit }: NumberFieldProps) {
+/** Isian angka dengan satuan, rata kanan, angka tabular; ikon di luar dan dalam kotak serta loading seperti Input. */
+export function NumberField({ label, hint, defaultValue, unit, prependIcon, prependInnerIcon, appendInnerIcon, appendIcon, loading, disabled }: NumberFieldProps) {
   const id = useId()
+  const inner = prependInnerIcon || appendInnerIcon || loading
+  const input = (
+    <input id={id} className={cx("cs-input", inner && "cs-input-bare")} inputMode="decimal" defaultValue={defaultValue} disabled={disabled} aria-busy={loading ? true : undefined} aria-describedby={hint ? `${id}-msg` : undefined} />
+  )
   return (
     <Field id={id} label={label} hint={hint}>
-      <div className="cs-number">
-        <input id={id} className="cs-input" inputMode="decimal" defaultValue={defaultValue} aria-describedby={hint ? `${id}-msg` : undefined} />
-        {unit && <span className="cs-unit">{unit}</span>}
-      </div>
+      <OuterIcons prepend={prependIcon} append={appendIcon}>
+        <div className="cs-number" data-disabled={disabled ? "true" : undefined}>
+          {inner ? (
+            <div className="cs-input-wrap">
+              <InnerIcon name={prependInnerIcon} />
+              {input}
+              <InnerIcon name={appendInnerIcon} loading={loading} />
+            </div>
+          ) : input}
+          {unit && <span className="cs-unit">{unit}</span>}
+        </div>
+      </OuterIcons>
     </Field>
   )
 }

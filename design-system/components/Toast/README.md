@@ -3,6 +3,11 @@
 Kabar singkat setelah aksi, muncul di kanan bawah (desktop) atau bawah tengah (HP), di atas bilah aksi atau sheet menempel. Di HP toast tidak boleh menutupi top bar dan toolbar.
 - Saat keyboard virtual terbuka, tinggi layar bisa tinggal sekitar 340px (diuji di HP 411x730). Susunan di atas bilah aksi dan sheet menempel lalu menimpa toolbar, jadi pada `(max-width: 767px) and (max-height: 500px)` toast turun ke tepi bawah layar, singkat, tepat di atas bilah aksi.
 
+## Posisi
+- Atribut `data-position` pada `.cs-toasts`: `top-left`, `top-center`, `top-right`, `bottom-left`, `bottom-center`, `bottom-right` (bawaan desktop). Bawaan HP: `bottom-center`.
+- Jarak ke tepi 16px (`--toast-inset`), ditambah safe-area. Tengah selebar isinya, maksimal 420px dan sisa 16px di tiap sisi. Posisi atas masuk dan keluar lewat atas; posisi bawah lewat bawah.
+- Satu app memakai satu posisi di semua layar; jangan campur.
+
 ## Aturan
 - Kalimat memakai kata kerja yang sama dengan tombolnya: "Pindahkan" menghasilkan "dipindahkan".
 - Aksi yang bisa dibatalkan selalu menawarkan "Urungkan".

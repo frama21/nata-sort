@@ -50,7 +50,11 @@ export const WithAndWithoutAction: Story = {
 }
 
 /** Demo: maksimal 3 toast, masuk dan keluar lewat bawah dengan transition, hilang sendiri setelah 4 detik. */
+const POSITIONS = ["top-left", "top-center", "top-right", "bottom-left", "bottom-center", "bottom-right"] as const
+type Position = (typeof POSITIONS)[number]
+
 function ToastDemo() {
+  const [position, setPosition] = useState<Position>("bottom-right")
   const [list, setList] = useState<Array<{ id: number; open: boolean; text: string }>>([])
   const n = useRef(0)
   function hide(id: number) {
@@ -66,16 +70,41 @@ function ToastDemo() {
   }
   return (
     <div className="cs-stagebox">
-      <div style={{ padding: 16 }}><Button variant="flat" color="accent" onClick={add}>Pindahkan foto</Button></div>
-      <div className="cs-toasts">
+      <div style={{ padding: 16, display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <Button variant="flat" color="accent" onClick={add}>Pindahkan foto</Button>
+        <select aria-label="Posisi toast" value={position} onChange={(e) => setPosition(e.target.value as Position)} style={{ font: "inherit", height: 40, padding: "0 12px", borderRadius: 8, border: "1px solid var(--border-strong)", background: "var(--surface-2)", color: "var(--fg)" }}>
+          {POSITIONS.map((p) => <option key={p} value={p}>{p}</option>)}
+        </select>
+      </div>
+      <div className="cs-toasts" data-position={position}>
         {list.map((t) => <Toast key={t.id} tone="success" open={t.open} action="Urungkan" onAction={() => hide(t.id)}>{t.text}</Toast>)}
       </div>
     </div>
   )
 }
 
-/** Tekan tombol berkali-kali: toast bertumpuk di kanan bawah, maksimal 3. */
+/** Tekan tombol berkali-kali: toast bertumpuk, maksimal 3. Pilih posisi lewat daftar di sebelah tombol. */
 export const Interactive: Story = {
   name: "Demo interaktif",
   render: () => <ToastDemo />
+}
+
+/** Enam posisi. Atas masuk dan keluar lewat atas, bawah lewat bawah. Tengah selebar isinya, maksimal 420px dan tidak melewati jarak tepi 16px. Desktop: kanan bawah; HP: bawah tengah. */
+export const Positions: Story = {
+  name: "Posisi",
+  parameters: { suite: { single: true } },
+  render: (args) => (
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 16 }}>
+      {POSITIONS.map((p) => (
+        <div key={p}>
+          <p className="sb-caption" style={{ margin: "0 0 8px" }}>{p}</p>
+          <div className="cs-stagebox">
+            <div className="cs-toasts" data-position={p}>
+              <Toast {...args}>Foto dipindahkan ke Ceremony</Toast>
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  )
 }

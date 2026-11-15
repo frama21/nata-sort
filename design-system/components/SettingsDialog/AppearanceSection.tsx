@@ -9,7 +9,7 @@ export type Theme = "dark" | "light"
 /** Tiga aksen dari logo suite: app, nama warna, token warna. */
 const ACCENTS: ReadonlyArray<readonly [App, string, string]> = [["nata", "Teal", "--nata-accent"], ["rona", "Ember", "--rona-accent"], ["kala", "Biru", "--kala-accent"]]
 
-export interface SettingsAppearanceProps {
+export interface AppearanceSectionProps {
   /** App pemilik pengaturan: aksen bawaan dan teks petunjuk. */
   app?: App
   /** Tema awal. Tanpa ini dibaca dari `data-theme` target, lalu `dark`. */
@@ -23,10 +23,10 @@ export interface SettingsAppearanceProps {
 }
 
 /**
- * Pengaturan > Tampilan, sama di tiga app. Disimpan per app (origin berbeda).
- * Atribut awal dipasang di `<html>` sebelum paint oleh skrip boot app; komponen ini hanya mengubahnya setelah user mengganti pilihan.
+ * Isi bagian Tampilan di SettingsDialog, sama di tiga app. Disimpan per app (origin berbeda).
+ * Atribut awal dipasang di `<html>` sebelum paint oleh skrip boot app; bagian ini hanya mengubahnya setelah user mengganti pilihan.
  */
-export function SettingsAppearance({ app = "rona", theme: theme0, accent: accent0, reduceMotion, target }: SettingsAppearanceProps) {
+export function AppearanceSection({ app = "rona", theme: theme0, accent: accent0, reduceMotion, target }: AppearanceSectionProps) {
   const getTarget = () => (target ? target() : document.documentElement)
   const root = getTarget()
   const [theme, setTheme] = useState<Theme>(theme0 ?? (root?.getAttribute("data-theme") as Theme | null) ?? "dark")
@@ -56,33 +56,32 @@ export function SettingsAppearance({ app = "rona", theme: theme0, accent: accent
     e.currentTarget.querySelectorAll("button")[n]?.focus()
   }
 
-  const defaultName = ACCENTS.find((a) => a[0] === app)![1].toLowerCase()
   return (
     <section className="cs-settings" aria-label="Tampilan">
       <div className="cs-setting">
-        <div className="cs-setting-text"><span className="cs-label">Tema</span></div>
-        <SegmentedControl label="Tema" defaultValue={theme} onChange={(v) => setTheme(v as Theme)} options={[{ value: "dark", label: "Gelap" }, { value: "light", label: "Terang" }]} />
-      </div>
-      <div className="cs-setting">
         <div className="cs-setting-text">
-          <span className="cs-label">Warna aksen</span>
-          <span className="cs-hint">{`Bawaan ${APPS[app].name}: ${defaultName}.`}</span>
+          <span className="cs-label">Bahasa</span>
+          <span className="cs-hint">Berlaku langsung, tanpa muat ulang.</span>
         </div>
-        <div className="cs-swatches" role="radiogroup" aria-label="Warna aksen" onKeyDown={onSwatchKey}>
+        <button type="button" className="cs-select" aria-haspopup="listbox" aria-label="Bahasa"><span>Bahasa Indonesia</span><Icon name="chevron" /></button>
+      </div>
+      <div className="cs-setting cs-setting-stack">
+        <span className="cs-label">Tema</span>
+        <SegmentedControl label="Tema" defaultValue={theme} onChange={(v) => setTheme(v as Theme)} options={[{ value: "light", label: "Terang", icon: "sun" }, { value: "dark", label: "Gelap", icon: "moon" }]} />
+      </div>
+      <div className="cs-setting cs-setting-stack">
+        <span className="cs-label">Warna aksen</span>
+        <div className="cs-accents" role="radiogroup" aria-label="Warna aksen" onKeyDown={onSwatchKey}>
           {ACCENTS.map(([id, name, token]) => {
             const on = id === accent
             return (
-              <button key={id} type="button" role="radio" aria-checked={on} tabIndex={on ? 0 : -1} className="cs-swatch" onClick={() => setAccent(id)}>
-                <span className="cs-swatch-dot" style={cssVars({ "--sw": `var(${token})` })} />
-                {name}
+              <button key={id} type="button" role="radio" aria-checked={on} aria-label={name} title={name} tabIndex={on ? 0 : -1} className="cs-accent-dot" style={cssVars({ "--sw": `var(${token})` })} onClick={() => setAccent(id)}>
+                {on && <Icon name="check" />}
               </button>
             )
           })}
         </div>
-      </div>
-      <div className="cs-setting">
-        <div className="cs-setting-text"><span className="cs-label">Bahasa</span></div>
-        <button type="button" className="cs-select" aria-haspopup="listbox" aria-label="Bahasa"><span>Bahasa Indonesia</span><Icon name="chevron" /></button>
+        <span className="cs-hint">{`Mewarnai cincin pilihan, baris aktif di sidebar, dan target seret. Bawaan ${APPS[app].name}: ${ACCENTS.find((a) => a[0] === app)![1].toLowerCase()}.`}</span>
       </div>
       <label className="cs-setting" style={{ cursor: "pointer" }}>
         <span className="cs-setting-text">

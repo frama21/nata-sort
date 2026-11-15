@@ -7,7 +7,7 @@ Keterangan singkat saat hover atau fokus, dengan ekor yang menunjuk ke pemicunya
 
 ## Posisi
 - Jarak 8px dari pemicu. Bila sisi yang diminta tidak muat, pindah ke sisi seberang.
-- Digeser agar tetap 8px dari tepi layar; ekor tetap menunjuk tengah pemicu.
+- Digeser agar tetap 8px dari tepi layar, atau dari tepi panel/kotak gulir yang memotongnya; ekor tetap menunjuk tengah pemicu.
 
 ## Gerak
 - Jeda 300ms saat hover (hanya pointer halus); langsung saat fokus keyboard; Escape menutup.

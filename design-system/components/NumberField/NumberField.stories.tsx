@@ -36,3 +36,21 @@ export const WithHint: Story = {
   name: "Dengan hint",
   args: { label: "ISO", defaultValue: "800", unit: undefined, hint: "Antara 100 dan 12800." }
 }
+
+/** Ikon luar dan dalam kotak, seperti Input. Ikon kanan-dalam berada di antara angka dan satuan. */
+export const WithIcons: Story = {
+  name: "Dengan ikon",
+  render: () => (
+    <div className="cs-row">
+      <NumberField label="Lebar" defaultValue="3840" unit="px" prependIcon="image" />
+      <NumberField label="Kualitas" defaultValue="90" unit="%" prependInnerIcon="image" appendInnerIcon="info" />
+      <NumberField label="Durasi" defaultValue="4,0" unit="dtk" prependIcon="film" prependInnerIcon="film" appendIcon="help" />
+    </div>
+  )
+}
+
+/** Selama `loading`, spinner menggantikan ikon kanan-dalam; `aria-busy` menyala. */
+export const Loading: Story = {
+  name: "Loading",
+  args: { label: "Ukuran file", defaultValue: "2,4", unit: "MB", prependInnerIcon: "download", loading: true, hint: "Menghitung ukuran ekspor." }
+}

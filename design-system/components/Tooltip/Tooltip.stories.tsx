@@ -61,7 +61,7 @@ export const WithShortcut: Story = {
   )
 }
 
-/** Pemicu di tepi kiri layar: tooltip digeser agar tetap 8px dari tepi, ekor tetap menunjuk tengah pemicu. */
+/** Pemicu di tepi kiri layar atau panel pemotong: tooltip digeser agar tetap 8px dari tepi batas, ekor tetap menunjuk tengah pemicu. */
 export const EdgeShift: Story = {
   name: "Geser di tepi layar",
   parameters: { suite: { single: true } },
