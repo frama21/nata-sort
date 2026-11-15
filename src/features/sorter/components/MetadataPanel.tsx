@@ -1,25 +1,11 @@
-import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
-import {
-  Camera,
-  Aperture,
-  Clock,
-  Gauge,
-  Ruler,
-  Calendar,
-  HardDrive,
-  Maximize,
-  Image,
-  AudioLines,
-  Video
-} from "lucide-react"
+import { Image, Video } from "lucide-react"
 
 import { Card, CardContent } from "@/shared/components/ui/card"
 import { PanelHeader } from "@/shared/components/ui/panel-header"
 import i18n from "@/shared/i18n"
 
 import type { PhotoFile } from "../types/sorter.types"
-import { cn } from "@/shared/lib/utils"
 import { formatFileSize, formatDate, formatDuration, formatBitrate, formatTimestamp } from "@/features/media"
 
 interface MetadataPanelProps {
@@ -35,47 +21,26 @@ const formatCamera = (make?: string, model?: string): string => {
     if (md.toLowerCase().startsWith(firstWord)) return md
     return `${mk} ${md}`
   }
-  return mk || md || "-"
+  return mk || md || ""
+}
+
+interface Row {
+  label: string
+  value: string
+  /** Shows a pulsing bar instead of the value while an async pass (RAW dimensions) is resolving. */
+  pending?: boolean
+}
+
+interface Group {
+  title: string
+  rows: Row[]
 }
 
 /**
- * One metadata cell: label + icon on top, value below in mono. `wide` spans the
- * full row for long values (camera / lens). `pending` shows a shimmer bar
- * instead of the value while an async pass (e.g. RAW dimensions) is resolving.
+ * The file info (design-system/components/MetadataPanel): groups with a medium-weight title, then rows of
+ * a key and a tabular value, ruled lines are not used. An empty value reads "None", not a dash. NATA has no
+ * catalog (rating, label, flag), so that group is not shown.
  */
-const StatTile = ({
-  icon,
-  label,
-  value,
-  wide = false,
-  pending = false
-}: {
-  icon: ReactNode
-  label: string
-  value: ReactNode
-  wide?: boolean
-  pending?: boolean
-}) => (
-  <div className={cn("rounded-md border border-border px-3 py-2", wide && "col-span-2")}>
-    <div className="flex items-center gap-1.5 text-muted-foreground">
-      <span aria-hidden className="[&>svg]:size-3.5">
-        {icon}
-      </span>
-      <span className="text-xs font-medium">{label}</span>
-    </div>
-    {pending ? (
-      <div className="skeleton mt-1.5 h-4 w-16" role="status" aria-label={i18n.t("info.calculating")} />
-    ) : (
-      <p
-        className="mt-0.5 text-[13px] font-medium tabular-nums break-words leading-snug"
-        title={typeof value === "string" ? value : undefined}
-      >
-        {value}
-      </p>
-    )}
-  </div>
-)
-
 export const MetadataPanel = ({ photo }: MetadataPanelProps) => {
   const { t } = useTranslation()
 
@@ -91,61 +56,58 @@ export const MetadataPanel = ({ photo }: MetadataPanelProps) => {
 
   const { metadata } = photo
   const isVideo = metadata.isVideo
+  const none = t("info.none")
 
   // Capture date when available, otherwise the file's modified date.
   const captureDate = formatDate(metadata.dateTaken)
   const dateLabel = captureDate !== "-" ? captureDate : formatTimestamp(photo.file?.lastModified)
 
-  const iconCls = "size-3"
+  // RAW dimensions are resolved by a deferred pass; until then a RAW photo reports 0.
+  const dimsPending = photo.format.category === "raw" && metadata.dimensions.width === 0
+  const dims =
+    metadata.dimensions.width === 0 ? "" : `${metadata.dimensions.width} × ${metadata.dimensions.height}`
+  const exposure = [metadata.shutterSpeed, metadata.aperture, metadata.iso ? `ISO ${metadata.iso}` : ""]
+    .filter(Boolean)
+    .join(", ")
 
-  // RAW dimensions are resolved by a deferred libraw-free pass; until then a RAW
-  // photo reports 0, which we render as a shimmer rather than a bare "-".
-  const isRaw = photo.format.category === "raw"
-  const dimsPending = isRaw && metadata.dimensions.width === 0
-
-  const settingsFields = isVideo
-    ? [
+  const groups: Group[] = [
+    {
+      title: t("info.groupFile"),
+      rows: [
+        { label: t("info.size"), value: formatFileSize(metadata.fileSize) },
+        { label: t("info.dimensions"), value: dims, pending: dimsPending },
         {
-          label: t("info.duration"),
-          icon: <Gauge className={iconCls} />,
-          value: formatDuration(metadata.duration)
+          label: t("info.megapixel"),
+          value: metadata.megapixels === 0 ? "" : `${metadata.megapixels} MP`,
+          pending: dimsPending
         },
-        { label: t("info.fps"), icon: <Clock className={iconCls} />, value: metadata.fps || "-" },
-        { label: t("info.videoCodec"), icon: <Video className={iconCls} />, value: metadata.videoCodec || "-" },
-        {
-          label: t("info.audioCodec"),
-          icon: <AudioLines className={iconCls} />,
-          value: metadata.audioCodec || "-"
-        }
+        { label: t("info.date"), value: dateLabel },
+        ...(isVideo
+          ? [
+              { label: t("info.duration"), value: formatDuration(metadata.duration) },
+              { label: t("info.bitrate"), value: formatBitrate(metadata.bitrate) }
+            ]
+          : [])
       ]
-    : [
-        { label: t("info.iso"), icon: <Gauge className={iconCls} />, value: metadata.iso || "-" },
-        { label: t("info.shutter"), icon: <Clock className={iconCls} />, value: metadata.shutterSpeed || "-" },
-        { label: t("info.aperture"), icon: <Aperture className={iconCls} />, value: metadata.aperture || "-" },
-        { label: t("info.focalLength"), icon: <Ruler className={iconCls} />, value: metadata.focalLength || "-" }
-      ]
-
-  const fileFields = [
-    { label: t("info.date"), icon: <Calendar className={iconCls} />, value: dateLabel },
-    { label: t("info.size"), icon: <HardDrive className={iconCls} />, value: formatFileSize(metadata.fileSize) },
-    {
-      label: t("info.dimensions"),
-      icon: <Maximize className={iconCls} />,
-      pending: dimsPending,
-      value: metadata.dimensions.width === 0 ? "-" : `${metadata.dimensions.width} × ${metadata.dimensions.height}`
     },
     {
-      label: t("info.megapixel"),
-      icon: <Camera className={iconCls} />,
-      pending: dimsPending,
-      value: metadata.megapixels === 0 ? "-" : `${metadata.megapixels} MP`
-    },
-    ...(isVideo
-      ? [{ label: t("info.bitrate"), icon: <Gauge className={iconCls} />, value: formatBitrate(metadata.bitrate) }]
-      : [])
+      title: t("info.groupCamera"),
+      rows: [
+        { label: t("info.camera"), value: formatCamera(metadata.cameraMake, metadata.cameraModel) },
+        ...(isVideo
+          ? [
+              { label: t("info.fps"), value: String(metadata.fps || "") },
+              { label: t("info.videoCodec"), value: metadata.videoCodec || "" },
+              { label: t("info.audioCodec"), value: metadata.audioCodec || "" }
+            ]
+          : [
+              { label: t("info.lens"), value: metadata.lens || "" },
+              { label: t("info.exposure"), value: exposure },
+              { label: t("info.focalLength"), value: String(metadata.focalLength || "") }
+            ])
+      ]
+    }
   ]
-
-  const detailFields = [...settingsFields, ...fileFields]
 
   return (
     <Card size="sm" className="w-full">
@@ -155,37 +117,22 @@ export const MetadataPanel = ({ photo }: MetadataPanelProps) => {
         subtitle={photo.name}
       />
 
-      <CardContent className="space-y-2">
-        {/* Camera + lens span the full row since values run long. */}
-        <div className="grid grid-cols-2 gap-2">
-          <StatTile
-            wide
-            icon={<Camera className={iconCls} />}
-            label={t("info.camera")}
-            value={formatCamera(metadata.cameraMake, metadata.cameraModel)}
-          />
-          {!isVideo && (
-            <StatTile
-              wide
-              icon={<Aperture className={iconCls} />}
-              label={t("info.lens")}
-              value={metadata.lens || "-"}
-            />
-          )}
-        </div>
-
-        {/* Settings + file stats: even 2-column grid of equal-height tiles. */}
-        <div className="grid grid-cols-2 gap-2">
-          {detailFields.map(field => (
-            <StatTile
-              key={field.label}
-              icon={field.icon}
-              label={field.label}
-              value={field.value}
-              pending={"pending" in field ? Boolean(field.pending) : false}
-            />
-          ))}
-        </div>
+      <CardContent className="flex flex-col gap-4">
+        {groups.map(g => (
+          <section key={g.title} aria-label={g.title} className="flex flex-col gap-2">
+            <h3 className="text-sm font-medium">{g.title}</h3>
+            {g.rows.map(r => (
+              <div key={r.label} className="grid grid-cols-[76px_minmax(0,1fr)] gap-2 text-[13px] leading-[18px]">
+                <span className="text-muted-foreground">{r.label}</span>
+                {r.pending ? (
+                  <span className="skeleton h-4 w-16" role="status" aria-label={i18n.t("info.calculating")} />
+                ) : (
+                  <span className="break-words tabular-nums">{r.value || none}</span>
+                )}
+              </div>
+            ))}
+          </section>
+        ))}
       </CardContent>
     </Card>
   )
