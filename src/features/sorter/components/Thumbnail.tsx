@@ -1,5 +1,6 @@
-import { useRef, useState } from "react"
-import { FileImage, Video } from "lucide-react"
+import { useState } from "react"
+import { useTranslation } from "react-i18next"
+import { Check, FileImage, Video } from "lucide-react"
 
 import { SelectionMark } from "@/shared/components/ui/selection-mark"
 import { cn } from "@/shared/lib/utils"
@@ -30,9 +31,6 @@ const ThumbImage = ({ src, fallback }: { src: string; fallback: React.ReactNode 
   )
 }
 
-/** How long a touch is held before it starts selecting. */
-const LONG_PRESS_MS = 450
-
 interface ThumbnailProps {
   photo: PhotoFile
   index: number
@@ -45,13 +43,10 @@ interface ThumbnailProps {
   size?: "sm" | "md"
   onOpen: (index: number) => void
   /**
-   * The grid's model (design-system/components/MediaThumbnail): a click selects only this photo, Ctrl or ⌘
-   * adds or removes it, Shift selects a range, a double click or Enter opens it, and there is no checkbox.
-   * Without it (the filmstrip, design-system/components/Filmstrip) a click goes to that photo: no selecting.
+   * Selecting (design-system/components/MediaThumbnail, NATA exception): a click opens the photo, and the
+   * check button at the top left toggles it. Shift + click selects a range and Ctrl or ⌘ + click toggles.
    */
-  onSelect?: (index: number, mode: "only" | "toggle" | "range") => void
-  /** Grid only: something is selected. On a touch screen a tap then adds or removes a photo instead of opening it. */
-  selectionMode?: boolean
+  onSelect: (index: number, mode: "toggle" | "range") => void
 }
 
 /**
@@ -69,9 +64,9 @@ export const Thumbnail = ({
   rawPreviewUrl,
   size = "md",
   onOpen,
-  onSelect,
-  selectionMode = false
+  onSelect
 }: ThumbnailProps) => {
+  const { t } = useTranslation()
   const isVideo = photo.format.category === "video"
   const isRaw = photo.format.category === "raw"
   const thumbSrc = isVideo ? null : isRaw ? (rawPreviewUrl ?? null) : photo.url
@@ -85,34 +80,10 @@ export const Thumbnail = ({
 
   const marked = isCurrent || isSelected
 
-  // Touch (design-system/components/MediaThumbnail): a tap opens, a long press starts selecting, and while
-  // something is selected a tap adds or removes. The kind of pointer is read per event, so a laptop with a
-  // touch screen works both ways.
-  const pointerType = useRef("mouse")
-  const pressTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-  const longPressed = useRef(false)
-  const cancelPress = () => clearTimeout(pressTimer.current)
-  const onPointerDown = (e: React.PointerEvent) => {
-    pointerType.current = e.pointerType
-    longPressed.current = false
-    if (e.pointerType !== "touch" || !onSelect) return
-    pressTimer.current = setTimeout(() => {
-      longPressed.current = true
-      onSelect(index, "toggle")
-    }, LONG_PRESS_MS)
-  }
   const onClick = (e: React.MouseEvent) => {
-    if (!onSelect) return
-    if (longPressed.current) {
-      longPressed.current = false // the press that started selecting is not also a tap
-      return
-    }
-    if (pointerType.current === "touch") {
-      if (selectionMode) onSelect(index, "toggle")
-      else onOpen(index)
-      return
-    }
-    onSelect(index, e.shiftKey ? "range" : e.ctrlKey || e.metaKey ? "toggle" : "only")
+    if (e.shiftKey) onSelect(index, "range")
+    else if (e.ctrlKey || e.metaKey) onSelect(index, "toggle")
+    else onOpen(index)
   }
 
   return (
@@ -126,48 +97,43 @@ export const Thumbnail = ({
         className={cn(
           // The picture sits on the canvas with large corners; a 1 px outline, or 2 px accent-strong when it is
           // the current or a selected one, is drawn over it (design-system/components/MediaThumbnail).
-          "relative overflow-hidden bg-canvas after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:content-['']",
+          "group/thumb relative overflow-hidden bg-canvas after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:content-['']",
           size === "sm" ? "size-full rounded-md" : "aspect-[3/2] w-full rounded-lg",
           marked
             ? "after:shadow-[inset_0_0_0_2px_var(--accent-strong)]"
             : "after:shadow-[inset_0_0_0_1px_var(--border)]"
         )}
       >
-        {onSelect ? (
-          <button
-            type="button"
-            onPointerDown={onPointerDown}
-            onPointerUp={cancelPress}
-            onPointerLeave={cancelPress}
-            onPointerCancel={cancelPress}
-            onContextMenu={e => pointerType.current === "touch" && e.preventDefault()}
-            onClick={onClick}
-            onDoubleClick={() => pointerType.current !== "touch" && onOpen(index)}
-            onKeyDown={e => {
-              if (e.key === "Enter") onOpen(index)
-            }}
-            aria-label={photo.name}
-            aria-pressed={isSelected}
-            aria-current={isCurrent ? "true" : undefined}
-            className="block h-full w-full cursor-pointer"
-          >
-            {thumbSrc ? <ThumbImage key={thumbSrc} src={thumbSrc} fallback={placeholder} /> : placeholder}
-          </button>
-        ) : (
-          // Filmstrip item: an option of a listbox; a click or tap goes to this photo.
-          <button
-            type="button"
-            role="option"
-            aria-selected={isCurrent}
-            onClick={() => onOpen(index)}
-            aria-label={photo.name}
-            className="block h-full w-full cursor-pointer"
-          >
-            {thumbSrc ? <ThumbImage key={thumbSrc} src={thumbSrc} fallback={placeholder} /> : placeholder}
-          </button>
-        )}
+        {/* Opens the photo; in the filmstrip it is an option of a listbox. */}
+        <button
+          type="button"
+          role={size === "sm" ? "option" : undefined}
+          aria-selected={size === "sm" ? isCurrent : undefined}
+          aria-current={size === "md" && isCurrent ? "true" : undefined}
+          onClick={onClick}
+          aria-label={photo.name}
+          className="block h-full w-full cursor-pointer"
+        >
+          {thumbSrc ? <ThumbImage key={thumbSrc} src={thumbSrc} fallback={placeholder} /> : placeholder}
+        </button>
 
         {isSelected && <SelectionMark />}
+        {/* The check button (sibling of the open button, so the DOM stays valid): shown on hover or focus and on
+            touch screens, always while selected. */}
+        <button
+          type="button"
+          onClick={e => onSelect(index, e.shiftKey ? "range" : "toggle")}
+          aria-label={t(isSelected ? "thumb.deselect" : "thumb.select", { name: photo.name })}
+          aria-pressed={isSelected}
+          className={cn(
+            "absolute left-1 top-1 z-10 flex size-6 cursor-pointer items-center justify-center rounded-md border transition-opacity duration-(--dur-fast) focus-visible:opacity-100 group-hover/thumb:opacity-100 [@media(hover:none)]:opacity-100",
+            isSelected
+              ? "border-(--accent-strong) bg-(--accent-strong) text-brand-paper opacity-100"
+              : "border-foreground/50 bg-background/70 text-foreground opacity-0"
+          )}
+        >
+          <Check className="size-3.5" />
+        </button>
 
         {/* The sort status is a dark chip at the bottom left, readable on any photo. */}
         {folderMeta && (

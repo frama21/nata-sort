@@ -48,6 +48,8 @@
   "progress.sorted": "{count} sorted",
   "progress.sortAria": "Sort progress",
 
+  "thumb.select": "Select {name}",
+  "thumb.deselect": "Deselect {name}",
   "filmstrip.aria": "Photo filmstrip",
 
   "folder.title": "Sort folders",

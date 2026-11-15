@@ -53,7 +53,7 @@ test("returning to the grid centres it on the current photo", async ({ page }) =
   await page.getByRole("radio", { name: "Grid" }).click()
   const thumb = page.getByRole("button", { name: "photo_070.png", exact: true })
   await thumb.scrollIntoViewIfNeeded()
-  await thumb.dblclick() // a click selects; a double click opens
+  await thumb.click() // a click opens the photo
   await expect(page.getByRole("img", { name: "photo_070.png" })).toBeVisible()
 
   await page.getByRole("radio", { name: "Grid" }).click()

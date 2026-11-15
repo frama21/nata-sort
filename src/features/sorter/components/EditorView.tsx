@@ -93,6 +93,9 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
 
   // With a multi-selection active, sorting (folder button or shortcut) applies to
   // the WHOLE selection; otherwise it sorts just the given (current) photo.
+  const onSelect = (index: number, mode: "toggle" | "range") =>
+    mode === "range" ? fs.selectRangeTo(index) : fs.toggleSelect(index)
+
   const assignToFolder = (index: number, folderId: string) =>
     fs.selectedKeys.size > 0 ? fs.batchAssignToFolder(folderId) : fs.assignPhotoToFolder(index, folderId)
 
@@ -262,13 +265,7 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
                 fs.goToIndex(index)
                 setViewMode("single")
               }}
-              onSelect={(index, mode) =>
-                mode === "range"
-                  ? fs.selectRangeTo(index)
-                  : mode === "toggle"
-                    ? fs.toggleSelect(index)
-                    : fs.selectOnly(index)
-              }
+              onSelect={onSelect}
             />
           )}
           {/* The selection bar floats at the bottom centre of the grid area (a sticky item of the canvas column). */}
@@ -291,6 +288,8 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
               rawPreviewUrls={fs.rawThumbUrls}
               getFolderMeta={fs.getFolderMeta}
               onOpen={fs.goToIndex}
+              selectedKeys={fs.selectedKeys}
+              onSelect={onSelect}
             />
           )}
         </div>

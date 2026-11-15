@@ -8,15 +8,17 @@ import type { PhotoFile, SortedMapping } from "../types/sorter.types"
 interface FilmstripProps {
   photos: PhotoFile[]
   currentIndex: number
+  selectedKeys: Set<string>
   sortedPhotos: SortedMapping
   rawPreviewUrls: Map<string, string>
   getFolderMeta: (folderId: string | undefined) => { name: string; color: string } | null
   onOpen: (index: number) => void
+  onSelect: (index: number, mode: "toggle" | "range") => void
 }
 
 /**
  * The strip of thumbnails under the canvas (design-system/components/Filmstrip): it is for moving between
- * photos, not for selecting. A click or tap goes to that photo; the one being viewed has a 2 px accent
+ * photos. A click or tap goes to that photo, and the check button of an item (NATA exception) selects it; the one being viewed has a 2 px accent
  * outline. It is 88 px high (64 px on phones) and as wide as the canvas column (it cancels the column's 12 px
  * padding), sits at the bottom of it with a line above only, scrolls sideways, and keeps the current photo centred.
  * The arrow keys move between photos through the viewer's own key handling.
@@ -25,10 +27,12 @@ interface FilmstripProps {
 export const Filmstrip = ({
   photos,
   currentIndex,
+  selectedKeys,
   sortedPhotos,
   rawPreviewUrls,
   getFolderMeta,
-  onOpen
+  onOpen,
+  onSelect
 }: FilmstripProps) => {
   const { t } = useTranslation()
   const viewportRef = useRef<HTMLDivElement>(null)
@@ -71,10 +75,11 @@ export const Filmstrip = ({
               index={i}
               size="sm"
               isCurrent={i === currentIndex}
-              isSelected={false}
+              isSelected={selectedKeys.has(photo.key)}
               folderMeta={getFolderMeta(sortedPhotos[photo.key])}
               rawPreviewUrl={rawPreviewUrls.get(photo.key)}
               onOpen={onOpen}
+              onSelect={onSelect}
             />
           </li>
         ))}

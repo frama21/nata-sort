@@ -15,7 +15,7 @@ interface GridViewProps {
   rawPreviewUrls: Map<string, string>
   getFolderMeta: (folderId: string | undefined) => { name: string; color: string } | null
   onOpen: (index: number) => void
-  onSelect: (index: number, mode: "only" | "toggle" | "range") => void
+  onSelect: (index: number, mode: "toggle" | "range") => void
 }
 
 /** How many thumbnails to render per "page" (grows as the user scrolls). */
@@ -102,7 +102,6 @@ export const GridView = ({
             rawPreviewUrl={rawPreviewUrls.get(photo.key)}
             onOpen={onOpen}
             onSelect={onSelect}
-            selectionMode={selectedKeys.size > 0}
           />
         ))}
       </div>
