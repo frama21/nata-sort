@@ -1,8 +1,25 @@
 # ShortcutHelp
 
-Legenda pintasan yang terlihat di layar kerja, bukan hanya di Pengaturan. User belajar tanpa diberi tahu.
+Pintasan keyboard yang terlihat di layar kerja dan di panduan lengkap, bukan hanya tersembunyi di Pengaturan. User belajar tanpa diberi tahu. Dua bentuk dari satu komponen.
 
-## Aturan
-- Tampil di bawah kanvas di desktop; bisa disembunyikan, ingat pilihan user per app.
-- Hanya untuk pointer halus. Legenda dan pengaturan "Tampilkan petunjuk pintasan" disembunyikan saat `(hover: hover) and (pointer: fine)` tidak terpenuhi, karena di HP tidak ada keyboard.
-- Maksimal 6 pintasan paling penting untuk layar itu.
+## Bentuk
+- **Legenda ringkas** (`items`): satu baris di bawah kanvas. Tiap butir: tombol lalu nama aksi. Maksimal 6 pintasan paling penting untuk layar itu; jarak antarbutir 24px, jarak tombol ke nama aksinya 8px, rentang ditulis ringkas "1 – 9".
+- **Panduan berkelompok** (`groups`, dengan `title` dan `hint`): untuk dialog yang dibuka lewat `?` dan bagian Pintasan di Pengaturan. Kelompok disusun dalam kolom (satu kolom di bawah 640px). Tiap kelompok berjudul dengan garis di bawahnya. Tiap baris: nama aksi di kiri (kata kerja di depan), tombol di kanan rata, garis tipis antarbaris, keterangan satu kalimat 12px di bawah nama aksi bila perlu.
+
+## Menulis tombol
+- `keys` adalah kombinasi yang ditekan bersamaan, urut: `["Shift", "1"]` tampil Shift + 1 dengan tanda tambah redup di antaranya.
+- `to` menutup rentang: `keys: ["Shift","1"]`, `to: ["5"]` tampil "Shift + 1 sampai 5".
+- `or` untuk dua tombol yang melakukan aksi sama: `keys: ["←"]`, `or: ["→"]` tampil "← atau →".
+- `"Mod"` tampil Ctrl di Windows dan Linux, ⌘ di Mac. Jangan menulis Ctrl langsung.
+- Nama tombol dalam bahasa UI: "Spasi", "Esc", "Shift". Satu tombol satu elemen; jangan menulis "Shift 1" dalam satu Kbd.
+
+## Aturan isi
+- Kelompok menurut tujuan user, bukan menurut tombol: Sortir, Rating dan label, Navigasi, Umum. Urutan dari yang paling sering dipakai.
+- Daftar sama di tiga app untuk aksi yang sama (Urungkan, Rating, Label, Dipilih, Ditolak); katalog memakai Shift 1 sampai 5, Shift 6 sampai 9, P, X.
+- Kelompok Umum selalu memuat `?` (buka panduan) dan Pengaturan.
+- Tidak ada pintasan yang hanya hidup di panduan: bila ada di daftar, harus berfungsi.
+
+## Aturan tampil
+- Legenda tampil di bawah kanvas di desktop; bisa disembunyikan, ingat pilihan user per app.
+- Hanya untuk layar dengan keyboard. Legenda disembunyikan lewat CSS saat pointer utama kasar dan tanpa hover (`(pointer: coarse) and (hover: none)`, yaitu layar sentuh); lingkungan tanpa perangkat penunjuk, seperti browser headless, tetap menampilkannya. Pengaturan pengaturan "Tampilkan petunjuk pintasan" ikut disembunyikan, karena di HP tidak ada keyboard.
+- Panduan berkelompok dibuka user sendiri (tombol `?`), jadi tidak digerbang pointer; tetap tidak ditawarkan di HP.
