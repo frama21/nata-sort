@@ -37,7 +37,7 @@ export const Stats = ({ totalPhotos, sortedCount, stats }: StatsProps) => {
       />
       <CardContent className="space-y-3">
         {/* Sorting progress */}
-        <Progress value={pct} aria-label={t("progress.sortAria")} />
+        <Progress label={t("progress.sortAria")} value={pct} />
 
         <div className="grid grid-cols-3 gap-2">
           <Metric value={totalPhotos} label={t("stats.total")} />

@@ -45,7 +45,6 @@
 
   "progress.photo": "Foto {current}/{total}",
   "progress.sorted": "{count} disortir",
-  "progress.photoAria": "Progres foto",
   "progress.sortAria": "Progres sortir",
 
   "filmstrip.aria": "Filmstrip foto",
