@@ -44,9 +44,11 @@ export const WelcomeView = ({ isLoading, onLoadDirectory, onOpenRecent, onDropFo
   }
 
   return (
-    <div data-launcher className="@container mx-auto min-h-full w-full max-w-[1000px] p-6 max-md:pb-20">
-      <div className="flex min-h-full flex-col justify-center gap-6 @min-[800px]:gap-8">
-        <div className="grid grid-cols-1 gap-6 @min-[800px]:grid-cols-2 @min-[800px]:gap-x-12">
+    <div data-launcher className="flex min-h-full flex-col px-4 max-md:pb-20">
+      {/* The block sits in the middle of the screen, at most 1000 px wide; the footer (4 rem tall) is pinned to the bottom. The top padding adds the footer's height
+          so the block's centre is the centre of the whole screen under the top bar. */}
+      <div className="@container mx-auto flex w-full max-w-[1000px] flex-1 items-center pt-[calc(1.5rem+4rem)] pb-6">
+        <div className="grid w-full grid-cols-1 gap-6 @min-[800px]:grid-cols-2 @min-[800px]:gap-x-12">
           {/* Left column (it dissolves into the grid in one column, where the frame sits between its two
               blocks). The logo is decorative: the top bar carries the page's "NATA" heading. */}
           <div className="contents @min-[800px]:col-start-1 @min-[800px]:row-start-1 @min-[800px]:flex @min-[800px]:min-w-0 @min-[800px]:flex-col @min-[800px]:justify-center @min-[800px]:gap-8">
@@ -86,7 +88,7 @@ export const WelcomeView = ({ isLoading, onLoadDirectory, onOpenRecent, onDropFo
             onDragLeave={() => setOver(false)}
             onDrop={onDrop}
             className={cn(
-              "enter launcher-drop relative order-2 flex cursor-pointer flex-col items-center justify-center gap-4 rounded-[28px] border bg-surface px-4 py-6 text-center transition-colors duration-(--dur-fast) ease-(--ease-out) hover:bg-surface-raised data-[over=true]:border-solid data-[over=true]:border-accent-strong data-[over=true]:bg-accent-soft @min-[800px]:order-none @min-[800px]:col-start-2 @min-[800px]:row-start-1 @min-[800px]:min-h-80 @min-[800px]:px-6 @min-[800px]:py-8",
+              "enter launcher-drop relative order-2 flex cursor-pointer flex-col items-center justify-center gap-4 rounded-[28px] border bg-surface px-4 pt-14 pb-6 text-center transition-colors duration-(--dur-fast) ease-(--ease-out) hover:bg-surface-raised data-[over=true]:border-solid data-[over=true]:border-accent-strong data-[over=true]:bg-accent-soft @min-[800px]:order-none @min-[800px]:col-start-2 @min-[800px]:row-start-1 @min-[800px]:min-h-80 @min-[800px]:px-6 @min-[800px]:py-8",
               canDrop ? "border-dashed border-border-strong" : "border-border"
             )}
           >
@@ -122,12 +124,15 @@ export const WelcomeView = ({ isLoading, onLoadDirectory, onOpenRecent, onDropFo
             )}
           </div>
         </div>
-
-        <div className="enter flex flex-col items-center gap-1 text-center" style={index(5)}>
-          <p className="text-xs text-muted-foreground">{t("welcome.requirement")}</p>
-          <p className="text-xs text-muted-foreground tabular-nums">{t("welcome.version", { version })}</p>
-        </div>
       </div>
+
+      <footer
+        className="enter flex h-16 shrink-0 flex-wrap items-center justify-center gap-x-4 gap-y-1 text-center"
+        style={index(5)}
+      >
+        <p className="text-xs text-muted-foreground">{t("welcome.requirement")}</p>
+        <p className="text-xs text-muted-foreground tabular-nums">{t("welcome.version", { version })}</p>
+      </footer>
     </div>
   )
 }

@@ -14,6 +14,8 @@ All notable changes to this project are documented in this file.
   background colour.
   On a touch screen the frame has no folder tile, a solid outline and no drag hint, since a folder cannot be
   dragged there.
+  The block now sits in the middle of the screen, at most 1000 px wide (the frame is half of it minus the
+  gap), and the footer is pinned to the bottom of the screen in one row.
 - **Shortcut guide in the suite's new form.** Settings > Shortcuts now groups the shortcuts (Sort, Navigate,
   Select photos, General) and lists only ones that work in NATA. The legend under the canvas gains a
   "All shortcuts" hint. Press `?` anywhere (outside a text field) to open the guide, or Ctrl/⌘+`,` to open
