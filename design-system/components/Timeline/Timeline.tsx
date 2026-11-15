@@ -1,4 +1,5 @@
 import { Button } from "../Button/Button.tsx"
+import { SegmentedControl } from "../SegmentedControl/SegmentedControl.tsx"
 import { Icon, type IconName } from "../../lib/icons.tsx"
 import { cssVars } from "../../lib/utils.ts"
 
@@ -23,7 +24,7 @@ export function Timeline({ tracks = [], seconds = 10, playhead = 0 }: TimelinePr
   return (
     <section className="cs-tl" aria-label="Timeline">
       <div className="cs-tl-corner">
-        <Button variant="text" size="small" appendIcon="chevron">Trek</Button>
+        <SegmentedControl label="Tinggi trek" defaultValue="m" options={[{ value: "s", label: "S" }, { value: "m", label: "M" }, { value: "l", label: "L" }]} />
       </div>
       <div className="cs-tl-ruler cs-num" aria-hidden="true">
         {Array.from({ length: seconds + 1 }, (_, s) => (

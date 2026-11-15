@@ -97,7 +97,7 @@ export const MetadataPanel = ({ photo }: MetadataPanelProps) => {
             ]
           : [
               { label: t("info.lens"), value: metadata.lens || "" },
-              { label: t("info.iso"), value: metadata.iso || "" },
+              { label: t("info.iso"), value: String(metadata.iso || "") },
               { label: t("info.shutter"), value: metadata.shutterSpeed || "" },
               { label: t("info.aperture"), value: metadata.aperture || "" },
               { label: t("info.focalLength"), value: String(metadata.focalLength || "") }
