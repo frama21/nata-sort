@@ -173,7 +173,7 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
         {/* Canvas: view toggle + selection controls, progress, viewer / grid, filmstrip */}
         <div
           className={cn(
-            "flex min-w-0 flex-1 flex-col gap-3 bg-canvas p-3 pb-[calc(3.5rem+env(safe-area-inset-bottom))] min-[720px]:min-h-0 min-[720px]:overflow-y-auto min-[720px]:overscroll-contain min-[720px]:pb-3 animate-rise"
+            "flex min-w-0 flex-1 flex-col gap-3 bg-canvas p-3 pb-[calc(7rem+env(safe-area-inset-bottom))] min-[720px]:min-h-0 min-[720px]:overflow-y-auto min-[720px]:overscroll-contain min-[720px]:pb-3 animate-rise"
           )}
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -359,6 +359,7 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
         onOpenFolders={() => setSheet("folders")}
         onToggleView={() => setViewMode(viewMode === "grid" ? "single" : "grid")}
         onAssignFolder={fs.batchAssignToFolder}
+        onSortTo={folderId => assignToFolder(fs.currentIndex, folderId)}
         onClearSelection={fs.clearSelection}
         leaving={closing}
       />

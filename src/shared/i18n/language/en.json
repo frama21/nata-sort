@@ -126,6 +126,8 @@
   "batch.clearAria": "Clear selection",
   "batch.verbMove": "Move",
   "batch.verbCopy": "Copy",
+  "mobile.sortToAria": "Sort to {name}",
+  "mobile.addFolder": "Add a folder to start sorting",
   "mobile.sort": "Sort",
   "mobile.prev": "Previous",
   "mobile.next": "Next",
