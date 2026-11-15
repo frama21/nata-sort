@@ -33,17 +33,17 @@ const Row = ({
   const updated = formatRelativeTime(project.updatedAt, i18n.language)
 
   return (
-    <div className="group/row flex min-h-14 items-center border-t border-border transition-colors duration-(--dur-fast) hover:bg-surface-raised">
+    <div className="flex min-h-14 items-center gap-2 border-t border-border pr-3 transition-colors duration-(--dur-fast) hover:bg-surface-raised active:bg-surface-raised">
       <button
         type="button"
         disabled={disabled}
         onClick={() => onOpen(project.id)}
         title={new Date(project.updatedAt).toLocaleString(i18n.language)}
-        className="flex h-full min-h-14 min-w-0 flex-1 items-center gap-3 px-4 py-2 text-left outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--focus-inner),inset_0_0_0_4px_var(--focus-outer)] disabled:pointer-events-none disabled:opacity-50"
+        className="grid min-w-0 flex-1 grid-cols-[32px_minmax(0,1fr)] items-center gap-3 self-stretch py-2 pl-4 text-left outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--focus-inner),inset_0_0_0_4px_var(--focus-outer)] disabled:pointer-events-none disabled:opacity-50"
       >
         <span
           aria-hidden
-          className="grid size-8 shrink-0 place-items-center rounded-md bg-surface-hover text-muted-foreground"
+          className="grid size-8 place-items-center rounded-md bg-surface-hover text-muted-foreground"
         >
           <Folder className="size-4" />
         </span>
@@ -58,19 +58,17 @@ const Row = ({
           </span>
         </span>
       </button>
-      <div className="pr-2">
-        <DropdownMenu
-          label={t("welcome.recent.actions", { name: project.name })}
-          items={[
-            {
-              label: t("welcome.recent.remove"),
-              icon: <Trash2 />,
-              destructive: true,
-              onSelect: () => onRemove(project.id)
-            }
-          ]}
-        />
-      </div>
+      <DropdownMenu
+        label={t("welcome.recent.actions", { name: project.name })}
+        items={[
+          {
+            label: t("welcome.recent.remove"),
+            icon: <Trash2 />,
+            destructive: true,
+            onSelect: () => onRemove(project.id)
+          }
+        ]}
+      />
     </div>
   )
 }
@@ -93,7 +91,7 @@ export const RecentProjects = ({ disabled, onOpen }: RecentProjectsProps) => {
   const scrolls = projects.length > VISIBLE_ROWS
 
   return (
-    <section aria-labelledby="recent-projects-title" className="w-full text-left">
+    <section data-recent aria-labelledby="recent-projects-title" className="w-full text-left">
       <div className="overflow-hidden rounded-lg border border-border bg-surface">
         <h2
           id="recent-projects-title"

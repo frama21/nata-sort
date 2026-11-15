@@ -39,7 +39,7 @@ function DropdownMenu({ label, items, className }: DropdownMenuProps) {
       <Menu.Trigger
         aria-label={label}
         data-slot="dropdown-menu-trigger"
-        render={<Button variant="text" icon className={className} />}
+        render={<Button variant="text" size="small" icon className={className} />}
       >
         <MoreVertical aria-hidden />
       </Menu.Trigger>

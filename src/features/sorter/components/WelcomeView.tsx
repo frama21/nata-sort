@@ -52,7 +52,7 @@ export const WelcomeView = ({ isLoading, onLoadDirectory, onOpenRecent, onDropFo
         <div className="grid w-full grid-cols-1 gap-6 @min-[800px]:grid-cols-2 @min-[800px]:gap-x-12">
           {/* Left column (it dissolves into the grid in one column, where the frame sits between its two
               blocks). The logo is decorative: the top bar carries the page's "NATA" heading. */}
-          <div className="contents @min-[800px]:col-start-1 @min-[800px]:row-start-1 @min-[800px]:flex @min-[800px]:min-w-0 @min-[800px]:flex-col @min-[800px]:justify-center @min-[800px]:gap-8">
+          <div className="contents @min-[800px]:col-start-1 @min-[800px]:row-start-1 @min-[800px]:flex @min-[800px]:min-w-0 @min-[800px]:flex-col @min-[800px]:justify-center @min-[800px]:gap-8 @min-[800px]:has-[[data-recent]]:justify-start">
             <div className="order-1 flex flex-col gap-4">
               <div aria-hidden className="enter flex items-center gap-3" style={index(0)}>
                 <NataMark className="size-10 text-brand-ink dark:text-brand-paper" />

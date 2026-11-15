@@ -10,6 +10,8 @@ All notable changes to this project are documented in this file.
   help, then Settings, which opens on About) replace the combined Help & settings button, and the suite
   switcher is only in the workspace's top bar. The recent-projects card has 12 px corners and the footer
   is one 12 px row, 16 px from the bottom.
+  The left column lines up with the top of the frame (centred only when there are no recent projects), and
+  each recent row has its open button and a separate small ⋮ menu button, with no arrow.
 - **Settings follow the suite's SettingsDialog.** Appearance now reads Language (a select, with its hint),
   Theme (Light or Dark with icons), Accent color (three round swatches with a check, its hint below) and Reduce
   animations (a switch with its hint). The sections are ordered About, Appearance, Shortcuts, Changelog.
