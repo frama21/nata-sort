@@ -6,6 +6,7 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
+- **The grid is flat.** It sits directly in the canvas column with 12 px of padding, without a bordered box around it.
 - **The loading splash is just the mark.** The 48 px NATA mark on the page background, with no progress bar,
   and it fades out in 200 ms when the app is ready (at once with Reduce motion).
 - **The shortcut legend hides only on touch-only screens** (it used to need a mouse), and its x button turns
