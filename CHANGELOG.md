@@ -6,6 +6,9 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
+- **Selected photos get the suite's SelectionBar.** A pill floats at the bottom centre of the grid: "N selected",
+  one action that opens the folders to copy or move the selection into, and a button that clears it
+  (Escape too). The count and Clear in the toolbar are gone.
 - **The viewer has the suite's CanvasToolbar.** One pill at the bottom right of the canvas: zoom out, the zoom
   percentage (pressing it goes back to the fitted photo), zoom in, fit to screen and, between 720 and 1079 px,
   a button that shows the details panel. It is hidden on phones, which pinch to zoom.

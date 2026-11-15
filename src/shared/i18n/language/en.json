@@ -113,11 +113,11 @@
   "stats.failed": "failed",
 
   "batch.toolbarAria": "Actions for {count} selected photos",
-  "batch.assignAria": "{verb} {count} photos to {name}",
   "batch.createFolderPrompt": "Create a folder to sort into",
   "batch.clearAria": "Clear selection",
   "batch.verbMove": "Move",
   "batch.verbCopy": "Copy",
+  "batch.toFolder": "{verb} to folder",
 
   "mobile.sortToAria": "Sort to {name}",
   "mobile.addFolder": "Add a folder to start sorting",

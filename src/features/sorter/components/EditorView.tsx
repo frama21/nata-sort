@@ -205,11 +205,6 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              {selectedCount > 0 && (
-                <span className="text-xs text-muted-foreground tabular-nums">
-                  {t("editor.selectedCount", { count: selectedCount })}
-                </span>
-              )}
               <Button
                 size="small"
 
@@ -220,11 +215,6 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
                 <CheckCheck />
                 <span className="max-sm:sr-only">{t("editor.selectUnsorted")}</span>
               </Button>
-              {selectedCount > 0 && (
-                <Button variant="text" size="small" onClick={fs.clearSelection}>
-                  {t("common.clear")}
-                </Button>
-              )}
               {!isMid && (
                 <Button size="small" className="max-sm:w-11 max-sm:px-0" onClick={() => setSheet("folders")}>
                   <FolderOpen />
@@ -307,6 +297,16 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
               }
             />
           )}
+          {/* The selection bar floats at the bottom centre of the grid area (a sticky item of the canvas column). */}
+          {viewMode === "grid" && (
+            <BatchActionBar
+              count={selectedCount}
+              folders={fs.folders}
+              moveMode={fs.moveMode}
+              onAssignFolder={fs.batchAssignToFolder}
+              onClear={fs.clearSelection}
+            />
+          )}
           <ShortcutHelp />
           {/* The strip sits at the bottom of the canvas column, as wide as the column (design-system Filmstrip). */}
           {viewMode === "single" && (
@@ -387,14 +387,6 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
           leaving={closing}
         />
       )}
-
-      <BatchActionBar
-        count={selectedCount}
-        folders={fs.folders}
-        moveMode={fs.moveMode}
-        onAssignFolder={fs.batchAssignToFolder}
-        onClear={fs.clearSelection}
-      />
     </div>
   )
 }

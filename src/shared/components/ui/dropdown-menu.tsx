@@ -1,6 +1,6 @@
 import * as React from "react"
 import { Menu } from "@base-ui/react/menu"
-import { MoreVertical } from "lucide-react"
+import { ChevronUp, MoreVertical } from "lucide-react"
 
 import { Button } from "@/shared/components/ui/button"
 import { Kbd } from "@/shared/components/ui/kbd"
@@ -26,10 +26,14 @@ interface DropdownMenuProps {
   className?: string
   /** The trigger's icon; ⋮ by default. */
   icon?: React.ReactNode
+  /** A text trigger (a small tonal accent button with a chevron) instead of the icon button. */
+  text?: string
+  /** Where the list opens, relative to the trigger. */
+  side?: "top" | "bottom"
 }
 
 /** A "more actions" (⋮) button that opens a menu of `items`. */
-function DropdownMenu({ label, items, className, icon }: DropdownMenuProps) {
+function DropdownMenu({ label, items, className, icon, text, side = "bottom" }: DropdownMenuProps) {
   // A menu opened from the keyboard appears without animation (design-system/components/Menu): that is
   // a repeated, deliberate action. A keyboard-made click has `detail === 0`; a mouse or touch tap does not.
   const [fromKeyboard, setFromKeyboard] = React.useState(false)
@@ -42,14 +46,20 @@ function DropdownMenu({ label, items, className, icon }: DropdownMenuProps) {
       }}
     >
       <Menu.Trigger
-        aria-label={label}
+        aria-label={text ? undefined : label}
         data-slot="dropdown-menu-trigger"
-        render={<Button variant="text" size="small" icon className={className} />}
+        render={
+          text ? (
+            <Button variant="tonal" color="accent" size="small" appendIcon={<ChevronUp />} className={className} />
+          ) : (
+            <Button variant="text" size="small" icon className={className} />
+          )
+        }
       >
-        {icon ?? <MoreVertical aria-hidden />}
+        {text ?? icon ?? <MoreVertical aria-hidden />}
       </Menu.Trigger>
       <Menu.Portal>
-        <Menu.Positioner side="bottom" align="end" sideOffset={4} collisionPadding={8} className="z-(--z-popover)">
+        <Menu.Positioner side={side} align="end" sideOffset={4} collisionPadding={8} className="z-(--z-popover)">
           <Menu.Popup
             data-slot="dropdown-menu"
             data-keyboard={fromKeyboard || undefined}
