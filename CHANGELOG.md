@@ -6,6 +6,9 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
+- **The canvas column follows the suite's AppShell.** The file name and its sort status and format badges sit in
+  a 40 px head above the canvas instead of inside a bordered card, the canvas has no corners or outline, and
+  the previous and next buttons are round tonal buttons at the edges for a fine pointer.
 - **The workspace layout follows the width, as the suite's AppShell does.** From 1080 px: the folder panel, the
   canvas and the info panel. From 720 px: the folder panel and the canvas, with the info panel floating in
   from the right (no scrim; its toolbar button or Escape closes it). Below 720 px: the phone layout, where

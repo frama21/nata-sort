@@ -193,7 +193,7 @@ export const ContentViewer = ({
 
   if (!photo) {
     return (
-      <div className="flex h-[50dvh] items-center justify-center rounded-lg border border-border bg-canvas min-[720px]:h-auto min-[720px]:flex-1">
+      <div className="flex h-[50dvh] items-center justify-center bg-canvas min-[720px]:h-auto min-[720px]:flex-1">
         <div className="text-center">
           <AlertCircle className="mx-auto mb-3 size-10 text-muted-foreground" />
           <p className="text-sm text-muted-foreground">{t("viewer.noPhoto")}</p>
@@ -203,233 +203,232 @@ export const ContentViewer = ({
   }
 
   return (
-    <section className="flex min-h-0 animate-fade-in flex-col overflow-hidden rounded-lg border border-border bg-surface-raised min-[720px]:flex-1">
-      <div className="relative flex min-h-0 flex-1 flex-col select-none">
-        <div className="flex shrink-0 items-center justify-between gap-3 px-4 py-3">
-          <span className="min-w-0 flex-1 truncate text-sm font-medium" title={photo.name}>
-            {photo.name}
-          </span>
-          {/* Sort status above the file type, both on the right. */}
-          <div className="flex shrink-0 flex-col items-end gap-1.5">
-            {currentFolder ? (
-              <Badge key={currentFolder.name} tone="accent" className="max-w-40">
-                <FolderDot color={currentFolder.color} />
-                <span className="truncate">{currentFolder.name}</span>
-              </Badge>
-            ) : (
-              <Badge>{t("viewer.notSorted")}</Badge>
-            )}
-            <Badge>{photo.format.label}</Badge>
-          </div>
+    <section className="flex min-h-0 animate-fade-in flex-col gap-2 select-none min-[720px]:flex-1">
+      {/* The head sits outside the canvas (design-system AppShell, "Kolom kanvas"): the file name, and its
+          sort status and format as badges on the right. */}
+      <div className="flex h-10 shrink-0 items-center justify-between gap-3">
+        <span className="min-w-0 flex-1 truncate text-sm font-medium" title={photo.name}>
+          {photo.name}
+        </span>
+        <div className="flex shrink-0 items-center gap-2">
+          {currentFolder ? (
+            <Badge key={currentFolder.name} tone="accent" className="max-w-40">
+              <FolderDot color={currentFolder.color} />
+              <span className="truncate">{currentFolder.name}</span>
+            </Badge>
+          ) : (
+            <Badge>{t("viewer.notSorted")}</Badge>
+          )}
+          <Badge>{photo.format.label}</Badge>
         </div>
+      </div>
 
-        {/* Image */}
-        <div className="flex min-h-0 flex-1 items-center justify-center bg-canvas">
-          {hasPreview && loadFailed ? (
-            <EmptyState
-              role="alert"
-              className="h-[50dvh]"
-              icon={<AlertCircle />}
-              title={t("viewer.loadFailed")}
-              action={
-                !isRaw && (
-                  <Button onClick={retryLoad}>
-                    <RefreshCw />
-                    {t("common.retry")}
-                  </Button>
-                )
-              }
-            >
-              {t("viewer.loadFailedHint")}
-            </EmptyState>
-          ) : hasPreview && isVideo ? (
-            <video
-              key={photo.key}
-              src={displayUrl!}
-              className="max-h-[75dvh] w-full object-contain min-[720px]:max-h-full"
-              controls
-              onError={() => setLoadFailed(true)}
-            />
-          ) : hasPreview || (held && rawPending) ? (
-            <div
-              ref={bindContainer}
-              className={cn(
-                "relative flex h-full min-h-[40dvh] w-full items-center justify-center overflow-hidden",
-                isZoomed ? "cursor-grab active:cursor-grabbing" : "cursor-zoom-in"
-              )}
-              style={{ touchAction: touchAction }}
-              {...zoomHandlers}
-            >
-              {/* Previous photo, kept visible until this one is ready and has faded in over it. */}
-              {held && (
-                <img
-                  src={held.url}
-                  alt=""
-                  aria-hidden
-                  draggable={false}
-                  className="absolute inset-0 m-auto max-h-[75dvh] w-full object-contain min-[720px]:max-h-full"
-                  onError={() => setShown(null)} // its blob URL was revoked
-                />
-              )}
-              {/* First photo: nothing to hold, so a skeleton marks the space instead. */}
-              {!held && !imgLoaded && (
-                <div className="absolute inset-0 skeleton rounded-none flex items-center justify-center">
-                  <Spinner className="size-8 opacity-70" />
-                </div>
-              )}
-              {/* Delayed, so a photo that is ready within a beat never flashes it. */}
-              {held && !imgLoaded && (
-                <div
-                  role="status"
-                  className="absolute top-3 left-1/2 z-(--z-sticky) flex -translate-x-1/2 items-center gap-2 rounded-full border border-border bg-surface-raised px-3 py-1.5 text-xs shadow-e1 [animation-delay:150ms] animate-fade-in"
+      {/* Image */}
+      <div className="relative flex min-h-0 flex-1 items-center justify-center bg-canvas">
+        {hasPreview && loadFailed ? (
+          <EmptyState
+            role="alert"
+            className="h-[50dvh]"
+            icon={<AlertCircle />}
+            title={t("viewer.loadFailed")}
+            action={
+              !isRaw && (
+                <Button onClick={retryLoad}>
+                  <RefreshCw />
+                  {t("common.retry")}
+                </Button>
+              )
+            }
+          >
+            {t("viewer.loadFailedHint")}
+          </EmptyState>
+        ) : hasPreview && isVideo ? (
+          <video
+            key={photo.key}
+            src={displayUrl!}
+            className="max-h-[75dvh] w-full object-contain min-[720px]:max-h-full"
+            controls
+            onError={() => setLoadFailed(true)}
+          />
+        ) : hasPreview || (held && rawPending) ? (
+          <div
+            ref={bindContainer}
+            className={cn(
+              "relative flex h-full min-h-[40dvh] w-full items-center justify-center overflow-hidden",
+              isZoomed ? "cursor-grab active:cursor-grabbing" : "cursor-zoom-in"
+            )}
+            style={{ touchAction: touchAction }}
+            {...zoomHandlers}
+          >
+            {/* Previous photo, kept visible until this one is ready and has faded in over it. */}
+            {held && (
+              <img
+                src={held.url}
+                alt=""
+                aria-hidden
+                draggable={false}
+                className="absolute inset-0 m-auto max-h-[75dvh] w-full object-contain min-[720px]:max-h-full"
+                onError={() => setShown(null)} // its blob URL was revoked
+              />
+            )}
+            {/* First photo: nothing to hold, so a skeleton marks the space instead. */}
+            {!held && !imgLoaded && (
+              <div className="absolute inset-0 skeleton rounded-none flex items-center justify-center">
+                <Spinner className="size-8 opacity-70" />
+              </div>
+            )}
+            {/* Delayed, so a photo that is ready within a beat never flashes it. */}
+            {held && !imgLoaded && (
+              <div
+                role="status"
+                className="absolute top-3 left-1/2 z-(--z-sticky) flex -translate-x-1/2 items-center gap-2 rounded-full border border-border bg-surface-raised px-3 py-1.5 text-xs shadow-e1 [animation-delay:150ms] animate-fade-in"
+              >
+                <Spinner className="size-3.5" />
+                {rawPending ? t("viewer.decodingRaw") : t("common.loading")}
+              </div>
+            )}
+            {hasPreview && (
+              <img
+                ref={imgRef}
+                key={photo.key}
+                src={displayUrl!}
+                alt={photo.name || t("viewer.photoPreviewAlt")}
+                className={cn(
+                  "max-h-[75dvh] w-full object-contain will-change-transform min-[720px]:max-h-full",
+                  // Hidden until decoded, then it replaces the held photo at once: navigating is a
+                  // keyboard action (100+ a day), so no fade.
+                  !imgLoaded && "opacity-0"
+                )}
+                style={{ transform, transition }}
+                draggable={false}
+                decoding="async"
+                onMouseMove={updateLoupe}
+                onMouseLeave={hideLoupe}
+                onLoad={e => {
+                  // `load` can fire before the bitmap is decoded; show the photo only once it can paint,
+                  // or it would appear blank first. Once shown it is the one held under the next photo.
+                  const img = e.currentTarget
+                  void img
+                    .decode()
+                    .catch(() => {})
+                    .finally(() => {
+                      if (!img.isConnected) return
+                      setImgLoaded(true)
+                      if (displayUrl) setShown({ key: photo.key, url: displayUrl })
+                    })
+                }}
+                onError={() => {
+                  // Some large images fail the first decode; recreate the
+                  // object URL and retry instead of needing a manual reload.
+                  if (!isRaw && imgRetries < 2) {
+                    setImgRetries(r => r + 1)
+                    onPreviewError(photo.key)
+                  } else {
+                    setShown(null)
+                    setLoadFailed(true)
+                  }
+                }}
+              />
+            )}
+
+            {/* Desktop hover loupe (magnifier). Hidden on touch + while transform-zoomed. */}
+            {loupe && displayUrl && !isZoomed && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none fixed z-(--z-popover) hidden overflow-hidden rounded-full border-2 border-surface-raised shadow-e2 md:block"
+                style={{
+                  width: LOUPE_SIZE,
+                  height: LOUPE_SIZE,
+                  left: loupe.cx - LOUPE_SIZE / 2,
+                  top: loupe.cy - LOUPE_SIZE / 2,
+                  backgroundColor: "var(--surface-2)",
+                  backgroundImage: `url("${displayUrl}")`,
+                  backgroundRepeat: "no-repeat",
+                  backgroundSize: `${loupe.w * LOUPE_ZOOM}px ${loupe.h * LOUPE_ZOOM}px`,
+                  backgroundPosition: `${-(loupe.x * LOUPE_ZOOM - LOUPE_SIZE / 2)}px ${-(loupe.y * LOUPE_ZOOM - LOUPE_SIZE / 2)}px`
+                }}
+              />
+            )}
+
+            {/* Zoom controls */}
+            {hasPreview && (
+              <div
+                className="absolute right-3 bottom-3 flex gap-1 rounded-md border border-border bg-surface-raised p-1 shadow-e1"
+                onMouseDown={e => e.stopPropagation()}
+                onTouchStart={e => e.stopPropagation()}
+                onDoubleClick={e => e.stopPropagation()}
+              >
+                <Button
+                  variant="text"
+                  icon
+                  size="small"
+
+                  label={t("viewer.zoomOut")}
+                  disabled={!isZoomed}
+                  onClick={zoomOut}
                 >
-                  <Spinner className="size-3.5" />
-                  {rawPending ? t("viewer.decodingRaw") : t("common.loading")}
-                </div>
-              )}
-              {hasPreview && (
-                <img
-                  ref={imgRef}
-                  key={photo.key}
-                  src={displayUrl!}
-                  alt={photo.name || t("viewer.photoPreviewAlt")}
-                  className={cn(
-                    "max-h-[75dvh] w-full object-contain will-change-transform min-[720px]:max-h-full",
-                    // Hidden until decoded, then it replaces the held photo at once: navigating is a
-                    // keyboard action (100+ a day), so no fade.
-                    !imgLoaded && "opacity-0"
-                  )}
-                  style={{ transform, transition }}
-                  draggable={false}
-                  decoding="async"
-                  onMouseMove={updateLoupe}
-                  onMouseLeave={hideLoupe}
-                  onLoad={e => {
-                    // `load` can fire before the bitmap is decoded; show the photo only once it can paint,
-                    // or it would appear blank first. Once shown it is the one held under the next photo.
-                    const img = e.currentTarget
-                    void img
-                      .decode()
-                      .catch(() => {})
-                      .finally(() => {
-                        if (!img.isConnected) return
-                        setImgLoaded(true)
-                        if (displayUrl) setShown({ key: photo.key, url: displayUrl })
-                      })
-                  }}
-                  onError={() => {
-                    // Some large images fail the first decode; recreate the
-                    // object URL and retry instead of needing a manual reload.
-                    if (!isRaw && imgRetries < 2) {
-                      setImgRetries(r => r + 1)
-                      onPreviewError(photo.key)
-                    } else {
-                      setShown(null)
-                      setLoadFailed(true)
-                    }
-                  }}
-                />
-              )}
+                  <ZoomOut className="size-4" />
+                </Button>
 
-              {/* Desktop hover loupe (magnifier). Hidden on touch + while transform-zoomed. */}
-              {loupe && displayUrl && !isZoomed && (
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none fixed z-(--z-popover) hidden overflow-hidden rounded-full border-2 border-surface-raised shadow-e2 md:block"
-                  style={{
-                    width: LOUPE_SIZE,
-                    height: LOUPE_SIZE,
-                    left: loupe.cx - LOUPE_SIZE / 2,
-                    top: loupe.cy - LOUPE_SIZE / 2,
-                    backgroundColor: "var(--surface-2)",
-                    backgroundImage: `url("${displayUrl}")`,
-                    backgroundRepeat: "no-repeat",
-                    backgroundSize: `${loupe.w * LOUPE_ZOOM}px ${loupe.h * LOUPE_ZOOM}px`,
-                    backgroundPosition: `${-(loupe.x * LOUPE_ZOOM - LOUPE_SIZE / 2)}px ${-(loupe.y * LOUPE_ZOOM - LOUPE_SIZE / 2)}px`
-                  }}
-                />
-              )}
+                <Button
+                  variant="text"
+                  icon
+                  size="small"
 
-              {/* Zoom controls */}
-              {hasPreview && (
-                <div
-                  className="absolute right-3 bottom-3 flex gap-1 rounded-md border border-border bg-surface-raised p-1 shadow-e1"
-                  onMouseDown={e => e.stopPropagation()}
-                  onTouchStart={e => e.stopPropagation()}
-                  onDoubleClick={e => e.stopPropagation()}
+                  label={t("viewer.zoomReset")}
+                  disabled={!isZoomed}
+                  onClick={resetZoom}
                 >
-                  <Button
-                    variant="text"
-                    icon
-                    size="small"
+                  <Maximize className="size-4" />
+                </Button>
 
-                    label={t("viewer.zoomOut")}
-                    disabled={!isZoomed}
-                    onClick={zoomOut}
-                  >
-                    <ZoomOut className="size-4" />
-                  </Button>
+                <Button
+                  variant="text"
+                  icon
+                  size="small"
 
-                  <Button
-                    variant="text"
-                    icon
-                    size="small"
-
-                    label={t("viewer.zoomReset")}
-                    disabled={!isZoomed}
-                    onClick={resetZoom}
-                  >
-                    <Maximize className="size-4" />
-                  </Button>
-
-                  <Button
-                    variant="text"
-                    icon
-                    size="small"
-
-                    label={t("viewer.zoomIn")}
-                    onClick={zoomIn}
-                  >
-                    <ZoomIn className="size-4" />
-                  </Button>
-                </div>
-              )}
-            </div>
-          ) : rawPending ? (
-            <div className="skeleton relative flex h-[50dvh] w-full items-center justify-center rounded-none">
-              <div className="flex flex-col items-center gap-3 text-center">
-                <Spinner className="size-6 text-muted-foreground" />
-                <div>
-                  <p className="text-sm font-semibold">{t("viewer.decodingRaw")}</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">{t("viewer.decodingRawHint")}</p>
-                </div>
+                  label={t("viewer.zoomIn")}
+                  onClick={zoomIn}
+                >
+                  <ZoomIn className="size-4" />
+                </Button>
+              </div>
+            )}
+          </div>
+        ) : rawPending ? (
+          <div className="skeleton relative flex h-[50dvh] w-full items-center justify-center rounded-none">
+            <div className="flex flex-col items-center gap-3 text-center">
+              <Spinner className="size-6 text-muted-foreground" />
+              <div>
+                <p className="text-sm font-semibold">{t("viewer.decodingRaw")}</p>
+                <p className="text-xs text-muted-foreground mt-0.5">{t("viewer.decodingRawHint")}</p>
               </div>
             </div>
-          ) : (
-            <EmptyState
-              className="h-[50dvh]"
-              icon={<FileImage />}
-              title={photo.format.label}
-              action={
-                isRaw && (
-                  <Button onClick={() => onRetryRaw(photo.key)}>
-                    <RefreshCw />
-                    {t("common.retry")}
-                  </Button>
-                )
-              }
-            >
-              {t("viewer.previewUnavailable")}
-            </EmptyState>
-          )}
-        </div>
+          </div>
+        ) : (
+          <EmptyState
+            className="h-[50dvh]"
+            icon={<FileImage />}
+            title={photo.format.label}
+            action={
+              isRaw && (
+                <Button onClick={() => onRetryRaw(photo.key)}>
+                  <RefreshCw />
+                  {t("common.retry")}
+                </Button>
+              )
+            }
+          >
+            {t("viewer.previewUnavailable")}
+          </EmptyState>
+        )}
 
-        {/* Navigation  */}
+        {/* Previous / next: round tonal buttons at the edges, for a fine pointer only (touch swipes) */}
         <Button
           icon
-          variant="elevated"
+          variant="tonal"
           label={t("viewer.prevPhoto")}
-          className="absolute top-1/2 left-3 hidden -translate-y-1/2 md:inline-flex"
+          className="absolute top-1/2 left-3 z-10 hidden -translate-y-1/2 [@media(hover:hover)_and_(pointer:fine)]:inline-flex"
           disabled={currentIndex === 0}
           onClick={() => onNavigate("prev")}
         >
@@ -438,9 +437,9 @@ export const ContentViewer = ({
 
         <Button
           icon
-          variant="elevated"
+          variant="tonal"
           label={t("viewer.nextPhoto")}
-          className="absolute top-1/2 right-3 hidden -translate-y-1/2 md:inline-flex"
+          className="absolute top-1/2 right-3 z-10 hidden -translate-y-1/2 [@media(hover:hover)_and_(pointer:fine)]:inline-flex"
           disabled={currentIndex === totalPhotos - 1}
           onClick={() => onNavigate("next")}
         >
