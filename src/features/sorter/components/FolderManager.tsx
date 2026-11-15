@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next"
 import { Plus, Trash2, FolderOpen, Scissors, Copy, Undo2, SkipForward, CircleAlert } from "lucide-react"
 
 import { Card, CardContent } from "@/shared/components/ui/card"
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/components/ui/dialog"
+import { ConfirmDialog } from "@/shared/components/ui/confirm-dialog"
 import { Input } from "@/shared/components/ui/input"
 import { SegmentedControl } from "@/shared/components/ui/segmented-control"
 import { Button } from "@/shared/components/ui/button"
@@ -263,28 +263,20 @@ export const FolderManager = ({
         </div>
       </CardContent>
 
-      <Dialog open={removing !== null} onOpenChange={open => !open && setRemoving(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t("folder.deleteTitle", { name: removing?.name ?? "" })}</DialogTitle>
-            <DialogDescription>{t("folder.deleteBody")}</DialogDescription>
-          </DialogHeader>
-          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <Button onClick={() => setRemoving(null)}>{t("folder.deleteKeep")}</Button>
-            <Button
-              variant="flat"
-              color="danger"
-
-              onClick={() => {
-                if (removing) void onRemove(removing.id)
-                setRemoving(null)
-              }}
-            >
-              {t("folder.deleteConfirm")}
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDialog
+        open={removing !== null}
+        danger
+        title={t("folder.deleteTitle", { name: removing?.name ?? "" })}
+        confirmLabel={t("folder.deleteConfirm")}
+        cancelLabel={t("folder.deleteKeep")}
+        onCancel={() => setRemoving(null)}
+        onConfirm={() => {
+          if (removing) void onRemove(removing.id)
+          setRemoving(null)
+        }}
+      >
+        {t("folder.deleteBody")}
+      </ConfirmDialog>
     </Card>
   )
 }

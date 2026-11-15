@@ -6,6 +6,9 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
+- **Deleting a folder uses the suite's ConfirmDialog.** Question, a sentence about what happens, then one row of
+  actions: "Keep folder" on the left and "Delete folder" (danger, with a trash icon) on the right. Dialog
+  actions are always one row now, also on phones.
 - **Activity indicator moves to the status bar on desktop.** "Saved" and what is happening (saving, sorting,
   reading a folder) now sit at the left of the status bar, and the top bar no longer carries it with a
   project open on a wide screen; on narrower screens it stays in the top bar.
