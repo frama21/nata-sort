@@ -12,6 +12,8 @@ All notable changes to this project are documented in this file.
   opens the picker. Recent projects are now a card of full-width rows (the whole row opens the project;
   the ⋮ menu still removes it). The logo piece on the frame's corner is larger and ringed in the
   background colour.
+  On a touch screen the frame has no folder tile, a solid outline and no drag hint, since a folder cannot be
+  dragged there.
 - **Shortcut guide in the suite's new form.** Settings > Shortcuts now groups the shortcuts (Sort, Navigate,
   Select photos, General) and lists only ones that work in NATA. The legend under the canvas gains a
   "All shortcuts" hint. Press `?` anywhere (outside a text field) to open the guide, or Ctrl/⌘+`,` to open

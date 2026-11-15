@@ -4,6 +4,8 @@ import { FolderOpen } from "lucide-react"
 
 import { NataMark, NataWordmark } from "@/shared/components/brand/NataMark"
 import { Button } from "@/shared/components/ui/button"
+import { cn } from "@/shared/lib/utils"
+import { useMediaQuery } from "@/shared/lib/useMediaQuery"
 
 import { version } from "../../../../package.json"
 import { RecentProjects } from "./RecentProjects"
@@ -27,6 +29,8 @@ interface WelcomeViewProps {
 export const WelcomeView = ({ isLoading, onLoadDirectory, onOpenRecent, onDropFolder }: WelcomeViewProps) => {
   const { t } = useTranslation()
   const [over, setOver] = useState(false)
+  // A touch screen cannot drag a folder in: the frame is then a plain solid container and the hint is gone.
+  const canDrop = !useMediaQuery("(pointer: coarse) and (hover: none)")
   const index = (i: number) => ({ "--i": i }) as React.CSSProperties
 
   const onDrop = (e: DragEvent) => {
@@ -52,7 +56,10 @@ export const WelcomeView = ({ isLoading, onLoadDirectory, onOpenRecent, onDropFo
                 <NataWordmark className="h-5 w-auto text-brand-ink dark:text-brand-paper" />
               </div>
               <div className="flex flex-col gap-3">
-                <h2 className="enter text-[28px] leading-8 font-semibold tracking-[-0.01em]" style={index(1)}>
+                <h2
+                  className="enter text-2xl leading-8 font-semibold tracking-[-0.01em] @min-[800px]:text-[28px]"
+                  style={index(1)}
+                >
                   {t("welcome.title")}
                 </h2>
                 <p className="enter max-w-[44ch] text-sm text-muted-foreground" style={index(2)}>
@@ -78,13 +85,16 @@ export const WelcomeView = ({ isLoading, onLoadDirectory, onOpenRecent, onDropFo
             onDragOver={e => e.preventDefault()}
             onDragLeave={() => setOver(false)}
             onDrop={onDrop}
-            className="enter launcher-drop relative order-2 flex min-h-52 cursor-pointer flex-col items-center justify-center gap-4 rounded-[28px] border border-dashed border-border-strong bg-surface px-4 py-6 text-center transition-colors duration-(--dur-fast) ease-(--ease-out) hover:bg-surface-raised data-[over=true]:border-solid data-[over=true]:border-accent-strong data-[over=true]:bg-accent-soft @min-[800px]:order-none @min-[800px]:col-start-2 @min-[800px]:row-start-1 @min-[800px]:min-h-80 @min-[800px]:px-6 @min-[800px]:py-8"
+            className={cn(
+              "enter launcher-drop relative order-2 flex cursor-pointer flex-col items-center justify-center gap-4 rounded-[28px] border bg-surface px-4 py-6 text-center transition-colors duration-(--dur-fast) ease-(--ease-out) hover:bg-surface-raised data-[over=true]:border-solid data-[over=true]:border-accent-strong data-[over=true]:bg-accent-soft @min-[800px]:order-none @min-[800px]:col-start-2 @min-[800px]:row-start-1 @min-[800px]:min-h-80 @min-[800px]:px-6 @min-[800px]:py-8",
+              canDrop ? "border-dashed border-border-strong" : "border-border"
+            )}
           >
             <span
               aria-hidden
-              className="grid size-12 place-items-center rounded-2xl bg-surface-hover @min-[800px]:size-16 @min-[800px]:rounded-[20px]"
+              className="hidden size-16 place-items-center rounded-[20px] bg-surface-hover @min-[800px]:grid"
             >
-              <FolderOpen className="size-6 @min-[800px]:size-7" />
+              <FolderOpen className="size-7" />
             </span>
             <Button
               variant="flat"
@@ -93,7 +103,7 @@ export const WelcomeView = ({ isLoading, onLoadDirectory, onOpenRecent, onDropFo
               prependIcon={<FolderOpen />}
               loading={isLoading}
               disabled={isLoading}
-              aria-describedby="welcome-drop-hint"
+              aria-describedby={canDrop ? "welcome-drop-hint" : undefined}
               className="max-sm:w-full"
               onClick={e => {
                 e.stopPropagation()
@@ -102,12 +112,14 @@ export const WelcomeView = ({ isLoading, onLoadDirectory, onOpenRecent, onDropFo
             >
               {isLoading ? t("welcome.ctaLoading") : t("welcome.cta")}
             </Button>
-            <span
-              id="welcome-drop-hint"
-              className="max-w-[32ch] text-[13px] leading-[18px] text-muted-foreground [@media(pointer:coarse)_and_(hover:none)]:hidden"
-            >
-              {over ? t("welcome.dropOver") : t("welcome.dropHint")}
-            </span>
+            {canDrop && (
+              <span
+                id="welcome-drop-hint"
+                className="max-w-[32ch] text-[13px] leading-[18px] text-muted-foreground"
+              >
+                {over ? t("welcome.dropOver") : t("welcome.dropHint")}
+              </span>
+            )}
           </div>
         </div>
 
