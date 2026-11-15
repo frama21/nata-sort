@@ -211,7 +211,7 @@ button, a, [role="button"], [role="tab"], [role="switch"], label.cs-choice, .cs-
 .cs-tone-success, .cs-tone-warning, .cs-tone-danger, .cs-tone-info, .cs-tone-progress { display: inline-flex; }
 .cs-tone-success { color: var(--success); } .cs-tone-warning { color: var(--warning); } .cs-tone-danger { color: var(--danger); } .cs-tone-info { color: var(--fg-muted); }
 .cs-banner { display: flex; gap: var(--space-3); align-items: flex-start; padding: var(--space-3); border-radius: var(--radius-md); background: var(--surface-1); border: 1px solid var(--border); }
-.cs-banner-warning { border-color: var(--warning); } .cs-banner-danger { border-color: var(--danger); }
+.cs-banner-warning { border-color: var(--warning); } .cs-banner-danger { border-color: var(--danger); } .cs-banner-success { border-color: var(--success); }
 .cs-banner-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .cs-banner-title { font-weight: 500; }
 .cs-banner > .cs-btn { align-self: center; flex: none; }
