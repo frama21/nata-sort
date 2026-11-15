@@ -270,20 +270,34 @@ export const parseCaptureDate = (dateStr: string | undefined): number | null => 
   return d ? d.getTime() : null
 }
 
-const formatDateObject = (dateObj: Date): string => {
+const formatDayObject = (dateObj: Date): string => {
   const day = String(dateObj.getDate()).padStart(2, "0")
   // Gunakan "id-ID" untuk bahasa Indonesia, ganti "en-US" untuk bahasa Inggris
   const month = dateObj.toLocaleString("id-ID", { month: "short" })
-  const year = dateObj.getFullYear()
+  return `${day} ${month}, ${dateObj.getFullYear()}`
+}
+
+const formatDateObject = (dateObj: Date): string => {
   const hours = String(dateObj.getHours()).padStart(2, "0")
   const minutes = String(dateObj.getMinutes()).padStart(2, "0")
-  return `${day} ${month}, ${year} - ${hours}:${minutes}`
+  return `${formatDayObject(dateObj)} - ${hours}:${minutes}`
 }
 
 export const formatDate = (dateStr: string | undefined): string => {
   if (!dateStr) return "-"
   const dateObj = parseFlexibleDate(dateStr)
   return dateObj ? formatDateObject(dateObj) : "-"
+}
+
+/**
+ * Format a millisecond timestamp as a date only, like "15 Nov, 2026".
+ * @param ms Milliseconds since the epoch.
+ * @returns Display text, or "-" if unknown.
+ */
+export const formatDay = (ms: number | undefined): string => {
+  if (!ms) return "-"
+  const d = new Date(ms)
+  return isNaN(d.getTime()) ? "-" : formatDayObject(d)
 }
 
 /**

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import {
   formatBitrate,
+  formatDay,
   formatDuration,
   formatFileSize,
   parseCaptureDate
@@ -55,5 +56,15 @@ describe("formatters", () => {
     [19_500_000, "19.5 Mbps"]
   ])("formatBitrate(%j) = %s", (bps, text) => {
     expect(formatBitrate(bps)).toBe(text)
+  })
+})
+
+describe("formatDay", () => {
+  it("shows the date only, like Photo info without the time", () => {
+    expect(formatDay(new Date(2026, 10, 15, 18, 3).getTime())).toBe("15 Nov, 2026")
+  })
+  it("shows a dash when unknown", () => {
+    expect(formatDay(undefined)).toBe("-")
+    expect(formatDay(0)).toBe("-")
   })
 })

@@ -322,5 +322,6 @@
   "catalog.ambiguousBody_one": "Beberapa file tampak sama. Pilih file yang cocok dengan entri ini.",
   "catalog.ambiguousBody_other": "Beberapa file tampak sama. Pilih file yang cocok dengan entri ini. {count} pertanyaan menunggu.",
   "catalog.none": "Bukan salah satunya",
-  "catalog.later": "Putuskan nanti"
+  "catalog.later": "Putuskan nanti",
+  "catalog.use": "Pakai file ini"
 }

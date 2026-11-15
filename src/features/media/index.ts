@@ -6,6 +6,7 @@ export {
   extractMetadata,
   formatBitrate,
   formatDate,
+  formatDay,
   formatDuration,
   formatFileSize,
   formatTimestamp,

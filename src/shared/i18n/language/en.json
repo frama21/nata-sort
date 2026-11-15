@@ -323,5 +323,6 @@
   "catalog.ambiguousBody_one": "Several files look the same. Pick the one this entry belongs to.",
   "catalog.ambiguousBody_other": "Several files look the same. Pick the one this entry belongs to. {count} questions are waiting.",
   "catalog.none": "None of these",
-  "catalog.later": "Decide later"
+  "catalog.later": "Decide later",
+  "catalog.use": "Use this file"
 }

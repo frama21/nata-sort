@@ -1,4 +1,4 @@
-import { useRef, type KeyboardEvent } from "react"
+import { useRef, useState, type KeyboardEvent } from "react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/shared/components/ui/button"
@@ -10,7 +10,7 @@ import {
   DialogHeader,
   DialogTitle
 } from "@/shared/components/ui/dialog"
-import { formatFileSize } from "@/features/media"
+import { formatDay, formatFileSize } from "@/features/media"
 import type { Ambiguity } from "../utils/catalog-track.utils"
 
 const MAX_PATH = 34
@@ -21,8 +21,9 @@ const middle = (path: string) =>
 
 /**
  * Asks which file a catalog entry is, when several files share its fingerprint (design-system/foundations/
- * Katalog.mdx): one dialog for all such entries, one at a time. Choosing a file answers at once; "None of these"
- * leaves the entry missing; "Decide later" closes the dialog until the folder is opened again.
+ * Katalog.mdx): one dialog for all such entries, one at a time. A row only selects; "Use this file" answers (Enter
+ * on a chosen row too); "None of these" leaves the entry missing; "Decide later" closes the dialog until the folder
+ * is opened again.
  * @param props The component props.
  * @param props.ambiguities The entries to ask about; the first is shown.
  * @param props.onResolve Called with the entry id and the chosen path, or null for none.
@@ -38,9 +39,12 @@ export const CatalogAmbiguityDialog = ({
   onResolve: (id: string, path: string | null) => void
   onLater: () => void
 }) => {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const list = useRef<HTMLDivElement>(null)
   const current = ambiguities[0]
+  // The chosen candidate of the entry being asked about; reset when the next entry comes up.
+  const [chosen, setChosen] = useState<{ id: string; path: string } | null>(null)
+  const picked = chosen && chosen.id === current?.id ? chosen.path : null
 
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return
@@ -71,16 +75,29 @@ export const CatalogAmbiguityDialog = ({
                   key={c.path}
                   type="button"
                   role="radio"
-                  aria-checked={false}
-                  onClick={() => onResolve(current.id, c.path)}
+                  aria-checked={picked === c.path}
+                  tabIndex={picked === c.path || (!picked && c === current.candidates[0]) ? 0 : -1}
+                  onClick={() => setChosen({ id: current.id, path: c.path })}
+                  onKeyDown={e => {
+                    if (e.key === "Enter" && picked === c.path) {
+                      e.preventDefault()
+                      onResolve(current.id, c.path)
+                    }
+                  }}
                   className="focus-ring-inset flex h-10 items-center gap-3 rounded-md px-2 text-left transition-colors duration-(--dur-fast) hover:bg-surface-hover"
                 >
-                  <span aria-hidden className="size-4 shrink-0 rounded-full border border-border-strong" />
+                  <span
+                    aria-hidden
+                    className="grid size-4 shrink-0 place-items-center rounded-full border border-border-strong"
+                  >
+                    {picked === c.path && <span className="size-2 rounded-full bg-accent" />}
+                  </span>
                   <span title={c.path} className="min-w-0 flex-1 truncate text-[13px]">
                     {middle(c.path)}
                   </span>
-                  <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                    {formatFileSize(c.size)} · {new Date(c.modified).toLocaleDateString(i18n.language)}
+                  <span className="flex shrink-0 gap-3 text-xs text-muted-foreground tabular-nums">
+                    <span>{formatFileSize(c.size)}</span>
+                    <span>{formatDay(c.modified)}</span>
                   </span>
                 </button>
               ))}
@@ -90,6 +107,14 @@ export const CatalogAmbiguityDialog = ({
                 {t("catalog.later")}
               </Button>
               <Button onClick={() => onResolve(current.id, null)}>{t("catalog.none")}</Button>
+              <Button
+                variant="flat"
+                color="accent"
+                disabled={!picked}
+                onClick={() => picked && onResolve(current.id, picked)}
+              >
+                {t("catalog.use")}
+              </Button>
             </DialogFooter>
           </>
         )}
