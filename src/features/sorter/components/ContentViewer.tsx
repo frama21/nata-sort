@@ -11,7 +11,7 @@ import {
   RefreshCw
 } from "lucide-react"
 
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/shared/components/ui/empty"
+import { EmptyState } from "@/shared/components/ui/empty-state"
 import { Spinner } from "@/shared/components/ui/spinner"
 import { Badge } from "@/shared/components/ui/badge"
 import { Button } from "@/shared/components/ui/button"
@@ -226,21 +226,22 @@ export const ContentViewer = ({
         {/* Image */}
         <div className="flex min-h-0 flex-1 items-center justify-center bg-canvas">
           {hasPreview && loadFailed ? (
-            <Empty className="h-[50dvh]" role="alert">
-              <EmptyHeader>
-                <EmptyMedia variant="icon" className="w-16 h-16 border-2">
-                  <AlertCircle className="size-12" />
-                </EmptyMedia>
-                <EmptyTitle>{t("viewer.loadFailed")}</EmptyTitle>
-                <EmptyDescription>{t("viewer.loadFailedHint")}</EmptyDescription>
-              </EmptyHeader>
-              {!isRaw && (
-                <Button onClick={retryLoad}>
-                  <RefreshCw />
-                  {t("common.retry")}
-                </Button>
-              )}
-            </Empty>
+            <EmptyState
+              role="alert"
+              className="h-[50dvh]"
+              icon={<AlertCircle />}
+              title={t("viewer.loadFailed")}
+              action={
+                !isRaw && (
+                  <Button onClick={retryLoad}>
+                    <RefreshCw />
+                    {t("common.retry")}
+                  </Button>
+                )
+              }
+            >
+              {t("viewer.loadFailedHint")}
+            </EmptyState>
           ) : hasPreview && isVideo ? (
             <video
               key={photo.key}
@@ -405,21 +406,21 @@ export const ContentViewer = ({
               </div>
             </div>
           ) : (
-            <Empty className="h-[50dvh]">
-              <EmptyHeader>
-                <EmptyMedia variant="icon" className="w-16 h-16 border-2">
-                  <FileImage className="size-12" />
-                </EmptyMedia>
-                <EmptyTitle>{photo.format.label}</EmptyTitle>
-                <EmptyDescription>{t("viewer.previewUnavailable")}</EmptyDescription>
-              </EmptyHeader>
-              {isRaw && (
-                <Button onClick={() => onRetryRaw(photo.key)}>
-                  <RefreshCw />
-                  {t("common.retry")}
-                </Button>
-              )}
-            </Empty>
+            <EmptyState
+              className="h-[50dvh]"
+              icon={<FileImage />}
+              title={photo.format.label}
+              action={
+                isRaw && (
+                  <Button onClick={() => onRetryRaw(photo.key)}>
+                    <RefreshCw />
+                    {t("common.retry")}
+                  </Button>
+                )
+              }
+            >
+              {t("viewer.previewUnavailable")}
+            </EmptyState>
           )}
         </div>
 
