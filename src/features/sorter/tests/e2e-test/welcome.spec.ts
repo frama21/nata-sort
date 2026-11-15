@@ -19,7 +19,8 @@ test("theme and language are set in the Appearance tab of the settings dialog", 
   await page.getByRole("radio", { name: "Light" }).click()
   await expect(html).toHaveAttribute("data-theme", "light")
 
-  await page.getByRole("radio", { name: "Bahasa Indonesia" }).click()
+  await page.getByRole("combobox", { name: "Language" }).click()
+  await page.getByRole("option", { name: "Bahasa Indonesia" }).click()
   await expect(page.getByRole("dialog", { name: "Pengaturan" })).toBeVisible()
   await expect(html).toHaveAttribute("lang", "id")
 })

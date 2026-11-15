@@ -6,6 +6,10 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
+- **Settings follow the suite's SettingsDialog.** Appearance now reads Language (a select, with its hint),
+  Theme (Light or Dark with icons), Accent colour (three round swatches with a check) and Reduce motion (a
+  switch with its hint). The selected section in the list has a neutral background instead of the accent
+  line, the content area is a fixed 408 px that scrolls on its own, and About lists the database format.
 - **The start screen follows the redesigned Launcher.** Two equal columns once there is room (one on a
   phone): the logo, title and sentence with the recent projects on the left, and on the right a dashed
   frame holding the "Open folder" button and the drag hint. Pressing the frame around the button also

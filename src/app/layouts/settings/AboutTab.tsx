@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 
+import { DB_VERSION } from "@/features/sorter"
 import { Button } from "@/shared/components/ui/button"
 import { promptInstall, usePwaStore } from "@/shared/stores/pwa.store"
 import { useProjectStore } from "@/shared/stores/project.store"
@@ -27,6 +28,7 @@ export const AboutTab = () => {
       <div>
         <Row label={t("settings.aboutApp")}>{appConfig.name}</Row>
         <Row label={t("settings.aboutVersion")}>{appConfig.version}</Row>
+        <Row label={t("settings.aboutDatabase")}>{DB_VERSION}</Row>
         <Row label={t("settings.aboutProject")}>{projectName ?? t("settings.aboutNoProject")}</Row>
       </div>
       <div className="grid gap-1">

@@ -31,8 +31,10 @@ const TABS = ["shortcuts", "appearance", "about", "changelog"] as const
 
 // Vertical list beside the content on desktop; a scrollable row under the title on phones.
 const TAB_LIST =
-  "h-auto w-full shrink-0 flex-row items-stretch justify-start gap-1 overflow-x-auto rounded-none border-0 border-b bg-transparent p-2 pointer-coarse:h-auto sm:w-44 sm:flex-col sm:overflow-visible sm:border-r sm:border-b-0 sm:p-3"
-const TAB_TRIGGER = "flex-none justify-start px-3 text-sm"
+  "[&_[data-slot=tabs-indicator]]:hidden h-auto w-full shrink-0 flex-row items-stretch justify-start gap-1 overflow-x-auto rounded-none border-0 border-b bg-transparent p-2 pointer-coarse:h-auto sm:w-44 sm:flex-col sm:overflow-visible sm:border-r sm:border-b-0 sm:p-3"
+// The selected section has a neutral surface-3 background (design-system/components/SettingsDialog), not the accent line.
+const TAB_TRIGGER =
+  "flex-none justify-start px-3 text-sm hover:bg-surface data-active:bg-surface-hover data-active:hover:bg-surface-hover"
 const PANEL = "h-full overflow-y-auto overscroll-contain p-5 sm:p-6"
 
 /**
@@ -84,7 +86,7 @@ export const SettingsPanel = ({
             ))}
           </TabsList>
 
-          <div className="h-[min(26rem,60dvh)] min-w-0 overflow-hidden sm:h-[26rem] sm:flex-1">
+          <div className="h-[min(408px,70dvh)] min-w-0 overflow-hidden sm:flex-1">
             <TabsContent value="shortcuts" className={PANEL}>
               <ShortcutsList />
             </TabsContent>

@@ -14,7 +14,7 @@ const LEGACY_DB_FILENAMES = ["nata-sort-db.json", "nata-photo-db.json", "photo-s
 // Bumped to 2.0: sortedPhotos is now keyed by file name (not array index) and
 // SortOperation is a slim, handle-free record. Older 1.0 databases are not
 // compatible and will start fresh (with a visible warning).
-const DB_VERSION = "2.0"
+export const DB_VERSION = "2.0"
 
 const MAX_OPERATIONS = 50
 
