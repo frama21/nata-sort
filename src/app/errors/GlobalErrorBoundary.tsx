@@ -40,9 +40,12 @@ export class GlobalErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoun
             icon={<AlertTriangleIcon className="text-destructive" />}
             title={t("error.title")}
             action={
-              <Button variant="flat" color="accent" onClick={this.handleReset}>
-                {t("error.retry")}
-              </Button>
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <Button variant="flat" color="accent" onClick={this.handleReset}>
+                  {t("error.retry")}
+                </Button>
+                <Button onClick={() => location.reload()}>{t("error.reload")}</Button>
+              </div>
             }
           >
             {this.state.error.message || t("error.description")}
