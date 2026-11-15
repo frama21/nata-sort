@@ -9,3 +9,4 @@ Thumbnail foto atau video dengan tanda katalog dan penanda pilihan.
 - Nama file di bawah gambar, 12px, dipotong dengan elipsis.
 - Pointer halus: klik memilih (hanya item itu), Ctrl/⌘ + klik menambah atau melepas, Shift + klik memilih rentang, klik ganda atau Enter membuka.
 - Layar sentuh: ketuk membuka; tekan lama masuk mode pilih (lalu ketuk menambah/melepas, bilah aksi pilihan tampil). Tidak ada kotak centang di thumbnail.
+- Pengecualian fitur yang sudah ada (NATA grid dan filmstrip): klik membuka, pemilihan lewat tombol centang 24 px di sudut kiri atas thumbnail (Button `plain` ikon `check`, muncul saat hover/fokus dan selalu tampil bila terpilih; terpilih isian `accent-strong`). Ctrl/Shift + klik tetap memilih. App yang sudah memakai pola ini mempertahankannya.

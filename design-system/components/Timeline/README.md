@@ -9,10 +9,10 @@ Timeline editor KALA. Datar, menempel di bawah ToolStrip, selebar kolom kerja.
 - Kepala trek: ikon jenis 16 px (`film`, `type`, `music`), nama 13 px `fg-muted` sentence case tanpa miring, lalu toggle (Sembunyikan/Bisukan, Kunci) Button `text` `small` ikon yang muncul saat hover/fokus (selalu tampil di layar sentuh).
 
 ## Klip dan playhead
-- Klip: latar `surface-3`, garis 1 px `border-strong`, sudut `radius-sm`, label 12 px `fg` satu baris terpotong elipsis. Jenis dibedakan dari trek, bukan warna.
+- Klip: latar `surface-3`, garis 1 px `border-strong`, sudut `radius-sm`, label 12 px `fg` satu baris terpotong elipsis. App yang sudah memberi warna klip per jenis (KALA: video, audio, teks, adjust) mempertahankannya dari token app (`clip-*`), ditambah ikon jenis di kepala trek; warna jenis tidak boleh sama dengan aksen app.
 - Klip terpilih: garis 2 px `accent-strong` (aksen = pilihan). Pegangan trim muncul di kedua ujung saat terpilih.
 - Playhead: garis 2 px `accent-strong` setinggi timeline dengan kepala 12 px di penggaris. Satu-satunya aksen lain di timeline.
-- Lajur kosong: kotak garis putus 1 px `border` sudut `radius-md`, teks 12 px `fg-subtle` "Seret media ke sini". Timeline tanpa klip menampilkan satu kalimat 13 px `fg-muted` di bawah trek.
+- Lajur kosong: kotak garis putus 1 px `border` sudut `radius-md`, teks 12 px `fg-subtle` "Seret media ke sini". Timeline tanpa klip menampilkan satu kalimat 13 px `fg-muted` di bawah trek, di kolom lajur (bukan kolom kepala) sehingga playhead tidak memotongnya.
 
 ## Zoom
 - Pil CanvasToolbar di kanan bawah timeline (12 px dari tepi): Perkecil timeline, Perbesar timeline, Pas ke durasi. Ctrl + gulir = zoom. Tidak ada tombol zoom di tempat lain.

@@ -11,4 +11,8 @@ Bilah aksi bawah di HP (lebar < 720 px), sama di tiga app. Pengganti alat tengah
 ## Alat bertingkat (layar edit HP: RONA Develop, KALA editor)
 - ActionBar tetap 2 sampai 4 item: tiap item adalah **kategori alat** (mis. RONA Edit, Masker, Preset, Potong; KALA Edit, Audio, Teks, Efek), bukan alat satuan. Item aktif: ikon + label `--accent-strong`.
 - Mengetuk kategori membuka sheet menempel (README Dialog, maks 40dvh) berisi **grid ubin alat**: ubin 72 x 64 px, ikon 24 px di atas label 12 px (dua baris maks, elipsis), sudut `radius-md`, latar `surface-2`, terpilih `surface-3` + garis 2 px `--accent-strong`; 4 kolom di 390 px, jarak 8 px, padding 16 px. Memilih alat mengganti isi sheet dengan kontrol alat itu (slider, pilihan) dan tombol kembali di kepala sheet.
-- Tidak ada baris alat bergulir mendatar di atas ActionBar dan tidak ada efek kaca/blur.
+- Tidak ada efek kaca/blur.
+- App yang sudah punya navigasi alat bertingkat sendiri (KALA editor HP: baris alat di bawah timeline dengan tombol Kembali di awal, submenu Kecepatan/Transformasi/Teks, baris Latar, aturan alat yang tampil per pilihan) **mempertahankan struktur dan perilakunya**; hanya tampilannya mengikuti ToolStrip: alat ikon 20 px di atas label 12 px, min 56 x 52 px, aktif `accent-strong` + `surface-3`, Kembali Button `text` ikon, baris datar `surface-1` bergulir mendatar dengan pudar 24 px di tepi yang masih menyembunyikan alat.
+
+## Sortir satu ketuk (NATA HP)
+- Mode sortir NATA mempertahankan satu tombol per folder di atas ActionBar: baris datar `surface-1` bergulir mendatar, tombol tinggi 44 px, titik warna folder 10 px + nama 14 px + ikon Salin/Pindah 16 px, Button `tonal`. Tanpa folder: teks 13 px `fg-muted` "Tambah folder untuk mulai menyortir" dengan Button `text` Tambah folder.
