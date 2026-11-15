@@ -193,7 +193,7 @@ export const ContentViewer = ({
 
   if (!photo) {
     return (
-      <div className="flex h-[50dvh] items-center justify-center rounded-lg border border-border bg-canvas lg:h-auto lg:flex-1">
+      <div className="flex h-[50dvh] items-center justify-center rounded-lg border border-border bg-canvas min-[720px]:h-auto min-[720px]:flex-1">
         <div className="text-center">
           <AlertCircle className="mx-auto mb-3 size-10 text-muted-foreground" />
           <p className="text-sm text-muted-foreground">{t("viewer.noPhoto")}</p>
@@ -203,7 +203,7 @@ export const ContentViewer = ({
   }
 
   return (
-    <section className="flex min-h-0 animate-fade-in flex-col overflow-hidden rounded-lg border border-border bg-surface-raised lg:flex-1">
+    <section className="flex min-h-0 animate-fade-in flex-col overflow-hidden rounded-lg border border-border bg-surface-raised min-[720px]:flex-1">
       <div className="relative flex min-h-0 flex-1 flex-col select-none">
         <div className="flex shrink-0 items-center justify-between gap-3 px-4 py-3">
           <span className="min-w-0 flex-1 truncate text-sm font-medium" title={photo.name}>
@@ -246,7 +246,7 @@ export const ContentViewer = ({
             <video
               key={photo.key}
               src={displayUrl!}
-              className="max-h-[75dvh] w-full object-contain lg:max-h-full"
+              className="max-h-[75dvh] w-full object-contain min-[720px]:max-h-full"
               controls
               onError={() => setLoadFailed(true)}
             />
@@ -267,7 +267,7 @@ export const ContentViewer = ({
                   alt=""
                   aria-hidden
                   draggable={false}
-                  className="absolute inset-0 m-auto max-h-[75dvh] w-full object-contain lg:max-h-full"
+                  className="absolute inset-0 m-auto max-h-[75dvh] w-full object-contain min-[720px]:max-h-full"
                   onError={() => setShown(null)} // its blob URL was revoked
                 />
               )}
@@ -294,7 +294,7 @@ export const ContentViewer = ({
                   src={displayUrl!}
                   alt={photo.name || t("viewer.photoPreviewAlt")}
                   className={cn(
-                    "max-h-[75dvh] w-full object-contain will-change-transform lg:max-h-full",
+                    "max-h-[75dvh] w-full object-contain will-change-transform min-[720px]:max-h-full",
                     // Hidden until decoded, then it replaces the held photo at once: navigating is a
                     // keyboard action (100+ a day), so no fade.
                     !imgLoaded && "opacity-0"

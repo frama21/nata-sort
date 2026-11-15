@@ -46,9 +46,23 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
   const viewMode = useViewMode(s => s.viewMode)
   const setViewMode = useViewMode(s => s.setViewMode)
   useEffect(() => () => useViewMode.getState().setViewMode("single"), [])
-  // Below 1024 px the side panels move into sheets; each renders in one place only.
-  const isDesktop = useMediaQuery("(min-width: 1024px)")
+  // The layout follows the width (design-system/components/AppShell), not the pointer: from 1080 px a left
+  // panel, the canvas and a right panel; from 720 px the left panel and the canvas, with the right panel
+  // floating in from the right when its toolbar button is pressed; below 720 px the phone layout, where the
+  // panels are sheets. Each panel renders in one place only.
+  const isWide = useMediaQuery("(min-width: 1080px)")
+  const isMid = useMediaQuery("(min-width: 720px)")
   const [sheet, setSheet] = useState<"folders" | "info" | null>(null)
+  const [infoOpen, setInfoOpen] = useState(false)
+  const floatingInfo = infoOpen && isMid && !isWide
+  useEffect(() => {
+    if (!floatingInfo) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !isInsideModal(e.target as HTMLElement | null)) setInfoOpen(false)
+    }
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [floatingInfo])
 
   const stats = fs.getOperationStats()
   const baseCurrentPhoto = fs.getCurrentPhoto()
@@ -130,10 +144,13 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
   return (
     <div
       inert={closing}
-      className={cn("flex min-h-full flex-col lg:h-full lg:min-h-0", closing && "animate-fade-out")}
+      className={cn(
+        "flex min-h-full flex-col min-[720px]:h-full min-[720px]:min-h-0",
+        closing && "animate-fade-out"
+      )}
     >
-      <div className="flex flex-1 flex-col lg:min-h-0 lg:flex-row">
-        {isDesktop && (
+      <div className="relative flex flex-1 flex-col min-[720px]:min-h-0 min-[720px]:flex-row">
+        {isMid && (
           <nav
             aria-label={t("folder.title")}
             // Flat panel (design-system PanelSection): its sections keep their height and the panel scrolls.
@@ -148,11 +165,15 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
         {/* Canvas: view toggle + selection controls, progress, viewer / grid, filmstrip */}
         <div
           className={cn(
-            "flex min-w-0 flex-1 flex-col gap-3 bg-canvas p-3 pb-24 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:pb-3 animate-rise"
+            "flex min-w-0 flex-1 flex-col gap-3 bg-canvas p-3 pb-24 min-[720px]:min-h-0 min-[720px]:overflow-y-auto min-[720px]:overscroll-contain min-[720px]:pb-3 animate-rise"
           )}
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1 md:hidden" role="group" aria-label={t("editor.viewMode")}>
+            <div
+              className="flex items-center gap-1 min-[720px]:hidden"
+              role="group"
+              aria-label={t("editor.viewMode")}
+            >
               <Button
                 size="small"
 
@@ -204,27 +225,22 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
                   {t("common.clear")}
                 </Button>
               )}
-              {!isDesktop && (
-                <>
-                  <Button
-                    size="small"
-
-                    className="max-sm:w-11 max-sm:px-0"
-                    onClick={() => setSheet("folders")}
-                  >
-                    <FolderOpen />
-                    <span className="max-sm:sr-only">{t("editor.openFolders")}</span>
-                  </Button>
-                  <Button
-                    size="small"
-
-                    className="max-sm:w-11 max-sm:px-0"
-                    onClick={() => setSheet("info")}
-                  >
-                    <Info />
-                    <span className="max-sm:sr-only">{t("editor.openInfo")}</span>
-                  </Button>
-                </>
+              {!isMid && (
+                <Button size="small" className="max-sm:w-11 max-sm:px-0" onClick={() => setSheet("folders")}>
+                  <FolderOpen />
+                  <span className="max-sm:sr-only">{t("editor.openFolders")}</span>
+                </Button>
+              )}
+              {!isWide && (
+                <Button
+                  size="small"
+                  className="max-sm:w-11 max-sm:px-0"
+                  aria-expanded={isMid ? floatingInfo : undefined}
+                  onClick={() => (isMid ? setInfoOpen(open => !open) : setSheet("info"))}
+                >
+                  <Info />
+                  <span className="max-sm:sr-only">{t("editor.openInfo")}</span>
+                </Button>
               )}
             </div>
           </div>
@@ -295,11 +311,15 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
           )}
         </div>
 
-        {isDesktop && (
+        {(isWide || floatingInfo) && (
           <aside
             aria-label={t("editor.infoPanel")}
             className={cn(
-              "flex w-70 shrink-0 flex-col overscroll-contain overflow-y-auto border-l border-border bg-surface animate-slide-in-right"
+              "flex w-70 shrink-0 flex-col overscroll-contain overflow-y-auto border-l border-border bg-surface",
+              // Between 720 and 1079 px it floats over the canvas from the right: no scrim, Escape or its button closes it.
+              floatingInfo
+                ? "absolute inset-y-0 right-0 z-(--z-panel) shadow-e1 animate-slide-in-right"
+                : "animate-slide-in-right"
             )}
           >
             {infoPanel}
@@ -314,7 +334,7 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
 
       <StatusBar total={totalPhotos} unsorted={unsortedCount} selected={selectedCount} />
 
-      {!isDesktop && (
+      {!isMid && (
         <>
           {/* The folder panel docks above the action bar and is not modal: the photo stays visible and
               the sort keys keep working while it is open (shortcuts only stop for data-modal="true"). */}

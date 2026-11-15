@@ -19,7 +19,7 @@ export const StatusBar = ({ total, unsorted, selected }: StatusBarProps) => {
   const { t } = useTranslation()
   const activity = useActivity()
   return (
-    <footer className="flex h-6 shrink-0 items-center gap-4 border-t border-border bg-surface px-3 text-xs text-muted-foreground max-lg:hidden">
+    <footer className="flex h-6 shrink-0 items-center gap-4 border-t border-border bg-surface px-3 text-xs text-muted-foreground max-[719px]:hidden">
       <ActivityIndicator activity={activity} flush />
       <div className="ml-auto flex gap-4">
         <span className="tabular-nums">{t("statusbar.photos", { count: total })}</span>

@@ -55,7 +55,7 @@ export const Filmstrip = ({
     <ScrollArea
       orientation="horizontal"
       viewportRef={viewportRef}
-      className="-mx-3 mt-auto h-22 w-[calc(100%+1.5rem)] touch-pan-x animate-fade-in border-t border-border bg-surface max-sm:h-16 lg:-mb-3"
+      className="-mx-3 mt-auto h-22 w-[calc(100%+1.5rem)] touch-pan-x animate-fade-in border-t border-border bg-surface max-sm:h-16 min-[720px]:-mb-3"
     >
       <ul
         role="listbox"

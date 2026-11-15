@@ -35,7 +35,7 @@ export const MobileActionBar = ({
   return (
     <div
       className={cn(
-        "fixed inset-x-0 bottom-0 z-(--z-panel) h-18 border-t border-border bg-surface p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden",
+        "fixed inset-x-0 bottom-0 z-(--z-panel) h-18 border-t border-border bg-surface p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] min-[720px]:hidden",
         leaving ? "animate-fade-out" : "animate-slide-in-bottom"
       )}
     >

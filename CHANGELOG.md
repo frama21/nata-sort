@@ -6,6 +6,11 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
+- **The workspace layout follows the width, as the suite's AppShell does.** From 1080 px: the folder panel, the
+  canvas and the info panel. From 720 px: the folder panel and the canvas, with the info panel floating in
+  from the right (no scrim; its toolbar button or Escape closes it). Below 720 px: the phone layout, where
+  the panels are sheets. The status bar shows from 720 px, and a screen is no longer treated as a phone or a
+  desktop by its pointer.
 - **View switch, top bar centre and filmstrip, adjusted.** After a pointer choice the Single | Grid switch gives the
   focus back to the page, so the arrow keys keep moving between photos; the switch sits in the space between
   the project name and the right group instead of over the bar; the filmstrip is a strip at the bottom of

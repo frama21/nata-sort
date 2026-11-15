@@ -46,7 +46,7 @@ export const Navbar = ({ navRoutes }: NavbarProps) => {
         minimal ? "border-transparent bg-transparent" : "border-border bg-surface"
       )}
     >
-      <div className={cn("relative flex h-12 items-center gap-3 px-3", !minimal && "md:px-4")}>
+      <div className={cn("relative flex h-12 items-center gap-3 px-3", !minimal && "min-[720px]:px-4")}>
         {/* Left: the logo, then the open project's name (design-system/components/TopBar). */}
         {minimal ? (
           <h1 className="sr-only">{appConfig.name}</h1>
@@ -63,7 +63,7 @@ export const Navbar = ({ navRoutes }: NavbarProps) => {
         {/* Centre: the app's one tool, in the space between the project name and the right group (it never
             overlaps either) and hidden on phones (the editor has it in its toolbar). */}
         {projectOpen && (
-          <div className="mx-auto hidden items-center px-4 md:flex">
+          <div className="mx-auto hidden items-center px-4 min-[720px]:flex">
             <SegmentedControl
               blurOnPointer
               label={t("editor.viewMode")}
@@ -116,9 +116,11 @@ export const Navbar = ({ navRoutes }: NavbarProps) => {
         )}
 
         {/* Right: the activity indicator (below the desktop breakpoint), Close project, the suite switcher, Help, Settings. */}
-        <div className={cn("ml-auto flex min-w-0 items-center justify-end gap-1", projectOpen && "md:ml-0")}>
+        <div
+          className={cn("ml-auto flex min-w-0 items-center justify-end gap-1", projectOpen && "min-[720px]:ml-0")}
+        >
           {(projectOpen || isBusy(activity)) && (
-            <div className={cn("flex min-w-0", projectOpen && "lg:hidden")}>
+            <div className={cn("flex min-w-0", projectOpen && "min-[720px]:hidden")}>
               <ActivityIndicator activity={activity} />
             </div>
           )}

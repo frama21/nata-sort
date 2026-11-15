@@ -116,8 +116,10 @@ test("deleting a folder asks first; cancel keeps it and its files", async ({ pag
   await expect(page.getByLabel("Change shortcut for folder Keep")).toHaveCount(0)
 })
 
-test("on a tablet, Escape cancels the delete confirmation but keeps the folders sheet open", async ({ page }) => {
-  await page.setViewportSize({ width: 820, height: 1180 })
+test("on a narrow screen (under 720 px), Escape cancels the delete confirmation but keeps the folders sheet open", async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 600, height: 900 })
   await page.getByRole("button", { name: "Folders" }).click()
   await addFolder(page, "Keep")
 
@@ -131,8 +133,8 @@ test("on a tablet, Escape cancels the delete confirmation but keeps the folders 
   await expect(trigger).toBeFocused()
 })
 
-test("on a tablet with no folder, the action bar leads to the folders sheet", async ({ page }) => {
-  await page.setViewportSize({ width: 820, height: 1180 })
+test("on a narrow screen with no folder, the action bar leads to the folders sheet", async ({ page }) => {
+  await page.setViewportSize({ width: 600, height: 900 })
   await page.getByRole("button", { name: "Add a folder to start sorting" }).click()
   await expect(page.getByRole("textbox", { name: "Add folder" })).toBeVisible()
 })
