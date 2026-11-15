@@ -8,10 +8,12 @@ export interface TabsProps {
   items: string[]
   /** Tab aktif saat pertama tampil. Bawaan: tab pertama. */
   defaultValue?: string
+  /** `line` (bawaan) garis aksen di bawah; `chip` pil kecil untuk tab di dalam panel sempit dan sheet HP. */
+  variant?: "line" | "chip"
 }
 
 /** Tab untuk berpindah panel di area yang sama; panah kiri dan kanan berpindah tab. */
-export function Tabs({ label, items, defaultValue }: TabsProps) {
+export function Tabs({ label, items, defaultValue, variant = "line" }: TabsProps) {
   const [value, setValue] = useState(defaultValue ?? items[0] ?? "")
   const [box, ink] = useIndicator<HTMLDivElement, HTMLSpanElement>(value)
 
@@ -24,7 +26,7 @@ export function Tabs({ label, items, defaultValue }: TabsProps) {
   }
 
   return (
-    <div ref={box} className="cs-tabs" role="tablist" aria-label={label} onKeyDown={onKey}>
+    <div ref={box} className="cs-tabs" data-variant={variant} role="tablist" aria-label={label} onKeyDown={onKey}>
       {items.map((it) => (
         <button
           key={it}
@@ -39,7 +41,7 @@ export function Tabs({ label, items, defaultValue }: TabsProps) {
           {it}
         </button>
       ))}
-      <span ref={ink} className="cs-tab-ink" aria-hidden="true" />
+      {variant === "line" && <span ref={ink} className="cs-tab-ink" aria-hidden="true" />}
     </div>
   )
 }

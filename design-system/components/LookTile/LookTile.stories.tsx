@@ -20,7 +20,7 @@ export const Playground: Story = {}
 export const PresetGallery: Story = {
   decorators: [() => (
     <div style={{ width: 360, display: "grid", gap: 8 }}>
-      <Tabs label="Folder preset" items={["Semua", "Bawaan", "Preset saya"]} />
+      <Tabs variant="chip" label="Folder preset" items={["Semua", "Bawaan", "Preset saya"]} />
       <LookStrip label="Preset">
         <LookTile name="Asli" swatch="#7d7d7d" />
         <LookTile name="Hangat lembut" swatch="#a0714f" applied />

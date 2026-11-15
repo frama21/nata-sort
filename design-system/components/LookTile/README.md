@@ -8,7 +8,7 @@ Galeri look di HP (RONA): Presets, Profile, LUT. Menggantikan daftar + PreviewPa
 - Terpakai (`aria-pressed`): cincin 2 px `accent-strong` pada thumbnail, nama 500 `fg`; lainnya `fg-muted`. Fokus: cincin fokus suite. Tekan: skala 0,95.
 - Merender: thumbnail skeleton (Skeleton).
 - Tile Impor (LUT): garis putus 1 px `border-strong`, ikon plus 20 px `fg-muted` di tengah.
-- Preset HP: Tabs "Semua" + satu tab per folder (bergulir menyamping bila tidak muat) di atas strip. Profile dan LUT: Slider "Amount" / "Intensity" di bawah strip, hanya bila ada yang terpakai (LUT).
+- Preset HP: Tabs `chip` "All" + satu tab per folder (bergulir menyamping bila tidak muat) di atas strip. Profile dan LUT: Slider "Amount" / "Intensity" di bawah strip, hanya bila ada yang terpakai (LUT).
 
 ## Perilaku (fitur yang ada tetap)
 - Ketuk = terapkan. Tekan lama tile milik user (preset, LUT) = ConfirmDialog hapus; tile bawaan tidak bisa dihapus.

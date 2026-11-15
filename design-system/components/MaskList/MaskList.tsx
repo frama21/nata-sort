@@ -62,10 +62,10 @@ function Row({ m, index }: { m: MaskItem; index: number }) {
       {m.active && (
         <div className="cs-mask-body">
           {part
-            ? <><Tabs label={m.name} items={["Bentuk"]} /><ShapeTab m={m} index={index} /><p className="cs-mask-note">Penyesuaian datang dari mask di atas.</p></>
+            ? <><Tabs variant="chip" label={m.name} items={["Bentuk"]} /><ShapeTab m={m} index={index} /><p className="cs-mask-note">Penyesuaian datang dari mask di atas.</p></>
             : m.kind === "brush"
-            ? <><Tabs label={m.name} items={["Cahaya", "Warna", "Efek", "Bentuk"]} defaultValue="Bentuk" /><ShapeTab m={m} index={index} /></>
-            : <><Tabs label={m.name} items={["Cahaya", "Warna", "Efek", "Bentuk"]} defaultValue="Cahaya" />
+            ? <><Tabs variant="chip" label={m.name} items={["Cahaya", "Warna", "Efek", "Bentuk"]} defaultValue="Bentuk" /><ShapeTab m={m} index={index} /></>
+            : <><Tabs variant="chip" label={m.name} items={["Cahaya", "Warna", "Efek", "Bentuk"]} defaultValue="Cahaya" />
                 <div className="cs-mask-fields"><Slider label="Exposure" min={-5} max={5} /><Slider label="Contrast" hint="Mengatur beda terang dan gelap di area mask." /><Slider label="Highlights" /><Slider label="Shadows" /></div></>}
         </div>
       )}
