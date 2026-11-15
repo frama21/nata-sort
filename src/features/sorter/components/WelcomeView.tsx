@@ -39,7 +39,10 @@ export const WelcomeView = ({ isLoading, onLoadDirectory, onOpenRecent, onDropFo
   }
 
   return (
-    <div className="mx-auto flex min-h-full w-full max-w-[880px] flex-col justify-center gap-8 p-6">
+    <div
+      data-launcher
+      className="mx-auto flex min-h-full w-full max-w-[880px] flex-col justify-center gap-8 p-6 max-md:pb-20"
+    >
       <div className="grid gap-8 sm:grid-cols-2 sm:items-start">
         {/* Decorative: the top bar carries the page's "NATA" heading. */}
         <div className="flex min-w-0 flex-col gap-4">

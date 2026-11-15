@@ -51,6 +51,9 @@ All notable changes to this project are documented in this file.
 - **An unreadable project file is no longer lost.** If `.nata-sort-db.json` is corrupt, in the wrong
   format or from an incompatible version, NATA used to rebuild the database over it. It now keeps the
   original next to it as `.nata-sort-db.unreadable-<time>.json` first and says so.
+- On a phone, the start screen's footer is no longer covered by the "ready to work offline" toast: the
+  toast sits at the bottom edge there (no action bar) and the Launcher leaves room beneath its footer.
+- The install-dialog screenshots (`public/screenshots/`) show the current interface.
 
 ## [2.7.0] - 2026-10-24
 

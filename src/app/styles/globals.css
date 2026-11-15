@@ -294,6 +294,11 @@
   [data-slot="toast-region"] {
     bottom: calc(4.5rem + env(safe-area-inset-bottom) + 0.5rem);
   }
+  /* The start screen has no action bar, so the toast drops to the bottom edge; the Launcher keeps
+     5 rem of room below its footer for it. */
+  body:has([data-launcher]) [data-slot="toast-region"] {
+    bottom: calc(0.5rem + env(safe-area-inset-bottom));
+  }
   body:has([data-slot="dialog"][data-side="dock"]) [data-slot="toast-region"] {
     bottom: calc(4.5rem + env(safe-area-inset-bottom) + 40dvh + 0.5rem);
   }
