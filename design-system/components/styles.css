@@ -534,7 +534,7 @@ button, a, [role="button"], [role="tab"], [role="switch"], label.cs-choice, .cs-
 @media (max-width: 479px) { .cs-transport-play .cs-btn-text { display: none; } }
 
 /* Timeline */
-.cs-tl { --tl-head: 160px; position: relative; display: grid; grid-template-columns: var(--tl-head) minmax(0, 1fr); align-content: start; min-height: 220px; padding-bottom: 56px; box-sizing: border-box; background: var(--surface-1); }
+.cs-tl { --tl-head: 236px; position: relative; display: grid; grid-template-columns: var(--tl-head) minmax(0, 1fr); align-content: start; min-height: 220px; padding-bottom: 56px; box-sizing: border-box; background: var(--surface-1); }
 .cs-tl-corner { display: flex; align-items: center; padding: 0 var(--space-2); height: 32px; border-bottom: 1px solid var(--border); }
 .cs-tl-ruler { position: relative; height: 32px; border-bottom: 1px solid var(--border); overflow: hidden; }
 .cs-tl-tick { position: absolute; top: 0; bottom: 0; padding: 8px 0 0 var(--space-1); border-left: 1px solid var(--border); font-size: 12px; line-height: 16px; color: var(--fg-subtle); }
