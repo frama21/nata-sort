@@ -210,6 +210,8 @@
   "toast.dbCorrupt": "Database rusak, dibuat ulang",
   "toast.dbInvalid": "Format database tidak valid, dibuat ulang",
   "toast.dbIncompatible": "Database versi {version} tidak kompatibel, dibuat ulang",
+  "toast.dbNewer": "Database proyek berasal dari NATA versi lebih baru, jadi NATA tidak mengubahnya dan progres tidak disimpan di sini. Muat ulang aplikasi untuk memperbarui.",
+  "toast.dbNotBackedUp": "Database proyek yang tidak terbaca tidak bisa dicadangkan, jadi NATA tidak menggantinya dan progres tidak disimpan di sini.",
   "toast.recentRemoved": "Dihapus dari proyek terbaru. Filemu tidak disentuh.",
   "toast.recentRemoveFailed": "Tidak bisa menghapus proyek dari daftar.",
   "toast.recentMissing": "Proyek itu sudah tidak ada di daftar terbaru.",

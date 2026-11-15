@@ -6,6 +6,7 @@ All notable changes to this project are documented in this file.
 
 ### Added
 
+- **The project database is never replaced without a backup:** if an unusable `.nata-sort-db.json` cannot be copied aside, or it comes from a newer major version of NATA, NATA leaves the file untouched, keeps working in memory and says once that progress will not be saved in that folder. Corrupt and older files are still copied aside and rebuilt as before.
 - **Metadata follows the file:** a cut and its undo update the path in the shared catalog `.creative-suite.json`, and when a folder is opened, files that were renamed or moved outside NATA are found again by their fingerprint (SHA-256 of three 64 KB samples). A file that is gone is marked missing and keeps its metadata; when several files match, NATA asks which one it is. A damaged or newer catalog is only read, never written. The catalog is created the first time a file is moved.
 - **Catalog contract:** `src/shared/lib/catalog` holds `catalogStatus` and `mergeCatalog` for the shared `.creative-suite.json` v1; a unit test runs every design-system fixture. Not used by the app yet.
 

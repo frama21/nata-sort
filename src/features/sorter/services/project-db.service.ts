@@ -17,6 +17,9 @@ const LEGACY_DB_FILENAMES = ["nata-sort-db.json", "nata-photo-db.json", "photo-s
 export const DB_VERSION = "2.0"
 
 const MAX_OPERATIONS = 50
+// A database written by a NEWER major version is never replaced: an older NATA (a cached PWA) must not
+// destroy what a newer one saved.
+const DB_MAJOR = Number.parseInt(DB_VERSION, 10)
 
 // The database file lives inside the user's chosen folder, so it is untrusted
 // input: it may be corrupt, or crafted by whoever can write to that folder.
@@ -53,6 +56,10 @@ export interface CompleteProjectState extends ProjectState {
 // ------------------------------------------------------------
 let writeChain: Promise<unknown> = Promise.resolve()
 
+// A folder whose database must not be written this session (newer version, or an unusable file that
+// could not be backed up). Sorting still works in memory; nothing is saved to this file.
+let readOnlyFor: FileSystemDirectoryHandle | null = null
+
 const enqueue = <T>(task: () => Promise<T>): Promise<T> => {
   const run = writeChain.then(task, task)
   // Keep the chain alive even if a task rejects.
@@ -72,8 +79,9 @@ const enqueue = <T>(task: () => Promise<T>): Promise<T> => {
  */
 export const initProjectDatabase = async (dirHandle: FileSystemDirectoryHandle): Promise<CompleteProjectState> =>
   enqueue(async () => {
+    readOnlyFor = null
     const existing = await loadProjectState(dirHandle)
-    if (existing) return existing
+    if (existing && existing !== NEWER && existing !== NOT_BACKED_UP) return existing
 
     const freshState: CompleteProjectState = {
       version: DB_VERSION,
@@ -90,6 +98,17 @@ export const initProjectDatabase = async (dirHandle: FileSystemDirectoryHandle):
         failedOperations: 0
       },
       timestamp: Date.now()
+    }
+
+    if (existing === NEWER || existing === NOT_BACKED_UP) {
+      // Keep the file untouched and work from memory; say so once.
+      readOnlyFor = dirHandle
+      addStatus({
+        type: "success",
+        message: t(existing === NEWER ? "toast.dbNewer" : "toast.dbNotBackedUp"),
+        icon: "folder"
+      })
+      return freshState
     }
 
     await writeDatabaseFile(dirHandle, freshState)
@@ -118,12 +137,13 @@ const mutateDatabase = async (
   patch: (current: CompleteProjectState) => Partial<CompleteProjectState>,
   errorMessage?: string
 ): Promise<void> => {
+  if (readOnlyFor === dirHandle) return // see `readOnlyFor`: nothing is saved to this folder
   // Only writes the user can see count as "saving"; the silent metadata cache write doesn't.
   if (errorMessage) beginSave()
   return enqueue(async () => {
     try {
       const current = await loadProjectState(dirHandle)
-      if (!current) return
+      if (!current || current === NEWER || current === NOT_BACKED_UP) return
       await writeDatabaseFile(dirHandle, {
         ...current,
         ...patch(current),
@@ -299,6 +319,11 @@ const sanitizeState = (s: CompleteProjectState): CompleteProjectState => ({
   currentIndex: Number.isFinite(s.currentIndex) && s.currentIndex >= 0 ? Math.floor(s.currentIndex) : 0
 })
 
+/** `loadProjectState` found a database from a newer major version: it must not be replaced. */
+const NEWER = Symbol("newer")
+/** `loadProjectState` found an unusable database but could not copy it aside: it must not be replaced. */
+const NOT_BACKED_UP = Symbol("not-backed-up")
+
 /**
  * A state file the app cannot use is the user's data, and the fresh database that follows would
  * overwrite it. Copy it aside under a unique name first (best effort, never throws).
@@ -325,12 +350,15 @@ const keepUnreadableDatabase = async (
 
 /**
  * Load project state from database file. Returns null (and warns the user) for
- * a missing, corrupt, or incompatible-version file — never throws. An unusable file is copied aside
- * (`keepUnreadableDatabase`) before the caller starts a fresh database over it.
+ * a missing, corrupt, or older-version file — never throws. An unusable file is copied aside
+ * (`keepUnreadableDatabase`) before the caller starts a fresh database over it; if that copy fails, or
+ * the file is from a newer major version, it returns a sentinel and the file must not be replaced.
  * @param dirHandle Handle of the opened project folder.
- * @returns The saved state, or `null` if it is missing or unusable.
+ * @returns The saved state, `null` if it is missing or unusable, or `NEWER` / `NOT_BACKED_UP`.
  */
-const loadProjectState = async (dirHandle: FileSystemDirectoryHandle): Promise<CompleteProjectState | null> => {
+const loadProjectState = async (
+  dirHandle: FileSystemDirectoryHandle
+): Promise<CompleteProjectState | null | typeof NEWER | typeof NOT_BACKED_UP> => {
   let content: string | null = null
   for (const name of [DB_FILENAME, ...LEGACY_DB_FILENAMES]) {
     try {
@@ -352,8 +380,7 @@ const loadProjectState = async (dirHandle: FileSystemDirectoryHandle): Promise<C
       icon: "db"
     })
     console.error("[DB] Corrupt JSON, ignoring:", err)
-    await keepUnreadableDatabase(dirHandle, content)
-    return null
+    return (await keepUnreadableDatabase(dirHandle, content)) ? null : NOT_BACKED_UP
   }
 
   if (!isValidState(parsed)) {
@@ -363,8 +390,12 @@ const loadProjectState = async (dirHandle: FileSystemDirectoryHandle): Promise<C
       icon: "db"
     })
     console.warn("[DB] Invalid state shape, ignoring")
-    await keepUnreadableDatabase(dirHandle, content)
-    return null
+    return (await keepUnreadableDatabase(dirHandle, content)) ? null : NOT_BACKED_UP
+  }
+
+  if (Number.parseInt(parsed.version, 10) > DB_MAJOR) {
+    console.warn(`[DB] Database ${parsed.version} is newer than ${DB_VERSION}, leaving it untouched`)
+    return NEWER
   }
 
   if (parsed.version !== DB_VERSION) {
@@ -374,8 +405,7 @@ const loadProjectState = async (dirHandle: FileSystemDirectoryHandle): Promise<C
       icon: "db"
     })
     console.warn(`[DB] Version mismatch (${parsed.version} != ${DB_VERSION}), resetting`)
-    await keepUnreadableDatabase(dirHandle, content)
-    return null
+    return (await keepUnreadableDatabase(dirHandle, content)) ? null : NOT_BACKED_UP
   }
 
   return sanitizeState(parsed)

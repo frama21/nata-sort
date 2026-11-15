@@ -89,6 +89,58 @@ describe("project database (service + folder handle)", () => {
     )
   })
 
+  describe("a database that must not be replaced", () => {
+    const folder = { id: "f2", name: "New", shortcut: null, color: "bg-red-500", createdAt: 2, dirHandle: null }
+
+    it("is left untouched, with progress kept in memory only, when the copy aside fails", async () => {
+      const dir = new MemoryDirectoryHandle()
+      dir.addFile(DB, "{not json")
+      const open = dir.getFileHandle.bind(dir)
+      dir.getFileHandle = (name, options) =>
+        name.includes("unreadable") ? Promise.reject(new Error("disk full")) : open(name, options)
+
+      const state = await initProjectDatabase(dir.asHandle())
+      await updateDatabaseFolders(dir.asHandle(), [folder])
+
+      expect(state.folders).toEqual([]) // a fresh state in memory
+      expect(await dir.files.get(DB)?.text()).toBe("{not json") // the original is still there
+      expect(useStatusStore.getState().statuses.map(s => s.message)).toContain(
+        "The unreadable project database could not be backed up, so NATA will not replace it or save progress here."
+      )
+    })
+
+    it("is left untouched, and not copied, when it comes from a newer major version", async () => {
+      const dir = new MemoryDirectoryHandle()
+      const newer = JSON.stringify(validState({ version: "3.0" }))
+      dir.addFile(DB, newer)
+
+      await initProjectDatabase(dir.asHandle())
+      await updateDatabaseFolders(dir.asHandle(), [folder])
+      await updateDatabaseAfterOperation(dir.asHandle(), { currentIndex: 1, totalPhotos: 3 })
+
+      expect(await dir.files.get(DB)?.text()).toBe(newer)
+      expect([...dir.files.keys()]).toEqual([DB]) // no copy, no new file
+      expect(
+        useStatusStore
+          .getState()
+          .statuses.map(s => s.message)
+          .join(" ")
+      ).toContain("newer version of NATA")
+    })
+
+    it("does not block the next folder that opens normally", async () => {
+      const blocked = new MemoryDirectoryHandle()
+      blocked.addFile(DB, JSON.stringify(validState({ version: "3.0" })))
+      await initProjectDatabase(blocked.asHandle())
+
+      const ok = new MemoryDirectoryHandle()
+      await initProjectDatabase(ok.asHandle())
+      await updateDatabaseFolders(ok.asHandle(), [folder])
+
+      expect((await readDb(ok)).folders.map((f: { name: string }) => f.name)).toEqual(["New"])
+    })
+  })
+
   it("makes no copy when the database is fine or missing", async () => {
     const fresh = new MemoryDirectoryHandle()
     await initProjectDatabase(fresh.asHandle())

@@ -211,6 +211,8 @@
   "toast.dbCorrupt": "Database corrupt, rebuilt",
   "toast.dbInvalid": "Invalid database format, rebuilt",
   "toast.dbIncompatible": "Database version {version} incompatible, rebuilt",
+  "toast.dbNewer": "The project database is from a newer version of NATA, so NATA will not change it or save progress here. Reload the app to update.",
+  "toast.dbNotBackedUp": "The unreadable project database could not be backed up, so NATA will not replace it or save progress here.",
   "toast.recentRemoved": "Removed from recent projects. Your files were not touched.",
   "toast.recentRemoveFailed": "Could not remove the project from the list.",
   "toast.recentMissing": "That project is no longer in the recent list.",
