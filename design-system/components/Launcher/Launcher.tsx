@@ -1,4 +1,4 @@
-import { useState, type DragEvent } from "react"
+import { useState, type DragEvent, type ReactNode } from "react"
 import { APPS, type App } from "../../lib/apps.ts"
 import { Icon } from "../../lib/icons.tsx"
 import { cssVars } from "../../lib/utils.ts"
@@ -60,6 +60,14 @@ export interface LauncherProps {
   canOpenFolder?: boolean
   /** Terima seret-lepas folder (dan tampilkan petunjuknya). Matikan di layar sentuh: bingkai tidak lagi bergaris putus-putus karena bukan area lepas. Bawaan nyala. */
   canDrop?: boolean
+  /** Layar penuh: Launcher berada di tengah layar secara vertikal dan horizontal (tinggi 100dvh), `footer` menempel di dasar. Dipakai app; mati hanya untuk dokumentasi komponen. */
+  fullscreen?: boolean
+  /** Baris kaki layar penuh: kalimat privasi, Tentang, dan versi, rata tengah. */
+  footer?: ReactNode
+  /** Layar penuh: tombol Bantuan di bilah atas kanan (membuka menu bantuan). */
+  onHelp?: () => void
+  /** Layar penuh: tombol Pengaturan di bilah atas kanan (membuka SettingsDialog). */
+  onSettings?: () => void
   /** Tampilkan "Proyek baru". Bawaan: RONA dan KALA ya (project disimpan di penyimpanan browser), NATA tidak (NATA hanya menyortir folder yang ada). */
   canCreate?: boolean
 }
@@ -69,7 +77,7 @@ export interface LauncherProps {
  * jeda 60ms antar elemen; potongan logo di bingkai "Buka folder" masuk ke sudutnya. Menutup saat project dibuka:
  * fade + scale 0.98, 200ms (keluar lebih cepat dari masuk). Kurangi animasi: fade saja.
  */
-export function Launcher({ app = "rona", recent = DEFAULT_RECENT, demo, onOpen, onCreate, canOpenFolder = true, canCreate = app !== "nata", canDrop = true }: LauncherProps) {
+export function Launcher({ app = "rona", recent = DEFAULT_RECENT, demo, onOpen, onCreate, canOpenFolder = true, canCreate = app !== "nata", canDrop = true, fullscreen, footer, onHelp, onSettings }: LauncherProps) {
   const [run, setRun] = useState(0)
   const [closing, setClosing] = useState(false)
   const replay = () => { setClosing(false); setRun((r) => r + 1) }
@@ -83,7 +91,13 @@ export function Launcher({ app = "rona", recent = DEFAULT_RECENT, demo, onOpen, 
   const create = () => leave(onCreate ?? onOpen)
   const enter = (i: number) => cssVars({ "--i": i })
   return (
-    <div className="cs-col cs-launcher-box">
+    <div className={fullscreen ? "cs-col cs-launcher-box cs-launcher-screen" : "cs-col cs-launcher-box"}>
+      {fullscreen && (
+        <div className="cs-launcher-top">
+          <Button variant="text" size="small" icon="help" label="Bantuan" aria-haspopup="menu" onClick={onHelp} />
+          <Button variant="text" size="small" icon="gear" label="Pengaturan" onClick={onSettings} />
+        </div>
+      )}
       {demo && (
         <div className="cs-row">
           <Button size="small" variant="text" prependIcon="undo" onClick={replay}>Putar ulang animasi masuk</Button>
@@ -92,7 +106,7 @@ export function Launcher({ app = "rona", recent = DEFAULT_RECENT, demo, onOpen, 
       {/* key berganti memasang ulang elemen sehingga animasi masuk diputar lagi */}
       <div key={run} className="cs-launcher" data-app={app} data-empty={String(recent.length === 0)} data-closing={String(closing)}>
         <div className="cs-launcher-head">
-          <div className="cs-enter" style={enter(0)}><SuiteMark app={app} variant="logo" size={40} /></div>
+          <div className="cs-enter cs-launcher-logo" style={enter(0)}><SuiteMark app={app} variant="logo" size={40} /></div>
           <div className="cs-launcher-copy">
             <h1 className="display cs-enter" style={cssVars({ "--i": 1 }, { margin: 0 })}>{canOpenFolder ? "Buka folder untuk mulai" : "Buat proyek untuk mulai"}</h1>
             <p className="cs-enter" style={cssVars({ "--i": 2 }, { margin: 0, color: "var(--fg-muted)", maxWidth: "44ch" })}>{APPS[app].intro}</p>
@@ -103,18 +117,21 @@ export function Launcher({ app = "rona", recent = DEFAULT_RECENT, demo, onOpen, 
           <section className="cs-recent cs-enter" style={enter(4)} aria-label="Terakhir dibuka">
             <span className="cs-recent-head">Terakhir dibuka</span>
             {recent.map(([name, meta]) => (
-              <button key={name} type="button" className="cs-recent-item" onClick={open} aria-label={`Buka ${name}`}>
-                <span className="cs-recent-tile" aria-hidden="true"><Icon name="folder" /></span>
-                <span className="cs-recent-text">
-                  <span className="cs-recent-name">{name}</span>
-                  <span className="cs-recent-meta">{meta}</span>
-                </span>
-                <Icon name="chevron" className="cs-recent-go" />
-              </button>
+              <div key={name} className="cs-recent-item">
+                <button type="button" className="cs-recent-open" onClick={open} aria-label={`Buka ${name}`}>
+                  <span className="cs-recent-tile" aria-hidden="true"><Icon name="folder" /></span>
+                  <span className="cs-recent-text">
+                    <span className="cs-recent-name">{name}</span>
+                    <span className="cs-recent-meta">{meta}</span>
+                  </span>
+                </button>
+                <Button variant="text" size="small" icon="more" label={`Aksi untuk ${name}`} aria-haspopup="menu" />
+              </div>
             ))}
           </section>
         )}
       </div>
+      {fullscreen && footer && <footer className="cs-launcher-foot">{footer}</footer>}
     </div>
   )
 }

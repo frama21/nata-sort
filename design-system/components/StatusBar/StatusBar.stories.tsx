@@ -27,3 +27,6 @@ export const CustomItems: Story = {
   name: "Isi khusus",
   args: { saved: "Tersimpan 10.42", items: ["86 clip", "Timeline 12:48", "1080p 30 fps"] }
 }
+
+/** Sibuk: spinner dan pesan proses menggantikan "Tersimpan" sampai proses selesai. */
+export const Busy: Story = { name: "Sibuk", args: { busy: "Menyortir 3 dari 10" } }

@@ -18,7 +18,10 @@ export interface SliderProps {
 export function Slider({ label, min = -100, max = 100, defaultValue = 0, unit = "" }: SliderProps) {
   const id = useId()
   const [value, setValue] = useState(defaultValue)
-  const fill = ((value - min) / (max - min)) * 100
+  // Bipolar (min < 0 < max): isian dari titik nol, bukan dari kiri.
+  const pct = (v: number) => ((v - min) / (max - min)) * 100
+  const zero = min < 0 && max > 0 ? pct(0) : 0
+  const from = Math.min(zero, pct(value)), to = Math.max(zero, pct(value))
   const shown = `${value > 0 && min < 0 ? "+" : ""}${value}${unit}`
   return (
     <div className="cs-slider">
@@ -31,7 +34,7 @@ export function Slider({ label, min = -100, max = 100, defaultValue = 0, unit = 
         min={min}
         max={max}
         value={value}
-        style={cssVars({ "--fill": `${fill}%` })}
+        style={cssVars({ "--from": `${from}%`, "--to": `${to}%` })}
         onChange={(e) => setValue(Number(e.target.value))}
         onDoubleClick={() => setValue(defaultValue)}
       />

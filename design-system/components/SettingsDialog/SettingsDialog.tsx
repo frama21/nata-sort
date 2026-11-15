@@ -5,10 +5,11 @@ import { Badge } from "../Badge/Badge.tsx"
 import { Icon } from "../../lib/icons.tsx"
 import { AppearanceSection, type AppearanceSectionProps } from "./AppearanceSection.tsx"
 
-/** Bagian tetap suite, urut dari atas. */
+/** Bagian tetap suite, urut dari atas. Pintasan hanya muncul bila `shortcuts` diberikan; app boleh membuang Performa dan Penyimpanan bila tidak punya isi. */
 export const SETTINGS_SECTIONS = [
   { id: "tentang", label: "Tentang" },
   { id: "tampilan", label: "Tampilan" },
+  { id: "pintasan", label: "Pintasan" },
   { id: "performa", label: "Performa" },
   { id: "penyimpanan", label: "Penyimpanan" },
   { id: "perubahan", label: "Perubahan" }
@@ -54,6 +55,8 @@ export interface SettingsDialogProps extends Pick<AppearanceSectionProps, "theme
   storage?: { backend: string; persistent: boolean; projects: number }
   /** Catatan perubahan, terbaru di atas. */
   changelog?: ChangelogEntry[]
+  /** Isi bagian Pintasan (panduan ShortcutHelp berkelompok). Tanpa ini tab Pintasan tidak ditampilkan. */
+  shortcuts?: ReactNode
   /** Isi bagian milik app (select resolusi pratinjau, kualitas ekspor, switch notifikasi) menggantikan isi bawaan. */
   content?: Partial<Record<"performa", ReactNode>>
   /** Dipanggil saat tombol tutup ditekan. */
@@ -73,7 +76,8 @@ export function KeyValue({ items }: { items: ReadonlyArray<readonly [string, Rea
  * Pengaturan: daftar bagian di kiri (Tentang, Tampilan, Performa, Penyimpanan, Perubahan), isi di kanan.
  * HP: daftar menjadi baris tab di atas isi. Sama di tiga app; isi Performa dan Penyimpanan milik app.
  */
-export function SettingsDialog({ app = "rona", defaultSection = "tentang", version, dbFormat, project, storage, changelog = [], content, theme, accent, reduceMotion, target, onClose }: SettingsDialogProps) {
+export function SettingsDialog({ app = "rona", defaultSection = "tentang", version, dbFormat, project, storage, changelog = [], shortcuts, content, theme, accent, reduceMotion, target, onClose }: SettingsDialogProps) {
+  const sections = SETTINGS_SECTIONS.filter((s) => s.id !== "pintasan" || shortcuts)
   const [current, setCurrent] = useState<SettingsSectionId>(defaultSection)
   const uid = useId()
   const name = APPS[app].name
@@ -89,6 +93,7 @@ export function SettingsDialog({ app = "rona", defaultSection = "tentang", versi
         <p style={{ margin: 0, color: "var(--fg-muted)" }}>Foto dan video tidak keluar dari perangkat. Semua proses dan penyimpanan terjadi di sini.</p>
       </>
     ),
+    pintasan: shortcuts,
     tampilan: <AppearanceSection app={app} theme={theme} accent={accent} reduceMotion={reduceMotion} target={target} />,
     performa: content?.performa ?? (
       <section aria-label="Performa">
@@ -155,13 +160,13 @@ export function SettingsDialog({ app = "rona", defaultSection = "tentang", versi
 
   // Panah memindah bagian dan fokus (pola tab vertikal; di HP daftar mendatar, panah kiri dan kanan ikut berlaku).
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    const i = SETTINGS_SECTIONS.findIndex((s) => s.id === current)
+    const i = sections.findIndex((s) => s.id === current)
     const step = e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : e.key === "ArrowUp" || e.key === "ArrowLeft" ? -1 : 0
     if (!step && e.key !== "Home" && e.key !== "End") return
-    const last = SETTINGS_SECTIONS.length - 1
+    const last = sections.length - 1
     const n = e.key === "Home" ? 0 : e.key === "End" ? last : (i + step + last + 1) % (last + 1)
     e.preventDefault()
-    setCurrent(SETTINGS_SECTIONS[n].id)
+    setCurrent(sections[n].id)
     e.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]')[n]?.focus()
   }
 
@@ -173,7 +178,7 @@ export function SettingsDialog({ app = "rona", defaultSection = "tentang", versi
       </header>
       <div className="cs-sd-body">
         <div className="cs-sd-nav" role="tablist" aria-orientation="vertical" aria-label="Pengaturan" onKeyDown={onKey}>
-          {SETTINGS_SECTIONS.map((s) => (
+          {sections.map((s) => (
             <button key={s.id} type="button" role="tab" id={`${uid}-${s.id}`} aria-selected={s.id === current} aria-controls={`${uid}-p`} tabIndex={s.id === current ? 0 : -1} className="cs-sd-item" onClick={() => setCurrent(s.id)}>
               {s.label}
             </button>

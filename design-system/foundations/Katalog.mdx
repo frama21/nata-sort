@@ -1,0 +1,40 @@
+import { Meta } from "@storybook/addon-docs/blocks"
+
+<Meta title="Fondasi/Katalog" />
+
+# Katalog bersama
+
+Rating, label warna, penanda, kata kunci, dan koleksi disimpan satu kali di `.creative-suite.json` di root folder project. Ketiga app membaca file yang sama, jadi foto yang diberi bintang di NATA langsung berbintang di RONA dan KALA. Tipe lengkapnya ada di `lib/catalog-schema.ts` (v1).
+
+## Isi file
+
+- **Data bersama saja:** rating 0 sampai 5, `colorLabel` (merah, kuning, hijau, biru, ungu), `flag` (`pick`, `reject`, atau kosong), `keywords`, `collections`, dan identitas file. Data khusus app (edit RONA, timeline KALA, operasi NATA) tetap di DB app masing-masing.
+- **Identitas file** adalah `fileId` dengan `fp` (fingerprint: ukuran + hash tiga sampel 64 KB: awal, tengah, akhir). `path` hanya petunjuk. Dengan ini file yang dipindah atau diganti nama ketemu lagi.
+- **`revision`** naik 1 tiap tulis. Kunci tak dikenal (`ext`) dipertahankan.
+
+## Aturan tulis
+
+1. Sebelum menulis: baca ulang file, bandingkan `revision`, gabungkan perubahan sendiri, lalu tulis `revision + 1` secara atomik, dengan `.creative-suite.json.bak` dari file lama yang valid. Tanpa file lock.
+2. File rusak atau `schemaVersion` tak dikenal **tidak pernah ditimpa**: buka read-only dan pulihkan dari `.bak` atau karantina `.creative-suite.corrupt-<waktu>.json`.
+3. Semua app boleh membuat file ini bila belum ada. Tidak ada app pemilik.
+4. File yang tidak ditemukan ditandai `missing`; metadatanya tidak dihapus. Bila ada lebih dari satu kandidat dengan `fp` sama, tandai ambigu dan tanya user.
+
+## Peran tiap app
+
+| App | Baca | Tulis | Keterangan |
+| --- | --- | --- | --- |
+| NATA | ya | ya | Sortir, rating, label, penanda, filter; mencatat file yang dipindahkan lewat fingerprint |
+| RONA | ya | ya | Migrasi sekali dari `images[]` dan koleksinya; boleh menulis XMP Rating dan Label untuk Lightroom |
+| KALA | ya | tidak (sampai E2-6) | Menampilkan tanda katalog di Media Bin; tanpa pintasan katalog |
+
+## Pintasan katalog (NATA dan RONA)
+
+- **Rating:** Shift + 1 sampai 5 (tekan lagi untuk melepas), Shift + 0 mengosongkan.
+- **Label warna:** Shift + 6 merah, Shift + 7 kuning, Shift + 8 hijau, Shift + 9 biru (tekan lagi untuk melepas). Ungu lewat menu.
+- **Penanda:** P dipilih, X ditolak (tekan lagi untuk melepas).
+- Dicocokkan lewat `KeyboardEvent.code`, aktif saat item media dipilih, tidak saat mengetik di kolom isian.
+- KALA tidak memakai pintasan ini karena hanya membaca katalog; J, K, L di KALA adalah kontrol putar.
+
+## Tampil di UI
+
+Rating, label, dan penanda ditampilkan oleh komponen CatalogMarks (kolom Non-primitif). Katalog yang kosong tidak memunculkan penanda apa pun.

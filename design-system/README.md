@@ -130,3 +130,6 @@ Primitif dipakai di mana saja dan tidak tahu konteks app: Button (termasuk mode 
 Non-primitif adalah susunan khas suite: SuiteMark, SuiteSwitcher, TopBar, StatusBar, AppShell, Launcher, MediaThumbnail, CatalogMarks, FilterBar, MetadataPanel, EmptyState, Banner, ConfirmDialog, ShortcutHelp, SettingsDialog.
 
 Tetap per app (memakai token yang sama, tidak masuk paket bersama): viewer dan panel edit RONA, timeline, curves, scopes KALA, tampilan sortir NATA.
+
+## Salinan token di app
+Tiap app memegang salinan token (`tokens.css` milik app, superset dengan token khusus app). Nilai token yang juga ada di `design-system/tokens.json` harus identik; perubahan dimulai di design system lalu disalin ke app. App tidak mengimpor `design-system/tokens.css` langsung.

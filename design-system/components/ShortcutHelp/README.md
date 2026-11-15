@@ -20,6 +20,6 @@ Pintasan keyboard yang terlihat di layar kerja dan di panduan lengkap, bukan han
 - Tidak ada pintasan yang hanya hidup di panduan: bila ada di daftar, harus berfungsi.
 
 ## Aturan tampil
-- Legenda tampil di bawah kanvas di desktop; bisa disembunyikan, ingat pilihan user per app.
+- Legenda tampil di bawah kanvas di desktop; bisa disembunyikan lewat tombol `x` (Button `text` `small`, label "Sembunyikan petunjuk pintasan") di ujung kanan legenda, sama dengan mematikan "Tampilkan petunjuk pintasan" di Pengaturan > Tampilan; ingat pilihan user per app.
 - Hanya untuk layar dengan keyboard. Legenda disembunyikan lewat CSS saat pointer utama kasar dan tanpa hover (`(pointer: coarse) and (hover: none)`, yaitu layar sentuh); lingkungan tanpa perangkat penunjuk, seperti browser headless, tetap menampilkannya. Pengaturan pengaturan "Tampilkan petunjuk pintasan" ikut disembunyikan, karena di HP tidak ada keyboard.
 - Panduan berkelompok dibuka user sendiri (tombol `?`), jadi tidak digerbang pointer; tetap tidak ditawarkan di HP.

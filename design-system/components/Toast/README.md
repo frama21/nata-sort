@@ -6,7 +6,7 @@ Kabar singkat setelah aksi, muncul di kanan bawah (desktop) atau bawah tengah (H
 ## Posisi
 - Atribut `data-position` pada `.cs-toasts`: `top-left`, `top-center`, `top-right`, `bottom-left`, `bottom-center`, `bottom-right` (bawaan desktop). Bawaan HP: `bottom-center`.
 - Jarak ke tepi 16px (`--toast-inset`), ditambah safe-area. Tengah selebar isinya, maksimal 420px dan sisa 16px di tiap sisi. Posisi atas masuk dan keluar lewat atas; posisi bawah lewat bawah.
-- Satu app memakai satu posisi di semua layar; jangan campur.
+- Posisi per jenis layar, sama di semua layar app dan di tiga app: desktop `bottom-right`, HP `bottom-center`. Jangan memakai posisi lain di layar tertentu.
 
 ## Aturan
 - Kalimat memakai kata kerja yang sama dengan tombolnya: "Pindahkan" menghasilkan "dipindahkan".
