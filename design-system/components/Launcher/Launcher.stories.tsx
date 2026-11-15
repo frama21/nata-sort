@@ -10,7 +10,7 @@ const meta = {
   component: Launcher,
   parameters: { ...docs(readme), suite: { stack: true } },
   args: { onOpen: fn(), onCreate: fn() },
-  argTypes: { canOpenFolder: { control: "boolean" }, canCreate: { control: "boolean" }, app: { control: "inline-radio", options: APP_IDS } },
+  argTypes: { canOpenFolder: { control: "boolean" }, canDrop: { control: "boolean" }, canCreate: { control: "boolean" }, app: { control: "inline-radio", options: APP_IDS } },
   render: function Render(args) {
     const app = useSuiteApp()
     return <Launcher {...args} app={args.app ?? app} />
@@ -49,9 +49,10 @@ export const OpenOnly: Story = {
   args: { canOpenFolder: true, canCreate: false }
 }
 
-/** Versi mobile (lebar 390px): satu kolom, bingkai sebelum daftar terakhir, tombol selebar bingkai, petunjuk seret hilang. Komponen mengikuti lebar wadahnya lewat container query, bukan lebar layar. */
+/** Versi mobile (lebar 390px, `canDrop` mati): satu kolom, bingkai sebelum daftar terakhir, tombol selebar bingkai, tanpa seret-lepas (garis bingkai penuh, bukan putus-putus; tanpa petunjuk seret). Komponen mengikuti lebar wadahnya lewat container query, bukan lebar layar. */
 export const Mobile: Story = {
   name: "Mobile",
+  args: { canDrop: false },
   parameters: { suite: { stack: false } },
   render: function Render(args) {
     const app = useSuiteApp()
@@ -62,7 +63,7 @@ export const Mobile: Story = {
 /** Mobile, perangkat tanpa pemilih folder (RONA dan KALA di HP): "Proyek baru" menjadi aksi utama. */
 export const MobileNewOnly: Story = {
   name: "Mobile, proyek baru",
-  args: { canOpenFolder: false, canCreate: true },
+  args: { canOpenFolder: false, canCreate: true, canDrop: false },
   parameters: { suite: { stack: false } },
   render: function Render(args) {
     const app = useSuiteApp()
@@ -73,7 +74,7 @@ export const MobileNewOnly: Story = {
 /** Mobile, NATA: hanya "Buka folder". */
 export const MobileOpenOnly: Story = {
   name: "Mobile, buka folder",
-  args: { canOpenFolder: true, canCreate: false },
+  args: { canOpenFolder: true, canCreate: false, canDrop: false },
   parameters: { suite: { stack: false } },
   render: function Render(args) {
     const app = useSuiteApp()

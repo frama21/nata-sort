@@ -297,6 +297,7 @@ button, a, [role="button"], [role="tab"], [role="switch"], label.cs-choice, .cs-
 .cs-drop[data-app="rona"]::after { border-radius: 50%; }
 .cs-drop[data-app="nata"]::after { border-radius: 14px; }
 .cs-drop[data-app="kala"]::after { width: 14px; height: 84px; top: -18px; right: 40px; border-radius: 7px; box-shadow: 0 0 0 6px var(--bg); }
+.cs-drop[data-drop="false"] { border-style: solid; border-color: var(--border); }
 .cs-drop[data-over="true"] { background: var(--accent-soft); border-color: var(--accent-strong); border-style: solid; }
 .cs-drop-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); }
 .cs-drop-tile { display: inline-flex; align-items: center; justify-content: center; width: 64px; height: 64px; border-radius: 20px; background: var(--surface-3); color: var(--fg); }
@@ -315,13 +316,13 @@ button, a, [role="button"], [role="tab"], [role="switch"], label.cs-choice, .cs-
 .cs-recent-go { width: 16px; height: 16px; color: var(--fg-subtle); transform: rotate(-90deg); }
 @container (max-width: 800px) {
   .cs-launcher, .cs-launcher[data-empty="true"] { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "drop" "recent"; grid-template-rows: none; gap: var(--space-6); align-items: start; }
-  .cs-drop { min-height: 208px; padding: var(--space-6) var(--space-4); }
+  .cs-drop { min-height: 0; padding: var(--space-6) var(--space-4); }
   .cs-drop::after { top: -10px; right: -8px; width: 48px; height: 48px; box-shadow: 0 0 0 6px var(--bg); }
   .cs-drop[data-app="kala"]::after { width: 12px; height: 72px; top: -14px; right: 32px; }
+  .cs-launcher .display { font-size: 24px; line-height: 30px; }
   .cs-drop-actions { flex-direction: column; align-self: stretch; }
   .cs-drop-actions .cs-btn { width: 100%; }
-  .cs-drop-tile { width: 48px; height: 48px; border-radius: 16px; }
-  .cs-drop-tile .cs-icon { width: 24px; height: 24px; }
+  .cs-drop-tile { display: none; }
 }
 
 /* ---------- Settings: Tampilan ---------- */
