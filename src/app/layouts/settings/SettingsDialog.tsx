@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next"
 import { CircleHelp, Settings } from "lucide-react"
 
 import { Button } from "@/shared/components/ui/button"
+import { DropdownMenu } from "@/shared/components/ui/dropdown-menu"
 import { isInsideModal } from "@/shared/lib/modal"
 import { useSettingsDialog } from "@/shared/stores/settings-dialog.store"
 
@@ -11,13 +12,12 @@ import { useSettingsDialog } from "@/shared/stores/settings-dialog.store"
 const SettingsPanel = lazy(() => import("./SettingsPanel").then(m => ({ default: m.SettingsPanel })))
 
 /**
- * The top bar's help button (?). Help opens the shortcut guide, Settings opens on About; `?` and Ctrl/⌘+, do the same.
+ * The top bar's help button (?). Help is a menu (Keyboard shortcuts, About); Settings opens on the last tab used; `?` and Ctrl/⌘+, do the same.
  * @returns The button and, once it has been opened, the dialog.
  */
 export const SettingsDialog = () => {
   const { t } = useTranslation()
   const open = useSettingsDialog(s => s.open)
-  const tab = useSettingsDialog(s => s.tab)
   const show = useSettingsDialog(s => s.show)
   const setOpen = useSettingsDialog(s => s.setOpen)
   // Kept mounted after the first open, so the dialog can play its exit animation.
@@ -33,7 +33,7 @@ export const SettingsDialog = () => {
       const settings = (e.ctrlKey || e.metaKey) && !e.altKey && e.key === ","
       if (!guide && !settings) return
       e.preventDefault()
-      show(settings ? "about" : "shortcuts")
+      show(settings ? undefined : "shortcuts")
     }
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)
@@ -41,26 +41,23 @@ export const SettingsDialog = () => {
 
   return (
     <>
-      {/* Two icon buttons, like the suite's top bar: shortcuts and help, then settings. */}
-      <Button
-        variant="text"
-        size="small"
-        icon
+      {/* Two icon buttons, like the suite's top bar: help (a menu of two items), then settings. */}
+      <DropdownMenu
         label={t("settings.helpTrigger")}
-        aria-haspopup="dialog"
-        aria-expanded={open && tab === "shortcuts"}
-        onClick={() => show("shortcuts")}
-      >
-        <CircleHelp />
-      </Button>
+        icon={<CircleHelp aria-hidden />}
+        items={[
+          { label: t("settings.menuShortcuts"), kbd: "?", onSelect: () => show("shortcuts") },
+          { label: t("settings.menuAbout"), onSelect: () => show("about") }
+        ]}
+      />
       <Button
         variant="text"
         size="small"
         icon
         label={t("settings.trigger")}
         aria-haspopup="dialog"
-        aria-expanded={open && tab !== "shortcuts"}
-        onClick={() => show("about")}
+        aria-expanded={open}
+        onClick={() => show()}
       >
         <Settings />
       </Button>

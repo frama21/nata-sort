@@ -90,7 +90,7 @@ test("arrow keys in the move mode control switch the mode without changing the p
 })
 
 test("shortcuts are ignored while the shortcuts dialog is open", async ({ page }) => {
-  const trigger = page.getByRole("button", { name: "Shortcuts and help" })
+  const trigger = page.getByRole("button", { name: "Settings" })
   await trigger.click()
   const dialog = page.getByRole("dialog", { name: "Settings" })
   await expect(dialog).toBeVisible()
@@ -106,17 +106,18 @@ test("shortcuts are ignored while the shortcuts dialog is open", async ({ page }
   await expect(trigger).toBeFocused()
 })
 
-test("the settings dialog opens on Shortcuts and has Appearance, About and Changelog tabs", async ({ page }) => {
-  await page.getByRole("button", { name: "Shortcuts and help" }).click()
+test("Settings opens on About, remembers the last tab, and Help opens the shortcut guide", async ({ page }) => {
+  await page.getByRole("button", { name: "Settings" }).click()
   const dialog = page.getByRole("dialog", { name: "Settings" })
-  await expect(dialog.getByRole("tab", { name: "Shortcuts" })).toHaveAttribute("aria-selected", "true")
-  await expect(dialog.getByText("Undo the last action")).toBeVisible()
-  await dialog.getByRole("tab", { name: "About" }).click()
+  await expect(dialog.getByRole("tab", { name: "About" })).toHaveAttribute("aria-selected", "true")
   await expect(dialog.getByRole("heading", { name: "Privacy" })).toBeVisible()
   await expect(dialog.getByText(/\.nata-sort-db\.json/)).toBeVisible()
   await expect(dialog.getByText(/^\d+\.\d+\.\d+$/)).toBeVisible() // app version
   await expect(dialog.getByText("Keep")).toHaveCount(0)
   await expect(dialog.getByText("e2e-photos")).toBeVisible() // the open project
+
+  await dialog.getByRole("tab", { name: "Shortcuts" }).click()
+  await expect(dialog.getByText("Undo the last action")).toBeVisible()
 
   await dialog.getByRole("tab", { name: "Changelog" }).click()
   const timeline = dialog.getByRole("region", { name: "Changelog" })
@@ -126,9 +127,18 @@ test("the settings dialog opens on Shortcuts and has Appearance, About and Chang
   await timeline.evaluate(el => el.scrollTo({ top: el.scrollHeight }))
   await expect(timeline.getByRole("heading", { name: "v1.1.0" })).toBeVisible()
 
-  // Reopening always lands on Shortcuts, not on the tab that was open last.
+  // Settings reopens on the tab used last; Help > Keyboard shortcuts opens the guide.
+  await page.keyboard.press("Escape")
+  await expect(dialog).toBeHidden()
+  await page.getByRole("button", { name: "Settings" }).click()
+  await expect(dialog.getByRole("tab", { name: "Changelog" })).toHaveAttribute("aria-selected", "true")
   await page.keyboard.press("Escape")
   await expect(dialog).toBeHidden()
   await page.getByRole("button", { name: "Shortcuts and help" }).click()
+  await page.getByRole("menuitem", { name: "Keyboard shortcuts" }).click()
   await expect(dialog.getByRole("tab", { name: "Shortcuts" })).toHaveAttribute("aria-selected", "true")
+  await page.keyboard.press("Escape")
+  await page.getByRole("button", { name: "Shortcuts and help" }).click()
+  await page.getByRole("menuitem", { name: "About NATA" }).click()
+  await expect(dialog.getByRole("tab", { name: "About" })).toHaveAttribute("aria-selected", "true")
 })

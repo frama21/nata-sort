@@ -13,7 +13,7 @@ test("theme and language are set in the Appearance tab of the settings dialog", 
   await page.goto("/")
   const html = page.locator("html")
   await expect(html).toHaveAttribute("data-theme", "dark")
-  await page.getByRole("button", { name: "Shortcuts and help" }).click()
+  await page.getByRole("button", { name: "Settings" }).click()
   await page.getByRole("tab", { name: "Appearance" }).click()
 
   await page.getByRole("radio", { name: "Light" }).click()
@@ -28,7 +28,7 @@ test("theme and language are set in the Appearance tab of the settings dialog", 
 test("on a phone the changelog scrolls inside a fixed-height panel and stays virtualized", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto("/")
-  await page.getByRole("button", { name: "Shortcuts and help" }).click()
+  await page.getByRole("button", { name: "Settings" }).click()
   const dialog = page.getByRole("dialog", { name: "Settings" })
   await dialog.getByRole("tab", { name: "Changelog" }).click()
 

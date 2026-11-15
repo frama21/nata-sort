@@ -6,6 +6,8 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
+- **Help is a menu.** The help button opens a menu with Keyboard shortcuts (key ?) and About NATA; the settings
+  button opens Settings on the tab used last, About at first.
 - **Grid thumbnails select the way the suite's MediaThumbnail does.** A click selects only that photo, Ctrl or
   ⌘ adds or removes it, Shift selects a range, and a double click or Enter opens it. The checkbox in the
   corner is gone (the 2 px outline and the mark at the top right show the selection). The filmstrip still

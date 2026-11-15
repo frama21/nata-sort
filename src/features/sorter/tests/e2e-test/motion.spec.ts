@@ -61,7 +61,7 @@ test("with Reduce motion on the splash bar pulses instead of sliding", async ({ 
 
 test("a dialog fades out instead of vanishing, and focus returns to its trigger", async ({ page }) => {
   await page.goto("/")
-  const trigger = page.getByRole("button", { name: "Shortcuts and help" })
+  const trigger = page.getByRole("button", { name: "Settings" })
   await trigger.click()
   const dialog = page.locator('[data-slot="dialog"]')
   await expect(dialog).toBeVisible()
@@ -99,7 +99,7 @@ test("the shortcut legend is shown under the canvas, can be hidden, and comes ba
   // The choice is remembered in this browser.
   expect(await page.evaluate(() => localStorage.getItem("nata-sort-shortcut-hints"))).toBe("false")
 
-  await page.getByRole("button", { name: "Shortcuts and help" }).click()
+  await page.getByRole("button", { name: "Settings" }).click()
   await page.getByRole("tab", { name: "Appearance" }).click()
   await page.getByRole("switch", { name: "Show shortcut hints" }).click()
   await page.keyboard.press("Escape")
@@ -112,7 +112,7 @@ test("the Reduce motion switch in Settings stops slides and scales and survives 
   await expect(html).not.toHaveAttribute("data-reduce-motion", "true")
   expect(await html.evaluate(el => getComputedStyle(el).getPropertyValue("--motion").trim())).toBe("1")
 
-  await page.getByRole("button", { name: "Shortcuts and help" }).click()
+  await page.getByRole("button", { name: "Settings" }).click()
   await page.getByRole("tab", { name: "Appearance" }).click()
   await page.getByRole("switch", { name: "Reduce animations" }).click()
   await expect(html).toHaveAttribute("data-reduce-motion", "true")
@@ -127,7 +127,7 @@ test("the accent colour can be switched to another suite logo colour", async ({ 
   await page.goto("/")
   const html = page.locator("html")
   await expect(html).toHaveAttribute("data-accent", "nata")
-  await page.getByRole("button", { name: "Shortcuts and help" }).click()
+  await page.getByRole("button", { name: "Settings" }).click()
   await page.getByRole("tab", { name: "Appearance" }).click()
   await page.getByRole("radio", { name: "Ember" }).click()
   await expect(html).toHaveAttribute("data-accent", "rona")

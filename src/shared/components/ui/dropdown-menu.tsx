@@ -3,6 +3,7 @@ import { Menu } from "@base-ui/react/menu"
 import { MoreVertical } from "lucide-react"
 
 import { Button } from "@/shared/components/ui/button"
+import { Kbd } from "@/shared/components/ui/kbd"
 import { cn } from "@/shared/lib/utils"
 
 // A small action menu behind an icon button (design-system/components/Menu), on Base UI: it opens from
@@ -12,6 +13,8 @@ import { cn } from "@/shared/lib/utils"
 export interface DropdownMenuItem {
   label: string
   icon?: React.ReactNode
+  /** A key shown at the right with Kbd (the shortcut of this action). */
+  kbd?: string
   onSelect: () => void
   destructive?: boolean
 }
@@ -21,10 +24,12 @@ interface DropdownMenuProps {
   label: string
   items: DropdownMenuItem[]
   className?: string
+  /** The trigger's icon; ⋮ by default. */
+  icon?: React.ReactNode
 }
 
 /** A "more actions" (⋮) button that opens a menu of `items`. */
-function DropdownMenu({ label, items, className }: DropdownMenuProps) {
+function DropdownMenu({ label, items, className, icon }: DropdownMenuProps) {
   // A menu opened from the keyboard appears without animation (design-system/components/Menu): that is
   // a repeated, deliberate action. A keyboard-made click has `detail === 0`; a mouse or touch tap does not.
   const [fromKeyboard, setFromKeyboard] = React.useState(false)
@@ -41,7 +46,7 @@ function DropdownMenu({ label, items, className }: DropdownMenuProps) {
         data-slot="dropdown-menu-trigger"
         render={<Button variant="text" size="small" icon className={className} />}
       >
-        <MoreVertical aria-hidden />
+        {icon ?? <MoreVertical aria-hidden />}
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Positioner side="bottom" align="end" sideOffset={4} collisionPadding={8} className="z-(--z-popover)">
@@ -61,7 +66,8 @@ function DropdownMenu({ label, items, className }: DropdownMenuProps) {
                 )}
               >
                 {item.icon}
-                {item.label}
+                <span className="flex-1">{item.label}</span>
+                {item.kbd && <Kbd>{item.kbd}</Kbd>}
               </Menu.Item>
             ))}
           </Menu.Popup>

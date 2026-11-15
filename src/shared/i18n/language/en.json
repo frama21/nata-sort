@@ -230,6 +230,8 @@
   "suite.openAria": "Open {name} in a new tab",
   "settings.title": "Settings",
   "settings.helpTrigger": "Shortcuts and help",
+  "settings.menuShortcuts": "Keyboard shortcuts",
+  "settings.menuAbout": "About NATA",
   "settings.trigger": "Settings",
   "settings.description": "Keyboard shortcuts, appearance, and information about NATA.",
   "settings.tab.shortcuts": "Shortcuts",

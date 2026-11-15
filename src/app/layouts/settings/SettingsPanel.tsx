@@ -57,8 +57,9 @@ export const SettingsPanel = ({
   const { t } = useTranslation()
   const sideBySide = useMediaQuery("(min-width: 640px)") // the tab list sits beside the content
   const requestedTab = useSettingsDialog(s => s.tab)
+  const setRemembered = useSettingsDialog(s => s.setTab)
   const [tab, setTab] = useState<SettingsTab>(requestedTab) // the panel mounts already open on first use
-  // Always land on the requested tab (Shortcuts by default) when the dialog opens, whichever was open last.
+  // Land on the requested tab (the last one used, About at first) when the dialog opens.
   const [wasOpen, setWasOpen] = useState(open)
   if (open !== wasOpen) {
     setWasOpen(open)
@@ -76,7 +77,11 @@ export const SettingsPanel = ({
         <Tabs
           orientation={sideBySide ? "vertical" : "horizontal"}
           value={tab}
-          onValueChange={v => setTab(TABS.find(x => x === v) ?? "shortcuts")}
+          onValueChange={v => {
+            const next = TABS.find(x => x === v) ?? "about"
+            setTab(next)
+            setRemembered(next)
+          }}
           className="gap-0 border-t border-border sm:flex-row"
         >
           <TabsList className={TAB_LIST}>
