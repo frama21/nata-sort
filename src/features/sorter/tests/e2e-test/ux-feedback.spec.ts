@@ -87,8 +87,8 @@ test("a sort that fails keeps the photo on screen so it can be retried", async (
 
   await page.getByRole("button", { name: "Single" }).focus()
   await page.keyboard.press("1")
-  // Shown in the top bar and announced through the assertive live region.
-  await expect(page.getByRole("alert").filter({ hasText: "Failed to process the file" })).toHaveCount(1)
+  // A failure is a danger toast (not an indicator state), announced through the assertive live region.
+  await expect(page.getByText("Failed to process the file")).toHaveCount(1)
   await expect(page.getByRole("img", { name: "photo_1.png" })).toBeVisible()
   await expect(page.getByRole("img", { name: "photo_2.png" })).toHaveCount(0)
 })

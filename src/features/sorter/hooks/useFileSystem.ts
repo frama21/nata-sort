@@ -109,6 +109,8 @@ export interface FileSystemHook {
   retryRawDecode: (photoKey: string) => void
   setMoveMode: (mode: MoveMode) => void
   toggleSelect: (photoIndex: number) => void
+  /** Selects only this photo (or clears the selection when it is already the only one). */
+  selectOnly: (photoIndex: number) => void
   selectRangeTo: (photoIndex: number) => void
   clearSelection: () => void
   selectAllUnsorted: () => void
@@ -1035,6 +1037,16 @@ export const useFileSystem = (): FileSystemHook => {
     [photos]
   )
 
+  const selectOnly = useCallback(
+    (photoIndex: number) => {
+      const photo = photos[photoIndex]
+      if (!photo) return
+      selectionAnchorRef.current = photoIndex
+      setSelectedKeys(prev => (prev.size === 1 && prev.has(photo.key) ? new Set() : new Set([photo.key])))
+    },
+    [photos]
+  )
+
   const selectRangeTo = useCallback(
     (photoIndex: number) => {
       const anchor = selectionAnchorRef.current ?? photoIndex
@@ -1167,6 +1179,7 @@ export const useFileSystem = (): FileSystemHook => {
     retryRawDecode,
     setMoveMode,
     toggleSelect,
+    selectOnly,
     selectRangeTo,
     clearSelection,
     selectAllUnsorted,

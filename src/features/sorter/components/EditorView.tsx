@@ -281,7 +281,13 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
                 fs.goToIndex(index)
                 setViewMode("single")
               }}
-              onToggleSelect={onToggleSelect}
+              onSelect={(index, mode) =>
+                mode === "range"
+                  ? fs.selectRangeTo(index)
+                  : mode === "toggle"
+                    ? fs.toggleSelect(index)
+                    : fs.selectOnly(index)
+              }
             />
           )}
           <ShortcutHelp />

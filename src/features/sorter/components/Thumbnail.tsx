@@ -43,7 +43,13 @@ interface ThumbnailProps {
   size?: "sm" | "md"
   onOpen: (index: number) => void
   /** rangeSelect is true when the modifier (shift) was held. */
-  onToggleSelect: (index: number, rangeSelect: boolean) => void
+  onToggleSelect?: (index: number, rangeSelect: boolean) => void
+  /**
+   * The grid's model (design-system/components/MediaThumbnail): a click selects only this photo, Ctrl or ⌘
+   * adds or removes it, Shift selects a range, a double click or Enter opens it, and there is no checkbox.
+   * Without it (the filmstrip) a click opens the photo and a checkbox button selects.
+   */
+  onSelect?: (index: number, mode: "only" | "toggle" | "range") => void
 }
 
 /**
@@ -61,7 +67,8 @@ export const Thumbnail = ({
   rawPreviewUrl,
   size = "md",
   onOpen,
-  onToggleSelect
+  onToggleSelect,
+  onSelect
 }: ThumbnailProps) => {
   const { t } = useTranslation()
   const isVideo = photo.format.category === "video"
@@ -90,32 +97,51 @@ export const Thumbnail = ({
             : "after:shadow-[inset_0_0_0_1px_var(--border)]"
         )}
       >
-        <button
-          type="button"
-          onClick={e => (e.shiftKey ? onToggleSelect(index, true) : onOpen(index))}
-          aria-label={t("thumb.view", { name: photo.name })}
-          aria-current={isCurrent ? "true" : undefined}
-          className="block h-full w-full cursor-pointer"
-        >
-          {thumbSrc ? <ThumbImage key={thumbSrc} src={thumbSrc} fallback={placeholder} /> : placeholder}
-        </button>
+        {onSelect ? (
+          <button
+            type="button"
+            onClick={e => onSelect(index, e.shiftKey ? "range" : e.ctrlKey || e.metaKey ? "toggle" : "only")}
+            onDoubleClick={() => onOpen(index)}
+            onKeyDown={e => {
+              if (e.key === "Enter") onOpen(index)
+            }}
+            aria-label={photo.name}
+            aria-pressed={isSelected}
+            aria-current={isCurrent ? "true" : undefined}
+            className="block h-full w-full cursor-pointer"
+          >
+            {thumbSrc ? <ThumbImage key={thumbSrc} src={thumbSrc} fallback={placeholder} /> : placeholder}
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={e => (e.shiftKey ? onToggleSelect?.(index, true) : onOpen(index))}
+            aria-label={t("thumb.view", { name: photo.name })}
+            aria-current={isCurrent ? "true" : undefined}
+            className="block h-full w-full cursor-pointer"
+          >
+            {thumbSrc ? <ThumbImage key={thumbSrc} src={thumbSrc} fallback={placeholder} /> : placeholder}
+          </button>
+        )}
 
-        {/* Selection checkbox (sibling of the open button — valid, focusable) */}
+        {/* The selection mark (top right) is shared; the filmstrip also has a checkbox button. */}
         {isSelected && <SelectionMark />}
-        <button
-          type="button"
-          onClick={e => onToggleSelect(index, e.shiftKey)}
-          aria-label={t(isSelected ? "thumb.deselect" : "thumb.select", { name: photo.name })}
-          aria-pressed={isSelected}
-          className={cn(
-            "absolute left-1 top-1 z-10 flex size-6 cursor-pointer items-center justify-center rounded-sm border transition-colors duration-(--dur-fast)",
-            isSelected
-              ? "border-foreground bg-foreground text-background"
-              : "border-foreground/60 bg-background/60 text-transparent hover:text-foreground"
-          )}
-        >
-          <Check className="size-3.5" />
-        </button>
+        {!onSelect && (
+          <button
+            type="button"
+            onClick={e => onToggleSelect?.(index, e.shiftKey)}
+            aria-label={t(isSelected ? "thumb.deselect" : "thumb.select", { name: photo.name })}
+            aria-pressed={isSelected}
+            className={cn(
+              "absolute left-1 top-1 z-10 flex size-6 cursor-pointer items-center justify-center rounded-sm border transition-colors duration-(--dur-fast)",
+              isSelected
+                ? "border-foreground bg-foreground text-background"
+                : "border-foreground/60 bg-background/60 text-transparent hover:text-foreground"
+            )}
+          >
+            <Check className="size-3.5" />
+          </button>
+        )}
 
         {/* The sort status is a dark chip at the bottom left, readable on any photo. */}
         {folderMeta && (

@@ -6,6 +6,11 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
+- **Grid thumbnails select the way the suite's MediaThumbnail does.** A click selects only that photo, Ctrl or
+  ⌘ adds or removes it, Shift selects a range, and a double click or Enter opens it. The checkbox in the
+  corner is gone (the 2 px outline and the mark at the top right show the selection). The filmstrip still
+  opens a photo on a click.
+- **Failures are danger toasts only.** The activity indicator no longer has a failed state.
 - **Thumbnails follow the suite's MediaThumbnail.** The picture sits on the canvas with 12 px corners, a 1 px
   outline (2 px accent when it is the current or a selected one) is drawn over it, the sort status is a dark
   chip at the bottom left, and in the grid the file name is under the picture.

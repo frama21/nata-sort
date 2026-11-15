@@ -51,13 +51,13 @@ test("the neighbouring photos are decoded ahead of time", async ({ page }) => {
 
 test("returning to the grid centres it on the current photo", async ({ page }) => {
   await page.getByRole("button", { name: "Grid" }).click()
-  await page.getByRole("button", { name: "View photo_070.png" }).scrollIntoViewIfNeeded()
-  await page.getByRole("button", { name: "View photo_070.png" }).click()
+  const thumb = page.getByRole("button", { name: "photo_070.png", exact: true })
+  await thumb.scrollIntoViewIfNeeded()
+  await thumb.dblclick() // a click selects; a double click opens
   await expect(page.getByRole("img", { name: "photo_070.png" })).toBeVisible()
 
   await page.getByRole("button", { name: "Grid" }).click()
-  const current = page.getByRole("button", { name: "View photo_070.png" })
-  await expect(current).toBeInViewport({ ratio: 1 })
+  await expect(thumb).toBeInViewport({ ratio: 1 })
 })
 
 test.describe("on a short screen", () => {
