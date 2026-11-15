@@ -259,14 +259,6 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
                   if (folder) assignToFolder(index, folder.id)
                 }}
               />
-              <Filmstrip
-                photos={fs.photos}
-                currentIndex={fs.currentIndex}
-                sortedPhotos={fs.sortedPhotos}
-                rawPreviewUrls={fs.rawThumbUrls}
-                getFolderMeta={fs.getFolderMeta}
-                onOpen={fs.goToIndex}
-              />
             </>
           ) : (
             <GridView
@@ -290,6 +282,17 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
             />
           )}
           <ShortcutHelp />
+          {/* The strip sits at the bottom of the canvas column, as wide as the column (design-system Filmstrip). */}
+          {viewMode === "single" && (
+            <Filmstrip
+              photos={fs.photos}
+              currentIndex={fs.currentIndex}
+              sortedPhotos={fs.sortedPhotos}
+              rawPreviewUrls={fs.rawThumbUrls}
+              getFolderMeta={fs.getFolderMeta}
+              onOpen={fs.goToIndex}
+            />
+          )}
         </div>
 
         {isDesktop && (

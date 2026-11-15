@@ -17,7 +17,8 @@ interface FilmstripProps {
 /**
  * The strip of thumbnails under the canvas (design-system/components/Filmstrip): it is for moving between
  * photos, not for selecting. A click or tap goes to that photo; the one being viewed has a 2 px accent
- * outline. It is 88 px high (64 px on phones), scrolls sideways, and keeps the current photo centred.
+ * outline. It is 88 px high (64 px on phones) and as wide as the canvas column (it cancels the column's 12 px
+ * padding), sits at the bottom of it with a line above only, scrolls sideways, and keeps the current photo centred.
  * The arrow keys move between photos through the viewer's own key handling.
  * @returns The strip.
  */
@@ -54,7 +55,7 @@ export const Filmstrip = ({
     <ScrollArea
       orientation="horizontal"
       viewportRef={viewportRef}
-      className="h-22 w-full touch-pan-x animate-fade-in rounded-md border border-border bg-surface max-sm:h-16"
+      className="-mx-3 mt-auto h-22 w-[calc(100%+1.5rem)] touch-pan-x animate-fade-in border-t border-border bg-surface max-sm:h-16 lg:-mb-3"
     >
       <ul
         role="listbox"

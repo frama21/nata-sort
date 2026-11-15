@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react"
+import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
 
@@ -28,5 +28,17 @@ describe("SegmentedControl", () => {
     screen.getByRole("radio", { name: "Copy" }).focus()
     await user.keyboard("{ArrowRight}")
     expect(onValueChange).toHaveBeenLastCalledWith("cut")
+  })
+
+  it("with blurOnPointer a pointer choice returns the focus to the page, a keyboard choice keeps it", async () => {
+    const user = userEvent.setup()
+    render(<SegmentedControl blurOnPointer label="View" value="copy" options={options} onValueChange={() => {}} />)
+
+    await user.click(screen.getByRole("radio", { name: "Cut" }))
+    await waitFor(() => expect(screen.getByRole("radio", { name: "Cut" })).not.toHaveFocus())
+
+    screen.getByRole("radio", { name: "Copy" }).focus()
+    await user.keyboard("{ArrowRight}")
+    expect(screen.getByRole("radio", { name: "Cut" })).toHaveFocus()
   })
 })

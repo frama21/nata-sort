@@ -60,10 +60,12 @@ export const Navbar = ({ navRoutes }: NavbarProps) => {
           </>
         )}
 
-        {/* Centre: the app's one tool, centred on the bar and hidden on phones (the editor has it in its toolbar). */}
+        {/* Centre: the app's one tool, in the space between the project name and the right group (it never
+            overlaps either) and hidden on phones (the editor has it in its toolbar). */}
         {projectOpen && (
-          <div className="absolute left-1/2 hidden -translate-x-1/2 items-center md:flex">
+          <div className="mx-auto hidden items-center px-4 md:flex">
             <SegmentedControl
+              blurOnPointer
               label={t("editor.viewMode")}
               value={viewMode}
               onValueChange={setViewMode}
@@ -114,7 +116,7 @@ export const Navbar = ({ navRoutes }: NavbarProps) => {
         )}
 
         {/* Right: the activity indicator (below the desktop breakpoint), Close project, the suite switcher, Help, Settings. */}
-        <div className="ml-auto flex min-w-0 items-center justify-end gap-1">
+        <div className={cn("ml-auto flex min-w-0 items-center justify-end gap-1", projectOpen && "md:ml-0")}>
           {(projectOpen || isBusy(activity)) && (
             <div className={cn("flex min-w-0", projectOpen && "lg:hidden")}>
               <ActivityIndicator activity={activity} />

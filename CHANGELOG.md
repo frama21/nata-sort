@@ -6,6 +6,10 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
+- **View switch, top bar centre and filmstrip, adjusted.** After a pointer choice the Single | Grid switch gives the
+  focus back to the page, so the arrow keys keep moving between photos; the switch sits in the space between
+  the project name and the right group instead of over the bar; the filmstrip is a strip at the bottom of
+  the canvas column, as wide as it, with a line above only.
 - **The filmstrip follows the suite's Filmstrip.** It is 88 px high (64 px on phones) with 3:2 items that go to
   that photo on a click or tap; the photo being viewed has a 2 px accent outline. It no longer has check
   boxes or selects photos (that is the grid's job).

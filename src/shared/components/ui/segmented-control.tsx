@@ -22,6 +22,12 @@ interface SegmentedControlProps<T extends string> {
   className?: string
   /** Extra classes for every option, e.g. to let them share the width equally. */
   itemClassName?: string
+  /**
+   * For a control in the top bar or a tool bar: after a choice made with the pointer, focus goes back to the
+   * page so the screen's shortcuts (arrows between photos) keep working. A choice made with the keyboard
+   * keeps the focus here, as a radio group does.
+   */
+  blurOnPointer?: boolean
 }
 
 /** A radio group drawn as joined buttons with a sliding highlight. */
@@ -31,7 +37,8 @@ function SegmentedControl<T extends string>({
   options,
   onValueChange,
   className,
-  itemClassName
+  itemClassName,
+  blurOnPointer
 }: SegmentedControlProps<T>) {
   const ref = React.useRef<HTMLDivElement>(null)
   const [pill, setPill] = React.useState<{ x: number; w: number } | null>(null)
@@ -56,6 +63,11 @@ function SegmentedControl<T extends string>({
       aria-label={label}
       value={value}
       onValueChange={next => onValueChange(next as T)}
+      // A keyboard-made click has detail 0; a mouse or touch click has not.
+      onClick={e => {
+        if (blurOnPointer && e.detail > 0)
+          requestAnimationFrame(() => (document.activeElement as HTMLElement | null)?.blur())
+      }}
       data-slot="segmented-control"
       className={cn(
         "relative inline-flex h-(--control) items-stretch rounded-md border border-border bg-surface p-0.5 pointer-coarse:h-11",
