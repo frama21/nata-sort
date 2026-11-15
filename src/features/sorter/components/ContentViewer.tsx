@@ -1,16 +1,8 @@
 import { useEffect, useCallback, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
-import {
-  ChevronLeft,
-  ChevronRight,
-  AlertCircle,
-  FileImage,
-  ZoomIn,
-  ZoomOut,
-  Maximize,
-  RefreshCw
-} from "lucide-react"
+import { ChevronLeft, ChevronRight, AlertCircle, FileImage, RefreshCw } from "lucide-react"
 
+import { CanvasToolbar } from "@/shared/components/ui/canvas-toolbar"
 import { EmptyState } from "@/shared/components/ui/empty-state"
 import { Spinner } from "@/shared/components/ui/spinner"
 import { Badge } from "@/shared/components/ui/badge"
@@ -41,6 +33,8 @@ interface ContentViewerProps {
   onPreviewError: (photoKey: string) => void
   /** Retries a RAW decode that failed. */
   onRetryRaw: (photoKey: string) => void
+  /** At 720 to 1079 px the toolbar also opens the details panel; when set, the button is shown. */
+  detailsToggle?: { label: string; open: boolean; onToggle: () => void }
 }
 
 export const ContentViewer = ({
@@ -57,7 +51,8 @@ export const ContentViewer = ({
   onJumpUnsorted,
   onUndo,
   onPreviewError,
-  onRetryRaw
+  onRetryRaw,
+  detailsToggle
 }: ContentViewerProps) => {
   const { t } = useTranslation()
 
@@ -120,6 +115,7 @@ export const ContentViewer = ({
     transform,
     transition,
     touchAction,
+    scale,
     isZoomed,
     reset: resetZoom,
     zoomIn,
@@ -350,49 +346,19 @@ export const ContentViewer = ({
               />
             )}
 
-            {/* Zoom controls */}
+            {/* The view tools: one pill at the bottom right (design-system CanvasToolbar). */}
             {hasPreview && (
-              <div
-                className="absolute right-3 bottom-3 flex gap-1 rounded-md border border-border bg-surface-raised p-1 shadow-e1"
-                onMouseDown={e => e.stopPropagation()}
-                onTouchStart={e => e.stopPropagation()}
-                onDoubleClick={e => e.stopPropagation()}
-              >
-                <Button
-                  variant="text"
-                  icon
-                  size="small"
-
-                  label={t("viewer.zoomOut")}
-                  disabled={!isZoomed}
-                  onClick={zoomOut}
-                >
-                  <ZoomOut className="size-4" />
-                </Button>
-
-                <Button
-                  variant="text"
-                  icon
-                  size="small"
-
-                  label={t("viewer.zoomReset")}
-                  disabled={!isZoomed}
-                  onClick={resetZoom}
-                >
-                  <Maximize className="size-4" />
-                </Button>
-
-                <Button
-                  variant="text"
-                  icon
-                  size="small"
-
-                  label={t("viewer.zoomIn")}
-                  onClick={zoomIn}
-                >
-                  <ZoomIn className="size-4" />
-                </Button>
-              </div>
+              <CanvasToolbar
+                zoomPercent={Math.round(scale * 100)}
+                zoomOutLabel={t("viewer.zoomOut")}
+                zoomInLabel={t("viewer.zoomIn")}
+                fitLabel={t("viewer.zoomReset")}
+                canZoomOut={isZoomed}
+                onZoomOut={zoomOut}
+                onZoomIn={zoomIn}
+                onFit={resetZoom}
+                details={detailsToggle}
+              />
             )}
           </div>
         ) : rawPending ? (

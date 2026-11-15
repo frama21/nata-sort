@@ -231,7 +231,7 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
                   <span className="max-sm:sr-only">{t("editor.openFolders")}</span>
                 </Button>
               )}
-              {!isWide && (
+              {!isWide && !(isMid && viewMode === "single") && (
                 <Button
                   variant="text"
                   size="small"
@@ -270,6 +270,15 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
                 onUndo={fs.undoLastOperation}
                 onPreviewError={fs.recreatePreviewUrl}
                 onRetryRaw={fs.retryRawDecode}
+                detailsToggle={
+                  isMid && !isWide
+                    ? {
+                        label: t("editor.openInfo"),
+                        open: floatingInfo,
+                        onToggle: () => setInfoOpen(open => !open)
+                      }
+                    : undefined
+                }
                 onAssign={(index, shortcut) => {
                   const key = shortcut.toLowerCase()
                   const folder = fs.folders.find(f => f.shortcut?.toLowerCase() === key)

@@ -6,6 +6,9 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
+- **The viewer has the suite's CanvasToolbar.** One pill at the bottom right of the canvas: zoom out, the zoom
+  percentage (pressing it goes back to the fitted photo), zoom in, fit to screen and, between 720 and 1079 px,
+  a button that shows the details panel. It is hidden on phones, which pinch to zoom.
 - **The canvas column follows the suite's AppShell.** The file name and its sort status and format badges sit in
   a 40 px head above the canvas instead of inside a bordered card, the canvas has no corners or outline, and
   the previous and next buttons are round tonal buttons at the edges for a fine pointer.
