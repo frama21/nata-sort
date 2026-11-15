@@ -12,6 +12,8 @@ All notable changes to this project are documented in this file.
   ⌘ adds or removes it, Shift selects a range, and a double click or Enter opens it. The checkbox in the
   corner is gone (the 2 px outline and the mark at the top right show the selection). The filmstrip still
   opens a photo on a click.
+  On a touch screen a tap opens a photo, a long press starts selecting, and while something is selected a
+  tap adds or removes it.
 - **Failures are danger toasts only.** The activity indicator no longer has a failed state.
 - **Thumbnails follow the suite's MediaThumbnail.** The picture sits on the canvas with 12 px corners, a 1 px
   outline (2 px accent when it is the current or a selected one) is drawn over it, the sort status is a dark

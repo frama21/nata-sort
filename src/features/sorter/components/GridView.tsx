@@ -102,6 +102,7 @@ export const GridView = ({
             rawPreviewUrl={rawPreviewUrls.get(photo.key)}
             onOpen={onOpen}
             onSelect={onSelect}
+            selectionMode={selectedKeys.size > 0}
           />
         ))}
       </div>

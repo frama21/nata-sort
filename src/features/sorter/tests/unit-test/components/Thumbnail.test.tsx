@@ -11,7 +11,7 @@ const photo = {
   format: { category: "image", label: "JPG" }
 } as unknown as PhotoFile
 
-const setup = () => {
+const setup = (selectionMode = false) => {
   const onSelect = vi.fn()
   const onOpen = vi.fn()
   render(
@@ -23,6 +23,7 @@ const setup = () => {
       folderMeta={null}
       onOpen={onOpen}
       onSelect={onSelect}
+      selectionMode={selectionMode}
     />
   )
   return { onSelect, onOpen, thumb: screen.getByRole("button", { name: "a.jpg" }) }
@@ -50,5 +51,35 @@ describe("Thumbnail in the grid (MediaThumbnail model)", () => {
     expect(onOpen).toHaveBeenCalledTimes(2)
     expect(onOpen).toHaveBeenCalledWith(3)
     expect(screen.getAllByRole("button")).toHaveLength(1)
+  })
+
+  it("on a touch screen a tap opens, a long press selects, and a tap then toggles", () => {
+    vi.useFakeTimers()
+    try {
+      const first = setup()
+      fireEvent.pointerDown(first.thumb, { pointerType: "touch" })
+      fireEvent.pointerUp(first.thumb, { pointerType: "touch" })
+      fireEvent.click(first.thumb)
+      expect(first.onOpen).toHaveBeenCalledWith(3)
+      expect(first.onSelect).not.toHaveBeenCalled()
+
+      fireEvent.pointerDown(first.thumb, { pointerType: "touch" })
+      vi.advanceTimersByTime(500)
+      fireEvent.pointerUp(first.thumb, { pointerType: "touch" })
+      fireEvent.click(first.thumb) // the click that ends the long press does not also open
+      expect(first.onSelect).toHaveBeenCalledWith(3, "toggle")
+      expect(first.onOpen).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it("while selecting on touch, a tap toggles instead of opening", () => {
+    const { onSelect, onOpen, thumb } = setup(true)
+    fireEvent.pointerDown(thumb, { pointerType: "touch" })
+    fireEvent.pointerUp(thumb, { pointerType: "touch" })
+    fireEvent.click(thumb)
+    expect(onSelect).toHaveBeenCalledWith(3, "toggle")
+    expect(onOpen).not.toHaveBeenCalled()
   })
 })

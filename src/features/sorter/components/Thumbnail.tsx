@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { Check, FileImage, Video } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
@@ -31,6 +31,9 @@ const ThumbImage = ({ src, fallback }: { src: string; fallback: React.ReactNode 
   )
 }
 
+/** How long a touch is held before it starts selecting. */
+const LONG_PRESS_MS = 450
+
 interface ThumbnailProps {
   photo: PhotoFile
   index: number
@@ -50,6 +53,8 @@ interface ThumbnailProps {
    * Without it (the filmstrip) a click opens the photo and a checkbox button selects.
    */
   onSelect?: (index: number, mode: "only" | "toggle" | "range") => void
+  /** Grid only: something is selected. On a touch screen a tap then adds or removes a photo instead of opening it. */
+  selectionMode?: boolean
 }
 
 /**
@@ -68,7 +73,8 @@ export const Thumbnail = ({
   size = "md",
   onOpen,
   onToggleSelect,
-  onSelect
+  onSelect,
+  selectionMode = false
 }: ThumbnailProps) => {
   const { t } = useTranslation()
   const isVideo = photo.format.category === "video"
@@ -83,6 +89,36 @@ export const Thumbnail = ({
   )
 
   const marked = isCurrent || isSelected
+
+  // Touch (design-system/components/MediaThumbnail): a tap opens, a long press starts selecting, and while
+  // something is selected a tap adds or removes. The kind of pointer is read per event, so a laptop with a
+  // touch screen works both ways.
+  const pointerType = useRef("mouse")
+  const pressTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const longPressed = useRef(false)
+  const cancelPress = () => clearTimeout(pressTimer.current)
+  const onPointerDown = (e: React.PointerEvent) => {
+    pointerType.current = e.pointerType
+    longPressed.current = false
+    if (e.pointerType !== "touch" || !onSelect) return
+    pressTimer.current = setTimeout(() => {
+      longPressed.current = true
+      onSelect(index, "toggle")
+    }, LONG_PRESS_MS)
+  }
+  const onClick = (e: React.MouseEvent) => {
+    if (!onSelect) return
+    if (longPressed.current) {
+      longPressed.current = false // the press that started selecting is not also a tap
+      return
+    }
+    if (pointerType.current === "touch") {
+      if (selectionMode) onSelect(index, "toggle")
+      else onOpen(index)
+      return
+    }
+    onSelect(index, e.shiftKey ? "range" : e.ctrlKey || e.metaKey ? "toggle" : "only")
+  }
 
   return (
     <div className={cn("flex shrink-0 flex-col gap-1", size === "sm" ? "h-16 w-16 md:h-20 md:w-20" : "w-full")}>
@@ -100,8 +136,13 @@ export const Thumbnail = ({
         {onSelect ? (
           <button
             type="button"
-            onClick={e => onSelect(index, e.shiftKey ? "range" : e.ctrlKey || e.metaKey ? "toggle" : "only")}
-            onDoubleClick={() => onOpen(index)}
+            onPointerDown={onPointerDown}
+            onPointerUp={cancelPress}
+            onPointerLeave={cancelPress}
+            onPointerCancel={cancelPress}
+            onContextMenu={e => pointerType.current === "touch" && e.preventDefault()}
+            onClick={onClick}
+            onDoubleClick={() => pointerType.current !== "touch" && onOpen(index)}
             onKeyDown={e => {
               if (e.key === "Enter") onOpen(index)
             }}
