@@ -27,7 +27,7 @@ const ChangelogTimeline = lazy(() =>
     .catch(() => ({ default: ChangelogUnavailable }))
 )
 
-const TABS = ["shortcuts", "appearance", "about", "changelog"] as const
+const TABS = ["about", "appearance", "shortcuts", "changelog"] as const
 
 // Vertical list beside the content on desktop; a scrollable row under the title on phones.
 const TAB_LIST =
@@ -68,7 +68,7 @@ export const SettingsPanel = ({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent dialogClassName="sm:max-w-3xl" className="gap-0 p-0">
         <DialogHeader className="px-5 pt-6 pb-4 sm:px-6 sm:py-4">
-          <DialogTitle className="max-sm:text-center">{t("settings.title")}</DialogTitle>
+          <DialogTitle>{t("settings.title")}</DialogTitle>
           <DialogDescription className="sr-only">{t("settings.description")}</DialogDescription>
         </DialogHeader>
 

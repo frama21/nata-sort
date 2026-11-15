@@ -32,6 +32,7 @@ const Row = ({
 }: {
   label: string
   hint?: string
+  /** The control goes under the name; its hint then goes under the control. */
   stacked?: boolean
   children: ReactNode
 }) => (
@@ -44,13 +45,14 @@ const Row = ({
   >
     <span className={stacked ? "flex min-w-0 flex-col gap-0.5" : "flex min-w-0 flex-1 basis-48 flex-col gap-0.5"}>
       <span className="text-sm font-medium">{label}</span>
-      {hint && <span className="text-xs text-muted-foreground">{hint}</span>}
+      {hint && !stacked && <span className="text-xs text-muted-foreground">{hint}</span>}
     </span>
     {children}
+    {hint && stacked && <span className="text-xs text-muted-foreground">{hint}</span>}
   </div>
 )
 
-/** Language, theme, accent colour and "Reduce motion" (design-system/components/SettingsDialog). Each persists on its own (localStorage). */
+/** Language, theme, accent color and "Reduce animations" (design-system/components/SettingsDialog). Each persists on its own (localStorage). */
 export const AppearanceTab = () => {
   const { t, i18n } = useTranslation()
   const { theme, setTheme, accent, setAccent, reduceMotion, setReduceMotion } = useTheme()

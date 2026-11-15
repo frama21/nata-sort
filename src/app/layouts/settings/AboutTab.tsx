@@ -10,7 +10,7 @@ import { appConfig } from "../../config"
 const ABOUT_TOPICS = ["privacy", "browser", "progress", "safety"] as const
 
 const Row = ({ label, children }: { label: string; children: ReactNode }) => (
-  <div className="flex items-center justify-between gap-4 border-b border-border py-2.5 text-sm first:pt-0">
+  <div className="flex items-center justify-between gap-4 py-2.5 text-sm first:pt-0 last:pb-0">
     <span className="text-muted-foreground">{label}</span>
     <span className="min-w-0 truncate text-right">{children}</span>
   </div>
@@ -25,7 +25,7 @@ export const AboutTab = () => {
 
   return (
     <div className="grid gap-4">
-      <div>
+      <div className="border-b border-border pb-4">
         <Row label={t("settings.aboutApp")}>{appConfig.name}</Row>
         <Row label={t("settings.aboutVersion")}>{appConfig.version}</Row>
         <Row label={t("settings.aboutDatabase")}>{DB_VERSION}</Row>

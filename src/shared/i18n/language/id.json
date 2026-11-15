@@ -267,7 +267,7 @@
   "shortcuts.openSettings": "Buka Pengaturan",
   "settings.language": "Bahasa",
   "settings.languageHint": "Berlaku langsung, tanpa muat ulang.",
-  "settings.accentHint": "Mewarnai tombol utama dan potongan logo. Bawaan: teal.",
+  "settings.accentHint": "Mewarnai cincin pilihan, baris aktif di sidebar, dan target seret.",
   "settings.reduceMotionHint": "Matikan gerak geser dan skala; fade tetap. Pengaturan perangkat tidak dipakai.",
   "settings.aboutDatabase": "Format database",
   "settings.aboutApp": "Aplikasi",

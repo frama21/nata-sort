@@ -114,7 +114,7 @@ test("the Reduce motion switch in Settings stops slides and scales and survives 
 
   await page.getByRole("button", { name: "Help & settings" }).click()
   await page.getByRole("tab", { name: "Appearance" }).click()
-  await page.getByRole("switch", { name: "Reduce motion" }).click()
+  await page.getByRole("switch", { name: "Reduce animations" }).click()
   await expect(html).toHaveAttribute("data-reduce-motion", "true")
   expect(await html.evaluate(el => getComputedStyle(el).getPropertyValue("--motion").trim())).toBe("0")
 
