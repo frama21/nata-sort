@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { CheckCircle2, Image as ImageIcon, LayoutGrid, CheckCheck, FolderOpen, Info } from "lucide-react"
+import { CheckCircle2, Image as ImageIcon, LayoutGrid, CheckCheck, FolderOpen, PanelRight } from "lucide-react"
 
 import { Button } from "@/shared/components/ui/button"
 import { Alert, AlertTitle } from "@/shared/components/ui/alert"
@@ -233,13 +233,14 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
               )}
               {!isWide && (
                 <Button
+                  variant="text"
                   size="small"
-                  className="max-sm:w-11 max-sm:px-0"
+                  icon
+                  label={t("editor.openInfo")}
                   aria-expanded={isMid ? floatingInfo : undefined}
                   onClick={() => (isMid ? setInfoOpen(open => !open) : setSheet("info"))}
                 >
-                  <Info />
-                  <span className="max-sm:sr-only">{t("editor.openInfo")}</span>
+                  <PanelRight />
                 </Button>
               )}
             </div>

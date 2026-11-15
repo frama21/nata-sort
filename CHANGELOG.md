@@ -11,6 +11,7 @@ All notable changes to this project are documented in this file.
   from the right (no scrim; its toolbar button or Escape closes it). Below 720 px: the phone layout, where
   the panels are sheets. The status bar shows from 720 px, and a screen is no longer treated as a phone or a
   desktop by its pointer.
+  The button that opens the info panel is an icon button ("Show details") with a tooltip.
 - **View switch, top bar centre and filmstrip, adjusted.** After a pointer choice the Single | Grid switch gives the
   focus back to the page, so the arrow keys keep moving between photos; the switch sits in the space between
   the project name and the right group instead of over the bar; the filmstrip is a strip at the bottom of

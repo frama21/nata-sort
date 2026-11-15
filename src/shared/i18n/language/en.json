@@ -211,7 +211,7 @@
   "statusbar.photos": "{count} photos",
   "statusbar.left": "{count} left",
   "editor.openFolders": "Folders",
-  "editor.openInfo": "Info",
+  "editor.openInfo": "Show details",
   "editor.infoPanel": "Photo details",
   "sorter.leaveTitle": "Leave this page?",
   "sorter.leaveStay": "Stay",
