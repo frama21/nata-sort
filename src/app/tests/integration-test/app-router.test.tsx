@@ -39,16 +39,18 @@ describe("app router", () => {
     expect([...nav.querySelectorAll("a")].map(a => a.textContent)).toEqual(["Sortir", "Bantuan"])
   })
 
-  it("keeps the top bar minimal on the start screen: no navigation, only the settings button", async () => {
+  it("keeps the top bar minimal on the start screen: no navigation, only the help and settings buttons", async () => {
     renderAt("/", [
       pageRoute("/", "Home", { nav: { label: "Sortir", order: 0 } }),
       pageRoute("/help", "Help", { nav: { label: "Bantuan", order: 10 } })
     ])
     expect(await screen.findByRole("heading", { name: "Home" })).toBeInTheDocument()
     expect(screen.queryByRole("navigation", { name: "Main navigation" })).not.toBeInTheDocument()
-    // No logo link; the suite switcher's "NATA" is the current app, marked aria-current.
-    expect(screen.queryByRole("link", { name: "NATA", current: false })).not.toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Help & settings" })).toBeInTheDocument()
+    // No logo link and no suite switcher (design-system Launcher): just the two icon buttons.
+    expect(screen.queryByRole("link", { name: "NATA" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("navigation", { name: "Suite apps" })).not.toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Shortcuts and help" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Settings" })).toBeInTheDocument()
   })
 
   it("shows the not-found page for an unknown path", async () => {

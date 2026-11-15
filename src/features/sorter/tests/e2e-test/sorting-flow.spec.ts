@@ -91,7 +91,7 @@ test("arrow keys in the move mode control switch the mode without changing the p
 })
 
 test("shortcuts are ignored while the shortcuts dialog is open", async ({ page }) => {
-  const trigger = page.getByRole("button", { name: "Help & settings" })
+  const trigger = page.getByRole("button", { name: "Shortcuts and help" })
   await trigger.click()
   const dialog = page.getByRole("dialog", { name: "Settings" })
   await expect(dialog).toBeVisible()
@@ -108,7 +108,7 @@ test("shortcuts are ignored while the shortcuts dialog is open", async ({ page }
 })
 
 test("the settings dialog opens on Shortcuts and has Appearance, About and Changelog tabs", async ({ page }) => {
-  await page.getByRole("button", { name: "Help & settings" }).click()
+  await page.getByRole("button", { name: "Shortcuts and help" }).click()
   const dialog = page.getByRole("dialog", { name: "Settings" })
   await expect(dialog.getByRole("tab", { name: "Shortcuts" })).toHaveAttribute("aria-selected", "true")
   await expect(dialog.getByText("Undo the last action")).toBeVisible()
@@ -130,6 +130,6 @@ test("the settings dialog opens on Shortcuts and has Appearance, About and Chang
   // Reopening always lands on Shortcuts, not on the tab that was open last.
   await page.keyboard.press("Escape")
   await expect(dialog).toBeHidden()
-  await page.getByRole("button", { name: "Help & settings" }).click()
+  await page.getByRole("button", { name: "Shortcuts and help" }).click()
   await expect(dialog.getByRole("tab", { name: "Shortcuts" })).toHaveAttribute("aria-selected", "true")
 })

@@ -21,8 +21,8 @@ interface NavbarProps {
 
 /**
  * Top bar: mark + name, main views in the centre, then Close project (while one is open) and the
- * Settings/help button, with the file-activity indicator beside them. On the start screen it shrinks to just the help button, with no
- * background or border, because the page already shows the logo.
+ * Settings/help button, with the file-activity indicator beside them. On the start screen it shrinks to the two icon buttons (help, settings), with no
+ * background or border, and no suite switcher (design-system Launcher).
  */
 export const Navbar = ({ navRoutes }: NavbarProps) => {
   const { t } = useTranslation()
@@ -44,7 +44,7 @@ export const Navbar = ({ navRoutes }: NavbarProps) => {
         minimal ? "border-transparent bg-transparent" : "border-border bg-surface"
       )}
     >
-      <div className="grid h-12 grid-cols-[auto_1fr_auto] items-center gap-2 px-3 md:px-4">
+      <div className={cn("grid h-12 grid-cols-[auto_1fr_auto] items-center gap-2 px-3", !minimal && "md:px-4")}>
         {minimal ? (
           <h1 className="sr-only">{appConfig.name}</h1>
         ) : (
@@ -97,7 +97,7 @@ export const Navbar = ({ navRoutes }: NavbarProps) => {
               <span className="max-sm:sr-only">{t("project.close")}</span>
             </Button>
           )}
-          <SuiteSwitcher />
+          {!minimal && <SuiteSwitcher />}
           <SettingsDialog />
         </div>
       </div>

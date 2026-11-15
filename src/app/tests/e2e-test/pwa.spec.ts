@@ -54,7 +54,7 @@ test("Settings explains how to install, and offers the button only when the brow
   page
 }) => {
   await page.goto("/")
-  await page.getByRole("button", { name: "Help & settings" }).click()
+  await page.getByRole("button", { name: "Shortcuts and help" }).click()
   await page.getByRole("tab", { name: "About" }).click()
   await expect(page.getByText("Use your browser's install option")).toBeVisible()
   await expect(page.getByRole("button", { name: "Install app" })).toHaveCount(0)

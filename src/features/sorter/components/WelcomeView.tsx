@@ -46,10 +46,9 @@ export const WelcomeView = ({ isLoading, onLoadDirectory, onOpenRecent, onDropFo
   }
 
   return (
-    <div data-launcher className="flex min-h-full flex-col px-4 max-md:pb-20">
-      {/* The block sits in the middle of the screen, at most 1000 px wide; the footer (4 rem tall) is pinned to the bottom. The top padding adds the footer's height
-          so the block's centre is the centre of the whole screen under the top bar. */}
-      <div className="@container mx-auto flex w-full max-w-[1000px] flex-1 items-center pt-[calc(1.5rem+4rem)] pb-6">
+    <div data-launcher className="grid min-h-full grid-rows-[1fr_auto] px-6 pt-6 pb-4">
+      {/* The block sits in the middle of the screen, at most 1000 px wide; the footer is one 12 px row, 16 px from the bottom. */}
+      <div className="@container mx-auto flex w-full max-w-[1000px] items-center">
         <div className="grid w-full grid-cols-1 gap-6 @min-[800px]:grid-cols-2 @min-[800px]:gap-x-12">
           {/* Left column (it dissolves into the grid in one column, where the frame sits between its two
               blocks). The logo is decorative: the top bar carries the page's "NATA" heading. */}
@@ -129,7 +128,7 @@ export const WelcomeView = ({ isLoading, onLoadDirectory, onOpenRecent, onDropFo
       </div>
 
       <footer
-        className="enter flex h-16 shrink-0 flex-wrap items-center justify-center gap-x-4 gap-y-1 text-center"
+        className="enter flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-center"
         style={index(5)}
       >
         <p className="text-xs text-muted-foreground">{t("welcome.requirement")}</p>

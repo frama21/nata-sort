@@ -94,7 +94,7 @@ export const RecentProjects = ({ disabled, onOpen }: RecentProjectsProps) => {
 
   return (
     <section aria-labelledby="recent-projects-title" className="w-full text-left">
-      <div className="overflow-hidden rounded-xl border border-border bg-surface">
+      <div className="overflow-hidden rounded-lg border border-border bg-surface">
         <h2
           id="recent-projects-title"
           className="px-4 pt-3 pb-2 text-[13px] leading-[18px] font-medium text-muted-foreground"
