@@ -12,10 +12,12 @@ export interface SliderProps {
   defaultValue?: number
   /** Satuan di belakang nilai, mis. "%". */
   unit?: string
+  /** Petunjuk singkat: label bergaris bawah titik-titik, petunjuk tampil lewat Tooltip. */
+  hint?: string
 }
 
 /** Pengatur nilai kontinu dengan nilai tabular di kanan; klik ganda mengembalikan ke nilai awal. */
-export function Slider({ label, min = -100, max = 100, defaultValue = 0, unit = "" }: SliderProps) {
+export function Slider({ label, min = -100, max = 100, defaultValue = 0, unit = "", hint }: SliderProps) {
   const id = useId()
   const [value, setValue] = useState(defaultValue)
   // Bipolar (min < 0 < max): isian dari titik nol, bukan dari kiri.
@@ -25,7 +27,7 @@ export function Slider({ label, min = -100, max = 100, defaultValue = 0, unit = 
   const shown = `${value > 0 && min < 0 ? "+" : ""}${value}${unit}`
   return (
     <div className="cs-slider">
-      <label htmlFor={id} className="cs-label">{label}</label>
+      <label htmlFor={id} className={hint ? "cs-label cs-label-hint" : "cs-label"} title={hint}>{label}</label>
       <output htmlFor={id} className="cs-slider-value">{shown}</output>
       <input
         id={id}

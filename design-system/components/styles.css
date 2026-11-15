@@ -556,3 +556,156 @@ button, a, [role="button"], [role="tab"], [role="switch"], label.cs-choice, .cs-
 .cs-tl-playhead::before { content: ""; position: absolute; top: 4px; left: -5px; width: 12px; height: 12px; border-radius: 3px 3px 6px 6px; background: var(--accent-strong); }
 @media (max-width: 719px) { .cs-tl { --tl-head: 48px; } .cs-tl-name, .cs-tl-toggles, .cs-tl-corner .cs-seg { display: none; } .cs-tl-head { justify-content: center; padding: 0; } }
 .cs-tl-corner .cs-seg-item { min-height: 24px; padding: 0 var(--space-2); font-size: 12px; }
+
+/* ---------- Slider: label petunjuk ---------- */
+.cs-label-hint { text-decoration: underline dotted var(--fg-subtle); text-underline-offset: 3px; cursor: help; }
+
+/* ---------- Menu: judul kelompok, lencana, nonaktif ---------- */
+.cs-menu-heading { padding: var(--space-2) var(--space-2) var(--space-1); font-size: 12px; line-height: 16px; font-weight: 500; color: var(--fg-muted); }
+.cs-menu-item .cs-badge { margin-left: auto; }
+.cs-menu-item .cs-badge + .cs-kbd { margin-left: var(--space-2); }
+.cs-menu-item:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* ---------- ListRow: daftar datar di panel ---------- */
+.cs-rowlist { list-style: none; margin: 0; padding: var(--space-1) 0; display: flex; flex-direction: column; }
+.cs-rowgroup + .cs-rowgroup { margin-top: var(--space-2); }
+.cs-rowgroup-title { margin: 0; padding: var(--space-1) var(--space-3); font-size: 12px; line-height: 16px; font-weight: 500; color: var(--fg-muted); }
+.cs-row { display: flex; align-items: center; gap: var(--space-1); min-height: 28px; padding-right: var(--space-1); border-radius: var(--radius-sm); }
+.cs-row-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-2); min-height: 28px; padding: 0 var(--space-2) 0 var(--space-3); border: 0; border-radius: inherit; background: none; color: var(--fg); font: inherit; font-size: 13px; line-height: 18px; text-align: left; cursor: pointer; }
+.cs-row-main:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--focus-inner), inset 0 0 0 4px var(--focus-outer); }
+.cs-row-two .cs-row-main { flex-direction: column; align-items: flex-start; gap: 0; padding-block: var(--space-1); }
+.cs-row-label { flex: 1; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-row-meta { flex: none; font-size: 12px; line-height: 16px; color: var(--fg-muted); font-variant-numeric: tabular-nums; }
+.cs-row-muted .cs-row-main { color: var(--fg-muted); }
+.cs-row[data-selected="true"] { background: var(--surface-3); }
+.cs-row[data-selected="true"] .cs-row-main { color: var(--fg); font-weight: 500; }
+.cs-row-actions { flex: none; display: inline-flex; gap: 2px; opacity: 0; }
+.cs-row:hover .cs-row-actions, .cs-row:focus-within .cs-row-actions { opacity: 1; }
+.cs-row-actions .cs-btn-icon { width: 24px; height: 24px; }
+@media (hover: hover) and (pointer: fine) { .cs-row:not([data-selected="true"]):hover { background: var(--surface-2); } }
+@media (pointer: coarse) {
+  .cs-row, .cs-row-main { min-height: var(--control-touch); }
+  .cs-row-actions { opacity: 1; }
+  .cs-row-actions .cs-btn-icon { width: var(--control-touch); height: var(--control-touch); }
+}
+
+/* ---------- PreviewPane: pratinjau 3:2 di atas daftar ---------- */
+.cs-preview { padding: var(--space-2); border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: var(--space-1); }
+.cs-preview-frame { aspect-ratio: 3 / 2; border-radius: var(--radius-md); background: var(--canvas); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.cs-preview-frame[data-has="true"] { background: linear-gradient(160deg, var(--sw, var(--surface-3)) 0 55%, color-mix(in srgb, var(--sw, var(--surface-3)) 55%, black)); }
+.cs-preview-idle { padding: 0 var(--space-3); font-size: 12px; line-height: 16px; color: var(--fg-muted); text-align: center; }
+.cs-preview-caption { margin: 0; font-size: 12px; line-height: 16px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- LookTile: galeri look di HP ---------- */
+.cs-lookstrip { display: flex; gap: var(--space-2); overflow-x: auto; scrollbar-width: none; padding: 2px; }
+.cs-lookstrip::-webkit-scrollbar { display: none; }
+.cs-look { flex: none; width: 84px; display: flex; flex-direction: column; gap: var(--space-1); padding: 0; border: 0; background: none; color: var(--fg-muted); font: inherit; cursor: pointer; transition: transform calc(120ms * var(--motion)) var(--ease-out); }
+.cs-look:active { transform: scale(calc(1 - 0.05 * var(--motion))); }
+.cs-look-img { width: 84px; height: 84px; border-radius: var(--radius-md); background: linear-gradient(160deg, var(--sw, var(--surface-3)) 0 55%, color-mix(in srgb, var(--sw, var(--surface-3)) 55%, black)); display: flex; align-items: center; justify-content: center; }
+.cs-look-img[data-kind="loading"] { background: var(--surface-3); animation: cs-pulse calc(1.4s / max(var(--motion), 0.001)) ease-in-out infinite; }
+.cs-look-img[data-kind="import"] { background: none; border: 1px dashed var(--border-strong); box-sizing: border-box; color: var(--fg-muted); }
+.cs-look[aria-pressed="true"] { color: var(--fg); font-weight: 500; }
+.cs-look[aria-pressed="true"] .cs-look-img { box-shadow: 0 0 0 2px var(--accent-strong); }
+.cs-look:focus-visible { outline: none; }
+.cs-look:focus-visible .cs-look-img { box-shadow: 0 0 0 2px var(--focus-inner), 0 0 0 4px var(--focus-outer); }
+.cs-look-name { font-size: 12px; line-height: 16px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- MaskList: panel masking RONA ---------- */
+.cs-masks { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-2); }
+.cs-masks > .cs-anchor { display: block; }
+.cs-masklist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.cs-mask { border-radius: var(--radius-sm); box-shadow: inset 2px 0 0 transparent; }
+.cs-mask[data-active="true"] { background: var(--surface-2); box-shadow: inset 2px 0 0 var(--accent-strong); }
+.cs-mask-part { margin-left: var(--space-3); box-shadow: inset 2px 0 0 var(--border-strong); }
+.cs-mask-part[data-active="true"] { box-shadow: inset 2px 0 0 var(--accent-strong); }
+.cs-mask-head { display: flex; align-items: center; gap: 2px; min-height: 32px; padding: 0 var(--space-1) 0 var(--space-2); }
+.cs-mask-head .cs-btn-icon { width: 28px; height: 28px; }
+.cs-mask-head .cs-btn[aria-pressed="false"] { color: var(--fg-subtle); }
+.cs-mask-glyph { width: 12px; font-size: 12px; color: var(--fg-muted); font-variant-numeric: tabular-nums; text-align: center; }
+.cs-mask-name { flex: 1; min-width: 0; height: 28px; padding: 0 var(--space-2); border: 0; border-radius: var(--radius-sm); background: none; color: var(--fg); font: inherit; font-size: 13px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.cs-mask-name[aria-current="true"] { font-weight: 500; }
+.cs-mask-name:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--focus-inner), 0 0 0 4px var(--focus-outer); }
+.cs-mask-body { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-1) var(--space-2) var(--space-3) var(--space-3); }
+.cs-mask-fields { display: flex; flex-direction: column; gap: var(--space-2); }
+.cs-mask-field { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.cs-mask-field .cs-select { min-width: 128px; height: var(--control-sm); }
+.cs-mask-brush { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-2); border-radius: var(--radius-md); background: var(--surface-3); }
+.cs-mask-note { margin: 0; font-size: 12px; line-height: 16px; color: var(--fg-muted); }
+.cs-masks-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding-top: var(--space-2); border-top: 1px solid var(--border); }
+@media (hover: hover) and (pointer: fine) { .cs-mask:not([data-active="true"]):hover { background: var(--surface-2); } }
+@media (pointer: coarse) {
+  .cs-mask-head, .cs-mask-name { min-height: var(--control-touch); }
+  .cs-mask-head .cs-btn-icon { width: var(--control-touch); height: var(--control-touch); }
+}
+
+/* ---------- CanvasGizmo: gizmo mask di atas foto ---------- */
+.cs-gizmo-stage { position: relative; width: 360px; max-width: 100%; aspect-ratio: 3 / 2; border-radius: var(--radius-md); overflow: hidden; background: linear-gradient(180deg, #8fa7bf 0 45%, #5d6b53 45% 100%); }
+.cs-gizmo { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; filter: drop-shadow(0 0 1px rgb(0 0 0 / 0.8)); }
+.cs-gz-line { fill: none; stroke: #fff; stroke-width: 1.5; }
+.cs-gz-guide { fill: none; stroke: #fff; stroke-width: 1; stroke-dasharray: 4 4; }
+.cs-gz-handle { fill: none; stroke: #fff; stroke-width: 2; }
+.cs-gz-solid { fill: #fff; }
+.cs-gz-rotate { stroke-dasharray: 3 2; }
+.cs-gz-badge { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); padding: 2px 6px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: color-mix(in srgb, var(--surface-2) 90%, transparent); color: var(--fg); font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; }
+
+/* ---------- TileGrid: pilihan bergambar ---------- */
+.cs-tiles { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr)); gap: var(--space-2); }
+.cs-tiles[data-cols="3"] { --cols: 3; } .cs-tiles[data-cols="4"] { --cols: 4; } .cs-tiles[data-cols="5"] { --cols: 5; }
+.cs-tiles[data-cols="0"] { display: flex; overflow-x: auto; scrollbar-width: none; padding: 2px; }
+.cs-tiles[data-cols="0"] .cs-tile { flex: none; width: 72px; }
+.cs-tile { position: relative; display: flex; flex-direction: column; gap: var(--space-1); color: var(--fg-muted); cursor: pointer; }
+.cs-tile-input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.cs-tile-img { aspect-ratio: var(--ratio, 1); border-radius: var(--radius-md); background: linear-gradient(160deg, var(--sw, var(--surface-3)) 0 55%, color-mix(in srgb, var(--sw, var(--surface-3)) 55%, black)); display: flex; align-items: center; justify-content: center; color: var(--fg-muted); }
+.cs-tile-img[data-none="true"] { background: linear-gradient(to top right, transparent calc(50% - 0.5px), var(--border-strong) 50%, transparent calc(50% + 0.5px)), var(--surface-3); }
+.cs-tile-sample { font-size: 20px; font-weight: 600; color: var(--fg); }
+.cs-tile-label { font-size: 12px; line-height: 16px; text-align: center; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.cs-tile-input:checked ~ .cs-tile-img { box-shadow: 0 0 0 2px var(--accent-strong); }
+.cs-tile-input:checked ~ .cs-tile-label { color: var(--fg); font-weight: 500; }
+.cs-tile-input:focus-visible ~ .cs-tile-img { box-shadow: 0 0 0 2px var(--focus-inner), 0 0 0 4px var(--focus-outer); }
+@media (hover: hover) and (pointer: fine) { .cs-tile:hover { color: var(--fg); } }
+
+/* ---------- AdjustRow: item penyesuaian KALA ---------- */
+.cs-adjrow { display: flex; gap: var(--space-1); overflow-x: auto; scrollbar-width: none; padding: 2px; }
+.cs-adj { flex: none; width: 72px; display: flex; flex-direction: column; align-items: center; gap: var(--space-1); padding: 0; border: 0; background: none; color: var(--fg-muted); font: inherit; cursor: pointer; }
+.cs-adj-icon { position: relative; width: 44px; height: 44px; border-radius: 50%; background: var(--surface-3); display: flex; align-items: center; justify-content: center; }
+.cs-adj-dot { position: absolute; top: 2px; right: 2px; width: 5px; height: 5px; border-radius: 50%; background: var(--fg); }
+.cs-adj-label { max-width: 100%; font-size: 12px; line-height: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-adj[aria-pressed="true"] { color: var(--fg); }
+.cs-adj[aria-pressed="true"] .cs-adj-icon { box-shadow: 0 0 0 2px var(--accent-strong); }
+.cs-adj:focus-visible { outline: none; }
+.cs-adj:focus-visible .cs-adj-icon { box-shadow: 0 0 0 2px var(--focus-inner), 0 0 0 4px var(--focus-outer); }
+
+/* ---------- PanelHeader dan PanelBar ---------- */
+.cs-phead { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--space-2); min-height: 48px; padding: 0 var(--space-2); }
+.cs-phead-start { justify-self: start; display: inline-flex; gap: var(--space-1); }
+.cs-phead-end { justify-self: end; display: inline-flex; gap: var(--space-1); }
+.cs-phead-title { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; }
+.cs-pbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding-top: var(--space-2); border-top: 1px solid var(--border); }
+
+/* ---------- SwatchPicker ---------- */
+.cs-swatches { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
+.cs-swatches[data-scroll="true"] { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.cs-sw { position: relative; flex: none; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 0; background: none; color: var(--fg-muted); cursor: pointer; }
+.cs-sw input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.cs-sw-dot { width: 32px; height: 32px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--border); pointer-events: none; }
+.cs-sw-tool { background: radial-gradient(circle, var(--surface-3) 16px, transparent 16.5px); }
+.cs-sw-tool[aria-pressed="true"] { color: var(--fg); }
+.cs-sw-none { background: linear-gradient(to top right, transparent calc(50% - 0.75px), var(--danger) 50%, transparent calc(50% + 0.75px)), var(--surface-3); }
+.cs-sw-rainbow { background: conic-gradient(#ff3b30, #ffcc00, #34c759, #00c7be, #007aff, #af52de, #ff3b30); box-shadow: inset 0 0 0 6px var(--surface-1); }
+.cs-sw input:checked + .cs-sw-dot { box-shadow: inset 0 0 0 1px var(--border), 0 0 0 2px var(--bg), 0 0 0 4px var(--fg); }
+.cs-sw input:focus-visible + .cs-sw-dot { box-shadow: 0 0 0 2px var(--focus-inner), 0 0 0 4px var(--focus-outer); }
+
+/* ---------- GraphEditor ---------- */
+.cs-graph { display: block; width: 100%; aspect-ratio: 2 / 1; border-radius: var(--radius-md); background: var(--canvas); box-shadow: inset 0 0 0 1px var(--border); overflow: visible; }
+.cs-graph-speed { aspect-ratio: auto; height: 136px; }
+.cs-graph-scope { aspect-ratio: 4 / 1; }
+.cs-graph-grid { stroke: var(--border); stroke-width: 1; }
+.cs-graph-axis { fill: var(--fg-subtle); font-size: 12px; font-variant-numeric: tabular-nums; }
+.cs-graph-ghost { fill: none; stroke: var(--fg-subtle); stroke-width: 1; opacity: 0.5; }
+.cs-graph-line { fill: none; stroke: var(--fg); stroke-width: 2; }
+.cs-graph-fill { fill: color-mix(in srgb, var(--fg) 60%, transparent); }
+.cs-graph-point { fill: var(--fg); stroke: var(--bg); stroke-width: 2; cursor: grab; }
+.cs-graph-point:focus-visible { outline: none; stroke: var(--focus-outer); stroke-width: 3; }
+.cs-graph-playhead { stroke: var(--accent-strong); stroke-width: 2; }
+.cs-wheel { position: relative; width: 100%; max-width: 176px; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, #fff 0, transparent 70%), conic-gradient(red, yellow, lime, cyan, blue, magenta, red); box-shadow: inset 0 0 0 1px var(--border); }
+.cs-wheel-puck { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px var(--brand-ink); }

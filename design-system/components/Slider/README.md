@@ -17,3 +17,11 @@ Pengatur nilai kontinu dengan label dan nilai tabular di kanan.
 ### Reset dan trek fungsional
 - Reset satu slider: klik ganda pada slider atau nilainya, dan tombol reset kecil (Button `text` `small` ikon, 24 px) yang muncul di kiri nilai hanya saat nilai berubah dari bawaan. Reset satu bagian lewat aksi ikon di kepala Accordion.
 - Slider yang nilainya berupa warna (Suhu, Tint, Hue) memakai trek gradien fungsional selebar trek, tanpa isian aksen; thumb tetap netral.
+
+### Label petunjuk
+- Slider dengan penjelasan (RONA: Density, Feather, Flow, Size di mask) memakai `hint`: label bergaris bawah titik-titik 1 px `fg-subtle`, kursor bantuan, petunjuk lewat Tooltip di sisi kiri (lebar maksimal 224 px). Di layar sentuh petunjuk muncul saat label diketuk.
+- Nilai berupa teks tabular (tanpa NumberField) boleh dipakai untuk setelan alat yang tidak masuk history (ukuran kuas).
+
+### Slider KALA (perilaku yang ada tetap)
+- Panah 1 langkah, Shift 10 langkah; roda tetikus saat fokus; klik ganda kembali ke bawaan (0 bila terpusat); klik nilai untuk mengetik (Enter simpan, Esc batal); seret nilai untuk scrub (300 px = rentang penuh). Langkah dalam 400 ms digabung jadi satu undo. Slider logaritmik (Speed) boleh punya tanda pada nilai preset.
+- Slider bertahap (StepSlider, "Stabilize"): trek dengan titik henti bernama (None, Minimal cropping, Recommended, Most stable), label henti 12 px `fg-muted` di bawah, henti terpilih `fg`.

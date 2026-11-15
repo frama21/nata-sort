@@ -19,6 +19,8 @@ Dialog di tengah (desktop) dan sheet bawah (mobile) dengan judul, isi, dan aksi.
 - Pegangan, radius, safe-area, dan gerak `ease-sheet` sama dengan sheet modal. Menggantikan dock khusus KALA.
 - Bedakan secara eksplisit: sheet modal memakai `role="dialog"` + `aria-modal="true"` dan `data-modal="true"`; sheet menempel memakai `aria-modal="false"` dan `data-modal="false"`. Penjaga pintasan keyboard app hanya mematikan pintasan saat ada lapisan `data-modal="true"` terbuka, supaya sortir dan edit tetap jalan saat panel menempel.
 
+- Ukuran sheet per panel (KALA SHEET_SIZES, tetap): fit/slim/compact tinggi mengikuti isi sampai batas di atas dengan strip timeline di atas sheet; medium 19,5 rem; tall sampai batas dock. Bar sheet memakai PanelHeader (aksi kiri, judul, centang tutup); centang hanya menutup karena perubahan langsung diterapkan. Di luar orientasi potret sheet menjadi modal.
+
 ## Sheet alat HP (layar edit)
 - Sheet menempel di atas ActionBar, tinggi mengikuti isi sampai maks 40dvh (35dvh bila tinggi layar < 760 px); kepala 40 px: kiri tombol kembali "Semua alat" (saat di dalam alat), tengah pegangan, kanan Urungkan, Ulangi, Info (Button `text` `small` ikon).
 
