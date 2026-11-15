@@ -39,7 +39,7 @@ const Row = ({
         disabled={disabled}
         onClick={() => onOpen(project.id)}
         title={new Date(project.updatedAt).toLocaleString(i18n.language)}
-        className="grid min-w-0 flex-1 grid-cols-[32px_minmax(0,1fr)] items-center gap-3 self-stretch py-2 pl-4 text-left outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--focus-inner),inset_0_0_0_4px_var(--focus-outer)] disabled:pointer-events-none disabled:opacity-50"
+        className="grid min-w-0 flex-1 grid-cols-[32px_minmax(0,1fr)] items-center gap-3 self-stretch py-2 pl-4 text-left outline-none focus-ring-inset disabled:pointer-events-none disabled:opacity-50"
       >
         <span
           aria-hidden

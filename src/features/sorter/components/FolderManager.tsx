@@ -199,7 +199,7 @@ export const FolderManager = ({
                   type="button"
                   onClick={() => onAssign(currentIndex, folder.id)}
                   aria-label={t("folder.sortToAria", { name: folder.name })}
-                  className="flex h-full min-w-0 flex-1 items-center gap-2 rounded-md pl-2 text-left outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--focus-inner),inset_0_0_0_4px_var(--focus-outer)]"
+                  className="flex h-full min-w-0 flex-1 items-center gap-2 rounded-md pl-2 text-left outline-none focus-ring-inset"
                 >
                   <FolderDot color={folder.color} className="size-2.5" />
                   <span className="min-w-0 flex-1 truncate text-sm">{folder.name}</span>
@@ -211,7 +211,7 @@ export const FolderManager = ({
                     type="button"
                     onClick={() => setRecordingId(id => (id === folder.id ? null : folder.id))}
                     aria-label={t("folder.editShortcutAria", { name: folder.name })}
-                    className="mx-1 flex h-full shrink-0 cursor-pointer items-center rounded-md px-1 text-xs outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--focus-inner),inset_0_0_0_4px_var(--focus-outer)]"
+                    className="mx-1 flex h-full shrink-0 cursor-pointer items-center rounded-md px-1 text-xs outline-none focus-ring-inset"
                   >
                     {recordingId === folder.id ? (
                       <span className="font-medium">{t("folder.recordingShort")}</span>

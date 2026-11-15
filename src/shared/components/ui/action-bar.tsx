@@ -56,7 +56,7 @@ export const ActionBarItem = ({
     type="button"
     data-primary={primary ? "true" : undefined}
     className={cn(
-      "flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-md text-xs leading-4 text-muted-foreground outline-none select-none active:text-foreground focus-visible:shadow-[inset_0_0_0_2px_var(--focus-inner),inset_0_0_0_4px_var(--focus-outer)] disabled:opacity-40 data-[primary=true]:text-accent-strong [&_svg]:size-5",
+      "flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-md text-xs leading-4 text-muted-foreground outline-none select-none active:text-foreground focus-ring-inset disabled:opacity-40 data-[primary=true]:text-accent-strong [&_svg]:size-5",
       className
     )}
     {...props}

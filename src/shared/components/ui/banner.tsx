@@ -1,15 +1,16 @@
 import type { ReactNode } from "react"
-import { CircleAlert, Info, TriangleAlert } from "lucide-react"
+import { CheckCircle2, CircleAlert, Info, TriangleAlert } from "lucide-react"
 
 import { cn } from "@/shared/lib/utils"
 
 // A message that stays above the work area until its cause is gone (design-system/components/Banner).
-// Warning and danger also have a coloured border, not only a coloured icon; danger is an alert.
+// Success, warning and danger also have a coloured border, not only a coloured icon; danger is an alert.
 
-type BannerTone = "info" | "warning" | "danger"
+type BannerTone = "info" | "success" | "warning" | "danger"
 
 const ICON: Record<BannerTone, ReactNode> = {
   info: <Info className="text-muted-foreground" />,
+  success: <CheckCircle2 className="text-success" />,
   warning: <TriangleAlert className="text-warning" />,
   danger: <CircleAlert className="text-destructive" />
 }
@@ -17,7 +18,7 @@ const ICON: Record<BannerTone, ReactNode> = {
 /**
  * The banner.
  * @param props The component props.
- * @param props.tone `info` (default), `warning` or `danger`.
+ * @param props.tone `info` (default), `success`, `warning` or `danger`.
  * @param props.title What happened.
  * @param props.children What it means and the next step.
  * @param props.action The action buttons, at the right and centred on the banner.
@@ -39,7 +40,13 @@ export const Banner = ({
     role={tone === "danger" ? "alert" : "status"}
     className={cn(
       "flex items-start gap-3 rounded-md border bg-surface p-3",
-      tone === "warning" ? "border-warning" : tone === "danger" ? "border-destructive" : "border-border"
+      tone === "success"
+        ? "border-success"
+        : tone === "warning"
+          ? "border-warning"
+          : tone === "danger"
+            ? "border-destructive"
+            : "border-border"
     )}
   >
     <span aria-hidden className="inline-flex [&_svg]:size-4">

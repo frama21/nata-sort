@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useBlocker } from "react-router"
-import { AlertTriangleIcon, XIcon } from "lucide-react"
+import { XIcon } from "lucide-react"
 
-import { Alert, AlertAction, AlertTitle } from "@/shared/components/ui/alert"
+import { Banner } from "@/shared/components/ui/banner"
 import { Button } from "@/shared/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/components/ui/dialog"
 import { useProjectStore } from "@/shared/stores/project.store"
@@ -90,15 +90,17 @@ export const SorterPage = () => {
   return (
     <>
       {fs.error && (
-        <Alert variant="destructive" className="m-3 w-auto max-w-md">
-          <AlertTriangleIcon />
-          <AlertTitle>{fs.error}</AlertTitle>
-          <AlertAction>
-            <Button variant="text" icon size="small" label={t("common.close")} onClick={fs.clearError}>
-              <XIcon />
-            </Button>
-          </AlertAction>
-        </Alert>
+        <div className="m-3 max-w-md">
+          <Banner
+            tone="danger"
+            title={fs.error}
+            action={
+              <Button variant="text" icon size="small" label={t("common.close")} onClick={fs.clearError}>
+                <XIcon />
+              </Button>
+            }
+          />
+        </div>
       )}
 
       <div className="relative h-full">

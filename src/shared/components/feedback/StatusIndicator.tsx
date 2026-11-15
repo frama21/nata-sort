@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { CheckCircle2, XIcon, XCircle } from "lucide-react"
 
+import { Button } from "@/shared/components/ui/button"
 import { Spinner } from "@/shared/components/ui/spinner"
 import { useMediaQuery } from "@/shared/lib/useMediaQuery"
 import { isActivityStatus, useStatusStore, type StatusItem } from "@/shared/stores/status.store"
@@ -47,14 +48,16 @@ const Toast = ({ status }: { status: StatusItem }) => {
       </span>
       <span className="min-w-0 flex-1 break-words">{status.message}</span>
       {status.type !== "loading" && (
-        <button
-          type="button"
+        <Button
+          variant="text"
+          size="small"
+          icon
+          label={t("common.close")}
           onClick={() => setLeaving(true)}
-          aria-label={t("common.close")}
-          className="-my-1 -mr-1 grid size-6 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground pointer-coarse:size-11"
+          className="-my-1 -mr-1 size-6 shrink-0 pointer-coarse:size-11"
         >
-          <XIcon className="size-4" />
-        </button>
+          <XIcon />
+        </Button>
       )}
     </div>
   )

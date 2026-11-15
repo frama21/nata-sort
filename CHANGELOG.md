@@ -6,6 +6,7 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
+- **Shared components, no duplicates:** the inline messages use one `Banner` (new `success` tone; the old `Alert` is removed), the colour circles of the folder palette and the accent picker are one `SwatchRadio` (the accent picker now shows the keyboard focus ring), the activity indicator uses `Spinner`, the toast's close button is a `Button`, and the two-tone focus ring is `focus-ring` / `focus-ring-inset` in `globals.css`. Behaviour, texts and aria are unchanged.
 - **Token guard:** `pnpm check:tokens` fails when a file under `src/` gains a colour literal (hex, `rgb()`, `hsl()`, `oklch()`…); the baseline is `scripts/token-literals-baseline.json` (currently empty). `pnpm check` chains lint, typecheck and the `check:*` scripts.
 - **Settings dialog:** the line under the "Settings" title is gone, as in the design system; only the vertical divider between the section list and the content remains.
 

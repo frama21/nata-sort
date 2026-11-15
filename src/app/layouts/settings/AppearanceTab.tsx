@@ -1,10 +1,11 @@
 import { useRef, type KeyboardEvent, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
-import { Check, Moon, Sun } from "lucide-react"
+import { Moon, Sun } from "lucide-react"
 
 import { SegmentedControl } from "@/shared/components/ui/segmented-control"
 import { Select } from "@/shared/components/ui/select"
 import { Switch } from "@/shared/components/ui/switch"
+import { SwatchRadio } from "@/shared/components/ui/swatch-radio"
 import { useMediaQuery } from "@/shared/lib/useMediaQuery"
 import { useShortcutHints } from "@/shared/stores/shortcut-hints.store"
 import { useTheme } from "../../providers"
@@ -122,21 +123,15 @@ export const AppearanceTab = () => {
           {ACCENTS.map(a => {
             const on = a.value === accent
             return (
-              <button
+              <SwatchRadio
                 key={a.value}
-                type="button"
-                role="radio"
-                aria-checked={on}
+                size="md"
+                selected={on}
                 aria-label={t(a.labelKey)}
                 title={t(a.labelKey)}
-                tabIndex={on ? 0 : -1}
                 onClick={() => setAccent(a.value)}
-                className={`grid size-7 place-items-center rounded-full pointer-coarse:size-11 ${a.swatch} text-brand-ink outline-none ${
-                  on ? "shadow-[0_0_0_2px_var(--surface-2),0_0_0_4px_var(--fg)]" : ""
-                }`}
-              >
-                {on && <Check aria-hidden className="size-4" />}
-              </button>
+                className={a.swatch}
+              />
             )
           })}
         </div>

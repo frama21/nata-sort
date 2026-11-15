@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next"
-import { CheckCircle2, Loader2Icon } from "lucide-react"
+import { CheckCircle2 } from "lucide-react"
 
+import { Spinner } from "@/shared/components/ui/spinner"
 import type { Activity } from "@/shared/lib/activity"
 import { cn } from "@/shared/lib/utils"
 
@@ -32,7 +33,7 @@ export const ActivityIndicator = ({ activity, flush }: { activity: Activity; flu
       >
         <span className="flex min-w-0 items-center gap-2">
           {busy ? (
-            <Loader2Icon className="size-4 shrink-0 animate-spin text-foreground" />
+            <Spinner aria-hidden role="presentation" className="shrink-0 text-foreground" />
           ) : (
             <CheckCircle2 className="size-4 shrink-0 text-success" />
           )}

@@ -1,9 +1,8 @@
 import { useRef, type KeyboardEvent, type ReactNode } from "react"
 import { Popover } from "@base-ui/react/popover"
-import { Check } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
-import { cn } from "@/shared/lib/utils"
+import { SwatchRadio } from "@/shared/components/ui/swatch-radio"
 import { FOLDER_COLORS } from "../constants/sorter.constants"
 
 /**
@@ -85,22 +84,13 @@ export const FolderColorPopover = ({
               {FOLDER_COLORS.map((color, i) => {
                 const on = current === color
                 return (
-                  <button
+                  <SwatchRadio
                     key={color}
-                    type="button"
-                    role="radio"
-                    aria-checked={on}
+                    selected={on}
                     aria-label={t("folder.colorOption", { n: i + 1 })}
-                    tabIndex={on ? 0 : -1}
                     onClick={() => onPick(color)}
-                    className={cn(
-                      "grid size-5 place-items-center rounded-full text-brand-ink outline-none focus-visible:shadow-[0_0_0_2px_var(--focus-inner),0_0_0_4px_var(--focus-outer)] pointer-coarse:size-8",
-                      color,
-                      on && "shadow-[0_0_0_2px_var(--surface-2),0_0_0_4px_var(--fg)]"
-                    )}
-                  >
-                    {on && <Check aria-hidden className="size-3" />}
-                  </button>
+                    className={color}
+                  />
                 )
               })}
             </div>

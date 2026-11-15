@@ -400,3 +400,23 @@
     opacity: 0.35;
   }
 }
+
+/* The suite's two-tone focus ring on a control that draws its own outline: outside (`focus-ring`) or, for
+   rows that touch their neighbours, inside (`focus-ring-inset`). Keyboard focus only. */
+@utility focus-ring {
+  &:focus-visible {
+    outline: none;
+    box-shadow:
+      0 0 0 2px var(--focus-inner),
+      0 0 0 4px var(--focus-outer);
+  }
+}
+
+@utility focus-ring-inset {
+  &:focus-visible {
+    outline: none;
+    box-shadow:
+      inset 0 0 0 2px var(--focus-inner),
+      inset 0 0 0 4px var(--focus-outer);
+  }
+}

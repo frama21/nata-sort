@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { CheckCircle2, CheckCheck, FolderOpen, Image as ImageIcon, LayoutGrid, PanelRight } from "lucide-react"
+import { CheckCheck, FolderOpen, Image as ImageIcon, LayoutGrid, PanelRight } from "lucide-react"
 
 import { Button } from "@/shared/components/ui/button"
-import { Alert, AlertTitle } from "@/shared/components/ui/alert"
+import { Banner } from "@/shared/components/ui/banner"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/shared/components/ui/dialog"
 import { isInsideModal } from "@/shared/lib/modal"
 import { cn } from "@/shared/lib/utils"
@@ -260,10 +260,7 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
 
           <ProgressBar current={fs.currentIndex} total={totalPhotos} sorted={sortedCount} />
           {allSorted && (
-            <Alert variant="success">
-              <CheckCircle2 />
-              <AlertTitle>{t("editor.allSorted", { count: totalPhotos })}</AlertTitle>
-            </Alert>
+            <Banner tone="success" title={t("editor.allSorted", { count: totalPhotos })} />
           )}
 
           {viewMode === "single" ? (
