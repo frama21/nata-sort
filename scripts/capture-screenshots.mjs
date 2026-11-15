@@ -5,7 +5,7 @@
 import { chromium } from "@playwright/test"
 import { mkdir } from "node:fs/promises"
 
-const base = process.argv[2] ?? "http://localhost:4180"
+const base = process.argv[2] ?? "http://localhost:4175"
 const out = new URL("../public/screenshots/", import.meta.url).pathname
 await mkdir(out, { recursive: true })
 
@@ -16,7 +16,7 @@ const shots = [
 
 const browser = await chromium.launch()
 for (const { file, viewport, scale, ...rest } of shots) {
-  const context = await browser.newContext({ viewport, deviceScaleFactor: scale, colorScheme: "dark", ...rest })
+  const context = await browser.newContext({ viewport, deviceScaleFactor: scale, colorScheme: "dark", serviceWorkers: "block", ...rest })
   const page = await context.newPage()
   await page.addInitScript(() => {
     window.showDirectoryPicker = async () =>
@@ -47,7 +47,7 @@ for (const { file, viewport, scale, ...rest } of shots) {
       await w.close()
     }
   })
-  await page.getByRole("button", { name: "Choose Photo Folder" }).click()
+  await page.getByRole("button", { name: "Open folder" }).click()
   await page.getByRole("img", { name: "IMG_0001.png" }).waitFor()
   await page.waitForTimeout(800)
   await page.screenshot({ path: `${out}${file}` })
