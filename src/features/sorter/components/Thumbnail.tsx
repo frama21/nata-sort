@@ -75,51 +75,60 @@ export const Thumbnail = ({
     </span>
   )
 
-  return (
-    <div
-      className={cn(
-        "relative shrink-0 overflow-hidden rounded-md border bg-surface-hover",
-        size === "sm" ? "h-16 w-16 md:h-20 md:w-20" : "aspect-square w-full",
-        // Current and selected both read as the accent ring; the check button tells them apart.
-        isCurrent || isSelected ? "border-accent-strong ring-2 ring-accent-strong" : "border-border"
-      )}
-    >
-      <button
-        type="button"
-        onClick={e => (e.shiftKey ? onToggleSelect(index, true) : onOpen(index))}
-        aria-label={t("thumb.view", { name: photo.name })}
-        aria-current={isCurrent ? "true" : undefined}
-        className="block h-full w-full cursor-pointer"
-      >
-        {thumbSrc ? <ThumbImage key={thumbSrc} src={thumbSrc} fallback={placeholder} /> : placeholder}
-      </button>
+  const marked = isCurrent || isSelected
 
-      {/* Selection checkbox (sibling of the open button — valid, focusable) */}
-      {isSelected && <SelectionMark />}
-      <button
-        type="button"
-        onClick={e => onToggleSelect(index, e.shiftKey)}
-        aria-label={t(isSelected ? "thumb.deselect" : "thumb.select", { name: photo.name })}
-        aria-pressed={isSelected}
+  return (
+    <div className={cn("flex shrink-0 flex-col gap-1", size === "sm" ? "h-16 w-16 md:h-20 md:w-20" : "w-full")}>
+      <div
         className={cn(
-          "absolute left-1 top-1 flex size-6 cursor-pointer items-center justify-center rounded-sm border transition-colors duration-(--dur-fast)",
-          isSelected
-            ? "border-foreground bg-foreground text-background"
-            : "border-foreground/60 bg-background/60 text-transparent hover:text-foreground"
+          // The picture sits on the canvas with large corners; a 1 px outline, or 2 px accent-strong when it is
+          // the current or a selected one, is drawn over it (design-system/components/MediaThumbnail).
+          "relative overflow-hidden rounded-lg bg-canvas after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:content-['']",
+          size === "sm" ? "size-full" : "aspect-[3/2] w-full",
+          marked
+            ? "after:shadow-[inset_0_0_0_2px_var(--accent-strong)]"
+            : "after:shadow-[inset_0_0_0_1px_var(--border)]"
         )}
       >
-        <Check className="size-3.5" />
-      </button>
-
-      {folderMeta && (
-        <span
-          className="absolute inset-x-1 bottom-1 flex items-center gap-1.5 rounded-sm border border-border bg-surface-raised px-1.5 py-0.5 text-xs leading-none text-foreground"
-          title={folderMeta.name}
+        <button
+          type="button"
+          onClick={e => (e.shiftKey ? onToggleSelect(index, true) : onOpen(index))}
+          aria-label={t("thumb.view", { name: photo.name })}
+          aria-current={isCurrent ? "true" : undefined}
+          className="block h-full w-full cursor-pointer"
         >
-          <FolderDot color={folderMeta.color} />
-          {size === "md" && <span className="truncate">{folderMeta.name}</span>}
-        </span>
-      )}
+          {thumbSrc ? <ThumbImage key={thumbSrc} src={thumbSrc} fallback={placeholder} /> : placeholder}
+        </button>
+
+        {/* Selection checkbox (sibling of the open button — valid, focusable) */}
+        {isSelected && <SelectionMark />}
+        <button
+          type="button"
+          onClick={e => onToggleSelect(index, e.shiftKey)}
+          aria-label={t(isSelected ? "thumb.deselect" : "thumb.select", { name: photo.name })}
+          aria-pressed={isSelected}
+          className={cn(
+            "absolute left-1 top-1 z-10 flex size-6 cursor-pointer items-center justify-center rounded-sm border transition-colors duration-(--dur-fast)",
+            isSelected
+              ? "border-foreground bg-foreground text-background"
+              : "border-foreground/60 bg-background/60 text-transparent hover:text-foreground"
+          )}
+        >
+          <Check className="size-3.5" />
+        </button>
+
+        {/* The sort status is a dark chip at the bottom left, readable on any photo. */}
+        {folderMeta && (
+          <span
+            className="absolute bottom-1.5 left-1.5 right-1.5 z-10 inline-flex h-5 w-fit max-w-[calc(100%-0.75rem)] items-center gap-1 rounded-md bg-brand-ink/72 px-1.5 text-xs text-brand-paper"
+            title={folderMeta.name}
+          >
+            <FolderDot color={folderMeta.color} />
+            {size === "md" && <span className="truncate">{folderMeta.name}</span>}
+          </span>
+        )}
+      </div>
+      {size === "md" && <span className="truncate text-xs leading-4 text-muted-foreground">{photo.name}</span>}
     </div>
   )
 }

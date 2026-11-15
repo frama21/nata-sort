@@ -6,6 +6,9 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
+- **Thumbnails follow the suite's MediaThumbnail.** The picture sits on the canvas with 12 px corners, a 1 px
+  outline (2 px accent when it is the current or a selected one) is drawn over it, the sort status is a dark
+  chip at the bottom left, and in the grid the file name is under the picture.
 - **Badges, empty screens and the update message follow the suite.** Badges have only the neutral and accent
   tones and status dots; empty and error screens show an icon, a title, one sentence and one button (the
   error pages keep one button each: Try again, Reload, Back to home); the "new version" message is the
