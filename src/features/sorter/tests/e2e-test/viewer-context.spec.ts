@@ -68,7 +68,7 @@ test.describe("on a short screen", () => {
     const main = page.locator("main")
     expect(await main.evaluate(el => el.scrollHeight > el.clientHeight)).toBe(true)
 
-    await page.getByRole("button", { name: "Next photo" }).last().focus()
+    await page.getByRole("button", { name: "Next", exact: true }).focus()
     for (let i = 0; i < 15; i++) await page.keyboard.press("ArrowRight")
     await expect(page.getByRole("img", { name: "photo_016.png" })).toBeVisible()
 

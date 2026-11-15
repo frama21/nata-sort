@@ -30,10 +30,12 @@ interface DropdownMenuProps {
   text?: string
   /** Where the list opens, relative to the trigger. */
   side?: "top" | "bottom"
+  /** Your own trigger element (it receives the menu's props), e.g. an action of the phone's action bar. */
+  trigger?: React.ReactElement
 }
 
 /** A "more actions" (⋮) button that opens a menu of `items`. */
-function DropdownMenu({ label, items, className, icon, text, side = "bottom" }: DropdownMenuProps) {
+function DropdownMenu({ label, items, className, icon, text, side = "bottom", trigger }: DropdownMenuProps) {
   // A menu opened from the keyboard appears without animation (design-system/components/Menu): that is
   // a repeated, deliberate action. A keyboard-made click has `detail === 0`; a mouse or touch tap does not.
   const [fromKeyboard, setFromKeyboard] = React.useState(false)
@@ -46,17 +48,19 @@ function DropdownMenu({ label, items, className, icon, text, side = "bottom" }: 
       }}
     >
       <Menu.Trigger
-        aria-label={text ? undefined : label}
+        aria-label={text || trigger ? undefined : label}
         data-slot="dropdown-menu-trigger"
         render={
-          text ? (
+          trigger ? (
+            trigger
+          ) : text ? (
             <Button variant="tonal" color="accent" size="small" appendIcon={<ChevronUp />} className={className} />
           ) : (
             <Button variant="text" size="small" icon className={className} />
           )
         }
       >
-        {text ?? icon ?? <MoreVertical aria-hidden />}
+        {trigger ? undefined : (text ?? icon ?? <MoreVertical aria-hidden />)}
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Positioner side={side} align="end" sideOffset={4} collisionPadding={8} className="z-(--z-popover)">

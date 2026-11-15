@@ -6,6 +6,12 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
+- **Phones get the suite's ActionBar.** Under 720 px a bottom bar with Previous, Sort (the main action, it opens
+  the folders sheet), Next and the Single/Grid switch replaces the folder buttons; with photos selected in
+  the grid it becomes "N selected", a folder action and Cancel. Sorting into a folder is now Sort, then the
+  folder's Sort button.
+- **Statistics and the recent log follow the panel guide.** Statistics is the progress bar and Total, Sorted
+  and Left rows (no tiles, no "ok" line); the log is up to three rows of an icon, a sentence and the time.
 - **Selected photos get the suite's SelectionBar.** A pill floats at the bottom centre of the grid: "N selected",
   one action that opens the folders to copy or move the selection into, and a button that clears it
   (Escape too). The count and Clear in the toolbar are gone.

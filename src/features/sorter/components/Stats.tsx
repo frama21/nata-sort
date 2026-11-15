@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next"
-import { ChartColumnDecreasing, CheckCircle2, XCircle } from "lucide-react"
+import { ChartColumnDecreasing } from "lucide-react"
 
 import { PanelSection } from "@/shared/components/ui/panel-section"
 import { Progress } from "@/shared/components/ui/progress"
@@ -7,54 +7,33 @@ import { Progress } from "@/shared/components/ui/progress"
 interface StatsProps {
   totalPhotos: number
   sortedCount: number
-  stats: {
-    success: number
-    failed: number
-    total: number
-  }
 }
 
-/** A compact metric tile: a tabular number over a small caption. */
-const Metric = ({ value, label }: { value: number; label: string }) => (
-  <div className="rounded-md border border-border px-3 py-2.5 text-center">
-    <p className="text-lg leading-none font-semibold tabular-nums">{value.toLocaleString()}</p>
-    <p className="mt-1 text-xs text-muted-foreground">{label}</p>
+/** One row of key and value; the value is tabular and sits at the right. */
+const KeyValue = ({ label, value }: { label: string; value: number }) => (
+  <div className="flex items-baseline justify-between gap-2 text-[13px] leading-[18px]">
+    <span className="text-muted-foreground">{label}</span>
+    <span className="tabular-nums">{value.toLocaleString()}</span>
   </div>
 )
 
-export const Stats = ({ totalPhotos, sortedCount, stats }: StatsProps) => {
+/**
+ * The statistics (design-system/components/PanelSection, "Isi umum"): the sort progress with its label and
+ * percentage, then Total, Sorted and Left as key and value rows, with no tiles and no extra status line.
+ * @returns The statistics section.
+ */
+export const Stats = ({ totalPhotos, sortedCount }: StatsProps) => {
   const { t } = useTranslation()
-  const unsorted = totalPhotos - sortedCount
   const pct = totalPhotos > 0 ? Math.round((sortedCount / totalPhotos) * 100) : 0
 
   return (
-    <PanelSection
-      icon={<ChartColumnDecreasing />}
-      title={t("stats.title")}
-      trailing={<span className="text-xs text-muted-foreground tabular-nums">{pct}%</span>}
-    >
-      <div className="space-y-3">
-        {/* Sorting progress */}
+    <PanelSection icon={<ChartColumnDecreasing />} title={t("stats.title")}>
+      <div className="flex flex-col gap-3">
         <Progress label={t("progress.sortAria")} value={pct} />
-
-        <div className="grid grid-cols-3 gap-2">
-          <Metric value={totalPhotos} label={t("stats.total")} />
-          <Metric value={sortedCount} label={t("stats.sorted")} />
-          <Metric value={unsorted} label={t("stats.remaining")} />
-        </div>
-
-        {/* Operation tallies */}
-        <div className="flex items-center gap-4 border-t border-border pt-3 text-xs">
-          <span className="inline-flex items-center gap-1.5 font-medium">
-            <CheckCircle2 aria-hidden className="size-3.5 text-success" />
-            <span className="tabular-nums">{stats.success}</span> {t("stats.success")}
-          </span>
-          {stats.failed > 0 && (
-            <span className="inline-flex items-center gap-1.5 font-medium">
-              <XCircle aria-hidden className="size-3.5 text-destructive" />
-              <span className="tabular-nums">{stats.failed}</span> {t("stats.failed")}
-            </span>
-          )}
+        <div className="flex flex-col gap-1">
+          <KeyValue label={t("stats.total")} value={totalPhotos} />
+          <KeyValue label={t("stats.sorted")} value={sortedCount} />
+          <KeyValue label={t("stats.remaining")} value={totalPhotos - sortedCount} />
         </div>
       </div>
     </PanelSection>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { CheckCircle2, Image as ImageIcon, LayoutGrid, CheckCheck, FolderOpen, PanelRight } from "lucide-react"
+import { CheckCircle2, CheckCheck, PanelRight } from "lucide-react"
 
 import { Button } from "@/shared/components/ui/button"
 import { Alert, AlertTitle } from "@/shared/components/ui/alert"
@@ -64,7 +64,6 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
     return () => window.removeEventListener("keydown", onKeyDown)
   }, [floatingInfo])
 
-  const stats = fs.getOperationStats()
   const baseCurrentPhoto = fs.getCurrentPhoto()
   const totalPhotos = fs.photos.length
   const selectedCount = fs.selectedKeys.size
@@ -137,7 +136,7 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
     <>
       <MetadataPanel photo={currentPhoto} />
       <OperationLog operations={fs.operations} />
-      <Stats totalPhotos={totalPhotos} sortedCount={sortedCount} stats={stats} />
+      <Stats totalPhotos={totalPhotos} sortedCount={sortedCount} />
     </>
   )
 
@@ -169,41 +168,6 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
           )}
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div
-              className="flex items-center gap-1 min-[720px]:hidden"
-              role="group"
-              aria-label={t("editor.viewMode")}
-            >
-              <Button
-                size="small"
-
-                className={cn(
-                  "max-sm:w-11 max-sm:px-0",
-                  viewMode === "single" ? "bg-accent-soft hover:bg-accent-soft" : undefined
-                )}
-
-                aria-pressed={viewMode === "single"}
-                onClick={() => setViewMode("single")}
-              >
-                <ImageIcon />
-                <span className="max-sm:sr-only">{t("editor.single")}</span>
-              </Button>
-              <Button
-                size="small"
-
-                className={cn(
-                  "max-sm:w-11 max-sm:px-0",
-                  viewMode === "grid" ? "bg-accent-soft hover:bg-accent-soft" : undefined
-                )}
-
-                aria-pressed={viewMode === "grid"}
-                onClick={() => setViewMode("grid")}
-              >
-                <LayoutGrid />
-                <span className="max-sm:sr-only">{t("editor.grid")}</span>
-              </Button>
-            </div>
-
             <div className="flex flex-wrap items-center gap-2">
               <Button
                 size="small"
@@ -215,12 +179,6 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
                 <CheckCheck />
                 <span className="max-sm:sr-only">{t("editor.selectUnsorted")}</span>
               </Button>
-              {!isMid && (
-                <Button size="small" className="max-sm:w-11 max-sm:px-0" onClick={() => setSheet("folders")}>
-                  <FolderOpen />
-                  <span className="max-sm:sr-only">{t("editor.openFolders")}</span>
-                </Button>
-              )}
               {!isWide && !(isMid && viewMode === "single") && (
                 <Button
                   variant="text"
@@ -298,7 +256,7 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
             />
           )}
           {/* The selection bar floats at the bottom centre of the grid area (a sticky item of the canvas column). */}
-          {viewMode === "grid" && (
+          {viewMode === "grid" && isMid && (
             <BatchActionBar
               count={selectedCount}
               folders={fs.folders}
@@ -374,19 +332,21 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
         </>
       )}
 
-      {/* Mobile Action Bar — hidden while multi-selecting (batch bar takes over) */}
-      {viewMode === "single" && selectedCount === 0 && (
-        <MobileActionBar
-          folders={fs.folders}
-          moveMode={fs.moveMode}
-          currentIndex={fs.currentIndex}
-          onAssign={fs.assignPhotoToFolder}
-          onNavigate={fs.navigatePhoto}
-          onOpenFolders={() => setSheet("folders")}
-          totalPhotos={totalPhotos}
-          leaving={closing}
-        />
-      )}
+      {/* The phone's action bar (under 720 px); the selection bar replaces it there while photos are selected. */}
+      <MobileActionBar
+        folders={fs.folders}
+        moveMode={fs.moveMode}
+        viewMode={viewMode}
+        currentIndex={fs.currentIndex}
+        totalPhotos={totalPhotos}
+        selectedCount={viewMode === "grid" ? selectedCount : 0}
+        onNavigate={fs.navigatePhoto}
+        onOpenFolders={() => setSheet("folders")}
+        onToggleView={() => setViewMode(viewMode === "grid" ? "single" : "grid")}
+        onAssignFolder={fs.batchAssignToFolder}
+        onClearSelection={fs.clearSelection}
+        leaving={closing}
+      />
     </div>
   )
 }

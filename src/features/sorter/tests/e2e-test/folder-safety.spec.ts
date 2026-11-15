@@ -120,7 +120,7 @@ test("on a narrow screen (under 720 px), Escape cancels the delete confirmation 
   page
 }) => {
   await page.setViewportSize({ width: 600, height: 900 })
-  await page.getByRole("button", { name: "Folders" }).click()
+  await page.getByRole("button", { name: "Sort", exact: true }).click()
   await addFolder(page, "Keep")
 
   const trigger = page.getByRole("button", { name: "Delete folder Keep" })
@@ -133,8 +133,8 @@ test("on a narrow screen (under 720 px), Escape cancels the delete confirmation 
   await expect(trigger).toBeFocused()
 })
 
-test("on a narrow screen with no folder, the action bar leads to the folders sheet", async ({ page }) => {
+test("on a narrow screen the action bar's Sort leads to the folders sheet", async ({ page }) => {
   await page.setViewportSize({ width: 600, height: 900 })
-  await page.getByRole("button", { name: "Add a folder to start sorting" }).click()
+  await page.getByRole("button", { name: "Sort", exact: true }).click()
   await expect(page.getByRole("textbox", { name: "Add folder" })).toBeVisible()
 })

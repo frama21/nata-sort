@@ -1,102 +1,114 @@
 import { useTranslation } from "react-i18next"
-import { ChevronLeft, ChevronRight, Scissors, Copy, FolderPlus } from "lucide-react"
+import {
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  FolderOpen,
+  Image as ImageIcon,
+  LayoutGrid,
+  Scissors,
+  X
+} from "lucide-react"
 
-import { Button } from "@/shared/components/ui/button"
-import { FolderDot } from "./FolderDot"
+import { ActionBar, ActionBarItem } from "@/shared/components/ui/action-bar"
+import { DropdownMenu } from "@/shared/components/ui/dropdown-menu"
+import type { ViewMode } from "@/shared/stores/view-mode.store"
 import { cn } from "@/shared/lib/utils"
-import type { SortFolder, MoveMode } from "../types/sorter.types"
+import { FolderDot } from "./FolderDot"
+import type { MoveMode, SortFolder } from "../types/sorter.types"
 
 interface MobileActionBarProps {
   folders: SortFolder[]
   moveMode: MoveMode
+  viewMode: ViewMode
   currentIndex: number
-  onAssign: (photoIndex: number, folderId: string) => Promise<void>
-  onNavigate: (direction: "next" | "prev") => void
-  /** Opens the folders sheet, where the first folder is created. */
-  onOpenFolders: () => void
   totalPhotos: number
+  selectedCount: number
+  onNavigate: (direction: "next" | "prev") => void
+  /** Opens the folders sheet, where each folder has its Sort button and the first folder is created. */
+  onOpenFolders: () => void
+  onToggleView: () => void
+  onAssignFolder: (folderId: string) => void
+  onClearSelection: () => void
   /** The project is closing: fade the bar away. */
   leaving?: boolean
 }
 
+/**
+ * The phone's bottom action bar (design-system/components/ActionBar). Normally: Previous, Sort (the main
+ * action, it opens the folders sheet), Next, and the Single/Grid switch. With photos selected in the grid it
+ * becomes "N selected" with the folder action and Cancel.
+ * @returns The bar.
+ */
 export const MobileActionBar = ({
   folders,
   moveMode,
+  viewMode,
   currentIndex,
-  onAssign,
+  totalPhotos,
+  selectedCount,
   onNavigate,
   onOpenFolders,
-  totalPhotos,
+  onToggleView,
+  onAssignFolder,
+  onClearSelection,
   leaving = false
 }: MobileActionBarProps) => {
   const { t } = useTranslation()
-  const isEmptyFolder = folders.length === 0
+  const animation = leaving ? "animate-fade-out" : "animate-slide-in-bottom"
+
+  if (selectedCount > 0) {
+    const verb = moveMode === "cut" ? t("batch.verbMove") : t("batch.verbCopy")
+    return (
+      <ActionBar label={t("batch.toolbarAria", { count: selectedCount })} className={cn("grid-cols-3", animation)}>
+        <span className="grid place-items-center text-sm font-medium tabular-nums">
+          {t("editor.selectedCount", { count: selectedCount })}
+        </span>
+        {folders.length > 0 ? (
+          <DropdownMenu
+            side="top"
+            label={t("batch.toFolder", { verb })}
+            trigger={
+              <ActionBarItem
+                primary
+                icon={moveMode === "cut" ? <Scissors /> : <Copy />}
+                label={t("batch.toFolder", { verb })}
+              />
+            }
+            items={folders.map(folder => ({
+              label: folder.name,
+              icon: <FolderDot color={folder.color} />,
+              onSelect: () => onAssignFolder(folder.id)
+            }))}
+          />
+        ) : (
+          <ActionBarItem primary icon={<FolderOpen />} label={t("mobile.sort")} onClick={onOpenFolders} />
+        )}
+        <ActionBarItem icon={<X />} label={t("batch.cancel")} onClick={onClearSelection} />
+      </ActionBar>
+    )
+  }
 
   return (
-    <div
-      className={cn(
-        "fixed inset-x-0 bottom-0 z-(--z-panel) h-18 border-t border-border bg-surface p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] min-[720px]:hidden",
-        leaving ? "animate-fade-out" : "animate-slide-in-bottom"
-      )}
-    >
-      <div className="flex h-full items-center justify-between gap-2">
-        <div className="flex flex-row items-center gap-2">
-          <Button
-            icon
-            onClick={() => onNavigate("prev")}
-            disabled={currentIndex === 0}
-
-            label={t("viewer.prevPhoto")}
-          >
-            <ChevronLeft />
-          </Button>
-        </div>
-
-        {isEmptyFolder && (
-          <Button className="h-full min-w-0 flex-1 leading-tight whitespace-normal" onClick={onOpenFolders}>
-            <FolderPlus />
-            {t("mobile.addFolder")}
-          </Button>
-        )}
-
-        {!isEmptyFolder && (
-          <div className="flex-1 flex gap-1 overflow-x-auto scrollbar-none">
-            {folders.map(folder => (
-              <Button
-                key={folder.id}
-
-                onClick={() => onAssign(currentIndex, folder.id)}
-                aria-label={t("mobile.sortToAria", { name: folder.name })}
-                className="h-full min-w-[60px] flex-1 text-xs font-medium"
-              >
-                <span className="flex w-full flex-col items-center gap-0.5">
-                  <span className="flex items-center gap-1">
-                    <FolderDot color={folder.color} />
-                    {moveMode === "cut" ? (
-                      <Scissors className="size-3 opacity-75" />
-                    ) : (
-                      <Copy className="size-3 opacity-75" />
-                    )}
-                  </span>
-                  <span className="block truncate w-full text-center">{folder.name}</span>
-                </span>
-              </Button>
-            ))}
-          </div>
-        )}
-
-        <div className="flex flex-row items-center gap-2">
-          <Button
-            icon
-            onClick={() => onNavigate("next")}
-            disabled={currentIndex === totalPhotos - 1}
-
-            label={t("viewer.nextPhoto")}
-          >
-            <ChevronRight />
-          </Button>
-        </div>
-      </div>
-    </div>
+    <ActionBar label={t("mobile.actionsAria")} className={animation}>
+      <ActionBarItem
+        icon={<ChevronLeft />}
+        label={t("mobile.prev")}
+        disabled={currentIndex === 0}
+        onClick={() => onNavigate("prev")}
+      />
+      <ActionBarItem primary icon={<FolderOpen />} label={t("mobile.sort")} onClick={onOpenFolders} />
+      <ActionBarItem
+        icon={<ChevronRight />}
+        label={t("mobile.next")}
+        disabled={currentIndex === totalPhotos - 1}
+        onClick={() => onNavigate("next")}
+      />
+      <ActionBarItem
+        icon={viewMode === "grid" ? <ImageIcon /> : <LayoutGrid />}
+        label={viewMode === "grid" ? t("editor.single") : t("editor.grid")}
+        onClick={onToggleView}
+      />
+    </ActionBar>
   )
 }
