@@ -72,8 +72,6 @@
   "folder.changeShortcut": "Change shortcut",
   "folder.changeColor": "Change color",
   "folder.delete": "Delete",
-  "folder.colorTitle": "Color for “{name}”",
-  "folder.colorHint": "Only a dot next to the folder’s name; it does not change the folder on disk.",
   "folder.colorOption": "Color {n}",
   "folder.deleteTitle": "Delete folder “{name}”?",
   "folder.deleteBody": "The folder and every file inside it will be deleted from your disk. This can’t be undone.",

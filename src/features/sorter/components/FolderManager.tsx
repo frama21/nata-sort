@@ -1,17 +1,6 @@
 import { useState, useEffect } from "react"
 import { useTranslation } from "react-i18next"
-import {
-  Plus,
-  Trash2,
-  FolderOpen,
-  Scissors,
-  Copy,
-  Undo2,
-  SkipForward,
-  Keyboard,
-  Palette,
-  Check
-} from "lucide-react"
+import { Plus, Trash2, FolderOpen, Scissors, Copy, Undo2, SkipForward, Keyboard, Palette } from "lucide-react"
 
 import { PanelSection } from "@/shared/components/ui/panel-section"
 import { ConfirmDialog } from "@/shared/components/ui/confirm-dialog"
@@ -19,14 +8,12 @@ import { Input } from "@/shared/components/ui/input"
 import { SegmentedControl } from "@/shared/components/ui/segmented-control"
 import { Badge } from "@/shared/components/ui/badge"
 import { Button } from "@/shared/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/components/ui/dialog"
 import { DropdownMenu } from "@/shared/components/ui/dropdown-menu"
 import { Kbd } from "@/shared/components/ui/kbd"
-import { cn } from "@/shared/lib/utils"
 import { FolderDot } from "./FolderDot"
 import { addStatus } from "@/shared/stores/status.store"
 
-import { FOLDER_COLORS } from "../constants/sorter.constants"
+import { FolderColorPopover } from "./FolderColorPopover"
 import { validateFolderName } from "../utils/folder-name.utils"
 import type { SortFolder, MoveMode } from "../types/sorter.types"
 
@@ -75,8 +62,8 @@ export const FolderManager = ({
   const [nameError, setNameError] = useState<string | null>(null)
   // Folder waiting for the user to confirm its deletion (removing deletes it, and its files, from disk).
   const [removing, setRemoving] = useState<SortFolder | null>(null)
-  // Folder whose colour is being chosen.
-  const [colouring, setColouring] = useState<SortFolder | null>(null)
+  // Folder whose colour popover is open (it hangs from that row's menu button).
+  const [colouringId, setColouringId] = useState<string | null>(null)
 
   // While recording, capture the next keypress (in the capture phase, so the
   // app's global sort/navigate handlers never see it), validate + apply it, and
@@ -221,23 +208,37 @@ export const FolderManager = ({
                     folder.shortcut && <Kbd>{folder.shortcut.toUpperCase()}</Kbd>
                   )}
                 </button>
-                <DropdownMenu
-                  label={t("folder.actionsAria", { name: folder.name })}
-                  items={[
-                    {
-                      label: t("folder.changeShortcut"),
-                      icon: <Keyboard />,
-                      onSelect: () => setRecordingId(id => (id === folder.id ? null : folder.id))
-                    },
-                    { label: t("folder.changeColor"), icon: <Palette />, onSelect: () => setColouring(folder) },
-                    {
-                      label: t("folder.delete"),
-                      icon: <Trash2 />,
-                      destructive: true,
-                      onSelect: () => setRemoving(folder)
-                    }
-                  ]}
-                />
+                <FolderColorPopover
+                  open={colouringId === folder.id}
+                  onOpenChange={open => setColouringId(open ? folder.id : null)}
+                  current={folder.color}
+                  onPick={color => {
+                    void onSetColor(folder.id, color)
+                    setColouringId(null)
+                  }}
+                >
+                  <DropdownMenu
+                    label={t("folder.actionsAria", { name: folder.name })}
+                    items={[
+                      {
+                        label: t("folder.changeShortcut"),
+                        icon: <Keyboard />,
+                        onSelect: () => setRecordingId(id => (id === folder.id ? null : folder.id))
+                      },
+                      {
+                        label: t("folder.changeColor"),
+                        icon: <Palette />,
+                        onSelect: () => setColouringId(folder.id)
+                      },
+                      {
+                        label: t("folder.delete"),
+                        icon: <Trash2 />,
+                        destructive: true,
+                        onSelect: () => setRemoving(folder)
+                      }
+                    ]}
+                  />
+                </FolderColorPopover>
               </li>
             ))}
           </ul>
@@ -270,40 +271,6 @@ export const FolderManager = ({
       >
         {t("folder.deleteBody")}
       </ConfirmDialog>
-
-      <Dialog open={colouring !== null} onOpenChange={open => !open && setColouring(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t("folder.colorTitle", { name: colouring?.name ?? "" })}</DialogTitle>
-            <DialogDescription>{t("folder.colorHint")}</DialogDescription>
-          </DialogHeader>
-          <div role="radiogroup" aria-label={t("folder.changeColor")} className="flex flex-wrap gap-3">
-            {FOLDER_COLORS.map((color, i) => {
-              const on = colouring?.color === color
-              return (
-                <button
-                  key={color}
-                  type="button"
-                  role="radio"
-                  aria-checked={on}
-                  aria-label={t("folder.colorOption", { n: i + 1 })}
-                  onClick={() => {
-                    if (colouring) void onSetColor(colouring.id, color)
-                    setColouring(null)
-                  }}
-                  className={cn(
-                    "grid size-7 place-items-center rounded-full text-brand-ink outline-none pointer-coarse:size-11",
-                    color,
-                    on && "shadow-[0_0_0_2px_var(--surface-2),0_0_0_4px_var(--fg)]"
-                  )}
-                >
-                  {on && <Check aria-hidden className="size-4" />}
-                </button>
-              )
-            })}
-          </div>
-        </DialogContent>
-      </Dialog>
     </PanelSection>
   )
 }

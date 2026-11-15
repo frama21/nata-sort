@@ -71,8 +71,6 @@
   "folder.changeShortcut": "Ganti pintasan",
   "folder.changeColor": "Ganti warna",
   "folder.delete": "Hapus",
-  "folder.colorTitle": "Warna untuk “{name}”",
-  "folder.colorHint": "Hanya titik di samping nama folder; folder di disk tidak berubah.",
   "folder.colorOption": "Warna {n}",
   "folder.deleteTitle": "Hapus folder “{name}”?",
   "folder.deleteBody": "Folder beserta seluruh isinya akan dihapus dari disk kamu. Tindakan ini tidak bisa dibatalkan.",

@@ -14,6 +14,8 @@ All notable changes to this project are documented in this file.
   it, its key, and a ⋮ menu (Change shortcut, Change color, Delete, which still asks first). A click on the
   row sorts the photo you are viewing into it. A folder's colour can now be changed (it is only the dot).
   Undo and Unsorted sit side by side, the same width.
+  Change color opens a small popover under the ⋮ button with the eight folder colours (arrow keys move,
+  Escape closes).
 - **Phones get the suite's ActionBar.** Under 720 px a bottom bar with Previous, Sort (the main action, it opens
   the folders sheet), Next and the Single/Grid switch replaces the folder buttons; with photos selected in
   the grid it becomes "N selected", a folder action and Cancel. Sorting into a folder is now Sort, then the
