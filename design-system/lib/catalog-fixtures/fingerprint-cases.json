@@ -1,0 +1,41 @@
+{
+  "generator": "byte[i] = (i*31 + seed*7 + (i >> 8)) & 255; flipByte: byte itu di-XOR 1",
+  "cases": [
+    {
+      "size": 0,
+      "seed": 1,
+      "fp": "0:e3b0c442:e3b0c442:e3b0c442",
+      "fullHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "why": "file kosong"
+    },
+    {
+      "size": 1000,
+      "seed": 1,
+      "fp": "1000:66a83bb3:66a83bb3:66a83bb3",
+      "fullHash": "66a83bb3baaa891e13e78d1c5fea275f8e4fd3e7726718d5829276631f876bfd",
+      "why": "file kecil, tiga sampel sama"
+    },
+    {
+      "size": 150000,
+      "seed": 2,
+      "fp": "150000:19b35572:687d2bce:94e0fb33",
+      "fullHash": "5f1c28c7512df8475374a27b2e952e6a526ee4836fa773ed3a847eb35984d1d8",
+      "why": "di bawah 192 KB, sampel tumpang tindih"
+    },
+    {
+      "size": 500000,
+      "seed": 3,
+      "fp": "500000:2eac51d2:4975cb3e:55073645",
+      "fullHash": "d42bd8275e67315b504951e6d5391df8e9ad3ca345c0a1f4926672306de36c22",
+      "why": "tiga sampel terpisah"
+    },
+    {
+      "size": 500000,
+      "seed": 3,
+      "flipByte": 217242,
+      "fp": "500000:2eac51d2:4a0ac5cf:55073645",
+      "fullHash": "a2b3d9abf75a01b10ee573ea856b52af040dcd29443ff66a82ecffa679d1cf6c",
+      "why": "satu byte di sampel tengah berubah: fp berbeda"
+    }
+  ]
+}

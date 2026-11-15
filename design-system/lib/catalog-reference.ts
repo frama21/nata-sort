@@ -66,3 +66,31 @@ export function mergeCatalog(base: Catalog, mine: Catalog, disk: Catalog): Catal
   for (const k of base.collections) if (!mine.collections.some((x) => x.id === k.id) && same(k, cols.get(k.id))) cols.delete(k.id)
   return { ...disk, revision: disk.revision + 1, updatedAt: mine.updatedAt, writer: mine.writer, files, collections: [...cols.values()], ext: { ...disk.ext, ...mine.ext } }
 }
+
+/** Panjang satu sampel fingerprint: 64 KB. */
+export const FP_SAMPLE = 65536
+
+/** Offset tiga sampel (awal, tengah, akhir); file < 192 KB menghasilkan sampel yang saling tumpang tindih. */
+export function fingerprintOffsets(size: number): [number, number, number] {
+  const last = Math.max(0, size - FP_SAMPLE)
+  return [0, Math.floor(last / 2), last]
+}
+
+const hex = (buf: ArrayBuffer) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("")
+
+/**
+ * Fingerprint file: `${size}:${h(awal)}:${h(tengah)}:${h(akhir)}`, h = 8 hex pertama SHA-256 sampel 64 KB (WebCrypto).
+ * Sama persis di tiga app; dicek oleh fixture `fingerprint-cases.json`.
+ */
+export async function fingerprint(blob: Blob): Promise<string> {
+  const parts = await Promise.all(fingerprintOffsets(blob.size).map(async (o) => {
+    const bytes = await blob.slice(o, Math.min(o + FP_SAMPLE, blob.size)).arrayBuffer()
+    return hex(await crypto.subtle.digest("SHA-256", bytes)).slice(0, 8)
+  }))
+  return `${blob.size}:${parts.join(":")}`
+}
+
+/** Hash penuh (SHA-256 hex seluruh isi), hanya untuk memecah kandidat yang `fp`-nya sama. */
+export async function fullHash(blob: Blob): Promise<string> {
+  return hex(await crypto.subtle.digest("SHA-256", await blob.arrayBuffer()))
+}

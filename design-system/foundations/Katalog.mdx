@@ -51,3 +51,17 @@ Rating, label, dan penanda ditampilkan oleh komponen CatalogMarks (kolom Non-pri
 - **Aturan gabung:** perubahan saya (mine dibanding base, yang saya baca) menang per field; field yang tidak saya ubah diambil dari disk; file atau koleksi yang saya hapus tetap terhapus bila disk tidak mengubahnya; hasil `revision = disk.revision + 1`; `ext` dari disk ditimpa kunci milik saya. Kata kunci digabung per field (yang terakhir menang).
 - **Kunci tak dikenal** di tingkat atas, di `ext`, dan di versi skema lebih baru tidak membuat file rusak dan wajib dipertahankan saat tulis ulang.
 - **Cek di panduan:** `pnpm catalog` menjalankan implementasi acuan pada semua fixture. Tiap app menjalankan fixture yang sama di tes unitnya sendiri.
+
+## Fingerprint (E2-3)
+
+- `fp = "${size}:${h(awal)}:${h(tengah)}:${h(akhir)}"`. Sampel 64 KB di offset `0`, `floor((size − 64K) / 2)`, `size − 64K` (minimal 0; panjang `min(64K, size)`), jadi file di bawah 192 KB punya sampel yang tumpang tindih dan tetap deterministik. `h` = 8 hex pertama SHA-256 sampel (WebCrypto `crypto.subtle`). Contoh: file kosong `0:e3b0c442:e3b0c442:e3b0c442`.
+- Hash penuh (`fullHash`, SHA-256 hex seluruh isi) hanya untuk memecah kandidat yang `fp`-nya sama.
+- Acuan: `fingerprint()` dan `fullHash()` di `lib/catalog-reference.ts`; fixture `lib/catalog-fixtures/fingerprint-cases.json` (byte dibuat dari rumus di file itu). Tiap app wajib menghasilkan `fp` dan `fullHash` yang sama.
+
+## Mencocokkan file saat folder dibuka
+
+- Path masih ada: tetap (hapus tanda `missing`). Path hilang: cari kandidat dengan `fp` sama. Satu kandidat = path diperbarui; nol = `missing: true` (metadata dipertahankan); lebih dari satu = ambigu (dipertahankan, tidak ditebak), user ditanya.
+- Hemat: `fp` hanya dihitung untuk kandidat yang ukurannya sama dengan entri yang path-nya hilang. Katalog boleh malas: entri dibuat saat file pertama kali diberi data katalog atau dipindahkan oleh app, bukan dengan menghitung fingerprint seluruh folder saat dibuka.
+- Kumpulan kandidat mengikuti struktur project app (NATA: root dan folder sortir tingkat pertama).
+- Pertanyaan ambigu: Dialog "Which file is {path lama}?" berisi grup radio, satu baris per kandidat (baris 40 px, path 13 px terpotong di tengah, ukuran dan tanggal 12 px `fg-muted`), lalu aksi "None of these" (tetap `missing`) dan "Decide later". Satu dialog untuk semua entri ambigu, satu per satu.
+- v1: katalog `corrupt` atau `readonly` dibuka hanya baca dengan satu Toast info; tombol pulihkan dari `.bak` menyusul. Gagal menulis katalog tidak pernah menggagalkan aksi utama app (sortir, simpan).
