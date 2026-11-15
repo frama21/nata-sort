@@ -314,5 +314,14 @@
   "pwa.installTitle": "Install NATA",
   "pwa.installBody": "Install NATA as an app to open it from your desktop or home screen. It works offline once installed.",
   "pwa.installButton": "Install app",
-  "pwa.installHint": "Use your browser's install option, usually in the address bar or the menu. Not every browser offers one."
+  "pwa.installHint": "Use your browser's install option, usually in the address bar or the menu. Not every browser offers one.",
+
+  "toast.catalogReadonly": "The shared catalog is from a newer version, so NATA only reads it.",
+  "toast.catalogCorrupt": "The shared catalog (.creative-suite.json) is damaged, so NATA leaves it unchanged.",
+  "toast.catalogWriteFailed": "Could not update the shared catalog. Your files are fine.",
+  "catalog.ambiguousTitle": "Which file is {path}?",
+  "catalog.ambiguousBody_one": "Several files look the same. Pick the one this entry belongs to.",
+  "catalog.ambiguousBody_other": "Several files look the same. Pick the one this entry belongs to. {count} questions are waiting.",
+  "catalog.none": "None of these",
+  "catalog.later": "Decide later"
 }

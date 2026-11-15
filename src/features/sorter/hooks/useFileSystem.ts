@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef, useEffect, useMemo } from "react"
+import { useState, useCallback, useRef, useEffect, useMemo, type RefObject } from "react"
 import debounce from "lodash.debounce"
 
 import {
@@ -34,6 +34,8 @@ import { t } from "@/shared/i18n"
 import { haptic } from "@/shared/lib/haptics"
 import { validateFolderName } from "../utils/folder-name.utils"
 import { applyAssign, moveFileHandle } from "../utils/file-ops.utils"
+import { reconcileOnOpen, resolveAmbiguity, trackMoves, type Ambiguity } from "../utils/catalog-track.utils"
+import type { CatalogWrite } from "../services/catalog.service"
 import { validateShortcut } from "../utils/shortcut.utils"
 import {
   FOLDER_COLORS,
@@ -59,6 +61,25 @@ interface UndoEntry {
   anchorIndex: number
 }
 
+/**
+ * Says once per project why the shared catalog was not changed (read-only, damaged, or a failed write).
+ * @param result What happened to the catalog write or read.
+ * @param shown A ref: whether the notice was already shown for this project.
+ */
+const noticeCatalog = (result: CatalogWrite | "failed" | "none" | "valid", shown: RefObject<boolean>) => {
+  const key =
+    result === "readonly"
+      ? "toast.catalogReadonly"
+      : result === "corrupt"
+        ? "toast.catalogCorrupt"
+        : result === "failed"
+          ? "toast.catalogWriteFailed"
+          : null
+  if (!key || shown.current) return
+  shown.current = true
+  addStatus({ type: "success", message: t(key), icon: "folder" })
+}
+
 export interface FileSystemHook {
   photos: PhotoFile[]
   currentIndex: number
@@ -82,6 +103,12 @@ export interface FileSystemHook {
   canUndo: boolean
   /** Keys of the currently multi-selected photos. */
   selectedKeys: Set<string>
+  /** Catalog entries whose file has several candidates after opening a folder: the user is asked. */
+  catalogAmbiguities: Ambiguity[]
+  /** Answers the first ambiguity: the chosen candidate's path, or null for "none of these" (it becomes missing). */
+  resolveCatalogAmbiguity: (id: string, path: string | null) => Promise<void>
+  /** "Decide later": stops asking until the folder is opened again. */
+  deferCatalogAmbiguities: () => void
 
   /** Name of the open project folder, or null when none is open. */
   projectName: string | null
@@ -171,6 +198,8 @@ export const useFileSystem = (): FileSystemHook => {
   const sortingKeysRef = useRef(new Set<string>())
   const [sortingKeys, setSortingKeys] = useState<ReadonlySet<string>>(new Set())
   const undoingRef = useRef(false)
+  const catalogNoticeRef = useRef(false)
+  const [catalogAmbiguities, setCatalogAmbiguities] = useState<Ambiguity[]>([])
   // Anchor index for shift-click range selection.
   const selectionAnchorRef = useRef<number | null>(null)
 
@@ -241,6 +270,8 @@ export const useFileSystem = (): FileSystemHook => {
         setUndoStack([])
         setSelectedKeys(new Set())
         selectionAnchorRef.current = null
+        setCatalogAmbiguities([])
+        catalogNoticeRef.current = false
 
         rootDirHandleRef.current = dirHandle
         setProjectName(dirHandle.name)
@@ -365,6 +396,17 @@ export const useFileSystem = (): FileSystemHook => {
 
         setFolders(restoredFolders)
 
+        // The shared catalog: files that moved outside NATA are found again by fingerprint. Never blocks or fails the open.
+        void reconcileOnOpen(
+          dirHandle,
+          restoredFolders.flatMap(f => (f.dirHandle ? [f.dirHandle] : []))
+        )
+          .then(r => {
+            noticeCatalog(r.status, catalogNoticeRef)
+            if (rootDirHandleRef.current === dirHandle) setCatalogAmbiguities(r.ambiguous)
+          })
+          .catch(err => console.warn("[Catalog] could not read the catalog:", err))
+
         // Drop mappings that point at folders that no longer exist.
         const validFolderIds = new Set(restoredFolders.map(f => f.id))
         const restoredSorted: SortedMapping = {}
@@ -471,6 +513,7 @@ export const useFileSystem = (): FileSystemHook => {
     folderDirHandlesRef.current.clear()
     rootDirHandleRef.current = null
     selectionAnchorRef.current = null
+    setCatalogAmbiguities([])
 
     setPhotos([])
     setCurrentIndex(0)
@@ -779,6 +822,39 @@ export const useFileSystem = (): FileSystemHook => {
     [folders]
   )
 
+  // === SHARED CATALOG: the entry of a file that NATA moved (a cut, or its undo) follows it ===
+  const trackCatalogMoves = (
+    root: FileSystemDirectoryHandle,
+    moves: { from: string; to: string; handle: FileSystemFileHandle }[]
+  ) => {
+    if (moves.length === 0) return
+    void (async () => {
+      const records = []
+      for (const m of moves) {
+        try {
+          records.push({ from: m.from, to: m.to, file: await m.handle.getFile() })
+        } catch {
+          // A file that cannot be read now is left out; the next open finds it by fingerprint.
+        }
+      }
+      noticeCatalog(await trackMoves(root, records), catalogNoticeRef)
+    })()
+  }
+
+  const resolveCatalogAmbiguity = useCallback(async (id: string, path: string | null) => {
+    const root = rootDirHandleRef.current
+    setCatalogAmbiguities(prev => prev.filter(a => a.id !== id))
+    if (!root) return
+    try {
+      noticeCatalog(await resolveAmbiguity(root, id, path), catalogNoticeRef)
+    } catch (err) {
+      console.warn("[Catalog] could not save the choice:", err)
+      noticeCatalog("failed", catalogNoticeRef)
+    }
+  }, [])
+
+  const deferCatalogAmbiguities = useCallback(() => setCatalogAmbiguities([]), [])
+
   // === FILE OPERATIONS ===
   // Shared core for single sort and batch sort: copy/move each photo into
   // `target`, then apply ONE batched state update + ONE undo entry.
@@ -813,6 +889,7 @@ export const useFileSystem = (): FileSystemHook => {
         const handleUpdates = new Map<string, FileSystemFileHandle>()
         const ops: SortOperation[] = []
         const undoItems: UndoItem[] = []
+        const catalogMoves: { from: string; to: string; handle: FileSystemFileHandle }[] = []
 
         for (const idx of indices) {
           const photo = photos[idx]
@@ -820,7 +897,10 @@ export const useFileSystem = (): FileSystemHook => {
           try {
             const { createdName, handle } = await applyAssign(photo, target.dirHandle, mode, rootHandle)
             assignedDelta[photo.key] = target.id
-            if (mode === "cut") handleUpdates.set(photo.key, handle)
+            if (mode === "cut") {
+              handleUpdates.set(photo.key, handle)
+              catalogMoves.push({ from: photo.name, to: `${target.dirHandle.name}/${createdName}`, handle })
+            }
             ops.push({
               photoName: photo.name,
               folderId: target.id,
@@ -845,6 +925,7 @@ export const useFileSystem = (): FileSystemHook => {
 
         const okCount = undoItems.length
         const failCount = ops.length - okCount
+        trackCatalogMoves(rootHandle, catalogMoves)
 
         if (handleUpdates.size > 0) {
           setPhotos(prev =>
@@ -948,6 +1029,7 @@ export const useFileSystem = (): FileSystemHook => {
     try {
       const removedKeys: string[] = []
       const handleUpdates = new Map<string, FileSystemFileHandle>()
+      const catalogMoves: { from: string; to: string; handle: FileSystemFileHandle }[] = []
       let failed = 0
 
       // Reverse order so collision-suffixed names unwind cleanly.
@@ -962,7 +1044,13 @@ export const useFileSystem = (): FileSystemHook => {
           if (item.mode === "cut") {
             const movedHandle = await targetDir.getFileHandle(item.createdName)
             await moveFileHandle(movedHandle, rootHandle, item.photoName, targetDir, item.createdName)
-            handleUpdates.set(item.photoKey, await rootHandle.getFileHandle(item.photoName))
+            const restored = await rootHandle.getFileHandle(item.photoName)
+            handleUpdates.set(item.photoKey, restored)
+            catalogMoves.push({
+              from: `${targetDir.name}/${item.createdName}`,
+              to: item.photoName,
+              handle: restored
+            })
           } else {
             // Copy: just delete the duplicate that was created.
             await targetDir.removeEntry(item.createdName)
@@ -974,6 +1062,7 @@ export const useFileSystem = (): FileSystemHook => {
         }
       }
 
+      trackCatalogMoves(rootHandle, catalogMoves)
       if (handleUpdates.size > 0) {
         setPhotos(prev =>
           prev.map(p => (handleUpdates.has(p.key) ? { ...p, handle: handleUpdates.get(p.key)! } : p))
@@ -1178,6 +1267,9 @@ export const useFileSystem = (): FileSystemHook => {
     metadataByKey,
     canUndo: undoStack.length > 0,
     selectedKeys,
+    catalogAmbiguities,
+    resolveCatalogAmbiguity,
+    deferCatalogAmbiguities,
     projectName,
     loadDirectory,
     openRecentProject,

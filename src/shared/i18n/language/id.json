@@ -313,5 +313,14 @@
   "pwa.installTitle": "Pasang NATA",
   "pwa.installBody": "Pasang NATA sebagai aplikasi agar bisa dibuka dari desktop atau layar utama. Setelah terpasang, NATA bisa dipakai tanpa internet.",
   "pwa.installButton": "Pasang aplikasi",
-  "pwa.installHint": "Gunakan opsi pasang di browsermu, biasanya di bilah alamat atau menu. Tidak semua browser menyediakannya."
+  "pwa.installHint": "Gunakan opsi pasang di browsermu, biasanya di bilah alamat atau menu. Tidak semua browser menyediakannya.",
+
+  "toast.catalogReadonly": "Katalog bersama berasal dari versi yang lebih baru, jadi NATA hanya membacanya.",
+  "toast.catalogCorrupt": "Katalog bersama (.creative-suite.json) rusak, jadi NATA tidak mengubahnya.",
+  "toast.catalogWriteFailed": "Katalog bersama tidak bisa diperbarui. File Anda aman.",
+  "catalog.ambiguousTitle": "File mana yang dimaksud {path}?",
+  "catalog.ambiguousBody_one": "Beberapa file tampak sama. Pilih file yang cocok dengan entri ini.",
+  "catalog.ambiguousBody_other": "Beberapa file tampak sama. Pilih file yang cocok dengan entri ini. {count} pertanyaan menunggu.",
+  "catalog.none": "Bukan salah satunya",
+  "catalog.later": "Putuskan nanti"
 }

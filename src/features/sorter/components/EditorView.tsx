@@ -16,6 +16,7 @@ import { GridView } from "./GridView"
 import { BatchActionBar } from "./BatchActionBar"
 import { FolderManager } from "./FolderManager"
 import { ProgressBar } from "./ProgressBar"
+import { CatalogAmbiguityDialog } from "./CatalogAmbiguityDialog"
 import { MobileActionBar } from "./MobileActionBar"
 import { ShortcutHelp } from "./ShortcutHelp"
 import { OperationLog } from "./OperationLog"
@@ -259,9 +260,7 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
           </div>
 
           <ProgressBar current={fs.currentIndex} total={totalPhotos} sorted={sortedCount} />
-          {allSorted && (
-            <Banner tone="success" title={t("editor.allSorted", { count: totalPhotos })} />
-          )}
+          {allSorted && <Banner tone="success" title={t("editor.allSorted", { count: totalPhotos })} />}
 
           {viewMode === "single" ? (
             <>
@@ -404,6 +403,12 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
         onSortTo={folderId => assignToFolder(fs.currentIndex, folderId)}
         onClearSelection={fs.clearSelection}
         leaving={closing}
+      />
+
+      <CatalogAmbiguityDialog
+        ambiguities={fs.catalogAmbiguities}
+        onResolve={(id, path) => void fs.resolveCatalogAmbiguity(id, path)}
+        onLater={fs.deferCatalogAmbiguities}
       />
     </div>
   )

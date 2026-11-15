@@ -36,13 +36,13 @@ test.beforeEach(async ({ page }) => {
   await page.getByRole("radio", { name: "Single" }).focus()
 })
 
-/** Sorted file tree of the test folder (DB file excluded): files first, then folders. */
+/** Sorted file tree of the test folder (the DB file and the shared catalog excluded): files first, then folders. */
 const tree = (page: Page) =>
   page.evaluate(async folder => {
     const list = async (dir: FileSystemDirectoryHandle): Promise<unknown[]> => {
       const out: unknown[] = []
       for await (const [name, handle] of dir as unknown as AsyncIterable<[string, FileSystemHandle]>) {
-        if (name === ".nata-sort-db.json") continue
+        if (name === ".nata-sort-db.json" || name.startsWith(".creative-suite.json")) continue
         out.push(handle.kind === "directory" ? { [name]: await list(handle as FileSystemDirectoryHandle) } : name)
       }
       return out.sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)))
