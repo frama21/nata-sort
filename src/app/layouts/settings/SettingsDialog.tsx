@@ -1,15 +1,16 @@
-import { lazy, Suspense, useState } from "react"
+import { lazy, Suspense, useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { CircleHelp } from "lucide-react"
 
 import { Button } from "@/shared/components/ui/button"
+import { isInsideModal } from "@/shared/lib/modal"
 
 // The Settings dialog (Dialog, Tabs, the appearance controls, the shortcut list) is loaded the first time
 // it is opened, so none of that is in the first download. The button stays in the top bar.
 const SettingsPanel = lazy(() => import("./SettingsPanel").then(m => ({ default: m.SettingsPanel })))
 
 /**
- * The top bar's help button (?). Opens Settings on the Shortcuts tab.
+ * The top bar's help button (?). Opens Settings on the Shortcuts tab; so do the `?` and Ctrl/⌘+, keys.
  * @returns The button and, once it has been opened, the dialog.
  */
 export const SettingsDialog = () => {
@@ -17,6 +18,22 @@ export const SettingsDialog = () => {
   const [open, setOpen] = useState(false)
   // Kept mounted after the first open, so the dialog can play its exit animation.
   const [loaded, setLoaded] = useState(false)
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || isInsideModal(e.target as HTMLElement | null)) return
+      const t = e.target as HTMLElement | null
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return
+      const guide = e.key === "?" && !e.ctrlKey && !e.metaKey && !e.altKey
+      const settings = (e.ctrlKey || e.metaKey) && !e.altKey && e.key === ","
+      if (!guide && !settings) return
+      e.preventDefault()
+      setLoaded(true)
+      setOpen(true)
+    }
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [])
 
   return (
     <>

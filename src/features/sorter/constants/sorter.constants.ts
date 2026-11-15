@@ -69,7 +69,8 @@ export const RESERVED_SHORTCUT_KEYS: Record<string, string> = {
   arrowdown: "reserved.navigation",
   escape: "reserved.clearSelection",
   enter: "reserved.defaultAction",
-  tab: "reserved.focusNav"
+  tab: "reserved.focusNav",
+  "?": "reserved.openGuide"
 }
 
 /** Desktop hover magnifier ("loupe") geometry. */

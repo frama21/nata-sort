@@ -42,3 +42,20 @@ test("on a phone the changelog scrolls inside a fixed-height panel and stays vir
   expect(scrollHeight).toBeGreaterThan(height * 3) // there is more to scroll
   expect(mounted).toBeLessThan(40) // only the visible rows (plus overscan) are in the DOM
 })
+
+test("? opens the grouped shortcut guide and Ctrl+, opens Settings; Escape closes it", async ({ page }) => {
+  await page.goto("/")
+  await expect(page.getByRole("button", { name: "Help & settings" })).toBeVisible() // the app is mounted
+  await page.keyboard.press("?")
+  const dialog = page.getByRole("dialog", { name: "Settings" })
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByRole("tab", { name: "Shortcuts" })).toHaveAttribute("aria-selected", "true")
+  for (const group of ["Sort", "Navigate", "Select photos", "General"]) {
+    await expect(dialog.getByRole("heading", { name: group })).toBeVisible()
+  }
+  await page.keyboard.press("Escape")
+  await expect(dialog).toBeHidden()
+
+  await page.keyboard.press("Control+,")
+  await expect(dialog).toBeVisible()
+})

@@ -6,6 +6,11 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
+- **Shortcut guide in the suite's new form.** Settings > Shortcuts now groups the shortcuts (Sort, Navigate,
+  Select photos, General) and lists only ones that work in NATA. The legend under the canvas gains a
+  "All shortcuts" hint. Press `?` anywhere (outside a text field) to open the guide, or Ctrl/⌘+`,` to open
+  Settings; `?` can no longer be given to a folder. The toast region now carries `data-position`
+  (bottom centre on a phone, bottom right otherwise).
 - **Follows the suite design guide** (`design-system/`, shared with RONA and KALA). Dark is the default
   and there are two themes, Dark and Light (`data-theme` on `<html>`; no "follow the system" option).
   Primary buttons are white on a darker teal fill, delete buttons white on crimson, and hover only

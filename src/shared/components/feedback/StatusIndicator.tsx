@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next"
 import { CheckCircle2, XIcon, XCircle } from "lucide-react"
 
 import { Spinner } from "@/shared/components/ui/spinner"
+import { useMediaQuery } from "@/shared/lib/useMediaQuery"
 import { isActivityStatus, useStatusStore, type StatusItem } from "@/shared/stores/status.store"
 
 /** How long a success toast stays; errors stay until dismissed, loading until cleared. */
@@ -60,12 +61,13 @@ const Toast = ({ status }: { status: StatusItem }) => {
 }
 
 /**
- * Toast region: bottom-right on desktop, top-centre under the top bar on phones. Two
+ * Toast region: bottom-right on desktop, bottom-centre above the action bar on phones. Two
  * always-mounted live regions (polite for progress and success, assertive for errors)
  * so announcements are reliable; it never takes focus.
  */
 export const StatusIndicator = () => {
   const statuses = useStatusStore(s => s.statuses)
+  const phone = useMediaQuery("(max-width: 767px)") // bottom centre on a phone, bottom right otherwise
   // File activity (sorting, saving, reading) lives in the top bar's ActivityIndicator instead.
   const toasts = statuses.filter(s => !isActivityStatus(s))
   const errors = toasts.filter(s => s.type === "error")
@@ -82,6 +84,7 @@ export const StatusIndicator = () => {
   return (
     <div
       data-slot="toast-region"
+      data-position={phone ? "bottom-center" : "bottom-right"}
       className="pointer-events-none fixed inset-x-3 z-(--z-toast) flex flex-col gap-2 md:inset-x-auto md:right-4 md:bottom-24 md:w-96 lg:bottom-10"
     >
       {region(errors, "assertive")}
