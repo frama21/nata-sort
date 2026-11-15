@@ -14,29 +14,31 @@ const DEFAULT_RECENT: RecentProject[] = [
   ["Produk kopi Senja", "Dibuka 3 hari lalu, 96 file"]
 ]
 
-/** Target "Buka folder" berbentuk bingkai logo; menerima seret folder. */
-function DropTarget({ app, i = 0, onPick }: { app: App; i?: number; onPick: () => void }) {
+/** Bingkai logo yang menerima seret folder; tombol "Buka folder" di dalamnya adalah aksi utama (juga untuk keyboard). */
+function DropTarget({ app, i = 0, onPick, onCreate, canOpenFolder, canCreate }: { app: App; i?: number; onPick: () => void; onCreate: () => void; canOpenFolder: boolean; canCreate: boolean }) {
   // NATA hanya menyortir isi satu folder; RONA dan KALA juga membaca subfolder hasil sortir NATA.
   const hint = app === "nata" ? "Atau seret folder project ke sini." : "Atau seret folder project ke sini. Subfolder hasil sortir ikut terbaca."
   const [over, setOver] = useState(false)
   const stop = (e: DragEvent) => e.preventDefault()
   return (
-    <button
-      type="button"
+    <div
       className="cs-drop cs-enter"
       style={cssVars({ "--i": i })}
       data-app={app}
       data-over={String(over)}
-      onClick={onPick}
+      onClick={canOpenFolder ? onPick : onCreate}
       onDragEnter={(e) => { stop(e); setOver(true) }}
       onDragOver={stop}
       onDragLeave={() => setOver(false)}
       onDrop={(e) => { stop(e); setOver(false) }}
     >
-      <Icon name="folder" size="lg" />
-      <span className="title">Buka folder</span>
-      <span className="cs-hint cs-drop-hint">{hint}</span>
-    </button>
+      <span className="cs-drop-tile" aria-hidden="true"><Icon name="folder" size="lg" /></span>
+      <div className="cs-drop-actions">
+        {canOpenFolder && <Button variant="flat" color="accent" size="large" prependIcon="folder" onClick={(e) => { e.stopPropagation(); onPick() }}>Buka folder</Button>}
+        {canCreate && <Button variant={canOpenFolder ? "outlined" : "flat"} color={canOpenFolder ? "neutral" : "accent"} size="large" prependIcon="plus" onClick={(e) => { e.stopPropagation(); onCreate() }}>Proyek baru</Button>}
+      </div>
+      {canOpenFolder && <span className="cs-hint cs-drop-hint">{over ? "Lepaskan untuk membuka folder." : hint}</span>}
+    </div>
   )
 }
 
@@ -47,54 +49,66 @@ export interface LauncherProps {
   recent?: RecentProject[]
   /** Tampilkan tombol "Putar ulang animasi masuk" (khusus dokumentasi). */
   demo?: boolean
-  /** Dipanggil 200ms setelah project dibuka, setelah animasi keluar. Tanpa ini Launcher masuk lagi setelah 900ms. */
+  /** Dipanggil 200ms setelah folder atau project terakhir dibuka, setelah animasi keluar. Tanpa ini Launcher masuk lagi setelah 900ms. */
   onOpen?: () => void
+  /** Dipanggil dengan cara yang sama setelah "Proyek baru" ditekan. Bawaan memakai `onOpen`. */
+  onCreate?: () => void
+  /** Tampilkan "Buka folder" dan terima seret folder. Matikan di perangkat tanpa pemilih folder (HP untuk RONA dan KALA): "Proyek baru" menjadi aksi utama. */
+  canOpenFolder?: boolean
+  /** Tampilkan "Proyek baru". Bawaan: RONA dan KALA ya (project disimpan di penyimpanan browser), NATA tidak (NATA hanya menyortir folder yang ada). */
+  canCreate?: boolean
 }
 
 /**
  * Layar pertama tiap app. Satu-satunya animasi masuk di suite (sekali per buka app): elemen naik 8px + fade 360ms,
- * jeda 60ms antar elemen; potongan logo di target "Buka folder" masuk ke sudutnya. Menutup saat project dibuka:
+ * jeda 60ms antar elemen; potongan logo di bingkai "Buka folder" masuk ke sudutnya. Menutup saat project dibuka:
  * fade + scale 0.98, 200ms (keluar lebih cepat dari masuk). Kurangi animasi: fade saja.
  */
-export function Launcher({ app = "rona", recent = DEFAULT_RECENT, demo, onOpen }: LauncherProps) {
+export function Launcher({ app = "rona", recent = DEFAULT_RECENT, demo, onOpen, onCreate, canOpenFolder = true, canCreate = app !== "nata" }: LauncherProps) {
   const [run, setRun] = useState(0)
   const [closing, setClosing] = useState(false)
   const replay = () => { setClosing(false); setRun((r) => r + 1) }
-  const open = () => {
+  const leave = (cb?: () => void) => {
     if (closing) return
     setClosing(true)
-    if (onOpen) setTimeout(onOpen, 200)
+    if (cb) setTimeout(cb, 200)
     else setTimeout(replay, 900)
   }
+  const open = () => leave(onOpen)
+  const create = () => leave(onCreate ?? onOpen)
   const enter = (i: number) => cssVars({ "--i": i })
   return (
-    <div className="cs-col">
+    <div className="cs-col cs-launcher-box">
       {demo && (
         <div className="cs-row">
           <Button size="small" variant="text" prependIcon="undo" onClick={replay}>Putar ulang animasi masuk</Button>
         </div>
       )}
       {/* key berganti memasang ulang elemen sehingga animasi masuk diputar lagi */}
-      <div key={run} className="cs-launcher" data-app={app} data-closing={String(closing)}>
-        <div className="cs-launcher-intro">
+      <div key={run} className="cs-launcher" data-app={app} data-empty={String(recent.length === 0)} data-closing={String(closing)}>
+        <div className="cs-launcher-head">
           <div className="cs-enter" style={enter(0)}><SuiteMark app={app} variant="logo" size={40} /></div>
-          <h1 className="display cs-enter" style={cssVars({ "--i": 1 }, { margin: 0 })}>Buka folder untuk mulai</h1>
-          <p className="cs-hint cs-enter" style={cssVars({ "--i": 2 }, { margin: 0, fontSize: 14, lineHeight: "20px", maxWidth: "40ch" })}>{APPS[app].intro}</p>
-          {recent.length > 0 && <div className="cs-recent cs-enter" style={enter(4)}>
-            <span className="cs-label" style={{ marginBottom: 4 }}>Terakhir dibuka</span>
+          <div className="cs-launcher-copy">
+            <h1 className="display cs-enter" style={cssVars({ "--i": 1 }, { margin: 0 })}>Buka folder untuk mulai</h1>
+            <p className="cs-enter" style={cssVars({ "--i": 2 }, { margin: 0, color: "var(--fg-muted)", maxWidth: "44ch" })}>{APPS[app].intro}</p>
+          </div>
+        </div>
+        <DropTarget app={app} i={3} onPick={open} onCreate={create} canOpenFolder={canOpenFolder} canCreate={canCreate} />
+        {recent.length > 0 && (
+          <section className="cs-recent cs-enter" style={enter(4)} aria-label="Terakhir dibuka">
+            <span className="cs-recent-head">Terakhir dibuka</span>
             {recent.map(([name, meta]) => (
-              <div key={name} className="cs-recent-item">
-                <Icon name="folder" className="cs-tone-info" />
+              <button key={name} type="button" className="cs-recent-item" onClick={open} aria-label={`Buka ${name}`}>
+                <span className="cs-recent-tile" aria-hidden="true"><Icon name="folder" /></span>
                 <span className="cs-recent-text">
                   <span className="cs-recent-name">{name}</span>
                   <span className="cs-recent-meta">{meta}</span>
                 </span>
-                <Button size="small" variant="text" onClick={open}>Buka</Button>
-              </div>
+                <Icon name="chevron" className="cs-recent-go" />
+              </button>
             ))}
-          </div>}
-        </div>
-        <DropTarget app={app} i={3} onPick={open} />
+          </section>
+        )}
       </div>
     </div>
   )
