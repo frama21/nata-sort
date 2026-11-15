@@ -56,7 +56,7 @@ const Row = ({
 export const AppearanceTab = () => {
   const { t, i18n } = useTranslation()
   const { theme, setTheme, accent, setAccent, reduceMotion, setReduceMotion } = useTheme()
-  const hasMouse = useMediaQuery("(hover: hover) and (pointer: fine)") // the legend is for a mouse and keyboard
+  const hasKeyboard = !useMediaQuery("(pointer: coarse) and (hover: none)") // the legend is for a keyboard: hidden only on touch-only screens
   const showHints = useShortcutHints(s => s.show)
   const setShowHints = useShortcutHints(s => s.setShow)
   const language = i18n.resolvedLanguage === "id" ? "id" : "en"
@@ -144,7 +144,7 @@ export const AppearanceTab = () => {
       <Row label={t("settings.reduceMotion")} hint={t("settings.reduceMotionHint")}>
         <Switch checked={reduceMotion} onCheckedChange={setReduceMotion} aria-label={t("settings.reduceMotion")} />
       </Row>
-      {hasMouse && (
+      {hasKeyboard && (
         <Row label={t("settings.shortcutHints")}>
           <Switch
             checked={showHints}

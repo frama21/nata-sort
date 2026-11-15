@@ -16,8 +16,8 @@ export const ShortcutHelp = () => {
   const { t } = useTranslation()
   const show = useShortcutHints(s => s.show)
   const setShow = useShortcutHints(s => s.setShow)
-  const hasMouse = useMediaQuery("(hover: hover) and (pointer: fine)")
-  if (!show || !hasMouse) return null
+  const hasKeyboard = !useMediaQuery("(pointer: coarse) and (hover: none)")
+  if (!show || !hasKeyboard) return null
 
   const items: Shortcut[] = [
     { keys: ["1"], to: ["9"], label: t("shortcutHelp.sort") },
