@@ -1,42 +1,46 @@
 import * as React from "react"
-import { cva, type VariantProps } from "class-variance-authority"
 
 import { cn } from "@/shared/lib/utils"
 
-const badgeVariants = cva(
-  "group/badge inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-full border border-transparent px-2 py-0.5 text-xs font-medium whitespace-nowrap transition-colors duration-(--dur-base) has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&>svg]:pointer-events-none [&>svg]:size-3!",
-  {
-    variants: {
-      variant: {
-        default: "bg-accent-fill text-on-accent [a]:hover:bg-[color-mix(in_srgb,var(--accent-fill)_92%,black)]",
-        secondary: "bg-surface-hover text-foreground [a]:hover:bg-surface-hover/80",
-        destructive:
-          "bg-danger-fill text-on-danger-fill [a]:hover:bg-[color-mix(in_srgb,var(--danger-fill)_92%,black)]",
-        outline: "border-border-strong text-foreground [a]:hover:bg-surface-hover",
-        ghost: "hover:bg-surface-hover",
-        link: "text-accent-strong underline-offset-4 hover:underline"
-      }
-    },
-    defaultVariants: {
-      variant: "default"
-    }
-  }
-)
+// A small status label (design-system/components/Badge). The status is always a word; the dot only
+// supports it. Two tones: `neutral` (surface-3) and `accent` (a soft tint of the app colour).
 
+type BadgeTone = "neutral" | "accent"
+type BadgeDot = "success" | "warning" | "danger"
+
+const DOT: Record<BadgeDot, string> = {
+  success: "before:bg-success",
+  warning: "before:bg-warning",
+  danger: "before:bg-destructive"
+}
+
+/**
+ * The badge.
+ * @param props The span attributes plus `tone` and `dot`.
+ * @param props.tone `neutral` (default) or `accent`.
+ * @param props.dot A status dot to the left of the word.
+ * @param props.className Extra classes.
+ * @returns The badge.
+ */
 function Badge({
+  tone = "neutral",
+  dot,
   className,
-  variant = "default",
   ...props
-}: React.ComponentProps<"span"> & VariantProps<typeof badgeVariants>) {
+}: React.ComponentProps<"span"> & { tone?: BadgeTone; dot?: BadgeDot }) {
   return (
     <span
       data-slot="badge"
-      data-variant={variant}
-      className={cn(badgeVariants({ variant }), className)}
+      data-tone={tone}
+      className={cn(
+        "inline-flex h-5 w-fit shrink-0 items-center gap-1 rounded-full px-2 text-xs font-medium whitespace-nowrap text-foreground",
+        tone === "accent" ? "bg-accent-soft" : "bg-surface-hover",
+        dot && cn("before:size-1.5 before:rounded-full before:content-['']", DOT[dot]),
+        className
+      )}
       {...props}
     />
   )
 }
 
-// eslint-disable-next-line react-refresh/only-export-components
-export { Badge, badgeVariants }
+export { Badge }

@@ -212,14 +212,14 @@ export const ContentViewer = ({
           {/* Sort status above the file type, both on the right. */}
           <div className="flex shrink-0 flex-col items-end gap-1.5">
             {currentFolder ? (
-              <Badge key={currentFolder.name} variant="outline" className="max-w-40">
+              <Badge key={currentFolder.name} tone="accent" className="max-w-40">
                 <FolderDot color={currentFolder.color} />
                 <span className="truncate">{currentFolder.name}</span>
               </Badge>
             ) : (
-              <Badge variant="outline">{t("viewer.notSorted")}</Badge>
+              <Badge>{t("viewer.notSorted")}</Badge>
             )}
-            <Badge variant="secondary">{photo.format.label}</Badge>
+            <Badge>{photo.format.label}</Badge>
           </div>
         </div>
 
