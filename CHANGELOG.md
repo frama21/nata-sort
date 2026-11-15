@@ -145,6 +145,9 @@ All notable changes to this project are documented in this file.
 
 ### Fixed
 
+- A focused text field shows one focus ring around its box, not a second one on the input inside it.
+- On a phone the filmstrip has no visible scrollbar and sits right on top of the action bar, and the two tool
+  buttons above the canvas (select unsorted, show details) are the same small text icon buttons.
 - **An unreadable project file is no longer lost.** If `.nata-sort-db.json` is corrupt, in the wrong
   format or from an incompatible version, NATA used to rebuild the database over it. It now keeps the
   original next to it as `.nata-sort-db.unreadable-<time>.json` first and says so.

@@ -84,7 +84,7 @@ function Input({
             aria-busy={loading ? true : undefined}
             aria-describedby={error || hint ? messageId : undefined}
             className={cn(
-              "h-full min-w-0 flex-1 border-0 bg-transparent p-0 text-sm outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed pointer-coarse:text-base",
+              "h-full min-w-0 flex-1 border-0 bg-transparent p-0 text-sm outline-none focus-visible:shadow-none placeholder:text-muted-foreground disabled:cursor-not-allowed pointer-coarse:text-base",
               className
             )}
             {...props}

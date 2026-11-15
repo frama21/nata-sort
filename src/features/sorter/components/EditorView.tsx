@@ -170,26 +170,36 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
         {/* Canvas: view toggle + selection controls, progress, viewer / grid, filmstrip */}
         <div
           className={cn(
-            "flex min-w-0 flex-1 flex-col gap-3 bg-canvas p-3 pb-24 min-[720px]:min-h-0 min-[720px]:overflow-y-auto min-[720px]:overscroll-contain min-[720px]:pb-3 animate-rise"
+            "flex min-w-0 flex-1 flex-col gap-3 bg-canvas p-3 pb-[calc(3.5rem+env(safe-area-inset-bottom))] min-[720px]:min-h-0 min-[720px]:overflow-y-auto min-[720px]:overscroll-contain min-[720px]:pb-3 animate-rise"
           )}
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                size="small"
-
-                className="max-sm:w-11 max-sm:px-0"
-                onClick={fs.selectAllUnsorted}
-                disabled={unsortedCount === 0}
-              >
-                <CheckCheck />
-                <span className="max-sm:sr-only">{t("editor.selectUnsorted")}</span>
-              </Button>
+            <div className="flex flex-wrap items-center gap-1">
+              {/* Phones: both tool buttons are small text icon buttons (44 px to touch), left-aligned, 4 px apart. */}
+              {isMid ? (
+                <Button size="small" onClick={fs.selectAllUnsorted} disabled={unsortedCount === 0}>
+                  <CheckCheck />
+                  {t("editor.selectUnsorted")}
+                </Button>
+              ) : (
+                <Button
+                  variant="text"
+                  size="small"
+                  icon
+                  className="pointer-coarse:size-11"
+                  label={t("editor.selectUnsorted")}
+                  onClick={fs.selectAllUnsorted}
+                  disabled={unsortedCount === 0}
+                >
+                  <CheckCheck />
+                </Button>
+              )}
               {!isWide && !(isMid && viewMode === "single") && (
                 <Button
                   variant="text"
                   size="small"
                   icon
+                  className="pointer-coarse:size-11"
                   label={t("editor.openInfo")}
                   aria-expanded={isMid ? floatingInfo : undefined}
                   onClick={() => (isMid ? setInfoOpen(open => !open) : setSheet("info"))}
