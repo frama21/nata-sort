@@ -10,6 +10,8 @@ import { Badge } from "@/shared/components/ui/badge"
 import { Button } from "@/shared/components/ui/button"
 import { DropdownMenu } from "@/shared/components/ui/dropdown-menu"
 import { Kbd } from "@/shared/components/ui/kbd"
+import { WithTooltip } from "@/shared/components/ui/tooltip"
+import { cn } from "@/shared/lib/utils"
 import { FolderDot } from "./FolderDot"
 import { addStatus } from "@/shared/stores/status.store"
 
@@ -202,12 +204,28 @@ export const FolderManager = ({
                   <FolderDot color={folder.color} className="size-2.5" />
                   <span className="min-w-0 flex-1 truncate text-sm">{folder.name}</span>
                   <span className="text-xs text-muted-foreground tabular-nums">{counts[folder.id] ?? 0}</span>
-                  {recordingId === folder.id ? (
-                    <span className="text-xs font-medium">{t("folder.recordingShort")}</span>
-                  ) : (
-                    folder.shortcut && <Kbd>{folder.shortcut.toUpperCase()}</Kbd>
-                  )}
                 </button>
+                {/* The shortcut badge records a new key when clicked (a sibling of the row button, so no button sits in a button). */}
+                <WithTooltip label={folder.shortcut ? t("folder.editShortcutTitle") : t("folder.setShortcutHint")}>
+                  <button
+                    type="button"
+                    onClick={() => setRecordingId(id => (id === folder.id ? null : folder.id))}
+                    aria-label={t("folder.editShortcutAria", { name: folder.name })}
+                    className="mx-1 flex h-full shrink-0 cursor-pointer items-center rounded-md px-1 text-xs outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--focus-inner),inset_0_0_0_4px_var(--focus-outer)]"
+                  >
+                    {recordingId === folder.id ? (
+                      <span className="font-medium">{t("folder.recordingShort")}</span>
+                    ) : (
+                      <Kbd
+                        className={cn(
+                          !folder.shortcut && "border border-dashed border-border-strong bg-transparent"
+                        )}
+                      >
+                        {folder.shortcut ? folder.shortcut.toUpperCase() : "•"}
+                      </Kbd>
+                    )}
+                  </button>
+                </WithTooltip>
                 <FolderColorPopover
                   open={colouringId === folder.id}
                   onOpenChange={open => setColouringId(open ? folder.id : null)}

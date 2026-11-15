@@ -58,10 +58,18 @@ describe("FolderManager", () => {
     const row = screen.getByRole("button", { name: "Sort to Keep" })
     expect(row).toHaveTextContent("Keep")
     expect(row).toHaveTextContent("4")
-    expect(row).toHaveTextContent("1")
+    expect(screen.getByRole("button", { name: "Change shortcut for folder Keep" })).toHaveTextContent("1")
 
     await user.click(row)
     expect(props.onAssign).toHaveBeenCalledWith(3, "f1")
+  })
+
+  it("clicking the shortcut badge records the next key", async () => {
+    const { props, user } = setup([folder("f1", "Keep", "1")])
+    await user.click(screen.getByRole("button", { name: "Change shortcut for folder Keep" }))
+    await user.keyboard("k")
+    expect(props.onSetShortcut).toHaveBeenCalledWith("f1", "k")
+    expect(props.onAssign).not.toHaveBeenCalled()
   })
 
   it("the row menu changes the colour and deletes after a confirmation", async () => {
