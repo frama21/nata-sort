@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- **Settings dialog:** the line under the "Settings" title is gone, as in the design system; only the vertical divider between the section list and the content remains.
+
 ### Restored
 
 Features the design-system adjustments had removed or replaced are back, with the suite look:

@@ -82,7 +82,7 @@ export const SettingsPanel = ({
             setTab(next)
             setRemembered(next)
           }}
-          className="gap-0 border-t border-border sm:flex-row"
+          className="gap-0 sm:flex-row"
         >
           <TabsList className={TAB_LIST}>
             {TABS.map(id => (
