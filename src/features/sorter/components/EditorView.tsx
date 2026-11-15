@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { CheckCircle2, CheckCheck, PanelRight } from "lucide-react"
+import { CheckCircle2, CheckCheck, FolderOpen, Image as ImageIcon, LayoutGrid, PanelRight } from "lucide-react"
 
 import { Button } from "@/shared/components/ui/button"
 import { Alert, AlertTitle } from "@/shared/components/ui/alert"
@@ -177,7 +177,35 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
           )}
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
+            {/* The view switch where it always was; the top bar and the phone bar have it too. */}
+            <div className="flex items-center gap-1" role="group" aria-label={t("editor.viewMode")}>
+              <Button
+                variant={viewMode === "single" ? "tonal" : "text"}
+                color={viewMode === "single" ? "accent" : "neutral"}
+                size="small"
+                aria-pressed={viewMode === "single"}
+                onClick={() => setViewMode("single")}
+              >
+                <ImageIcon />
+                <span className="max-sm:sr-only">{t("editor.single")}</span>
+              </Button>
+              <Button
+                variant={viewMode === "grid" ? "tonal" : "text"}
+                color={viewMode === "grid" ? "accent" : "neutral"}
+                size="small"
+                aria-pressed={viewMode === "grid"}
+                onClick={() => setViewMode("grid")}
+              >
+                <LayoutGrid />
+                <span className="max-sm:sr-only">{t("editor.grid")}</span>
+              </Button>
+            </div>
             <div className="flex flex-wrap items-center gap-1">
+              {selectedCount > 0 && (
+                <span className="px-1 text-xs text-muted-foreground tabular-nums">
+                  {t("editor.selectedCount", { count: selectedCount })}
+                </span>
+              )}
               {/* Phones: both tool buttons are small text icon buttons (44 px to touch), left-aligned, 4 px apart. */}
               {isMid ? (
                 <Button size="small" onClick={fs.selectAllUnsorted} disabled={unsortedCount === 0}>
@@ -195,6 +223,23 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
                   disabled={unsortedCount === 0}
                 >
                   <CheckCheck />
+                </Button>
+              )}
+              {selectedCount > 0 && (
+                <Button variant="text" size="small" onClick={fs.clearSelection}>
+                  {t("common.clear")}
+                </Button>
+              )}
+              {!isMid && (
+                <Button
+                  variant="text"
+                  size="small"
+                  icon
+                  className="pointer-coarse:size-11"
+                  label={t("editor.openFolders")}
+                  onClick={() => setSheet("folders")}
+                >
+                  <FolderOpen />
                 </Button>
               )}
               {!isWide && !(isMid && viewMode === "single") && (
