@@ -1,7 +1,7 @@
 {
   "note": "Salinan otomatis. Jangan edit di sini; ubah sumber di design-system/ root workspace lalu jalankan sync.",
   "files": {
-    "README.md": "fa82ca73d3481881b0d0d2238fcb044ae363d7c0ee39ce041e321ae97f5700b4",
+    "README.md": "5d82f23d1e323d19e7178e2fa41488b285d3750a6435ecfc79b45b710ea4e1e0",
     "assets/Logos/README.md": "1443597135ebd3cf529a06cb20d435379fe3ea4298989a6260f2fd56c0a57a1f",
     "assets/Logos/kala-horizontal-color.svg": "3ada9e0d62fe28ea39f8a50329f67c95d921a6e43fbad5fb04eb35b9f38a31a3",
     "assets/Logos/kala-horizontal-reversed.svg": "69a237620484a6714b6023ff3352c204a3ee39aff079448d79e75cd20c63c684",
@@ -130,7 +130,7 @@
     "components/Tabs/README.md": "c29291008ad4f55e4b040f8176fe9f196f83f027591bdff614d6a52debcaf1c6",
     "components/Tabs/Tabs.stories.tsx": "cab2d1db5b8d88c9b7232f33cf1d109c3211b8c274698db5380bff9636744b35",
     "components/Tabs/Tabs.tsx": "877ed2709a29e393e966a04702e11692df394e51aaa447442485ee18c1ddf7d5",
-    "components/Timeline/README.md": "1ee07957214fff34daa933d2e0757f4f8acc09e18cd17019aee508ac38e97be3",
+    "components/Timeline/README.md": "afe2627d51d40dc9a030b426c0202b89e55991e6259a4dffd3eb3568fc8091dc",
     "components/Timeline/Timeline.stories.tsx": "f2e817983f6643970083818550f228003eb3d6fb9ad730135fe74e43836bc407",
     "components/Timeline/Timeline.tsx": "36074c84b9d7ec24679e43b5b2fdf5bdfb8ce24e4ee8e5d79d0cb57ab6e609f0",
     "components/Toast/README.md": "5b376470e10cb8697443b89522010d692f1f96d414cf94999001d9a9b6176d7c",
@@ -145,7 +145,7 @@
     "components/TopBar/README.md": "f59c2ccdea291f330f750e293c08db1305a6591b65a57083cd55ff0f19af09b0",
     "components/TopBar/TopBar.stories.tsx": "6bf27977253fed493e4b611e1d8f6acd90fe79f3a2568cc413b29065247ba39a",
     "components/TopBar/TopBar.tsx": "f35f2c90ff4fc86b5448fd902248eb24becef55f162ac379fc1dd289fd1260c8",
-    "components/Transport/README.md": "03e9a63ffd81f2b6a39ed0f1c0ca424ad25fa1fc74c5f714d1cdfba4e9a982f2",
+    "components/Transport/README.md": "bfbffbe803f5ff0d528a2b0f8e7cd9bfa93a88ecacc173c0ea890e5a43194965",
     "components/Transport/Transport.stories.tsx": "1699c34eb03647ee50af4789def50e6b864472c9bcedb176ec5e20ff2755c219",
     "components/Transport/Transport.tsx": "fd4f49fe1291f5b3691a79cd8579260bea31bb7955a709c2429eac60052c9938",
     "components/styles.css": "1019b348682066ed731944be0a71b21efad9bdb3557e0932c2be36a1ad13aded",

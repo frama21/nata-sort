@@ -2,6 +2,12 @@ Satu sistem visual untuk tiga web app yang dipakai berurutan pada satu folder pr
 
 Status: v0.4, disetujui 2026-11-14. Panduan ini adalah acuan, bukan kode yang diimpor app; komponen dibuat sendiri oleh tiap app mengikuti panduan (migrasi E1-5 NATA, E1-6 RONA, E1-7 KALA di Notion hub creative-suite). Semua token, komponen, varian, dan props bisa dilihat di Storybook: dari `design-system/` root workspace jalankan `pnpm storybook`, lalu buka http://127.0.0.1:6006. Sumber ada di `design-system/` root workspace (TypeScript); salinan di tiap repo diperbarui dengan `pnpm sync` dan tidak diedit langsung.
 
+## Aturan utama: tampilan ikut panduan, fitur app tetap
+
+- Panduan ini mengatur **tampilan** (ukuran, warna, spasi, tipografi, gaya kontrol). Bila tampilan app belum sesuai, tampilannya yang diperbaiki.
+- **Fitur app yang sudah ada sebelum atau sekarang tidak diubah, diganti, dihapus, atau disembunyikan**: tombol, menu, pengaturan, pintasan, teks status, alur, dan tempatnya tetap. Pola baru dari panduan boleh **ditambahkan** sebagai jalan kedua, tidak menggantikan yang lama.
+- Bila panduan belum memuat fitur yang ada di app, fitur itu ditambahkan ke panduan (lewat planner), bukan dihapus dari app. Bila README komponen tampak bertentangan dengan fitur yang ada, aturan ini yang berlaku.
+
 ## Ide: bingkai dan potongan
 
 Ketiga logo dibuat dari aturan yang sama: bingkai persegi bersudut lembut dengan satu sudut terbuka, dan satu potongan berwarna di sudut itu. Bingkai adalah materi user (foto, video) yang tidak diubah. Potongan adalah yang dikerjakan app: titik ember RONA, kotak teal NATA, playhead biru KALA.

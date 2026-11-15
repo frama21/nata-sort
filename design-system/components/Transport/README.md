@@ -5,7 +5,7 @@ Baris pemutaran video (KALA preview; RONA/NATA bila memutar video).
 ## Posisi
 - Di dalam kolom kanvas, tepat di bawah area gambar, selebar kolom. Tinggi 48 px, padding samping 12 px, latar sama dengan kanvas (`canvas`), tanpa garis dan tanpa kartu.
 - Pil CanvasToolbar (ukuran preview) berada di kanan bawah **area gambar**, di atas baris ini. Legenda pintasan (ShortcutHelp `items`) di bawah baris ini, di luar area gambar, tidak pernah menimpa gambar atau baris transport.
-- Tombol putar besar di tengah gambar tidak dipakai; empty state preview ("Tambahkan media...") di tengah area gambar dan tidak terpotong oleh bingkai rasio.
+- Tombol putar besar di tengah gambar dan tombol layar penuh di kiri bawah gambar yang sudah ada di app (KALA) tetap ada di tempatnya, bergaya Button `tonal` ikon; empty state preview ("Tambahkan media...") di tengah area gambar dan tidak terpotong oleh bingkai rasio.
 
 ## Isi
 - Kiri: timecode 13 px tabular, posisi `fg`, " / durasi" `fg-muted`. Lebar tetap sesuai format terpanjang agar tidak bergeser.

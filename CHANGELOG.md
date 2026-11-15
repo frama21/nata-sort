@@ -4,6 +4,23 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Restored
+
+Features the design-system adjustments had removed or replaced are back, with the suite look:
+
+- **Statistics** show the "ok" and "failed" operation tallies again, as key/value rows.
+- **The error screen** has its "Reload" button next to "Try again".
+- **Thumbnails (grid and filmstrip):** a click opens the photo again, and a check button at the top left selects
+  it (on hover or focus, on touch screens, and always while selected). Ctrl or ⌘ + click toggles and
+  Shift + click selects a range. The filmstrip can select again, from the single view.
+- **Folder shortcut:** clicking the key badge of a folder records a new key again (its hint is the tooltip).
+  Change shortcut in the ⋮ menu stays as a second way.
+- **File info** lists ISO, shutter and aperture as three rows again.
+- **One-tap sort on phones:** a row with one button per folder (colour dot, name, Copy or Move icon) sits above
+  the ActionBar, or "Add a folder to start sorting" when there is none. The Sort button of the ActionBar stays.
+- **The canvas tool row** has the Single/Grid switch, the selected count, Clear and (on phones) Folders back,
+  where they were before; the top bar and the phone bar keep their copies.
+
 ### Changed
 
 - **The grid is flat.** It sits directly in the canvas column with 12 px of padding, without a bordered box around it.

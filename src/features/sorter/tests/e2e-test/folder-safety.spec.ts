@@ -30,7 +30,8 @@ const addFolder = async (page: Page, name: string) => {
   const input = page.getByRole("textbox", { name: "Add folder" })
   await input.fill(name)
   await input.press("Enter")
-  await expect(page.getByRole("button", { name: `Sort to ${name}` })).toBeVisible()
+  // On a phone the one-tap bar has the same name; either one proves the folder exists.
+  await expect(page.getByRole("button", { name: `Sort to ${name}` }).first()).toBeVisible()
 }
 
 /** Files inside the sort folder `name`, read from disk. */
