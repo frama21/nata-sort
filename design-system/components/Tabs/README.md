@@ -14,3 +14,4 @@ Satu garis yang bergeser ke tab aktif (`translateX` + `scaleX`), `dur-base` `eas
 - Terpilih: latar dan garis `surface-3`, teks `fg`. Bukan aksen (aksen hanya untuk pilihan materi).
 - Satu baris bergulir menyamping tanpa scrollbar; tab terpilih digulir ke tampilan dengan jarak tepi 8 px sehingga pil pertama dan terakhir tidak pernah terpotong.
 - Dua baris chip bertumpuk (bagian, lalu folder) boleh; jarak antarbaris 8 px.
+- Pengecualian padat (RONA sheet Develop HP, aturan "space-first" yang sudah ada): chip 32 px dan teks 12 px di pointer kasar. Masih di atas target minimal WCAG 2.5.8 (24 px). App lain memakai 44 px.
