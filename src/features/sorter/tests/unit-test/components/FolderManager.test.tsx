@@ -21,6 +21,8 @@ const setup = (folders: SortFolder[] = []) => {
     onAdd: vi.fn(async () => true),
     onRemove: vi.fn(async () => {}),
     onSetShortcut: vi.fn(async () => {}),
+    onSetColor: vi.fn(async () => {}),
+    counts: { f1: 4 } as Record<string, number>,
     onAssign: vi.fn(async () => {}),
     onMoveModeChange: vi.fn(),
     currentIndex: 3,
@@ -51,18 +53,33 @@ describe("FolderManager", () => {
     expect(add).toBeEnabled()
   })
 
-  it("sorts the current photo into a folder and removes folders", async () => {
+  it("a click on the row sorts the current photo; the row shows its count and key", async () => {
+    const { props, user } = setup([folder("f1", "Keep", "1")])
+    const row = screen.getByRole("button", { name: "Sort to Keep" })
+    expect(row).toHaveTextContent("Keep")
+    expect(row).toHaveTextContent("4")
+    expect(row).toHaveTextContent("1")
+
+    await user.click(row)
+    expect(props.onAssign).toHaveBeenCalledWith(3, "f1")
+  })
+
+  it("the row menu changes the colour and deletes after a confirmation", async () => {
     const { props, user } = setup([folder("f1", "Keep", "1")])
 
-    await user.click(screen.getByRole("button", { name: "Sort" }))
-    expect(props.onAssign).toHaveBeenCalledWith(3, "f1")
+    await user.click(screen.getByRole("button", { name: "Actions for Keep" }))
+    await user.click(await screen.findByRole("menuitem", { name: "Change color" }))
+    await user.click(await screen.findByRole("radio", { name: "Color 3" }))
+    expect(props.onSetColor).toHaveBeenCalledWith("f1", "bg-folder-3")
 
     // Deleting asks first: cancelling keeps the folder, confirming removes it.
-    await user.click(screen.getByRole("button", { name: "Delete folder Keep" }))
+    await user.click(screen.getByRole("button", { name: "Actions for Keep" }))
+    await user.click(await screen.findByRole("menuitem", { name: "Delete" }))
     await user.click(screen.getByRole("button", { name: "Keep folder" }))
     expect(props.onRemove).not.toHaveBeenCalled()
 
-    await user.click(screen.getByRole("button", { name: "Delete folder Keep" }))
+    await user.click(screen.getByRole("button", { name: "Actions for Keep" }))
+    await user.click(await screen.findByRole("menuitem", { name: "Delete" }))
     await user.click(screen.getByRole("button", { name: /^Delete folder$/ }))
     expect(props.onRemove).toHaveBeenCalledWith("f1")
   })

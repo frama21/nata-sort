@@ -37,7 +37,7 @@ const addFolder = async (page: Page, name: string) => {
   const input = page.getByRole("textbox", { name: "Add folder" })
   await input.fill(name)
   await input.press("Enter")
-  await expect(page.getByLabel(`Change shortcut for folder ${name}`)).toBeVisible()
+  await expect(page.getByRole("button", { name: `Sort to ${name}` })).toBeVisible()
 }
 
 test("a folder with nothing to sort explains why, and the message can be dismissed", async ({ page }) => {

@@ -116,6 +116,10 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
     return () => window.removeEventListener("keydown", onKeyDown)
   }, [viewMode, toggleSelectAll, clearSelection])
 
+  // How many photos each folder holds, for the folder rows.
+  const folderCounts: Record<string, number> = {}
+  for (const folderId of Object.values(fs.sortedPhotos)) folderCounts[folderId] = (folderCounts[folderId] ?? 0) + 1
+
   const foldersPanel = (
     <FolderManager
       folders={fs.folders}
@@ -123,6 +127,8 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
       onAdd={fs.addFolder}
       onRemove={fs.removeFolder}
       onSetShortcut={fs.setFolderShortcut}
+      onSetColor={fs.setFolderColor}
+      counts={folderCounts}
       onAssign={assignToFolder}
       onMoveModeChange={fs.setMoveMode}
       currentIndex={fs.currentIndex}

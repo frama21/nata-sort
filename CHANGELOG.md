@@ -6,6 +6,10 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
+- **Sort folder rows follow the panel guide.** Each row is 40 px: a colour dot, the name, how many photos are in
+  it, its key, and a ⋮ menu (Change shortcut, Change color, Delete, which still asks first). A click on the
+  row sorts the photo you are viewing into it. A folder's colour can now be changed (it is only the dot).
+  Undo and Unsorted sit side by side, the same width.
 - **Phones get the suite's ActionBar.** Under 720 px a bottom bar with Previous, Sort (the main action, it opens
   the folders sheet), Next and the Single/Grid switch replaces the folder buttons; with photos selected in
   the grid it becomes "N selected", a folder action and Cancel. Sorting into a folder is now Sort, then the

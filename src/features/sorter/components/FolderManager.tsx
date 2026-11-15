@@ -1,6 +1,17 @@
 import { useState, useEffect } from "react"
 import { useTranslation } from "react-i18next"
-import { Plus, Trash2, FolderOpen, Scissors, Copy, Undo2, SkipForward } from "lucide-react"
+import {
+  Plus,
+  Trash2,
+  FolderOpen,
+  Scissors,
+  Copy,
+  Undo2,
+  SkipForward,
+  Keyboard,
+  Palette,
+  Check
+} from "lucide-react"
 
 import { PanelSection } from "@/shared/components/ui/panel-section"
 import { ConfirmDialog } from "@/shared/components/ui/confirm-dialog"
@@ -8,12 +19,14 @@ import { Input } from "@/shared/components/ui/input"
 import { SegmentedControl } from "@/shared/components/ui/segmented-control"
 import { Badge } from "@/shared/components/ui/badge"
 import { Button } from "@/shared/components/ui/button"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/components/ui/dialog"
+import { DropdownMenu } from "@/shared/components/ui/dropdown-menu"
 import { Kbd } from "@/shared/components/ui/kbd"
-import { WithTooltip } from "@/shared/components/ui/tooltip"
 import { cn } from "@/shared/lib/utils"
 import { FolderDot } from "./FolderDot"
 import { addStatus } from "@/shared/stores/status.store"
 
+import { FOLDER_COLORS } from "../constants/sorter.constants"
 import { validateFolderName } from "../utils/folder-name.utils"
 import type { SortFolder, MoveMode } from "../types/sorter.types"
 
@@ -24,6 +37,9 @@ interface FolderManagerProps {
   onAdd: (name: string) => Promise<boolean>
   onRemove: (folderId: string) => Promise<void>
   onSetShortcut: (folderId: string, rawKey: string | null) => Promise<void>
+  onSetColor: (folderId: string, color: string) => Promise<void>
+  /** How many photos each folder holds (by folder id). */
+  counts: Record<string, number>
   onAssign: (photoIndex: number, folderId: string) => Promise<void>
   onMoveModeChange: (mode: MoveMode) => void
   currentIndex: number
@@ -41,6 +57,8 @@ export const FolderManager = ({
   onAdd,
   onRemove,
   onSetShortcut,
+  onSetColor,
+  counts,
   onAssign,
   onMoveModeChange,
   currentIndex,
@@ -57,6 +75,8 @@ export const FolderManager = ({
   const [nameError, setNameError] = useState<string | null>(null)
   // Folder waiting for the user to confirm its deletion (removing deletes it, and its files, from disk).
   const [removing, setRemoving] = useState<SortFolder | null>(null)
+  // Folder whose colour is being chosen.
+  const [colouring, setColouring] = useState<SortFolder | null>(null)
 
   // While recording, capture the next keypress (in the capture phase, so the
   // app's global sort/navigate handlers never see it), validate + apply it, and
@@ -179,55 +199,45 @@ export const FolderManager = ({
           // Plain text on purpose: a dashed box with an icon reads as a drop zone for uploading.
           <p className="px-1 py-2 text-center text-xs leading-5 text-muted-foreground">{t("folder.empty")}</p>
         ) : (
-          <ul className="flex flex-col gap-2.5" aria-label={t("folder.listAria")}>
+          <ul className="-mx-2 flex flex-col" aria-label={t("folder.listAria")}>
             {folders.map(folder => (
               <li
                 key={folder.id}
-                className="group flex animate-rise items-center gap-2.5 rounded-md border border-border p-2.5 transition-colors duration-(--dur-fast) hover:bg-surface-hover"
+                className="group flex h-10 animate-rise items-center rounded-md transition-colors duration-(--dur-fast) hover:bg-surface-hover"
               >
-                <WithTooltip label={t("folder.editShortcutTitle")}>
-                  <button
-                    type="button"
-                    onClick={() => setRecordingId(id => (id === folder.id ? null : folder.id))}
-                    aria-label={t("folder.editShortcutAria", { name: folder.name })}
-                    className={cn(
-                      "relative grid size-8 shrink-0 place-items-center rounded-md border border-border-strong bg-surface-hover text-sm font-semibold text-foreground pointer-coarse:size-11",
-                      recordingId === folder.id && "ring-2 ring-accent-strong"
-                    )}
-                  >
-                    <FolderDot color={folder.color} className="absolute top-1 right-1" />
-                    {recordingId === folder.id ? "?" : folder.shortcut ? folder.shortcut.toUpperCase() : "•"}
-                  </button>
-                </WithTooltip>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold">{folder.name}</p>
-                  <p className="truncate text-xs whitespace-nowrap text-muted-foreground">
-                    {recordingId === folder.id ? (
-                      <span className="font-medium text-foreground">{t("folder.recording")}</span>
-                    ) : folder.shortcut ? (
-                      <>
-                        {t("folder.press")} <Kbd>{folder.shortcut.toUpperCase()}</Kbd>
-                      </>
-                    ) : (
-                      t("folder.setShortcutHint")
-                    )}
-                  </p>
-                </div>
-                <Button size="small" onClick={() => onAssign(currentIndex, folder.id)}>
-                  {t("common.sort")}
-                </Button>
-                <WithTooltip label={t("folder.removeAria", { name: folder.name })}>
-                  <Button
-                    variant="text"
-                    icon
-
-                    label={t("folder.removeAria", { name: folder.name })}
-                    className="text-muted-foreground hover:text-destructive"
-                    onClick={() => setRemoving(folder)}
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </Button>
-                </WithTooltip>
+                {/* The row sorts the photo being viewed into this folder; nothing else in it is a button except the menu. */}
+                <button
+                  type="button"
+                  onClick={() => onAssign(currentIndex, folder.id)}
+                  aria-label={t("folder.sortToAria", { name: folder.name })}
+                  className="flex h-full min-w-0 flex-1 items-center gap-2 rounded-md pl-2 text-left outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--focus-inner),inset_0_0_0_4px_var(--focus-outer)]"
+                >
+                  <FolderDot color={folder.color} className="size-2.5" />
+                  <span className="min-w-0 flex-1 truncate text-sm">{folder.name}</span>
+                  <span className="text-xs text-muted-foreground tabular-nums">{counts[folder.id] ?? 0}</span>
+                  {recordingId === folder.id ? (
+                    <span className="text-xs font-medium">{t("folder.recordingShort")}</span>
+                  ) : (
+                    folder.shortcut && <Kbd>{folder.shortcut.toUpperCase()}</Kbd>
+                  )}
+                </button>
+                <DropdownMenu
+                  label={t("folder.actionsAria", { name: folder.name })}
+                  items={[
+                    {
+                      label: t("folder.changeShortcut"),
+                      icon: <Keyboard />,
+                      onSelect: () => setRecordingId(id => (id === folder.id ? null : folder.id))
+                    },
+                    { label: t("folder.changeColor"), icon: <Palette />, onSelect: () => setColouring(folder) },
+                    {
+                      label: t("folder.delete"),
+                      icon: <Trash2 />,
+                      destructive: true,
+                      onSelect: () => setRemoving(folder)
+                    }
+                  ]}
+                />
               </li>
             ))}
           </ul>
@@ -235,11 +245,11 @@ export const FolderManager = ({
 
         {/* Quick actions */}
         <div className="flex flex-row gap-2 border-t border-border pt-4">
-          <Button className="min-w-0 flex-1 px-2" disabled={!canUndo} onClick={onUndo}>
+          <Button size="small" className="min-w-0 flex-1 px-2" disabled={!canUndo} onClick={onUndo}>
             <Undo2 className="w-3.5 h-3.5" />
             {t("common.undo")}
           </Button>
-          <Button className="min-w-0 flex-1 px-2" onClick={onJumpUnsorted}>
+          <Button size="small" className="min-w-0 flex-1 px-2" onClick={onJumpUnsorted}>
             <SkipForward className="w-3.5 h-3.5" />
             {t("folder.jumpUnsorted")}
           </Button>
@@ -260,6 +270,40 @@ export const FolderManager = ({
       >
         {t("folder.deleteBody")}
       </ConfirmDialog>
+
+      <Dialog open={colouring !== null} onOpenChange={open => !open && setColouring(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("folder.colorTitle", { name: colouring?.name ?? "" })}</DialogTitle>
+            <DialogDescription>{t("folder.colorHint")}</DialogDescription>
+          </DialogHeader>
+          <div role="radiogroup" aria-label={t("folder.changeColor")} className="flex flex-wrap gap-3">
+            {FOLDER_COLORS.map((color, i) => {
+              const on = colouring?.color === color
+              return (
+                <button
+                  key={color}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  aria-label={t("folder.colorOption", { n: i + 1 })}
+                  onClick={() => {
+                    if (colouring) void onSetColor(colouring.id, color)
+                    setColouring(null)
+                  }}
+                  className={cn(
+                    "grid size-7 place-items-center rounded-full text-brand-ink outline-none pointer-coarse:size-11",
+                    color,
+                    on && "shadow-[0_0_0_2px_var(--surface-2),0_0_0_4px_var(--fg)]"
+                  )}
+                >
+                  {on && <Check aria-hidden className="size-4" />}
+                </button>
+              )
+            })}
+          </div>
+        </DialogContent>
+      </Dialog>
     </PanelSection>
   )
 }

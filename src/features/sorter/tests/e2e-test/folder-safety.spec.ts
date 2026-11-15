@@ -30,7 +30,7 @@ const addFolder = async (page: Page, name: string) => {
   const input = page.getByRole("textbox", { name: "Add folder" })
   await input.fill(name)
   await input.press("Enter")
-  await expect(page.getByLabel(`Change shortcut for folder ${name}`)).toBeVisible()
+  await expect(page.getByRole("button", { name: `Sort to ${name}` })).toBeVisible()
 }
 
 /** Files inside the sort folder `name`, read from disk. */
@@ -100,20 +100,24 @@ test("deleting a folder asks first; cancel keeps it and its files", async ({ pag
   await page.keyboard.press("1")
   await expect.poll(() => filesIn(page, "Keep")).toEqual(["photo_1.png"])
 
-  const trigger = page.getByRole("button", { name: "Delete folder Keep" })
-  await trigger.click()
+  const trigger = page.getByRole("button", { name: "Actions for Keep" })
+  const askToDelete = async () => {
+    await trigger.click()
+    await page.getByRole("menuitem", { name: "Delete" }).click()
+  }
+  await askToDelete()
   const dialog = page.getByRole("dialog", { name: /Delete folder/ })
   await expect(dialog).toBeVisible()
   await dialog.getByRole("button", { name: "Keep folder" }).click()
 
   await expect(dialog).toBeHidden()
-  await expect(trigger).toBeFocused() // focus returns to where the user was
+  await expect(trigger).toBeFocused() // focus returns to the menu button it came from
   expect(await filesIn(page, "Keep")).toEqual(["photo_1.png"])
 
-  await trigger.click()
+  await askToDelete()
   await dialog.getByRole("button", { name: "Delete folder", exact: true }).click()
   await expect.poll(() => filesIn(page, "Keep")).toBeNull()
-  await expect(page.getByLabel("Change shortcut for folder Keep")).toHaveCount(0)
+  await expect(page.getByRole("button", { name: "Sort to Keep" })).toHaveCount(0)
 })
 
 test("on a narrow screen (under 720 px), Escape cancels the delete confirmation but keeps the folders sheet open", async ({
@@ -123,8 +127,9 @@ test("on a narrow screen (under 720 px), Escape cancels the delete confirmation 
   await page.getByRole("button", { name: "Sort", exact: true }).click()
   await addFolder(page, "Keep")
 
-  const trigger = page.getByRole("button", { name: "Delete folder Keep" })
+  const trigger = page.getByRole("button", { name: "Actions for Keep" })
   await trigger.click()
+  await page.getByRole("menuitem", { name: "Delete" }).click()
   await expect(page.getByRole("dialog", { name: /Delete folder/ })).toBeVisible()
   await page.keyboard.press("Escape")
 

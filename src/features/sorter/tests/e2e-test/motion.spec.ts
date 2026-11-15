@@ -235,7 +235,7 @@ test.describe("on a short screen", () => {
       const input = page.getByRole("textbox", { name: "Add folder" })
       await input.fill(name)
       await input.press("Enter")
-      await expect(page.getByLabel(`Change shortcut for folder ${name}`)).toBeVisible()
+      await expect(page.getByRole("button", { name: `Sort to ${name}` })).toBeVisible()
     }
 
     for (const panel of [

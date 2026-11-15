@@ -37,6 +37,7 @@ import { applyAssign, moveFileHandle } from "../utils/file-ops.utils"
 import { validateShortcut } from "../utils/shortcut.utils"
 import {
   FOLDER_COLORS,
+  normalizeFolderColor,
   MAX_UNDO,
   METADATA_CONCURRENCY,
   METADATA_PERSIST_DEBOUNCE_MS
@@ -97,6 +98,8 @@ export interface FileSystemHook {
   /** Resolves to true when the folder was created (false: nothing was created, the reason is shown). */
   addFolder: (name: string) => Promise<boolean>
   removeFolder: (folderId: string) => Promise<void>
+  /** Sets a folder's colour (one of `FOLDER_COLORS`) and saves it. */
+  setFolderColor: (folderId: string, color: string) => Promise<void>
   /** Set (or clear, with null) a folder's sort-shortcut key, with validation. */
   setFolderShortcut: (folderId: string, rawKey: string | null) => Promise<void>
   assignPhotoToFolder: (photoIndex: number, folderId: string) => Promise<void>
@@ -758,6 +761,23 @@ export const useFileSystem = (): FileSystemHook => {
     [folders]
   )
 
+  const setFolderColor = useCallback(
+    async (folderId: string, color: string) => {
+      const rootHandle = rootDirHandleRef.current
+      if (!rootHandle || !folders.some(f => f.id === folderId)) return
+      const updatedFolders = folders.map(f =>
+        f.id === folderId ? { ...f, color: normalizeFolderColor(color) } : f
+      )
+      setFolders(updatedFolders)
+      try {
+        await updateDatabaseFolders(rootHandle, updatedFolders)
+      } catch {
+        addStatus({ type: "error", message: t("toast.shortcutSaveFailed"), icon: "folder" })
+      }
+    },
+    [folders]
+  )
+
   // === FILE OPERATIONS ===
   // Shared core for single sort and batch sort: copy/move each photo into
   // `target`, then apply ONE batched state update + ONE undo entry.
@@ -1160,6 +1180,7 @@ export const useFileSystem = (): FileSystemHook => {
     addFolder,
     removeFolder,
     setFolderShortcut,
+    setFolderColor,
     assignPhotoToFolder,
     undoLastOperation,
     navigatePhoto,

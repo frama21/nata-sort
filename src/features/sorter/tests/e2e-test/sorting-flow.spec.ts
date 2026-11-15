@@ -32,7 +32,7 @@ test.beforeEach(async ({ page }) => {
   await expect(page.getByRole("img", { name: "photo_1.png" })).toBeVisible()
   await page.getByRole("textbox", { name: "Add folder" }).fill("Keep")
   await page.getByRole("textbox", { name: "Add folder" }).press("Enter")
-  await expect(page.getByLabel("Change shortcut for folder Keep")).toHaveText("1")
+  await expect(page.getByRole("button", { name: "Sort to Keep" })).toContainText("1")
   await page.getByRole("radio", { name: "Single" }).focus()
 })
 
