@@ -64,6 +64,11 @@ describe("FolderManager", () => {
     expect(props.onAssign).toHaveBeenCalledWith(3, "f1")
   })
 
+  it("shows the badge hint while a folder has no key", () => {
+    setup([folder("f1", "Keep", ""), folder("f2", "Trash", "2")])
+    expect(screen.getByText("Click the badge to set a shortcut", { selector: "p" })).toBeInTheDocument()
+  })
+
   it("clicking the shortcut badge records the next key", async () => {
     const { props, user } = setup([folder("f1", "Keep", "1")])
     await user.click(screen.getByRole("button", { name: "Change shortcut for folder Keep" }))

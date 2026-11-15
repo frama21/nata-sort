@@ -261,6 +261,10 @@ export const FolderManager = ({
             ))}
           </ul>
         )}
+        {/* Shown while some folder has no key yet (it used to sit under that folder's name). */}
+        {folders.some(f => !f.shortcut) && (
+          <p className="text-xs leading-4 text-muted-foreground">{t("folder.setShortcutHint")}</p>
+        )}
 
         {/* Quick actions */}
         <div className="flex flex-row gap-2 border-t border-border pt-4">
