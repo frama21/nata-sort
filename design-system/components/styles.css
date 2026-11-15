@@ -379,7 +379,7 @@ button, a, [role="button"], [role="tab"], [role="switch"], label.cs-choice, .cs-
 .cs-kv-sep { border: 0; border-top: 1px solid var(--border); margin: var(--space-3) 0; }
 @media (max-width: 640px) {
   .cs-sd-body { grid-template-columns: minmax(0, 1fr); }
-  .cs-sd-nav { flex-direction: row; overflow-x: auto; padding: 0 var(--space-4) var(--space-2); border-right: 0; border-bottom: 1px solid var(--border); }
+  .cs-sd-nav { flex-direction: row; overflow-x: auto; scrollbar-width: none; padding: 0 var(--space-4) var(--space-2); border-right: 0; border-bottom: 1px solid var(--border); }
   .cs-sd-item { flex: none; }
   .cs-sd-panel { padding: var(--space-4); }
 }
