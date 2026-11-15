@@ -61,4 +61,25 @@ describe("Thumbnail (click opens, a check button selects)", () => {
     setup(true)
     expect(screen.getByRole("button", { name: "Deselect a.jpg" })).toHaveAttribute("aria-pressed", "true")
   })
+
+  it("on touch a tap opens and a long press selects without also opening", () => {
+    vi.useFakeTimers()
+    try {
+      const { onSelect, onOpen, thumb } = setup()
+      fireEvent.pointerDown(thumb, { pointerType: "touch" })
+      fireEvent.pointerUp(thumb, { pointerType: "touch" })
+      fireEvent.click(thumb)
+      expect(onOpen).toHaveBeenCalledTimes(1)
+      expect(onSelect).not.toHaveBeenCalled()
+
+      fireEvent.pointerDown(thumb, { pointerType: "touch" })
+      vi.advanceTimersByTime(500)
+      fireEvent.pointerUp(thumb, { pointerType: "touch" })
+      fireEvent.click(thumb)
+      expect(onSelect).toHaveBeenCalledWith(3, "toggle")
+      expect(onOpen).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })

@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Check, FileImage, Video } from "lucide-react"
 
@@ -31,6 +31,9 @@ const ThumbImage = ({ src, fallback }: { src: string; fallback: React.ReactNode 
   )
 }
 
+/** How long a touch is held before it selects. */
+const LONG_PRESS_MS = 450
+
 interface ThumbnailProps {
   photo: PhotoFile
   index: number
@@ -44,7 +47,8 @@ interface ThumbnailProps {
   onOpen: (index: number) => void
   /**
    * Selecting (design-system/components/MediaThumbnail, NATA exception): a click opens the photo, and the
-   * check button at the top left toggles it. Shift + click selects a range and Ctrl or ⌘ + click toggles.
+   * check button at the top left toggles it. Shift + click selects a range and Ctrl or ⌘ + click toggles;
+   * on touch a long press selects as well.
    */
   onSelect: (index: number, mode: "toggle" | "range") => void
 }
@@ -80,7 +84,25 @@ export const Thumbnail = ({
 
   const marked = isCurrent || isSelected
 
+  // Touch: a long press selects too (an extra path next to the check button); the tap that ends it does not open.
+  const pressTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const pointerType = useRef("mouse")
+  const longPressed = useRef(false)
+  const cancelPress = () => clearTimeout(pressTimer.current)
+  const onPointerDown = (e: React.PointerEvent) => {
+    pointerType.current = e.pointerType
+    longPressed.current = false
+    if (e.pointerType !== "touch") return
+    pressTimer.current = setTimeout(() => {
+      longPressed.current = true
+      onSelect(index, "toggle")
+    }, LONG_PRESS_MS)
+  }
   const onClick = (e: React.MouseEvent) => {
+    if (longPressed.current) {
+      longPressed.current = false
+      return
+    }
     if (e.shiftKey) onSelect(index, "range")
     else if (e.ctrlKey || e.metaKey) onSelect(index, "toggle")
     else onOpen(index)
@@ -110,6 +132,11 @@ export const Thumbnail = ({
           role={size === "sm" ? "option" : undefined}
           aria-selected={size === "sm" ? isCurrent : undefined}
           aria-current={size === "md" && isCurrent ? "true" : undefined}
+          onPointerDown={onPointerDown}
+          onPointerUp={cancelPress}
+          onPointerLeave={cancelPress}
+          onPointerCancel={cancelPress}
+          onContextMenu={e => pointerType.current === "touch" && e.preventDefault()}
           onClick={onClick}
           aria-label={photo.name}
           className="block h-full w-full cursor-pointer"
