@@ -69,7 +69,7 @@ for (const [mode, verb] of [
     })
     await expect(page.getByRole("img", { name: "photo_2.png" })).toBeVisible()
     // No spurious failure in the top bar, and exactly one entry in the log.
-    await expect(page.getByRole("banner").getByRole("status")).toHaveText("Saved")
+    await expect(page.locator("footer").getByRole("status")).toHaveText("Saved")
     await expect(
       page
         .locator("aside")

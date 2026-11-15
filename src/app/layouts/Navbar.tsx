@@ -90,7 +90,12 @@ export const Navbar = ({ navRoutes }: NavbarProps) => {
 
         <div className="col-start-3 flex min-w-0 items-center justify-end gap-1">
           {/* Open project: always. Start screen: only while something is happening (e.g. reading a folder). */}
-          {(projectOpen || isBusy(activity)) && <ActivityIndicator activity={activity} />}
+          {/* With a project open the desktop status bar carries it; below that breakpoint it sits here. */}
+          {(projectOpen || isBusy(activity)) && (
+            <div className={cn("flex min-w-0", projectOpen && "lg:hidden")}>
+              <ActivityIndicator activity={activity} />
+            </div>
+          )}
           {closeProject && (
             <Button variant="text" onClick={closeProject}>
               <FolderX />

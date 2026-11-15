@@ -6,6 +6,11 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
+- **Activity indicator moves to the status bar on desktop.** "Saved" and what is happening (saving, sorting,
+  reading a folder) now sit at the left of the status bar, and the top bar no longer carries it with a
+  project open on a wide screen; on narrower screens it stays in the top bar.
+- **File info is a list.** The Photo info panel shows File and Camera groups of key and value rows
+  (exposure is one row) instead of tiles, and an empty value reads "None".
 - **The start screen's top bar follows the Launcher guide.** Two icon buttons on the right (Shortcuts and
   help, then Settings, which opens on About) replace the combined Help & settings button, and the suite
   switcher is only in the workspace's top bar. The recent-projects card has 12 px corners and the footer

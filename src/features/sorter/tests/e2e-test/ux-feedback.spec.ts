@@ -107,7 +107,7 @@ test("closing the tab is only blocked while a write is in flight", async ({ page
       window.dispatchEvent(event)
       return event.defaultPrevented
     })
-  await expect(page.getByRole("banner").getByRole("status")).toHaveText("Saved")
+  await expect(page.locator("footer").getByRole("status")).toHaveText("Saved")
   expect(await wouldBlockUnload()).toBe(false)
 
   // Make writes slow enough to observe the in-flight window.
@@ -123,7 +123,7 @@ test("closing the tab is only blocked while a write is in flight", async ({ page
   expect(await wouldBlockUnload()).toBe(true)
 
   await expect(page.getByRole("img", { name: "photo_2.png" })).toBeVisible()
-  await expect(page.getByRole("banner").getByRole("status")).toHaveText("Saved")
+  await expect(page.locator("footer").getByRole("status")).toHaveText("Saved")
   expect(await wouldBlockUnload()).toBe(false)
 })
 

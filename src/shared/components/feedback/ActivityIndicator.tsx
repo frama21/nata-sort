@@ -6,13 +6,16 @@ import { cn } from "@/shared/lib/utils"
 import { useStatusStore } from "@/shared/stores/status.store"
 
 /**
- * Top-bar status: a spinner while reading or saving, a green check when saved, a red cross when
+ * Activity status (design-system/components/StatusBar): a spinner while reading or saving, a green check when saved, a red cross when
  * it failed. Desktop always shows the message (idle reads "Saved"); on phones the icon stays and
  * the message only shows while there is something to say. A failed state is dismissed by
  * clicking it. Screen readers get the same text through two live regions (polite / alert).
+ * @param props The component props.
+ * @param props.activity The current activity.
+ * @param props.flush Drops the side padding, for the status bar where it sits at the left edge.
  * @returns The indicator.
  */
-export const ActivityIndicator = ({ activity }: { activity: Activity }) => {
+export const ActivityIndicator = ({ activity, flush }: { activity: Activity; flush?: boolean }) => {
   const { t } = useTranslation()
   const dismiss = useStatusStore(s => s.dismissStatus)
   const { phase, message, errorId } = activity
@@ -52,12 +55,17 @@ export const ActivityIndicator = ({ activity }: { activity: Activity }) => {
           onClick={() => dismiss(errorId)}
           aria-label={t("common.close")}
           title={t("common.close")}
-          className="flex min-w-0 max-w-full items-center rounded-md px-2 py-1 text-xs text-foreground hover:bg-surface-hover"
+          className={cn(
+            "flex min-w-0 max-w-full items-center rounded-md py-1 text-xs text-foreground hover:bg-surface-hover",
+            !flush && "px-2"
+          )}
         >
           {content}
         </button>
       ) : (
-        <div className="flex min-w-0 items-center px-2 py-1 text-xs text-muted-foreground">{content}</div>
+        <div className={cn("flex min-w-0 items-center py-1 text-xs text-muted-foreground", !flush && "px-2")}>
+          {content}
+        </div>
       )}
       <div role="status" aria-live="polite" className="sr-only">
         {phase !== "failed" ? text : ""}
