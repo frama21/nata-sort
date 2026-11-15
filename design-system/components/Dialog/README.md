@@ -21,3 +21,6 @@ Dialog di tengah (desktop) dan sheet bawah (mobile) dengan judul, isi, dan aksi.
 
 ## Sheet alat HP (layar edit)
 - Sheet menempel di atas ActionBar, tinggi mengikuti isi sampai maks 40dvh (35dvh bila tinggi layar < 760 px); kepala 40 px: kiri tombol kembali "Semua alat" (saat di dalam alat), tengah pegangan, kanan Urungkan, Ulangi, Info (Button `text` `small` ikon).
+
+## Fitur RONA yang dipertahankan
+- Dialog Copy diagnostics: menampilkan teks diagnostik (area teks baca saja, monospace 12 px) untuk ditinjau, lalu tombol Salin (flat accent) dan Tutup, satu baris.

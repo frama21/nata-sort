@@ -15,3 +15,7 @@ Bilah atas yang sama di tiga app: logo, nama project dan path, SuiteSwitcher, ba
 - **Bantuan** (ikon `help`, label "Pintasan dan bantuan") membuka Menu dengan dua item, urut: **Pintasan keyboard** (Kbd `?`, membuka panduan ShortcutHelp berkelompok) dan **Tentang <App>** (membuka Pengaturan di tab Tentang). Tidak ada item lain.
 - **Pengaturan** (ikon `gear`) membuka SettingsDialog di tab terakhir yang dibuka, bawaan Tentang.
 - Indikator aktivitas tidak di TopBar desktop (lihat StatusBar); di HP ada di kanan sebelum kedua tombol ini.
+
+## Fitur RONA yang dipertahankan
+- Nama project bisa berupa tombol menu (chevron 16 px) berisi Import photos, Write sidecars, Close project; Close project juga tetap tombol sendiri.
+- Kelompok kanan boleh memuat Undo/Redo, Sebelum/sesudah (ikon), toggle sidebar katalog, dan Import photos (Button `text` ikon) di depan Close project. Di HP: Undo/Redo/Info dan ikon Import/Export tetap di TopBar; nama project memotong dengan elipsis dan tidak pernah tertimpa ikon (ikon mendapat lebar tetap, nama mengisi sisa).

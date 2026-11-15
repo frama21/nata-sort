@@ -23,3 +23,7 @@ Kerangka layar kerja: TopBar, panel kiri, kanvas, panel kanan, StatusBar.
 - CanvasToolbar melayang di kanan bawah kanvas; tombol sebelumnya/berikutnya bulat di tepi kiri/kanan (pointer halus).
 - Bawah: legenda ShortcutHelp (pointer halus) lalu Filmstrip menempel di dasar kolom.
 - Grid: SelectionBar melayang di tengah bawah saat ada pilihan. HP: ActionBar di dasar layar.
+
+## Fitur RONA yang dipertahankan
+- RONA memakai aturan lamanya untuk tata letak desktop: lebar >= 1024 px DAN pointer halus; panel kanan mengambang di 1024 sampai 1079 px; selain itu tata letak HP (termasuk tablet sentuh landscape). Aturan lebar 720/1080 berlaku untuk app lain.
+- HP Edit: baris alat bergulir (Light sampai Profile) di atas ActionBar, membuka Light langsung; grid ubin tetap lewat "All tools".

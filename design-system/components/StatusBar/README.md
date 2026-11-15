@@ -9,3 +9,6 @@ Bilah bawah desktop: indikator aktivitas di kiri, hitungan di kanan. Teks 12px, 
 
 ## HP
 - StatusBar tidak tampil. Indikator aktivitas pindah ke TopBar, di kanan sebelum tombol ikon, bentuk sama (ikon/spinner + teks 12px; teks boleh disembunyikan bila sempit, ikon tetap dengan `aria-label`).
+
+## Fitur RONA yang dipertahankan
+- Badge penyimpanan (OPFS / IndexedDB, Badge netral 12 px) di kanan, teks idle "Ready", dan status "Save failed" (ikon alert `danger` + teks) di bilah selain toast.

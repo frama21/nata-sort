@@ -10,3 +10,6 @@ Bilah alat tampilan kanvas, sama di tiga app (NATA viewer, RONA Develop/Library 
 
 ## Kanvas tanpa zoom bebas (KALA preview)
 - Kelompok zoom diganti satu tombol-menu ukuran: Button `text` `small` berlabel ukuran saat ini ("Pas layar", "50%", "100%") dengan ikon chevron, membuka Menu ukuran preview yang dimiliki app (Pas layar, Penuh, 50%, 100%, ...). Posisi, pil, dan kelompok lain tetap sama.
+
+## Fitur RONA yang dipertahankan
+- Pil kedua di kiri bawah kanvas (gaya sama dengan pil kanan): Foto sebelumnya, Foto berikutnya, Rating/label/flag (ikon bintang, membuka Menu). Tombol bulat di tepi kiri/kanan kanvas tetap. Tombol prev/next tidak disembunyikan saat alat crop/heal/mask aktif.
