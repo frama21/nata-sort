@@ -5,7 +5,7 @@ import { Kbd } from "@/shared/components/ui/kbd"
 import { cn } from "@/shared/lib/utils"
 
 // design-system/components/ShortcutHelp: one component, two shapes. `items` is the one-line legend under
-// the canvas; `groups` is the grouped guide shown in the dialog and in Settings.
+// the canvas (flat, no border or card); `groups` is the grouped guide shown in the dialog and in Settings.
 
 export interface Shortcut {
   /** Keys pressed together, in order: `["Shift", "1"]`. `"Mod"` shows Ctrl on Windows/Linux and ⌘ on a Mac. */
@@ -127,7 +127,7 @@ export const ShortcutHelp = ({
       role="group"
       aria-label={t("shortcutHelp.aria")}
       className={cn(
-        "flex flex-wrap items-center gap-x-6 gap-y-1 rounded-md border border-border bg-surface px-3 py-1.5 text-[13px] text-muted-foreground",
+        "flex flex-wrap items-center gap-x-6 gap-y-1 py-1 text-[13px] text-muted-foreground",
         className
       )}
     >
