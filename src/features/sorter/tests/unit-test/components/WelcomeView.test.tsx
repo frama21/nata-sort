@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react"
 import { describe, expect, it, vi, type Mock } from "vitest"
 
+import { useSettingsDialog } from "@/shared/stores/settings-dialog.store"
 import { WelcomeView } from "../../../components/WelcomeView"
 
 const setup = (overrides: Partial<React.ComponentProps<typeof WelcomeView>> = {}) => {
@@ -58,5 +59,11 @@ describe("WelcomeView (Launcher)", () => {
       dataTransfer: { items: [{ kind: "file", getAsFileSystemHandle: async () => null }] }
     })
     expect(onDropFolder).not.toHaveBeenCalled()
+  })
+
+  it("the footer's About link opens Settings on the About tab", () => {
+    setup()
+    fireEvent.click(screen.getByRole("button", { name: "About NATA" }))
+    expect(useSettingsDialog.getState()).toMatchObject({ open: true, tab: "about" })
   })
 })

@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Spinner } from "@/shared/components/ui/spinner"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/components/ui/tabs"
 import { useMediaQuery } from "@/shared/lib/useMediaQuery"
+import { useSettingsDialog, type SettingsTab } from "@/shared/stores/settings-dialog.store"
 import { AboutTab } from "./AboutTab"
 import { AppearanceTab } from "./AppearanceTab"
 
@@ -27,7 +28,6 @@ const ChangelogTimeline = lazy(() =>
 )
 
 const TABS = ["shortcuts", "appearance", "about", "changelog"] as const
-type SettingsTab = (typeof TABS)[number]
 
 // Vertical list beside the content on desktop; a scrollable row under the title on phones.
 const TAB_LIST =
@@ -52,13 +52,14 @@ export const SettingsPanel = ({
   onOpenChange: (open: boolean) => void
 }) => {
   const { t } = useTranslation()
-  const [tab, setTab] = useState<SettingsTab>("shortcuts")
   const sideBySide = useMediaQuery("(min-width: 640px)") // the tab list sits beside the content
-  // Always land on Shortcuts when the dialog opens, whichever tab was open last.
+  const requestedTab = useSettingsDialog(s => s.tab)
+  const [tab, setTab] = useState<SettingsTab>(requestedTab) // the panel mounts already open on first use
+  // Always land on the requested tab (Shortcuts by default) when the dialog opens, whichever was open last.
   const [wasOpen, setWasOpen] = useState(open)
   if (open !== wasOpen) {
     setWasOpen(open)
-    if (open) setTab("shortcuts")
+    if (open) setTab(requestedTab)
   }
 
   return (

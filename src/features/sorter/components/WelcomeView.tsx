@@ -5,6 +5,7 @@ import { FolderOpen } from "lucide-react"
 import { NataMark, NataWordmark } from "@/shared/components/brand/NataMark"
 import { Button } from "@/shared/components/ui/button"
 import { cn } from "@/shared/lib/utils"
+import { useSettingsDialog } from "@/shared/stores/settings-dialog.store"
 import { useMediaQuery } from "@/shared/lib/useMediaQuery"
 
 import { version } from "../../../../package.json"
@@ -28,6 +29,7 @@ interface WelcomeViewProps {
  */
 export const WelcomeView = ({ isLoading, onLoadDirectory, onOpenRecent, onDropFolder }: WelcomeViewProps) => {
   const { t } = useTranslation()
+  const showSettings = useSettingsDialog(s => s.show)
   const [over, setOver] = useState(false)
   // A touch screen cannot drag a folder in: the frame is then a plain solid container and the hint is gone.
   const canDrop = !useMediaQuery("(pointer: coarse) and (hover: none)")
@@ -131,6 +133,9 @@ export const WelcomeView = ({ isLoading, onLoadDirectory, onOpenRecent, onDropFo
         style={index(5)}
       >
         <p className="text-xs text-muted-foreground">{t("welcome.requirement")}</p>
+        <Button variant="text" size="small" onClick={() => showSettings("about")}>
+          {t("welcome.about")}
+        </Button>
         <p className="text-xs text-muted-foreground tabular-nums">{t("welcome.version", { version })}</p>
       </footer>
     </div>

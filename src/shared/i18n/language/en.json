@@ -10,6 +10,7 @@
   "welcome.description": "Sort photos and videos into folders with a single key. Your original files stay unchanged.",
   "welcome.title": "Open a folder to start",
   "welcome.dropHint": "Or drag a project folder here.",
+  "welcome.about": "About NATA",
   "welcome.dropOver": "Release to open the folder.",
   "toast.dropNotFolder": "Drop a folder, not a file.",
   "welcome.cta": "Open folder",

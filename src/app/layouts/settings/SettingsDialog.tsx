@@ -4,6 +4,7 @@ import { CircleHelp } from "lucide-react"
 
 import { Button } from "@/shared/components/ui/button"
 import { isInsideModal } from "@/shared/lib/modal"
+import { useSettingsDialog } from "@/shared/stores/settings-dialog.store"
 
 // The Settings dialog (Dialog, Tabs, the appearance controls, the shortcut list) is loaded the first time
 // it is opened, so none of that is in the first download. The button stays in the top bar.
@@ -15,9 +16,12 @@ const SettingsPanel = lazy(() => import("./SettingsPanel").then(m => ({ default:
  */
 export const SettingsDialog = () => {
   const { t } = useTranslation()
-  const [open, setOpen] = useState(false)
+  const open = useSettingsDialog(s => s.open)
+  const show = useSettingsDialog(s => s.show)
+  const setOpen = useSettingsDialog(s => s.setOpen)
   // Kept mounted after the first open, so the dialog can play its exit animation.
   const [loaded, setLoaded] = useState(false)
+  if (open && !loaded) setLoaded(true)
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -28,12 +32,11 @@ export const SettingsDialog = () => {
       const settings = (e.ctrlKey || e.metaKey) && !e.altKey && e.key === ","
       if (!guide && !settings) return
       e.preventDefault()
-      setLoaded(true)
-      setOpen(true)
+      show()
     }
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)
-  }, [])
+  }, [show])
 
   return (
     <>
@@ -44,10 +47,7 @@ export const SettingsDialog = () => {
         label={t("settings.trigger")}
         aria-haspopup="dialog"
         aria-expanded={open}
-        onClick={() => {
-          setLoaded(true)
-          setOpen(true)
-        }}
+        onClick={() => show()}
       >
         <CircleHelp />
       </Button>
