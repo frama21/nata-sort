@@ -18,6 +18,8 @@
     "typecheck": "tsc -b",
     "check:architecture": "node scripts/check-architecture.mjs",
     "check:contrast": "node scripts/check-contrast.mjs",
+    "check:tokens": "node scripts/check-tokens.mjs",
+    "check": "pnpm lint && pnpm typecheck && pnpm check:architecture && pnpm check:contrast && pnpm check:tokens",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:unit": "vitest run --project unit",

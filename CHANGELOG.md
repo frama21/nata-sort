@@ -6,6 +6,7 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
+- **Token guard:** `pnpm check:tokens` fails when a file under `src/` gains a colour literal (hex, `rgb()`, `hsl()`, `oklch()`…); the baseline is `scripts/token-literals-baseline.json` (currently empty). `pnpm check` chains lint, typecheck and the `check:*` scripts.
 - **Settings dialog:** the line under the "Settings" title is gone, as in the design system; only the vertical divider between the section list and the content remains.
 
 ### Restored
