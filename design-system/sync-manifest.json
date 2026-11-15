@@ -1,7 +1,7 @@
 {
   "note": "Salinan otomatis. Jangan edit di sini; ubah sumber di design-system/ root workspace lalu jalankan sync.",
   "files": {
-    "README.md": "5d82f23d1e323d19e7178e2fa41488b285d3750a6435ecfc79b45b710ea4e1e0",
+    "README.md": "c3d02cd4e2d1a30df94458a2855cdcec204e2b915a1de92d813a5c4d3d27ad74",
     "assets/Logos/README.md": "1443597135ebd3cf529a06cb20d435379fe3ea4298989a6260f2fd56c0a57a1f",
     "assets/Logos/kala-horizontal-color.svg": "3ada9e0d62fe28ea39f8a50329f67c95d921a6e43fbad5fb04eb35b9f38a31a3",
     "assets/Logos/kala-horizontal-reversed.svg": "69a237620484a6714b6023ff3352c204a3ee39aff079448d79e75cd20c63c684",
@@ -124,7 +124,7 @@
     "components/SelectionMark/SelectionMark.stories.tsx": "e1c392c36111a95138315f0c5a83e681c37de504ca137084debcbec157ac4cf3",
     "components/SelectionMark/SelectionMark.tsx": "bd8262e7e1098c91f219649435c18c13b67445794bf2cbc577b87d2f97eaee74",
     "components/SettingsDialog/AppearanceSection.tsx": "7b1f8153e4eaa834908a38c4c48ee4fc00dc0f53a792d021d4b65b504c0c33d0",
-    "components/SettingsDialog/README.md": "883c0401d51235aee0229d29a83769536425c5b4017e8c32d28c3273a604035a",
+    "components/SettingsDialog/README.md": "a4ad2f779079ec586963e3ac5f0480987c25d1861cb459ff1e36bb0ea0c51d98",
     "components/SettingsDialog/SettingsDialog.stories.tsx": "2a03d8914d81f16e93b33ccadddc927900863b7664f5ea7720dc70482c330cf5",
     "components/SettingsDialog/SettingsDialog.tsx": "e60ed73519fa38bdb09477fe23a1ae1d904644c500ff8b330e9527d127941cbb",
     "components/ShortcutHelp/README.md": "1084dba367b42e0dcafde981a1b0d86749f79f18f1c736b3a2483aab9e6d1dbe",

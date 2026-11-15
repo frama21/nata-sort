@@ -78,6 +78,7 @@ Motion menjawab aksi user: membuka, menutup, menekan, memindahkan. Sebelum menam
 ### Kurangi animasi (di level app)
 
 - Switch **Kurangi animasi** ada di Pengaturan > Tampilan setiap app, bawaan mati. Pengaturan reduce motion perangkat (`prefers-reduced-motion`) tidak dipakai sebagai pemicu.
+- Pengecualian yang dipertahankan: RONA juga mengikuti `prefers-reduced-motion` perangkat (fitur RONA yang sudah ada); switch RONA hanya bisa menambah, tidak mematikan pengaturan perangkat. NATA dan KALA hanya memakai switch.
 - Menyala berarti `data-reduce-motion="true"` di `<html>`, dan `--motion` menjadi 0. Semua gerak geser dan skala dikalikan `--motion`, jadi berhenti; fade opacity tetap berjalan agar perubahan tetap terbaca. Skeleton berhenti berdenyut.
 
 ## Fokus dan sentuh

@@ -22,7 +22,8 @@ Bagian dan urutannya sama di tiga app: **Tentang, Tampilan, Pintasan** (hanya bi
 - Baris Tentang tanpa garis di antara baris satu kelompok; garis hanya antar kelompok. Judul dialog rata kiri juga di HP; tombol tutup di kanan.
 
 ## Tampilan: penerapan di app
-- Tidak ada opsi tema ikuti sistem. Pengaturan reduce motion perangkat tidak dipakai; yang berlaku hanya switch ini.
+- Tidak ada opsi tema ikuti sistem. Pengaturan reduce motion perangkat tidak dipakai; yang berlaku hanya switch ini (kecuali RONA, yang juga mengikuti pengaturan perangkat; fitur lama yang dipertahankan).
+- Nilai `data-accent` boleh memakai nama internal app selama tiga warna dan urutannya sama (RONA: `teal`, `ember` bawaan tanpa atribut, `blue`; NATA dan KALA: `nata`, `rona`, `kala`). App boleh menambah satu kalimat yang menyebut aksen bawaannya di petunjuk Warna aksen (KALA: "Default is the KALA blue.").
 - Bentuk SelectionMark tetap bentuk app; hanya warnanya yang ikut aksen.
 - Simpan per app (origin berbeda): `theme`, `accent`, `reduceMotion`, bahasa.
 - Pasang `data-theme`, `data-accent`, dan `data-reduce-motion` di `<html>` sebelum paint lewat skrip kecil dari origin app sendiri (mis. `/boot-prefs.js`), karena CSP melarang skrip inline. Ini juga mencegah kilatan tema.
