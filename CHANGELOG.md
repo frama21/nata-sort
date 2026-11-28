@@ -189,6 +189,7 @@ Features the design-system adjustments had removed or replaced are back, with th
 
 ### Fixed
 
+- **Hover loupe shows the spot under the cursor:** when a photo does not fill the viewer (empty bands beside or above it), the loupe stretched it over the whole box and magnified the wrong place; it now measures the drawn photo, and over an empty band it hides.
 - **Phone sheets have no empty band on top:** the info and folders sheets now start with one 44 px head row (the handle in the middle, close on the right, as in the design-system phone sheet head) instead of padding that pushed the handle and content down, and the first panel section in a sheet no longer draws a line under the handle.
 
 - On a phone narrower than 480 px the activity indicator in the top bar is just its icon (check or spinner),

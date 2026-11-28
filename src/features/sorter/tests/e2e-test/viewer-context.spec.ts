@@ -87,3 +87,39 @@ test.describe("on a short screen", () => {
     expect(await main.evaluate(el => el.scrollTop)).toBe(0)
   })
 })
+
+test("the hover loupe magnifies the spot under the cursor, also with empty bands beside the photo", async ({
+  page
+}) => {
+  const img = page.getByRole("img", { name: "photo_001.png" })
+  const box = await img.evaluate((el: HTMLImageElement) => {
+    const r = el.getBoundingClientRect()
+    const s = Math.min(r.width / el.naturalWidth, r.height / el.naturalHeight)
+    const w = el.naturalWidth * s
+    const h = el.naturalHeight * s
+    return {
+      left: r.left + (r.width - w) / 2,
+      top: r.top + (r.height - h) / 2,
+      w,
+      h,
+      bands: r.width - w + r.height - h
+    }
+  })
+  expect(box.bands).toBeGreaterThan(10) // the 4:3 photo is letterboxed in the wide viewer
+  await page.mouse.move(box.left + box.w * 0.25, box.top + box.h * 0.3)
+  const loupe = page.locator('[aria-hidden="true"][style*="background-image"]')
+  await expect(loupe).toBeVisible()
+  const shown = await loupe.evaluate(el => {
+    const st = getComputedStyle(el)
+    const half = el.getBoundingClientRect().width / 2
+    const [bw, bh] = st.backgroundSize.split(" ").map(parseFloat)
+    const [bx, by] = st.backgroundPosition.split(" ").map(parseFloat)
+    return { fx: (half - bx) / bw, fy: (half - by) / bh, ratio: bw / bh }
+  })
+  expect(shown.fx).toBeCloseTo(0.25, 2)
+  expect(shown.fy).toBeCloseTo(0.3, 2)
+  expect(shown.ratio).toBeCloseTo(box.w / box.h, 2) // not stretched
+  // Over an empty band there is nothing to magnify.
+  await page.mouse.move(box.left - 4, box.top + box.h / 2)
+  await expect(loupe).toBeHidden()
+})

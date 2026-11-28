@@ -133,14 +133,16 @@ export const ContentViewer = ({
     const img = imgRef.current
     if (!img) return
     const rect = img.getBoundingClientRect()
-    setLoupe({
-      x: e.clientX - rect.left,
-      y: e.clientY - rect.top,
-      w: rect.width,
-      h: rect.height,
-      cx: e.clientX,
-      cy: e.clientY
-    })
+    // The element is `object-contain`: the photo is drawn centred inside its box with empty bands on two
+    // sides, so measure the drawn photo, not the box (else the loupe stretches it and shows the wrong spot).
+    const scale = img.naturalWidth ? Math.min(rect.width / img.naturalWidth, rect.height / img.naturalHeight) : 1
+    const w = img.naturalWidth ? img.naturalWidth * scale : rect.width
+    const h = img.naturalHeight ? img.naturalHeight * scale : rect.height
+    const x = e.clientX - (rect.left + (rect.width - w) / 2)
+    const y = e.clientY - (rect.top + (rect.height - h) / 2)
+    // Over an empty band there is nothing to magnify.
+    if (x < 0 || y < 0 || x > w || y > h) return setLoupe(null)
+    setLoupe({ x, y, w, h, cx: e.clientX, cy: e.clientY })
   }
   const hideLoupe = () => setLoupe(null)
 
