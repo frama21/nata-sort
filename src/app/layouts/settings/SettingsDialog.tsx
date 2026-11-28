@@ -1,18 +1,22 @@
 import { lazy, Suspense, useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { CircleHelp, Settings } from "lucide-react"
+import { CircleHelp, PanelRight, Settings } from "lucide-react"
 
 import { Button } from "@/shared/components/ui/button"
 import { DropdownMenu } from "@/shared/components/ui/dropdown-menu"
 import { isInsideModal } from "@/shared/lib/modal"
+import { useMediaQuery } from "@/shared/lib/useMediaQuery"
+import { useProjectStore } from "@/shared/stores/project.store"
 import { useSettingsDialog } from "@/shared/stores/settings-dialog.store"
+import { useViewMode } from "@/shared/stores/view-mode.store"
 
 // The Settings dialog (Dialog, Tabs, the appearance controls, the shortcut list) is loaded the first time
 // it is opened, so none of that is in the first download. The button stays in the top bar.
 const SettingsPanel = lazy(() => import("./SettingsPanel").then(m => ({ default: m.SettingsPanel })))
 
 /**
- * The top bar's help button (?). Help is a menu (Keyboard shortcuts, About); Settings opens on the last tab used; `?` and Ctrl/⌘+, do the same.
+ * The top bar's help button (?). Help is a menu (on a phone with a project open, Show details first; then
+ * Keyboard shortcuts, About); Settings opens on the last tab used; `?` and Ctrl/⌘+, do the same.
  * @returns The button and, once it has been opened, the dialog.
  */
 export const SettingsDialog = () => {
@@ -20,6 +24,10 @@ export const SettingsDialog = () => {
   const open = useSettingsDialog(s => s.open)
   const show = useSettingsDialog(s => s.show)
   const setOpen = useSettingsDialog(s => s.setOpen)
+  // Phones with a project open: the photo details sheet is the help menu's first item (design-system TopBar).
+  const projectOpen = useProjectStore(s => s.name !== null)
+  const phone = useMediaQuery("(max-width: 719px)")
+  const setDetailsOpen = useViewMode(s => s.setDetailsOpen)
   // Kept mounted after the first open, so the dialog can play its exit animation.
   const [loaded, setLoaded] = useState(false)
   if (open && !loaded) setLoaded(true)
@@ -46,6 +54,15 @@ export const SettingsDialog = () => {
         label={t("settings.helpTrigger")}
         icon={<CircleHelp aria-hidden />}
         items={[
+          ...(projectOpen && phone
+            ? [
+                {
+                  label: t("editor.openInfo"),
+                  icon: <PanelRight aria-hidden />,
+                  onSelect: () => setDetailsOpen(true)
+                }
+              ]
+            : []),
           { label: t("settings.menuShortcuts"), kbd: "?", onSelect: () => show("shortcuts") },
           { label: t("settings.menuAbout"), onSelect: () => show("about") }
         ]}

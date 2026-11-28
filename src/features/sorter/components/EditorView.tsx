@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { CheckCheck, PanelRight } from "lucide-react"
+import { PanelRight } from "lucide-react"
 
 import { Button } from "@/shared/components/ui/button"
 import { Banner } from "@/shared/components/ui/banner"
@@ -67,6 +67,8 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
   const [sheet, setSheet] = useState<"folders" | null>(null)
   const [infoOpen, setInfoOpen] = useState(false)
   const floatingInfo = infoOpen && isMid && !isWide
+  // The canvas row's details toggle: only where the right panel floats and the grid has no viewer toolbar.
+  const showInfoToggle = isMid && !isWide && viewMode === "grid"
   useEffect(() => {
     if (!floatingInfo) return
     const onKeyDown = (e: KeyboardEvent) => {
@@ -209,41 +211,20 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
             "flex min-w-0 flex-1 flex-col gap-3 bg-canvas p-3 pb-[calc(7rem+env(safe-area-inset-bottom))] min-[720px]:min-h-0 min-[720px]:overflow-y-auto min-[720px]:overscroll-contain min-[720px]:pb-3 animate-rise"
           )}
         >
-          {/* The view switch lives in the top bar (desktop) and the phone action bar, not here. On a phone the row only
-              holds the selection count. */}
-          {(isMid || selectedCount > 0) && (
-            <div className="flex flex-wrap items-center justify-end gap-2">
-              <div className="flex flex-wrap items-center gap-1">
-                {selectedCount > 0 && (
-                  <span className="px-1 text-xs text-muted-foreground tabular-nums">
-                    {t("editor.selectedCount", { count: selectedCount })}
-                  </span>
-                )}
-                {/* Phones have no tool buttons here: Sort opens the folders, Info sits in the top bar. */}
-                {isMid && (
-                  <Button size="small" onClick={fs.selectAllUnsorted} disabled={unsortedCount === 0}>
-                    <CheckCheck />
-                    {t("editor.selectUnsorted")}
-                  </Button>
-                )}
-                {selectedCount > 0 && (
-                  <Button variant="text" size="small" onClick={fs.clearSelection}>
-                    {t("common.clear")}
-                  </Button>
-                )}
-                {isMid && !isWide && viewMode === "grid" && (
-                  <Button
-                    variant="text"
-                    size="small"
-                    icon
-                    label={t("editor.openInfo")}
-                    aria-expanded={floatingInfo}
-                    onClick={() => setInfoOpen(open => !open)}
-                  >
-                    <PanelRight />
-                  </Button>
-                )}
-              </div>
+          {/* Only the details toggle (720 to 1079 px, grid) sits above the progress. The selection count is in the
+              status bar and the selection bars; the view switch in the top bar or the phone action bar. */}
+          {showInfoToggle && (
+            <div className="flex justify-end">
+              <Button
+                variant="text"
+                size="small"
+                icon
+                label={t("editor.openInfo")}
+                aria-expanded={floatingInfo}
+                onClick={() => setInfoOpen(open => !open)}
+              >
+                <PanelRight />
+              </Button>
             </div>
           )}
 

@@ -25,7 +25,6 @@
   "editor.viewMode": "Mode tampilan",
   "editor.single": "Tunggal",
   "editor.grid": "Grid",
-  "editor.selectUnsorted": "Pilih belum disortir",
   "editor.selectedCount": "{count} dipilih",
   "editor.allSorted": "Semua {count} foto sudah disortir",
 

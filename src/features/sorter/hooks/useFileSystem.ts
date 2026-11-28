@@ -160,7 +160,6 @@ export interface FileSystemHook {
   selectOnly: (photoIndex: number) => void
   selectRangeTo: (photoIndex: number) => void
   clearSelection: () => void
-  selectAllUnsorted: () => void
   toggleSelectAll: () => void
   batchAssignToFolder: (folderId: string) => Promise<void>
   getCurrentPhoto: () => PhotoFile | null
@@ -1295,12 +1294,6 @@ export const useFileSystem = (): FileSystemHook => {
     selectionAnchorRef.current = null
   }, [])
 
-  const selectAllUnsorted = useCallback(() => {
-    const next = new Set<string>()
-    for (const p of photos) if (!sortedPhotos[p.key]) next.add(p.key)
-    setSelectedKeys(next)
-  }, [photos, sortedPhotos])
-
   // Toggle: select every photo, or clear if they are all already selected.
   const toggleSelectAll = useCallback(() => {
     setSelectedKeys(prev => (prev.size >= photos.length ? new Set() : new Set(photos.map(p => p.key))))
@@ -1404,7 +1397,6 @@ export const useFileSystem = (): FileSystemHook => {
     selectOnly,
     selectRangeTo,
     clearSelection,
-    selectAllUnsorted,
     toggleSelectAll,
     batchAssignToFolder,
     getCurrentPhoto,

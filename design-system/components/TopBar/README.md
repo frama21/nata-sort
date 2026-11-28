@@ -12,7 +12,7 @@ Bilah atas yang sama di tiga app: logo, nama project dan path, bantuan, pengatur
 - Tidak ada tombol lain di TopBar. Status simpan tidak di TopBar desktop (StatusBar). Alat tampilan kanvas (sebelum/sesudah, zoom, pas layar) ada di bilah alat kanvas, bukan TopBar. Nama project tidak berupa menu tarik.
 
 ## Tombol Bantuan dan Pengaturan (sama di Launcher dan layar kerja)
-- **Bantuan** (ikon `help`, label "Pintasan dan bantuan") membuka Menu dengan dua item, urut: **Pintasan keyboard** (Kbd `?`, membuka panduan ShortcutHelp berkelompok) dan **Tentang <App>** (membuka Pengaturan di tab Tentang). Tidak ada item lain.
+- **Bantuan** (ikon `help`, label "Pintasan dan bantuan") membuka Menu dengan dua item, urut: **Pintasan keyboard** (Kbd `?`, membuka panduan ShortcutHelp berkelompok) dan **Tentang <App>** (membuka Pengaturan di tab Tentang). Tidak ada item lain, kecuali NATA di HP saat project terbuka: **Tampilkan detail** (ikon panel kanan, membuka sheet detail foto) sebagai item pertama, karena HP NATA tidak punya panel kanan atau tombol detail di kanvas.
 - **Pengaturan** (ikon `gear`) membuka SettingsDialog di tab terakhir yang dibuka, bawaan Tentang.
 - Indikator aktivitas tidak di TopBar desktop (lihat StatusBar); di HP ada di kanan sebelum kedua tombol ini.
 

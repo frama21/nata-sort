@@ -6,6 +6,7 @@ All notable changes to this project are documented in this file.
 
 ### Removed
 
+- Select unsorted (desktop) and the "N selected / Clear" row above the progress bars; the count is in the status bar and the selection bars, Escape clears. On a phone, Show details moved from the top bar into the help (?) menu.
 - Phones: the tool row above the progress bars (Select unsorted, Folders, Details); Sort opens the folders and Details is in the top bar.
 - The second Single / Grid switch above the canvas (desktop and phone); the view is switched in the top bar on a desktop and in the bottom action bar on a phone.
 - The NATA / RONA / KALA switch is gone from the top bar (design system TopBar: no app switch).

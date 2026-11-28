@@ -26,7 +26,6 @@
   "editor.viewMode": "View mode",
   "editor.single": "Single",
   "editor.grid": "Grid",
-  "editor.selectUnsorted": "Select unsorted",
   "editor.selectedCount": "{count} selected",
   "editor.allSorted": "All {count} photos are sorted",
 
