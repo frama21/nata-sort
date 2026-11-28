@@ -97,7 +97,7 @@ interface MobileActionBarProps {
 
 /**
  * The phone's bottom action bar (design-system/components/ActionBar). Normally: Previous, Sort (the main
- * action, it opens the folders sheet), Next, and the Single/Grid switch. With photos selected in the grid it
+ * action, it opens the folders sheet), the Single/Grid switch, then Next. With photos selected in the grid it
  * becomes "N selected" with the folder action and Cancel.
  * @returns The bar.
  */
@@ -179,15 +179,15 @@ export const MobileActionBar = ({
         />
         <ActionBarItem primary icon={<FolderOpen />} label={t("mobile.sort")} onClick={onOpenFolders} />
         <ActionBarItem
+          icon={viewMode === "grid" ? <ImageIcon /> : <LayoutGrid />}
+          label={viewMode === "grid" ? t("editor.single") : t("editor.grid")}
+          onClick={onToggleView}
+        />
+        <ActionBarItem
           icon={<ChevronRight />}
           label={t("mobile.next")}
           disabled={currentIndex === totalPhotos - 1}
           onClick={() => onNavigate("next")}
-        />
-        <ActionBarItem
-          icon={viewMode === "grid" ? <ImageIcon /> : <LayoutGrid />}
-          label={viewMode === "grid" ? t("editor.single") : t("editor.grid")}
-          onClick={onToggleView}
         />
       </ActionBar>
     </>

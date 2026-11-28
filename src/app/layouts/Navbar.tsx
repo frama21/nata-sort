@@ -60,7 +60,7 @@ export const Navbar = ({ navRoutes }: NavbarProps) => {
         )}
 
         {/* Centre: the app's one tool, in the space between the project name and the right group (it never
-            overlaps either) and hidden on phones (the editor has it in its toolbar). */}
+            overlaps either) and hidden on phones (the phone action bar has it). */}
         {projectOpen && (
           <div className="mx-auto hidden items-center px-4 min-[720px]:flex">
             <SegmentedControl

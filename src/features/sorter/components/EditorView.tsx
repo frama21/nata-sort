@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { CheckCheck, FolderOpen, Image as ImageIcon, LayoutGrid, PanelRight } from "lucide-react"
+import { CheckCheck, FolderOpen, PanelRight } from "lucide-react"
 
 import { Button } from "@/shared/components/ui/button"
 import { Banner } from "@/shared/components/ui/banner"
@@ -194,36 +194,14 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
           </nav>
         )}
 
-        {/* Canvas: view toggle + selection controls, progress, viewer / grid, filmstrip */}
+        {/* Canvas: selection controls, progress, viewer / grid, filmstrip */}
         <div
           className={cn(
             "flex min-w-0 flex-1 flex-col gap-3 bg-canvas p-3 pb-[calc(7rem+env(safe-area-inset-bottom))] min-[720px]:min-h-0 min-[720px]:overflow-y-auto min-[720px]:overscroll-contain min-[720px]:pb-3 animate-rise"
           )}
         >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            {/* The view switch where it always was; the top bar and the phone bar have it too. */}
-            <div className="flex items-center gap-1" role="group" aria-label={t("editor.viewMode")}>
-              <Button
-                variant={viewMode === "single" ? "tonal" : "text"}
-                color={viewMode === "single" ? "accent" : "neutral"}
-                size="small"
-                aria-pressed={viewMode === "single"}
-                onClick={() => setViewMode("single")}
-              >
-                <ImageIcon />
-                <span className="max-sm:sr-only">{t("editor.single")}</span>
-              </Button>
-              <Button
-                variant={viewMode === "grid" ? "tonal" : "text"}
-                color={viewMode === "grid" ? "accent" : "neutral"}
-                size="small"
-                aria-pressed={viewMode === "grid"}
-                onClick={() => setViewMode("grid")}
-              >
-                <LayoutGrid />
-                <span className="max-sm:sr-only">{t("editor.grid")}</span>
-              </Button>
-            </div>
+          {/* The view switch lives in the top bar (desktop) and the phone action bar, not here. */}
+          <div className="flex flex-wrap items-center justify-end gap-2">
             <div className="flex flex-wrap items-center gap-1">
               {selectedCount > 0 && (
                 <span className="px-1 text-xs text-muted-foreground tabular-nums">

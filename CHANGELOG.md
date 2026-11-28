@@ -6,10 +6,12 @@ All notable changes to this project are documented in this file.
 
 ### Removed
 
+- The second Single / Grid switch above the canvas (desktop and phone); the view is switched in the top bar on a desktop and in the bottom action bar on a phone.
 - The NATA / RONA / KALA switch is gone from the top bar (design system TopBar: no app switch).
 
 ### Changed
 
+- The phone's bottom action bar reads Previous, Sort, Grid, Next (Grid and Next swapped).
 - Folder colours are rounded squares instead of small dots (14 px in the folder list). On a sorted photo the folder chip in the grid and in the filmstrip (with the name too, cut with an ellipsis) and the folder badge above the single photo are filled with the folder's colour, with the folder name inside (dark text on the dark theme's light colours, white on the light theme's; at least 4.5:1, checked by `check:contrast`).
 - The catalog controls (rating, label, flag) moved from the photo info panel to their own Catalog section in the left panel, under the sort folders; on a phone they sit in the folders sheet. In the 240 px panel the flag segments size to their text and drop their icons.
 
