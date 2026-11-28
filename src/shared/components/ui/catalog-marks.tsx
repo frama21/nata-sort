@@ -167,3 +167,48 @@ export const ThumbCatalogChips = ({
     </>
   )
 }
+
+/**
+ * The compact chip for 48 px filmstrip items (design-system/components/Filmstrip): one chip of 16 px with a
+ * 10 px star and the rating, a 6 px label dot and a 10 px flag icon without its word (the words are in the
+ * chip's accessible name). Never five stars.
+ * @returns The chip, or nothing when there is no data.
+ */
+export const ThumbCompactChip = ({
+  rating = 0,
+  label,
+  flag
+}: Pick<CatalogMarksProps, "rating" | "label" | "flag">) => {
+  const { t } = useTranslation()
+  if (!rating && !label && !flag) return null
+  const name = [
+    rating ? t("catalog.rating", { count: rating }) : null,
+    label ? t("catalog.labelValue", { name: t(`catalog.color.${label}`) }) : null,
+    flag ? t(flag === "pick" ? "catalog.pick" : "catalog.reject") : null
+  ]
+    .filter(Boolean)
+    .join(", ")
+  return (
+    <span
+      role="img"
+      aria-label={name}
+      className="inline-flex h-4 shrink-0 items-center gap-0.5 rounded-sm bg-brand-ink/72 px-1 text-[10px] text-brand-paper tabular-nums"
+    >
+      {rating > 0 && (
+        <>
+          <Star on className="size-2.5" />
+          {rating}
+        </>
+      )}
+      {label && (
+        <span
+          aria-hidden
+          className="size-1.5 shrink-0 rounded-full"
+          style={{ backgroundColor: `var(--label-${label})` }}
+        />
+      )}
+      {flag === "pick" && <FlagIcon aria-hidden className="size-2.5" />}
+      {flag === "reject" && <X aria-hidden className="size-2.5" />}
+    </span>
+  )
+}

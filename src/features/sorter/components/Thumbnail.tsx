@@ -4,7 +4,7 @@ import { Check, FileImage, Video } from "lucide-react"
 
 import { SelectionMark } from "@/shared/components/ui/selection-mark"
 import { cn } from "@/shared/lib/utils"
-import { ThumbCatalogChips } from "@/shared/components/ui/catalog-marks"
+import { ThumbCatalogChips, ThumbCompactChip } from "@/shared/components/ui/catalog-marks"
 import { FolderDot } from "./FolderDot"
 import type { Marks } from "../utils/catalog-marks.utils"
 import type { PhotoFile } from "../types/sorter.types"
@@ -169,13 +169,7 @@ export const Thumbnail = ({
 
         {/* Dark chips at the bottom left, readable on any photo: the sort status, then the catalog marks. */}
         {(folderMeta || (marks && (marks.rating > 0 || marks.colorLabel || marks.flag))) && (
-          <span
-            className={cn(
-              "absolute bottom-1.5 left-1.5 right-1.5 z-10 flex items-center gap-1",
-              // The small filmstrip has no room to wrap: the chips that do not fit are clipped.
-              size === "sm" ? "overflow-hidden" : "flex-wrap-reverse"
-            )}
-          >
+          <span className="absolute bottom-1.5 left-1.5 right-1.5 z-10 flex flex-wrap-reverse items-center gap-1">
             {folderMeta && (
               <span
                 className="inline-flex h-5 w-fit max-w-full items-center gap-1 rounded-md bg-brand-ink/72 px-1.5 text-xs text-brand-paper"
@@ -185,7 +179,19 @@ export const Thumbnail = ({
                 {size === "md" && <span className="truncate">{folderMeta.name}</span>}
               </span>
             )}
-            {marks && <ThumbCatalogChips rating={marks.rating} label={marks.colorLabel} flag={marks.flag} />}
+            {marks && size === "sm" && (
+              <>
+                <span className="contents max-sm:hidden">
+                  <ThumbCatalogChips rating={marks.rating} label={marks.colorLabel} flag={marks.flag} />
+                </span>
+                <span className="contents sm:hidden">
+                  <ThumbCompactChip rating={marks.rating} label={marks.colorLabel} flag={marks.flag} />
+                </span>
+              </>
+            )}
+            {marks && size !== "sm" && (
+              <ThumbCatalogChips rating={marks.rating} label={marks.colorLabel} flag={marks.flag} />
+            )}
           </span>
         )}
       </div>
