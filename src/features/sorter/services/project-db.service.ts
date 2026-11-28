@@ -166,6 +166,7 @@ const mutateDatabase = async (
  * Update database after one or more sort operations. Pass no `operations` to
  * persist a mapping-only change (e.g. undo) without logging a sort.
  * @param dirHandle Handle of the opened project folder.
+ * @param update What changed: mapping patches, removed keys, the current index and the operations to log.
  * @returns Resolves when the write has finished.
  */
 export const updateDatabaseAfterOperation = async (

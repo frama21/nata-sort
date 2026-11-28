@@ -85,7 +85,7 @@ pnpm install
 pnpm dev                  # start the dev server
 pnpm build                # typecheck + production build
 pnpm preview              # preview the production build
-pnpm lint                 # ESLint (incl. JSDoc warnings and import boundaries)
+pnpm lint                 # oxlint (JSDoc, React rules, import boundaries; warnings fail)
 pnpm format:check         # Prettier
 pnpm typecheck            # tsc -b
 pnpm check:architecture   # module boundaries on resolved paths + import cycles
@@ -125,7 +125,7 @@ Each feature uses only the folders it needs (`components/`, `hooks/`, `pages/`,
 
 These rules are enforced in two places:
 
-- **ESLint** (`no-restricted-imports`) checks alias imports and gives feedback in
+- **oxlint** (`no-restricted-imports`, in `.oxlintrc.json`) checks alias imports and gives feedback in
   the editor. It generates one rule block per folder in `src/features`.
 - **`pnpm check:architecture`** checks the resolved paths, so relative escapes
   like `../other-feature/...` are caught too. It also reports import cycles and
@@ -277,7 +277,7 @@ Detailed project documentation lives in [`docs/`](docs/):
 
 [`design-system/`](design-system/README.md) is the shared guide for NATA, RONA, and KALA: spec, tokens,
 component guidance and previews, logos, and the `.creative-suite.json` contract. It is a reference, not app
-code: nothing in `src/` imports it, and it is excluded from ESLint, Prettier, Tailwind's class scan, Vite's
+code: nothing in `src/` imports it, and it is excluded from oxlint, Prettier, Tailwind's class scan, Vite's
 dependency scan, and the Docker build context. It is included in the graphify knowledge graph, so the design
 language is searchable alongside the code.
 

@@ -507,7 +507,7 @@ src/
   types/      vite-env.d.ts
 ```
 
-**Aturan impor** (ditegakkan oleh ESLint `no-restricted-imports` dan `scripts/check-architecture.mjs`): `shared` tidak boleh mengimpor `features`/`app`; fitur tidak boleh mengimpor `app`; lintas fitur harus lewat `@/features/<nama>` (`index.ts`); siklus impor dilaporkan. Blok ESLint dibangkitkan dari isi `src/features/*`, jadi menambah fitur tak perlu mengubah konfigurasi.
+**Aturan impor** (ditegakkan oleh oxlint `no-restricted-imports` dan `scripts/check-architecture.mjs`): `shared` tidak boleh mengimpor `features`/`app`; fitur tidak boleh mengimpor `app`; lintas fitur harus lewat `@/features/<nama>` (`index.ts`); siklus impor dilaporkan. Satu override di `.oxlintrc.json` per folder `src/features/*`; tes `oxlint-rules.test.ts` gagal bila fitur baru belum punya override.
 
 **Route discovery:** `import.meta.glob("/src/features/*/routes.ts", {eager:true})` → `collectFeatureRoutes`. Tiap rute `{path, lazy, title?, nav?{label,order}}`; rute tak valid/duplikat dicatat `[routes]` lalu dilewati; halaman dimuat malas. Menghapus folder fitur menghapus rutenya. Navbar menampilkan tautan hanya bila rute bernavigasi > 1.
 
@@ -764,7 +764,7 @@ Antarmuka dwibahasa (Inggris default, Indonesia) lewat i18next; semua string dar
 | `dev`                | `vite`                                           |
 | `build`              | `tsc -b && vite build`                           |
 | `preview`            | `vite preview`                                   |
-| `lint` / `lint:fix`  | `eslint .` / `eslint . --fix`                    |
+| `lint` / `lint:fix`  | `oxlint --deny-warnings` / `oxlint --fix`        |
 | `format` / `format:check` | `prettier --write .` / `prettier --check .` |
 | `typecheck`          | `tsc -b`                                         |
 | `check:architecture` | `node scripts/check-architecture.mjs`            |
@@ -790,7 +790,7 @@ Antarmuka dwibahasa (Inggris default, Indonesia) lewat i18next; semua string dar
 | E2E         | `navigation` (2), `sorting-flow` (5), `welcome` (2), `help` (1)                                                                                         |
 
 - **Tidak ada** ambang atau tooling coverage.
-- **Gerbang statis:** `tsc -b`, ESLint (typescript-eslint, react-hooks, react-refresh, jsdoc dengan `require-param` warn, aturan batas layer), Prettier, `check:architecture`, `pnpm audit`.
+- **Gerbang statis:** `tsc -b`, oxlint (typescript, react termasuk aturan React Compiler, jsdoc, `nata/require-jsdoc`, aturan batas layer; warning menggagalkan), Prettier, `check:architecture`, `pnpm audit`.
 - **Pemeriksaan manual** _(docs/TDD.md)_: alur buka folder, Copy/Cut dengan tabrakan `_1` yang dipaksa, undo kedua mode, penolakan nama folder, jalur RAW, reset DB akibat korup/downgrade.
 
 ### 15.3 Definition of Done
@@ -820,7 +820,7 @@ Versi dari `package.json` aktual. Node `>=22.23.4`, pnpm `>=12.0.0` (lihat [Bagi
 | embla-carousel-react             | ^8.6.0   | Carousel                                |
 | lodash.debounce                  | ^4.0.8   | Debounce                                |
 
-**Build, kualitas, test (dev):** vite ^8.3.5 (rolldown), @vitejs/plugin-react ^6.1.2, tailwindcss + @tailwindcss/vite ^4.3.3, vite-plugin-pwa ^1.3.0, typescript ~6.0.3, vitest ^5.0.5, jsdom ^30.1.3, @playwright/test ~1.63.0, @testing-library/react ^16.3.3 · user-event ^14.6.8 · jest-dom ^7.0.1, eslint ^10.13.0 (+ typescript-eslint ^8.72.0, react-hooks ^7.1.1, react-refresh ^0.5.7, jsdoc ^65.4.1), prettier ^3.9.10.
+**Build, kualitas, test (dev):** vite ^8.3.5 (rolldown), @vitejs/plugin-react ^6.1.2, tailwindcss + @tailwindcss/vite ^4.3.3, vite-plugin-pwa ^1.3.0, typescript ~6.0.3, vitest ^5.0.5, jsdom ^30.1.3, @playwright/test ~1.63.0, @testing-library/react ^16.3.3 · user-event ^14.6.8 · jest-dom ^7.0.1, oxlint ~1.95.0, prettier ^3.9.10.
 
 **Server:** tidak ada dependensi npm di runtime; nginx berasal dari image `nginxinc/nginx-unprivileged:stable-alpine`.
 
@@ -1056,7 +1056,7 @@ Skema DB tetap `"2.0"` sepanjang 2.0 → 2.2.
 | Server statis dan header                | `Dockerfile` (konfigurasi nginx), `firebase.json`                                           |
 | Build dan PWA                           | `vite.config.ts`                                                                            |
 | Container                               | `Dockerfile`, `docker-compose.yml`                                                          |
-| Penegak arsitektur                      | `scripts/check-architecture.mjs`, `eslint.config.js`                                        |
+| Penegak arsitektur                      | `scripts/check-architecture.mjs`, `.oxlintrc.json`                                          |
 | Tes                                     | `src/**/tests/{unit-test,integration-test,e2e-test}/`, `playwright.config.ts`, `src/test/`  |
 | Dokumen                                 | `README.md`, `CHANGELOG.md`, `docs/PRD.md` (produk), `SPEC.md` (spesifikasi), `PRINCIPLES.md` (prinsip), `ARCHITECTURE.md`, `DESIGN.md` (desain perangkat lunak/ADR), `UI-Design.md` (desain visual), `SECURITY.md`, `DEPLOYMENT.md`, `TDD.md` |
 | Peta kode otomatis                      | `graphify-out/GRAPH_REPORT.md` (1.119 node, 2.456 edge, 77 komunitas; hub teratas: `cn()`, `react`, `useFileSystem()`, `react-i18next`, `Button()`) |

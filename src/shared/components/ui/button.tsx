@@ -95,5 +95,5 @@ function Button({
   return icon && label ? <WithTooltip label={label}>{button}</WithTooltip> : button
 }
 
-// eslint-disable-next-line react-refresh/only-export-components
+// oxlint-disable-next-line react/only-export-components
 export { Button, buttonVariants }

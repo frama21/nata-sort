@@ -78,7 +78,7 @@ export const RecentProjects = ({ disabled, onOpen }: RecentProjectsProps) => {
   const { t } = useTranslation()
   const { projects, remove } = useRecentProjects()
   const scrollRef = useRef<HTMLDivElement>(null)
-  // eslint-disable-next-line react-hooks/incompatible-library -- the virtualizer is read inline each render, never memoized
+  // oxlint-disable-next-line react/incompatible-library -- the virtualizer is read inline each render, never memoized
   const virtualizer = useVirtualizer({
     count: projects.length,
     getScrollElement: () => scrollRef.current,

@@ -12,7 +12,7 @@ Beyond the product principles below, **all code in this repository is written an
 
 ### Clean Code
 
-Small, single-responsibility functions with intention-revealing names; no dead code; comments explain _why_, not _what_. Formatting is enforced by Prettier (`pnpm format`, config in [.prettierrc](../.prettierrc)) and linting by ESLint (`pnpm lint`). Example: the file-operation helpers in [useFileSystem.ts](../src/features/sorter/hooks/useFileSystem.ts) (`fileExists`, `getUniqueFileName`, `writeFileTo`, `moveFileHandle`) are pure and named for exactly what they do.
+Small, single-responsibility functions with intention-revealing names; no dead code; comments explain _why_, not _what_. Formatting is enforced by Prettier (`pnpm format`, config in [.prettierrc](../.prettierrc)) and linting by oxlint (`pnpm lint`). Example: the file-operation helpers in [useFileSystem.ts](../src/features/sorter/hooks/useFileSystem.ts) (`fileExists`, `getUniqueFileName`, `writeFileTo`, `moveFileHandle`) are pure and named for exactly what they do.
 
 ### YAGNI — You Aren't Gonna Need It
 
@@ -241,7 +241,7 @@ See [SECURITY.md](SECURITY.md) for the complete posture and audit results.
 - **Clear module boundaries.** Controller (`hooks/useFileSystem.ts`), services (`services/*`), config registry (`config/fileFormats.ts`), store (`stores/statusStore.ts`), name-safety (`lib/safeName.ts`), and UI (`components/*`) each own one concern. Pure file helpers carry no React state.
 - **Comments explain the *why*.** The most load-bearing decisions are documented in-place: why writes are serialized (`writeChain`), why the DB is treated as untrusted, why the `libRaw` worker is patched, why `createdName` is stored for undo, why Copy is the default. These are the comments a maintainer needs.
 - **A single source of truth for formats.** New formats are added declaratively in `config/fileFormats.ts` (`PHOTO_FORMATS` with `extensions`/`mimeTypes`/`label`/`category`/`previewable`) and consumed via `isSupportedImage`, `isPreviewable`, `getFileFormatInfo` — you extend format support in one place.
-- **Lint and typecheck are part of the build.** `pnpm build` typechecks then builds; `pnpm lint` runs ESLint. These gates are non-optional in the [Definition of Done](#definition-of-done).
+- **Lint and typecheck are part of the build.** `pnpm build` typechecks then builds; `pnpm lint` runs oxlint. These gates are non-optional in the [Definition of Done](#definition-of-done).
 - **Consistent design tokens.** UI styling flows from OKLCH tokens in [`src/app/styles/globals.css`](../src/app/styles/globals.css) and a derived radius scale, so components stay visually coherent without one-off values.
 
 ---
@@ -289,7 +289,7 @@ A change is not done until all of the following hold. This is the shared checkli
 
 - [ ] **`pnpm audit` is clean** — "No known vulnerabilities found" for both the full tree and `--prod`. New advisories are fixed or pinned via `pnpm.overrides`, and build-only tooling stays out of production `dependencies`.
 - [ ] **Build passes** — `pnpm build` (typecheck + production build) succeeds with no type errors.
-- [ ] **Lint passes** — `pnpm lint` (ESLint) is clean.
+- [ ] **Lint passes** — `pnpm lint` (oxlint, warnings denied) is clean.
 - [ ] **Privacy preserved** — no new network egress of user content; `connect-src` unchanged; no telemetry/analytics added.
 - [ ] **Input still zero-trusted** — new external data (files, DB fields, names) is validated, bounded, and sanitized; no new prototype-pollution or unbounded-memory path.
 - [ ] **Security headers/CSP intact** — no weakening of the CSP or the header set; no inline script introduced; SVG/untrusted HTML still rendered inertly.

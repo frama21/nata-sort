@@ -102,7 +102,7 @@ const TimelineRow = ({ row }: { row: ChangelogRow }) => {
 export const ChangelogTimeline = () => {
   const { t } = useTranslation()
   const scrollRef = useRef<HTMLDivElement>(null)
-  // eslint-disable-next-line react-hooks/incompatible-library -- the virtualizer is read inline each render, never memoized
+  // oxlint-disable-next-line react/incompatible-library -- the virtualizer is read inline each render, never memoized
   const virtualizer = useVirtualizer({
     count: ROWS.length,
     getScrollElement: () => scrollRef.current,

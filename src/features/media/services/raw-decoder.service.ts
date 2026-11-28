@@ -51,7 +51,7 @@ const LIBRAW_TIMEOUT_MS = 20000
  * @param raw A LibRaw instance whose worker should be patched.
  */
 const patchLibRawWorker = (raw: unknown): void => {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  // oxlint-disable-next-line typescript/no-explicit-any
   const r = raw as any
   const worker: Worker | undefined = r?.worker
   if (!worker) return
@@ -272,7 +272,7 @@ const decodeWithLibRaw = async (file: File): Promise<string | null> => {
     // libraw spawns one worker per instance — terminate it so decoding many
     // RAW files doesn't accumulate workers.
     try {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      // oxlint-disable-next-line typescript/no-explicit-any
       ;(raw as any)?.worker?.terminate?.()
     } catch {
       /* ignore */

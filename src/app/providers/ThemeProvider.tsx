@@ -113,7 +113,7 @@ export const ThemeProvider = ({
   return <ThemeProviderContext.Provider value={value}>{children}</ThemeProviderContext.Provider>
 }
 
-// eslint-disable-next-line react-refresh/only-export-components
+// oxlint-disable-next-line react/only-export-components
 export const useTheme = () => {
   const context = useContext(ThemeProviderContext)
 
