@@ -68,7 +68,7 @@ const reopen = async (page: Page) => {
 }
 
 test("a cut moves the catalog path with the file and its undo moves it back", async ({ page }) => {
-  expect(await catalogPaths(page)).toBeNull() // lazy: nothing is written until a file moves
+  expect(await catalogPaths(page)).toBeNull() // lazy: nothing is written until a file moves or gets a rating, label or flag
 
   await page.keyboard.press("1")
   await expect.poll(() => catalogPaths(page).then(c => c?.files)).toEqual([{ path: "Keep/photo_1.png" }])
@@ -77,6 +77,32 @@ test("a cut moves the catalog path with the file and its undo moves it back", as
   await page.keyboard.press("Control+z")
   await expect.poll(() => catalogPaths(page).then(c => c?.files)).toEqual([{ path: "photo_1.png" }])
   expect((await catalogPaths(page))!.revision).toBeGreaterThan(afterCut!.revision)
+})
+
+test("a rating by shortcut creates a valid catalog that another app can read", async ({ page }) => {
+  expect(await catalogPaths(page)).toBeNull()
+  await page.keyboard.press("Shift+3")
+  await page.keyboard.press("p")
+  await expect
+    .poll(() =>
+      page.evaluate(async folder => {
+        const root = await (await navigator.storage.getDirectory()).getDirectoryHandle(folder)
+        try {
+          const text = await (await (await root.getFileHandle(".creative-suite.json")).getFile()).text()
+          const c = JSON.parse(text) as {
+            schemaVersion: number
+            files: Record<string, { path: string; rating: number; flag: string | null }>
+          }
+          return c.schemaVersion === 1 ? Object.values(c.files).map(f => [f.path, f.rating, f.flag]) : null
+        } catch {
+          return null
+        }
+      }, FOLDER)
+    )
+    .toEqual([["photo_1.png", 3, "pick"]])
+  // Pressing the same rating again clears it on disk.
+  await page.keyboard.press("Shift+3")
+  await expect.poll(async () => (await catalogPaths(page))?.revision).toBeGreaterThan(1)
 })
 
 test("a file renamed outside NATA is found again by its fingerprint when the folder is opened", async ({

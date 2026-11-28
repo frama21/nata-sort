@@ -1,15 +1,26 @@
 import { useTranslation } from "react-i18next"
 import { Image, Video } from "lucide-react"
 
+import { CatalogMarks, LabelDot } from "@/shared/components/ui/catalog-marks"
+import { DropdownMenu } from "@/shared/components/ui/dropdown-menu"
 import { PanelSection } from "@/shared/components/ui/panel-section"
+import type { LabelColor } from "@/shared/lib/catalog"
 import i18n from "@/shared/i18n"
 
 import type { PhotoFile } from "../types/sorter.types"
+import type { CatalogAction, Marks } from "../utils/catalog-marks.utils"
 import { formatFileSize, formatDate, formatDuration, formatBitrate, formatTimestamp } from "@/features/media"
 
 interface MetadataPanelProps {
   photo: PhotoFile | null
+  /** Rating, label and flag of the photo from the shared catalog. */
+  marks?: Marks
+  /** False while the shared catalog is read-only or damaged: the controls are disabled. */
+  catalogWritable?: boolean
+  onCatalogAction?: (action: CatalogAction) => void
 }
+
+const LABEL_COLORS: LabelColor[] = ["red", "yellow", "green", "blue", "purple"]
 
 // Combine make + model without the common "NIKON CORPORATION NIKON D750" repeat.
 const formatCamera = (make?: string, model?: string): string => {
@@ -37,10 +48,10 @@ interface Group {
 
 /**
  * The file info (design-system/components/MetadataPanel): groups with a medium-weight title, then rows of
- * a key and a tabular value, ruled lines are not used. An empty value reads "None", not a dash. NATA has no
- * catalog (rating, label, flag), so that group is not shown.
+ * a key and a tabular value, ruled lines are not used. An empty value reads "None", not a dash. The catalog
+ * (rating, label, flag) comes first.
  */
-export const MetadataPanel = ({ photo }: MetadataPanelProps) => {
+export const MetadataPanel = ({ photo, marks, catalogWritable = true, onCatalogAction }: MetadataPanelProps) => {
   const { t } = useTranslation()
 
   if (!photo) {
@@ -113,6 +124,30 @@ export const MetadataPanel = ({ photo }: MetadataPanelProps) => {
       subtitle={photo.name}
     >
       <div className="flex flex-col gap-4">
+        <section aria-label={t("info.groupCatalog")} className="flex flex-col gap-2">
+          <h3 className="text-sm font-medium">{t("info.groupCatalog")}</h3>
+          <CatalogMarks
+            rating={marks?.rating}
+            label={marks?.colorLabel}
+            flag={marks?.flag}
+            onRating={onCatalogAction && (value => onCatalogAction({ kind: "rating", value }))}
+            disabled={!catalogWritable}
+          />
+          {onCatalogAction && (
+            <div>
+              <DropdownMenu
+                label={t("catalog.label")}
+                text={t("catalog.label")}
+                disabled={!catalogWritable}
+                items={LABEL_COLORS.map(value => ({
+                  label: t(`catalog.color.${value}`),
+                  icon: <LabelDot color={value} />,
+                  onSelect: () => onCatalogAction({ kind: "label", value })
+                }))}
+              />
+            </div>
+          )}
+        </section>
         {groups.map(g => (
           <section key={g.title} aria-label={g.title} className="flex flex-col gap-2">
             <h3 className="text-sm font-medium">{g.title}</h3>

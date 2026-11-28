@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react"
 import { useTranslation } from "react-i18next"
 
 import { Thumbnail } from "./Thumbnail"
+import type { Marks } from "../utils/catalog-marks.utils"
 import { ScrollArea } from "@/shared/components/ui/scroll-area"
 import type { PhotoFile, SortedMapping } from "../types/sorter.types"
 
@@ -11,6 +12,7 @@ interface FilmstripProps {
   selectedKeys: Set<string>
   sortedPhotos: SortedMapping
   rawPreviewUrls: Map<string, string>
+  catalogMarks?: ReadonlyMap<string, Marks>
   getFolderMeta: (folderId: string | undefined) => { name: string; color: string } | null
   onOpen: (index: number) => void
   onSelect: (index: number, mode: "toggle" | "range") => void
@@ -31,6 +33,7 @@ export const Filmstrip = ({
   sortedPhotos,
   rawPreviewUrls,
   getFolderMeta,
+  catalogMarks,
   onOpen,
   onSelect
 }: FilmstripProps) => {
@@ -77,6 +80,7 @@ export const Filmstrip = ({
               isCurrent={i === currentIndex}
               isSelected={selectedKeys.has(photo.key)}
               folderMeta={getFolderMeta(sortedPhotos[photo.key])}
+              marks={catalogMarks?.get(photo.name)}
               rawPreviewUrl={rawPreviewUrls.get(photo.key)}
               onOpen={onOpen}
               onSelect={onSelect}

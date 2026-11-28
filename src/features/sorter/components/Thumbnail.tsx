@@ -4,7 +4,9 @@ import { Check, FileImage, Video } from "lucide-react"
 
 import { SelectionMark } from "@/shared/components/ui/selection-mark"
 import { cn } from "@/shared/lib/utils"
+import { ThumbCatalogChips } from "@/shared/components/ui/catalog-marks"
 import { FolderDot } from "./FolderDot"
+import type { Marks } from "../utils/catalog-marks.utils"
 import type { PhotoFile } from "../types/sorter.types"
 
 /** The image, with a skeleton until it paints and the format placeholder if it cannot be decoded. */
@@ -42,6 +44,8 @@ interface ThumbnailProps {
   /** Sort status shown as a colored badge, or null when unsorted. */
   folderMeta: { name: string; color: string } | null
   rawPreviewUrl?: string | null
+  /** Rating, label and flag from the shared catalog; no data shows no chips. */
+  marks?: Marks
   /** "sm" for the filmstrip (72 px high, 48 px on phones), "md" for the grid. */
   size?: "sm" | "md"
   onOpen: (index: number) => void
@@ -66,6 +70,7 @@ export const Thumbnail = ({
   isSelected,
   folderMeta,
   rawPreviewUrl,
+  marks,
   size = "md",
   onOpen,
   onSelect
@@ -162,14 +167,25 @@ export const Thumbnail = ({
           <Check className="size-3.5" />
         </button>
 
-        {/* The sort status is a dark chip at the bottom left, readable on any photo. */}
-        {folderMeta && (
+        {/* Dark chips at the bottom left, readable on any photo: the sort status, then the catalog marks. */}
+        {(folderMeta || (marks && (marks.rating > 0 || marks.colorLabel || marks.flag))) && (
           <span
-            className="absolute bottom-1.5 left-1.5 right-1.5 z-10 inline-flex h-5 w-fit max-w-[calc(100%-0.75rem)] items-center gap-1 rounded-md bg-brand-ink/72 px-1.5 text-xs text-brand-paper"
-            title={folderMeta.name}
+            className={cn(
+              "absolute bottom-1.5 left-1.5 right-1.5 z-10 flex items-center gap-1",
+              // The small filmstrip has no room to wrap: the chips that do not fit are clipped.
+              size === "sm" ? "overflow-hidden" : "flex-wrap-reverse"
+            )}
           >
-            <FolderDot color={folderMeta.color} />
-            {size === "md" && <span className="truncate">{folderMeta.name}</span>}
+            {folderMeta && (
+              <span
+                className="inline-flex h-5 w-fit max-w-full items-center gap-1 rounded-md bg-brand-ink/72 px-1.5 text-xs text-brand-paper"
+                title={folderMeta.name}
+              >
+                <FolderDot color={folderMeta.color} />
+                {size === "md" && <span className="truncate">{folderMeta.name}</span>}
+              </span>
+            )}
+            {marks && <ThumbCatalogChips rating={marks.rating} label={marks.colorLabel} flag={marks.flag} />}
           </span>
         )}
       </div>

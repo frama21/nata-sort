@@ -62,6 +62,8 @@ export const METADATA_PERSIST_DEBOUNCE_MS = 1500
  */
 export const RESERVED_SHORTCUT_KEYS: Record<string, string> = {
   u: "reserved.jumpUnsorted",
+  p: "reserved.pick",
+  x: "reserved.reject",
   " ": "reserved.nextPhoto",
   arrowleft: "reserved.prevPhoto",
   arrowright: "reserved.nextPhoto",

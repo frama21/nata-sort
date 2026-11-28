@@ -10,6 +10,7 @@ import { Button } from "@/shared/components/ui/button"
 import { FolderDot } from "./FolderDot"
 import { useZoomPan } from "../hooks/useZoomPan"
 import { isInsideModal } from "@/shared/lib/modal"
+import { catalogAction } from "../utils/catalog-marks.utils"
 import { cn } from "@/shared/lib/utils"
 import { isReservedShortcutKey } from "../utils/shortcut.utils"
 import type { PhotoFile } from "../types/sorter.types"
@@ -166,7 +167,8 @@ export const ContentViewer = ({
       // customizable folder shortcut; the parent resolves it to a folder and
       // ignores keys not bound to one. Reserved keys (Space, U, arrows, Esc…) are
       // fixed actions, so they're excluded.
-      if (!isReservedShortcutKey(e.key)) {
+      // Catalog keys (Shift + digit, P, X) are handled by the editor, never a folder.
+      if (!isReservedShortcutKey(e.key) && !catalogAction(e)) {
         onAssign(currentIndex, e.key.toLowerCase())
       }
       if (e.key === " ") {

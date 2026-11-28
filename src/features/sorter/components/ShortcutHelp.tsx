@@ -22,7 +22,7 @@ export const ShortcutHelp = () => {
   const items: Shortcut[] = [
     { keys: ["1"], to: ["9"], label: t("shortcutHelp.sort") },
     { keys: ["←"], or: ["→"], label: t("shortcutHelp.navigate") },
-    { keys: [t("shortcutHelp.keySpace")], label: t("shortcutHelp.next") },
+    { keys: ["Shift", "1"], to: ["5"], label: t("shortcutHelp.rating") },
     { keys: ["U"], label: t("shortcutHelp.unsorted") },
     { keys: ["Mod", "Z"], label: t("shortcutHelp.undo") },
     { keys: ["?"], label: t("shortcutHelp.all") }

@@ -25,6 +25,7 @@ import { Stats } from "./Stats"
 import { StatusBar } from "./StatusBar"
 
 import type { FileSystemHook } from "../hooks/useFileSystem"
+import { NO_MARKS, catalogShortcut } from "../utils/catalog-marks.utils"
 
 interface EditorViewProps {
   fs: FileSystemHook
@@ -120,6 +121,17 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
     return () => window.removeEventListener("keydown", onKeyDown)
   }, [viewMode, toggleSelectAll, clearSelection])
 
+  // Catalog shortcuts (rating, label, flag) work in the viewer, the grid and the filmstrip, never while typing.
+  const { applyCatalogAction } = fs
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const action = catalogShortcut(e)
+      if (action) applyCatalogAction(action)
+    }
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [applyCatalogAction])
+
   // How many photos each folder holds, for the folder rows.
   const folderCounts: Record<string, number> = {}
   for (const folderId of Object.values(fs.sortedPhotos)) folderCounts[folderId] = (folderCounts[folderId] ?? 0) + 1
@@ -144,7 +156,12 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
 
   const infoPanel = (
     <>
-      <MetadataPanel photo={currentPhoto} />
+      <MetadataPanel
+        photo={currentPhoto}
+        marks={currentPhoto ? (fs.catalogMarks.get(currentPhoto.name) ?? NO_MARKS) : undefined}
+        catalogWritable={fs.catalogWritable}
+        onCatalogAction={fs.applyCatalogAction}
+      />
       <OperationLog operations={fs.operations} />
       <Stats totalPhotos={totalPhotos} sortedCount={sortedCount} stats={fs.getOperationStats()} />
     </>
@@ -302,6 +319,7 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
               sortedPhotos={fs.sortedPhotos}
               rawPreviewUrls={fs.rawThumbUrls}
               getFolderMeta={fs.getFolderMeta}
+              catalogMarks={fs.catalogMarks}
               onOpen={index => {
                 fs.goToIndex(index)
                 setViewMode("single")
@@ -328,6 +346,7 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
               sortedPhotos={fs.sortedPhotos}
               rawPreviewUrls={fs.rawThumbUrls}
               getFolderMeta={fs.getFolderMeta}
+              catalogMarks={fs.catalogMarks}
               onOpen={fs.goToIndex}
               selectedKeys={fs.selectedKeys}
               onSelect={onSelect}

@@ -36,6 +36,14 @@ import { validateFolderName } from "../utils/folder-name.utils"
 import { applyAssign, moveFileHandle } from "../utils/file-ops.utils"
 import { reconcileOnOpen, resolveAmbiguity, trackMoves, type Ambiguity } from "../utils/catalog-track.utils"
 import type { CatalogWrite } from "../services/catalog.service"
+import {
+  NO_MARKS,
+  applyAction,
+  loadMarks,
+  writeMarks,
+  type CatalogAction,
+  type Marks
+} from "../utils/catalog-marks.utils"
 import { validateShortcut } from "../utils/shortcut.utils"
 import {
   FOLDER_COLORS,
@@ -109,6 +117,15 @@ export interface FileSystemHook {
   resolveCatalogAmbiguity: (id: string, path: string | null) => Promise<void>
   /** "Decide later": stops asking until the folder is opened again. */
   deferCatalogAmbiguities: () => void
+  /** Rating, label and flag from the shared catalog, by file name; a file without data has no entry. */
+  catalogMarks: ReadonlyMap<string, Marks>
+  /** False while the shared catalog is read-only or damaged: the marks cannot be changed. */
+  catalogWritable: boolean
+  /**
+   * Changes rating, label or flag of the selected photos (else the current one). The same value again clears it.
+   * Shows at once; a catalog that cannot be written never affects sorting.
+   */
+  applyCatalogAction: (action: CatalogAction) => void
 
   /** Name of the open project folder, or null when none is open. */
   projectName: string | null
@@ -200,6 +217,8 @@ export const useFileSystem = (): FileSystemHook => {
   const undoingRef = useRef(false)
   const catalogNoticeRef = useRef(false)
   const [catalogAmbiguities, setCatalogAmbiguities] = useState<Ambiguity[]>([])
+  const [catalogMarks, setCatalogMarks] = useState<ReadonlyMap<string, Marks>>(new Map())
+  const [catalogWritable, setCatalogWritable] = useState(true)
   // Anchor index for shift-click range selection.
   const selectionAnchorRef = useRef<number | null>(null)
 
@@ -271,6 +290,8 @@ export const useFileSystem = (): FileSystemHook => {
         setSelectedKeys(new Set())
         selectionAnchorRef.current = null
         setCatalogAmbiguities([])
+        setCatalogMarks(new Map())
+        setCatalogWritable(true)
         catalogNoticeRef.current = false
 
         rootDirHandleRef.current = dirHandle
@@ -403,7 +424,11 @@ export const useFileSystem = (): FileSystemHook => {
         )
           .then(r => {
             noticeCatalog(r.status, catalogNoticeRef)
-            if (rootDirHandleRef.current === dirHandle) setCatalogAmbiguities(r.ambiguous)
+            if (rootDirHandleRef.current !== dirHandle) return
+            setCatalogAmbiguities(r.ambiguous)
+            setCatalogWritable(r.status !== "readonly" && r.status !== "corrupt")
+            if (r.status === "valid" || r.status === "readonly")
+              void loadMarks(dirHandle).then(m => rootDirHandleRef.current === dirHandle && setCatalogMarks(m))
           })
           .catch(err => console.warn("[Catalog] could not read the catalog:", err))
 
@@ -514,6 +539,7 @@ export const useFileSystem = (): FileSystemHook => {
     rootDirHandleRef.current = null
     selectionAnchorRef.current = null
     setCatalogAmbiguities([])
+    setCatalogMarks(new Map())
 
     setPhotos([])
     setCurrentIndex(0)
@@ -854,6 +880,38 @@ export const useFileSystem = (): FileSystemHook => {
   }, [])
 
   const deferCatalogAmbiguities = useCallback(() => setCatalogAmbiguities([]), [])
+
+  const applyCatalogAction = (action: CatalogAction) => {
+    const root = rootDirHandleRef.current
+    const current = photos[currentIndex]
+    if (!root || !current || !catalogWritable) return
+    const targets = selectedKeys.size > 0 ? photos.filter(p => selectedKeys.has(p.key)) : [current]
+    // One decision for the whole selection, taken from the photo in view (else the first selected).
+    const lead = targets.find(p => p.key === current.key) ?? targets[0]
+    const next = applyAction(catalogMarks.get(lead.name) ?? NO_MARKS, action)
+    const patch: Partial<Marks> =
+      action.kind === "rating"
+        ? { rating: next.rating }
+        : action.kind === "label"
+          ? { colorLabel: next.colorLabel }
+          : { flag: next.flag }
+    const files = targets.map(p => ({
+      name: p.name,
+      file: p.file,
+      marks: { ...(catalogMarks.get(p.name) ?? NO_MARKS), ...patch }
+    }))
+    setCatalogMarks(prev => {
+      const m = new Map(prev)
+      for (const f of files) m.set(f.name, f.marks)
+      return m
+    })
+    void writeMarks(root, files).then(result => {
+      noticeCatalog(result, catalogNoticeRef)
+      if (result === "readonly" || result === "corrupt") setCatalogWritable(false)
+      if (result !== "written")
+        void loadMarks(root).then(m => rootDirHandleRef.current === root && setCatalogMarks(m))
+    })
+  }
 
   // === FILE OPERATIONS ===
   // Shared core for single sort and batch sort: copy/move each photo into
@@ -1270,6 +1328,9 @@ export const useFileSystem = (): FileSystemHook => {
     catalogAmbiguities,
     resolveCatalogAmbiguity,
     deferCatalogAmbiguities,
+    catalogMarks,
+    catalogWritable,
+    applyCatalogAction,
     projectName,
     loadDirectory,
     openRecentProject,

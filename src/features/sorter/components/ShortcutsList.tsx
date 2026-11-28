@@ -25,6 +25,26 @@ export const ShortcutsList = () => {
       ]
     },
     {
+      title: t("shortcutHelp.groupCatalog"),
+      items: [
+        {
+          keys: ["Shift", "1"],
+          to: ["5"],
+          label: t("shortcuts.rating"),
+          description: t("shortcuts.ratingHint")
+        },
+        { keys: ["Shift", "0"], label: t("shortcuts.ratingClear") },
+        {
+          keys: ["Shift", "6"],
+          to: ["9"],
+          label: t("shortcuts.label"),
+          description: t("shortcuts.labelHint")
+        },
+        { keys: ["P"], label: t("shortcuts.pick") },
+        { keys: ["X"], label: t("shortcuts.reject") }
+      ]
+    },
+    {
       title: t("shortcutHelp.groupNavigate"),
       items: [
         { keys: ["←"], or: ["→"], label: t("shortcuts.navPhotos") },

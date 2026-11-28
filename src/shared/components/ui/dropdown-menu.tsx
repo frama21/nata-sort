@@ -32,10 +32,21 @@ interface DropdownMenuProps {
   side?: "top" | "bottom"
   /** Your own trigger element (it receives the menu's props), e.g. an action of the phone's action bar. */
   trigger?: React.ReactElement
+  /** The trigger cannot be pressed. */
+  disabled?: boolean
 }
 
 /** A "more actions" (⋮) button that opens a menu of `items`. */
-function DropdownMenu({ label, items, className, icon, text, side = "bottom", trigger }: DropdownMenuProps) {
+function DropdownMenu({
+  label,
+  items,
+  className,
+  icon,
+  text,
+  side = "bottom",
+  trigger,
+  disabled
+}: DropdownMenuProps) {
   // A menu opened from the keyboard appears without animation (design-system/components/Menu): that is
   // a repeated, deliberate action. A keyboard-made click has `detail === 0`; a mouse or touch tap does not.
   const [fromKeyboard, setFromKeyboard] = React.useState(false)
@@ -48,6 +59,7 @@ function DropdownMenu({ label, items, className, icon, text, side = "bottom", tr
       }}
     >
       <Menu.Trigger
+        disabled={disabled}
         aria-label={text || trigger ? undefined : label}
         data-slot="dropdown-menu-trigger"
         render={

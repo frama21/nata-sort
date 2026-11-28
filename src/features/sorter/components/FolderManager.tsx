@@ -16,6 +16,7 @@ import { FolderDot } from "./FolderDot"
 import { addStatus } from "@/shared/stores/status.store"
 
 import { FolderColorPopover } from "./FolderColorPopover"
+import { catalogAction } from "../utils/catalog-marks.utils"
 import { validateFolderName } from "../utils/folder-name.utils"
 import type { SortFolder, MoveMode } from "../types/sorter.types"
 
@@ -85,6 +86,16 @@ export const FolderManager = ({
       // since it just produces a different character.
       if (e.ctrlKey || e.altKey || e.metaKey) {
         addStatus({ type: "error", message: t("shortcut.noCombo"), icon: "folder" })
+        setRecordingId(null)
+        return
+      }
+      // Shift + a digit is a catalog shortcut (rating, label), whatever symbol the layout gives it.
+      if (e.shiftKey && catalogAction(e)) {
+        addStatus({
+          type: "error",
+          message: t("shortcut.reservedUsed", { action: t("reserved.catalog") }),
+          icon: "folder"
+        })
         setRecordingId(null)
         return
       }

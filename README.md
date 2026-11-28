@@ -59,6 +59,9 @@ the [File System Access API](https://developer.mozilla.org/en-US/docs/Web/API/Fi
 | `U`            | Jump to next unsorted photo |
 | `Ctrl/Cmd + Z` | Undo last action            |
 | `Ctrl/Cmd + A` | Select all (grid view)      |
+| `Shift + 1`–`5` / `Shift + 0` | Rate 1–5 (again clears) / clear rating |
+| `Shift + 6`–`9` | Color label red, yellow, green, blue (purple in the info panel menu) |
+| `P` / `X`      | Mark picked / rejected (again clears) |
 
 (Shortcuts are ignored while typing in a text field.)
 
