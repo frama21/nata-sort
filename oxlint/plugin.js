@@ -32,4 +32,74 @@ const requireJsdoc = {
   }
 }
 
-export default { meta: { name: "nata" }, rules: { "require-jsdoc": requireJsdoc } }
+/**
+ * The statement a JSDoc block is attached to for a function node.
+ * @param fn - Function node.
+ * @returns The node whose leading comment documents the function.
+ */
+const anchor = fn => {
+  let node = fn
+  if (fn.type !== "FunctionDeclaration") {
+    const parent = fn.parent
+    if (parent?.type === "VariableDeclarator") node = parent.parent
+    else if (["Property", "MethodDefinition", "PropertyDefinition"].includes(parent?.type)) node = parent
+  }
+  const outer = node.parent
+  return outer?.type === "ExportNamedDeclaration" || outer?.type === "ExportDefaultDeclaration" ? outer : node
+}
+
+/**
+ * Identifier name of a parameter.
+ * @param param - Parameter node.
+ * @returns The name, or undefined for a destructured parameter (any root name is fine).
+ */
+const paramName = param => {
+  if (param.type === "Identifier") return param.name
+  if (param.type === "AssignmentPattern") return paramName(param.left)
+  if (param.type === "RestElement") return paramName(param.argument)
+  if (param.type === "TSParameterProperty") return paramName(param.parameter)
+  return undefined
+}
+
+/**
+ * Names after `@param`, without types, brackets, defaults and nested `a.b` entries.
+ * @param comment - JSDoc comment.
+ * @returns Documented parameter names in order.
+ */
+const documentedNames = comment =>
+  [...comment.value.matchAll(/@param\s+(?:\{[^}]*\}\s+)?(\[[^\]]*\]|\S+)/g)]
+    .map(m =>
+      m[1]
+        .replace(/^\[|\]$/g, "")
+        .replace(/=.*$/, "")
+        .replace(/^\.\.\./, "")
+    )
+    .filter(name => !name.includes("."))
+
+/** The same as eslint-plugin-jsdoc's `check-param-names`: `@param` names match the signature, in order. */
+const checkParamNames = {
+  meta: {
+    type: "problem",
+    docs: { description: "@param names match the function's parameters." },
+    schema: []
+  },
+  create(context) {
+    const check = node => {
+      const comment = context.sourceCode.getCommentsBefore(anchor(node)).at(-1)
+      if (!comment || !isJsdoc(comment)) return
+      documentedNames(comment).forEach((name, i) => {
+        const param = node.params[i]
+        const actual = param && paramName(param)
+        if (!param) context.report({ node, message: `@param "${name}" does not exist in the signature.` })
+        else if (actual !== undefined && actual !== name)
+          context.report({ node, message: `Expected @param names to be "${actual}". Got "${name}".` })
+      })
+    }
+    return { FunctionDeclaration: check, FunctionExpression: check, ArrowFunctionExpression: check }
+  }
+}
+
+export default {
+  meta: { name: "nata" },
+  rules: { "require-jsdoc": requireJsdoc, "check-param-names": checkParamNames }
+}

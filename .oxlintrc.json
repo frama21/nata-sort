@@ -129,7 +129,8 @@
     "require-yield": "error",
     "use-isnan": "error",
     "valid-typeof": "error",
-    "nata/require-jsdoc": "error"
+    "nata/require-jsdoc": "error",
+    "nata/check-param-names": "error"
   },
   "overrides": [
     {

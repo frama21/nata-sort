@@ -16,7 +16,7 @@ writeFileSync(
   JSON.stringify({
     jsPlugins: [join(ROOT, "oxlint/plugin.js")],
     categories: { correctness: "off" },
-    rules: { "nata/require-jsdoc": "error" }
+    rules: { "nata/require-jsdoc": "error", "nata/check-param-names": "error" }
   })
 )
 
@@ -54,6 +54,27 @@ describe("nata/require-jsdoc", () => {
     expect(bare.ok).toBe(false)
     expect(bare.out).toContain("Missing JSDoc comment for function 'add'")
     expect(lint("g.ts", "// Adds.\nfunction add() {}\nadd()\n").ok).toBe(false)
+  })
+})
+
+describe("nata/check-param-names", () => {
+  it("accepts matching names, optional and rest forms, nested entries and destructured roots", () => {
+    const ok = [
+      "/**\n * Doc.\n * @param a - A.\n * @param [b] - B.\n * @param {...number} rest - R.\n */\nexport function f(a: number, b?: number, ...rest: number[]) {\n  return [a, b, rest]\n}\n",
+      "/**\n * Doc.\n * @param props - P.\n * @param props.x - X.\n */\nexport const g = ({ x }: { x: number }) => x\n"
+    ]
+    ok.forEach((code, i) => expect(lint(`p${i}.ts`, code).ok).toBe(true))
+  })
+
+  it("reports a wrong name and a @param with no parameter", () => {
+    const wrong = lint(
+      "q.ts",
+      "/**\n * Doc.\n * @param wrong - W.\n */\nexport function f(right: number) {\n  return right\n}\n"
+    )
+    expect(wrong.ok).toBe(false)
+    expect(wrong.out).toContain('Expected @param names to be "right". Got "wrong"')
+    const extra = lint("r.ts", "/**\n * Doc.\n * @param a - A.\n */\nexport const h = () => 1\n")
+    expect(extra.out).toContain('@param "a" does not exist in the signature')
   })
 })
 
