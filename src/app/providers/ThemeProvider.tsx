@@ -73,7 +73,7 @@ export const ThemeProvider = ({
   const [accent, setAccent] = useState<Accent>(() => readAccent(accentKey))
   const [reduceMotion, setReduceMotion] = useState(() => readReduceMotion(motionKey))
 
-  // public/theme-init.js sets the same attributes before first paint; this keeps them in step afterwards.
+  // src/app/theme-init.ts sets the same attributes before first paint; this keeps them in step afterwards.
   useEffect(() => {
     const root = window.document.documentElement
     root.setAttribute("data-theme", theme)

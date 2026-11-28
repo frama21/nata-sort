@@ -9,8 +9,14 @@ import { join } from "node:path"
 
 const css = readFileSync("src/app/styles/tokens.css", "utf8")
 
-/** Hex tokens declared in the block that starts with `selector {`. */
-const block = selector => {
+type Tokens = Record<string, string>
+
+/**
+ * Hex tokens declared in the block that starts with `selector {`.
+ * @param selector - The CSS selector of the block, e.g. `:root`.
+ * @returns Token name (without `--`) to hex colour.
+ */
+const block = (selector: string): Tokens => {
   const start = css.indexOf(`${selector} {`)
   const body = css.slice(start, css.indexOf("}", start))
   return Object.fromEntries([...body.matchAll(/--([\w-]+):\s*(#[0-9a-f]{6})\b/gi)].map(m => [m[1], m[2]]))
@@ -18,18 +24,18 @@ const block = selector => {
 const light = block(":root")
 const dark = { ...light, ...block(':root[data-theme="dark"]') }
 
-const lin = c => ((c /= 255) <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
-const lum = hex => {
+const lin = (c: number) => ((c /= 255) <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
+const lum = (hex: string) => {
   const [r, g, b] = [1, 3, 5].map(i => lin(parseInt(hex.slice(i, i + 2), 16)))
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
-const ratio = (a, b) => {
+const ratio = (a: string, b: string) => {
   const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p)
   return (x + 0.05) / (y + 0.05)
 }
 
 // [foreground, background, minimum ratio]: text 4.5, UI components 3.
-const PAIRS = [
+const PAIRS: [string, string, number][] = [
   ["fg", "surface-1", 4.5],
   ["fg-muted", "surface-1", 4.5],
   ["fg-muted", "surface-3", 4.5],
@@ -42,7 +48,11 @@ const PAIRS = [
   // Delete buttons: white text on the crimson fill.
   ["on-danger-fill", "danger-fill", 4.5],
   // Catalogue label dots are UI, never text.
-  ...["red", "yellow", "green", "blue", "purple"].map(c => [`label-${c}`, "surface-1", 3])
+  ...["red", "yellow", "green", "blue", "purple"].map((c): [string, string, number] => [
+    `label-${c}`,
+    "surface-1",
+    3
+  ])
 ]
 // Sort-folder colours are swatches on the panels and the canvas, and the fill of the folder chip, whose
 // name is written in on-folder.
@@ -59,11 +69,13 @@ for (const app of ["nata", "rona", "kala"]) {
   )
 }
 
-let failed = 0
-for (const [name, tokens] of [
+const THEMES: [string, Tokens][] = [
   ["light", light],
   ["dark", dark]
-]) {
+]
+
+let failed = 0
+for (const [name, tokens] of THEMES) {
   for (const [fg, bg, min] of PAIRS) {
     if (!tokens[fg] || !tokens[bg]) {
       failed++
@@ -80,15 +92,12 @@ for (const [name, tokens] of [
 
 // --accent-text is a colour-mix (accent-strong 75% + fg 25%), so it is computed here rather than read:
 // it is the text colour of tonal, outlined, text and plain buttons on the surface and on the soft tint.
-const mixHex = (a, b, share) => {
-  const ch = i =>
+const mixHex = (a: string, b: string, share: number) => {
+  const ch = (i: number) =>
     Math.round(parseInt(a.slice(i, i + 2), 16) * share + parseInt(b.slice(i, i + 2), 16) * (1 - share))
   return "#" + [1, 3, 5].map(i => ch(i).toString(16).padStart(2, "0")).join("")
 }
-for (const [name, tokens] of [
-  ["light", light],
-  ["dark", dark]
-]) {
+for (const [name, tokens] of THEMES) {
   for (const app of ["nata", "rona", "kala"]) {
     const text = mixHex(tokens[`${app}-accent-strong`], tokens.fg, 0.75)
     for (const bg of ["surface-1", `${app}-accent-soft`]) {
@@ -103,11 +112,12 @@ for (const [name, tokens] of [
 
 // Components use tokens only: no hex/rgb/hsl/oklch literals outside tokens.css.
 const LITERAL = /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|oklch)\(/
-const walk = dir =>
+const walk = (dir: string): string[] =>
   readdirSync(dir).flatMap(f => {
     const p = join(dir, f)
     if (statSync(p).isDirectory()) return f === "tests" || f === "test" ? [] : walk(p)
-    return /\.(tsx?|css)$/.test(f) && f !== "tokens.css" ? [p] : []
+    // theme-init.ts paints the theme colour before any CSS loads, so it holds the two literals.
+    return /\.(tsx?|css)$/.test(f) && f !== "tokens.css" && f !== "theme-init.ts" ? [p] : []
   })
 for (const file of walk("src")) {
   readFileSync(file, "utf8")

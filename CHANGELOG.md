@@ -12,7 +12,7 @@ All notable changes to this project are documented in this file.
 
 ### Removed
 
-- Dead code found by knip (`knip.json` added; the synced `design-system/` copy is ignored): the unused `embla-carousel-react` dependency, the unused Checkbox component and `KbdGroup`, the unused layouts barrel, and exports nothing imported.
+- Dead code found by knip: the unused `embla-carousel-react` dependency, the unused Checkbox component and `KbdGroup`, the unused layouts barrel, and exports nothing imported.
 - Select unsorted (desktop) and the "N selected / Clear" row above the progress bars; the count is in the status bar and the selection bars, Escape clears. On a phone, Show details moved from the top bar into the help (?) menu.
 - Phones: the tool row above the progress bars (Select unsorted, Folders, Details); Sort opens the folders and Details is in the top bar.
 - The second Single / Grid switch above the canvas (desktop and phone); the view is switched in the top bar on a desktop and in the bottom action bar on a phone.
@@ -20,6 +20,7 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
+- The project is TypeScript only: the check scripts (`scripts/*.ts`, run by Node directly) and the oxlint plugin (`oxlint/plugin.ts`) are typed and type-checked, and `theme-init` is `src/app/theme-init.ts`, compiled to the classic `/theme-init.js` by a small Vite plugin (dev and build) so it still runs before first paint under the CSP.
 - The start screen's Open folder button has no folder icon (the folder tile above it already shows one).
 - Phone single view: the photo fills the space left under its header and sits in the middle at any screen height (it used to hug the top on tall phones). The one-tap folder row above the action bar is a swipe carousel that snaps to each button, however many folders there are.
 - Phone folders sheet: sits flush on the action bar (no gap) with no drop shadow, and the bar's Sort button now toggles it (a second tap closes it).

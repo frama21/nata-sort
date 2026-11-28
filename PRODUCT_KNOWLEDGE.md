@@ -335,7 +335,7 @@ Mode disimpan di DB dan dipilih lewat tab di `FolderManager`.
 
 - **Log operasi:** UI menampilkan 3 operasi terakhir (ikon centang hijau / silang merah); DB menyimpan hingga 50 (ring buffer). Tiap catatan: `photoName, folderId, folderName, mode, success, error?, timestamp`. Kartu disembunyikan bila kosong.
 - **Statistik:** total, tersortir, belum, operasi sukses/gagal. `ProgressBar` menampilkan "Foto n/total".
-- **Tema:** `dark | light | system`, **default dark**; disimpan di `localStorage["nata-sort-theme"]`; kelas `dark` pada `<html>`, dipasang sebelum cat pertama oleh `public/theme-init.js` (berkas same-origin, CSP tidak dilonggarkan; nilai tersimpan divalidasi, jatuh ke default gelap). `ThemeToggle` hanya membalik terang/gelap sehingga "system" tak bisa dipilih lagi dari UI setelah toggle; `system` dibaca sekali dan tidak mengikuti perubahan OS secara langsung.
+- **Tema:** `dark | light | system`, **default dark**; disimpan di `localStorage["nata-sort-theme"]`; kelas `dark` pada `<html>`, dipasang sebelum cat pertama oleh `src/app/theme-init.ts` (berkas same-origin, CSP tidak dilonggarkan; nilai tersimpan divalidasi, jatuh ke default gelap). `ThemeToggle` hanya membalik terang/gelap sehingga "system" tak bisa dipilih lagi dari UI setelah toggle; `system` dibaca sekali dan tidak mengikuti perubahan OS secara langsung.
 - **Dialog Pengaturan:** satu tombol `?` (tooltip "Bantuan & pengaturan") membuka dialog yang selalu mendarat di tab **Pintasan**. Tab: **Pintasan**, **Tampilan** (Tema Terang/Gelap dan Bahasa EN/ID, dipindah dari top bar), **Tentang** (aplikasi, versi, proyek terbuka, Privasi, Persyaratan browser, Penyimpanan progres, Keamanan file) dan **Changelog** (timeline dari `CHANGELOG.md`, virtual scroll via `@tanstack/react-virtual`, dimuat lazy). Desktop: daftar tab vertikal di kiri; mobile: baris tab horizontal di bawah judul. Rute `/help` sudah dihapus; navigasi utama otomatis tersembunyi selama hanya ada satu rute.
 - **Toast:** `StatusIndicator` (kanan-bawah desktop, tengah-atas di phone); dua live region (polite, dan assertive untuk error); tidak mengambil fokus; jeda saat hover/fokus; sukses hilang dalam 3 detik, **error bertahan sampai ditutup**, loading sampai dibersihkan; toast kembar hanya tampil sekali; tombol tutup.
 - **Indikator aktivitas (top bar, kiri tombol Tutup proyek):** spinner putih (memuat / menyimpan), centang hijau (tersimpan), silang merah (gagal) + pesan ("Memindahkan x…", "x selesai", diam = "Tersimpan"). Desktop selalu menampilkan pesan; ponsel menyimpan ikon dan pesan hanya muncul saat ada aktivitas (sukses hilang dalam 3 detik). Gagal menetap sampai diklik atau operasi berikutnya dimulai. Dipakai oleh pesan berikon `file`/`db` (sortir, undo, simpan DB, baca project); toast untuk sisanya.
@@ -507,7 +507,7 @@ src/
   types/      vite-env.d.ts
 ```
 
-**Aturan impor** (ditegakkan oleh oxlint `no-restricted-imports` dan `scripts/check-architecture.mjs`): `shared` tidak boleh mengimpor `features`/`app`; fitur tidak boleh mengimpor `app`; lintas fitur harus lewat `@/features/<nama>` (`index.ts`); siklus impor dilaporkan. Satu override di `.oxlintrc.json` per folder `src/features/*`; tes `oxlint-rules.test.ts` gagal bila fitur baru belum punya override.
+**Aturan impor** (ditegakkan oleh oxlint `no-restricted-imports` dan `scripts/check-architecture.ts`): `shared` tidak boleh mengimpor `features`/`app`; fitur tidak boleh mengimpor `app`; lintas fitur harus lewat `@/features/<nama>` (`index.ts`); siklus impor dilaporkan. Satu override di `.oxlintrc.json` per folder `src/features/*`; tes `oxlint-rules.test.ts` gagal bila fitur baru belum punya override.
 
 **Route discovery:** `import.meta.glob("/src/features/*/routes.ts", {eager:true})` → `collectFeatureRoutes`. Tiap rute `{path, lazy, title?, nav?{label,order}}`; rute tak valid/duplikat dicatat `[routes]` lalu dilewati; halaman dimuat malas. Menghapus folder fitur menghapus rutenya. Navbar menampilkan tautan hanya bila rute bernavigasi > 1.
 
@@ -767,8 +767,8 @@ Antarmuka dwibahasa (Inggris default, Indonesia) lewat i18next; semua string dar
 | `lint` / `lint:fix`  | `oxlint --deny-warnings` / `oxlint --fix`        |
 | `format` / `format:check` | `prettier --write .` / `prettier --check .` |
 | `typecheck`          | `tsc -b`                                         |
-| `check:architecture` | `node scripts/check-architecture.mjs`            |
-| `check:contrast`     | `node scripts/check-contrast.mjs` (kontras WCAG + guard literal warna) |
+| `check:architecture` | `node scripts/check-architecture.ts`            |
+| `check:contrast`     | `node scripts/check-contrast.ts` (kontras WCAG + guard literal warna) |
 | `test`               | `vitest run`                                     |
 | `test:watch`         | `vitest`                                         |
 | `test:unit`          | `vitest run --project unit`                      |
@@ -1049,13 +1049,13 @@ Skema DB tetap `"2.0"` sepanjang 2.0 → 2.2.
 | Format, metadata, dekoder RAW           | `src/features/media/config/file-formats.ts`, `services/metadata.service.ts`, `services/raw-decoder.service.ts` |
 | Dialog Bantuan (Pintasan + Tentang)     | `src/app/layouts/settings/SettingsDialog.tsx`                                              |
 | Toast                                   | `src/shared/stores/status.store.ts`                                                         |
-| Tema dan token                          | `src/app/providers/ThemeProvider.tsx`, `src/app/styles/{tokens,globals}.css`, `public/theme-init.js`, `scripts/check-contrast.mjs` |
+| Tema dan token                          | `src/app/providers/ThemeProvider.tsx`, `src/app/styles/{tokens,globals}.css`, `src/app/theme-init.ts`, `scripts/check-contrast.ts` |
 | Mark dan ikon                           | `src/shared/components/brand/NataMark.tsx`, `public/{favicon.svg,icon.png,pwa-192x192.png,pwa-512x512.png,pwa-maskable-512x512.png}`, kit `docs/brand/` |
 | Spesifikasi desain visual               | `docs/UI-Design.md`, `redesign.md` (brief asal)                                              |
 | Server statis dan header                | `Dockerfile` (konfigurasi nginx), `firebase.json`                                           |
 | Build dan PWA                           | `vite.config.ts`                                                                            |
 | Container                               | `Dockerfile`, `docker-compose.yml`                                                          |
-| Penegak arsitektur                      | `scripts/check-architecture.mjs`, `.oxlintrc.json`                                          |
+| Penegak arsitektur                      | `scripts/check-architecture.ts`, `.oxlintrc.json`                                          |
 | Tes                                     | `src/**/tests/{unit-test,integration-test,e2e-test}/`, `playwright.config.ts`, `src/test/`  |
 | Dokumen                                 | `README.md`, `CHANGELOG.md`, `docs/PRD.md` (produk), `SPEC.md` (spesifikasi), `PRINCIPLES.md` (prinsip), `ARCHITECTURE.md`, `DESIGN.md` (desain perangkat lunak/ADR), `UI-Design.md` (desain visual), `SECURITY.md`, `DEPLOYMENT.md`, `TDD.md` |
 | Peta kode otomatis                      | `graphify-out/GRAPH_REPORT.md` (1.119 node, 2.456 edge, 77 komunitas; hub teratas: `cn()`, `react`, `useFileSystem()`, `react-i18next`, `Button()`) |

@@ -1,5 +1,6 @@
 /// <reference types="vitest/config" />
-import { defineConfig, type Plugin } from "vite"
+import { readFile } from "node:fs/promises"
+import { defineConfig, transformWithOxc, type Plugin } from "vite"
 import react from "@vitejs/plugin-react"
 import tailwindcss from "@tailwindcss/vite"
 import { VitePWA } from "vite-plugin-pwa"
@@ -28,11 +29,40 @@ const preloadSorterPage = (): Plugin => ({
   }
 })
 
+/**
+ * Serves a TypeScript file as a classic (non-module) script at `url`, in dev and in the build. For
+ * `theme-init`, which must run before first paint: a module script is deferred, and the CSP forbids inline
+ * scripts. The file has no imports, so compiling it alone is enough.
+ * @param url - Where the script is served, e.g. "/theme-init.js".
+ * @param source - The TypeScript file.
+ * @returns The plugin.
+ */
+const classicScript = (url: string, source: string): Plugin => {
+  const compile = async () => (await transformWithOxc(await readFile(source, "utf8"), source, { lang: "ts" })).code
+  return {
+    name: "classic-script",
+    configureServer(server) {
+      server.middlewares.use(url, (_req, res, next) => {
+        compile()
+          .then(code => {
+            res.setHeader("Content-Type", "text/javascript")
+            res.end(code)
+          })
+          .catch(next)
+      })
+    },
+    async generateBundle() {
+      this.emitFile({ type: "asset", fileName: url.slice(1), source: await compile() })
+    }
+  }
+}
+
 export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
     preloadSorterPage(),
+    classicScript("/theme-init.js", "src/app/theme-init.ts"),
     VitePWA({
       // A new service worker waits until the user accepts it in the update banner, so an open
       // page never runs against a half-swapped set of chunks. No skipWaiting/clientsClaim.

@@ -1,21 +1,21 @@
 #!/usr/bin/env node
 // Checks module boundaries on resolved paths (so relative imports can't sneak
 // around the ESLint alias rules) and reports runtime import cycles.
-// Usage: node scripts/check-architecture.mjs   (exit 1 on any violation)
+// Usage: node scripts/check-architecture.ts   (exit 1 on any violation)
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs"
 import { dirname, join, relative, resolve, sep } from "node:path"
 
 const SRC = resolve("src")
 const EXTENSIONS = [".ts", ".tsx", "/index.ts", "/index.tsx"]
 
-const walk = dir =>
+const walk = (dir: string): string[] =>
   readdirSync(dir).flatMap(name => {
     const full = join(dir, name)
     if (statSync(full).isDirectory()) return walk(full)
     return /\.(ts|tsx)$/.test(name) && !name.endsWith(".d.ts") ? [full] : []
   })
 
-const resolveImport = (from, spec) => {
+const resolveImport = (from: string, spec: string): string | null | undefined => {
   if (spec.includes("?")) return null // Vite asset query (e.g. `?raw`), not a module
   let base
   if (spec.startsWith("@/")) base = join(SRC, spec.slice(2))
@@ -30,8 +30,8 @@ const resolveImport = (from, spec) => {
 const IMPORT_RE =
   /(?:^|\n)\s*(import|export)\s+(type\s+)?(?:[^"';]*?\sfrom\s+)?["']([^"']+)["']|import\(\s*["']([^"']+)["']\s*\)/g
 
-const parse = file => {
-  const out = []
+const parse = (file: string) => {
+  const out: { spec: string; typeOnly: boolean }[] = []
   for (const m of readFileSync(file, "utf8").matchAll(IMPORT_RE)) {
     const spec = m[3] ?? m[4]
     out.push({ spec, typeOnly: Boolean(m[2]) })
@@ -39,21 +39,21 @@ const parse = file => {
   return out
 }
 
-const area = file => {
+const area = (file: string): { layer: string; feature?: string } => {
   const parts = relative(SRC, file).split(sep)
   if (parts[0] === "features") return { layer: "features", feature: parts[1] }
   return { layer: parts[0] }
 }
-const isTest = file => /[\\/](tests|test)[\\/]/.test(relative(SRC, file))
-const isFeatureEntry = file => /^features[\\/][^\\/]+[\\/]index\.tsx?$/.test(relative(SRC, file))
+const isTest = (file: string) => /[\\/](tests|test)[\\/]/.test(relative(SRC, file))
+const isFeatureEntry = (file: string) => /^features[\\/][^\\/]+[\\/]index\.tsx?$/.test(relative(SRC, file))
 
 const files = walk(SRC)
-const graph = new Map()
-const problems = []
+const graph = new Map<string, string[]>()
+const problems: string[] = []
 
 for (const file of files) {
   const from = area(file)
-  const edges = []
+  const edges: string[] = []
   for (const { spec, typeOnly } of parse(file)) {
     const target = resolveImport(file, spec)
     if (target === null) continue
@@ -76,12 +76,12 @@ for (const file of files) {
 }
 
 // Cycle detection (iterative DFS with colors).
-const state = new Map()
-const seenCycles = new Set()
+const state = new Map<string, 1 | 2>()
+const seenCycles = new Set<string>()
 for (const start of files) {
   if (state.get(start)) continue
-  const stack = [[start, 0]]
-  const path = []
+  const stack: [string, number][] = [[start, 0]]
+  const path: string[] = []
   while (stack.length) {
     const frame = stack[stack.length - 1]
     const [node, i] = frame

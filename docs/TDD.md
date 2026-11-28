@@ -766,7 +766,7 @@ NATA is a browser app whose core capability (`showDirectoryPicker`) requires a r
 **Static / build gates**
 
 - `pnpm run build` (`tsc -b && vite build`) — type-checking is the first gate; the CI/image build fails on any type error.
-- `pnpm run lint` — oxlint (React, TypeScript and JSDoc rules, plus the project rule `nata/require-jsdoc` in `oxlint/plugin.js`) enforces hook rules and TS correctness.
+- `pnpm run lint` — oxlint (React, TypeScript and JSDoc rules, plus the project rule `nata/require-jsdoc` in `oxlint/plugin.ts`) enforces hook rules and TS correctness.
 - `pnpm audit` (full tree and `--prod`) — must report **"No known vulnerabilities found"**; enforced by `pnpm.overrides` for transitive dev/build advisories. See [SECURITY.md](SECURITY.md).
 
 **Functional verification (manual, Chromium)**

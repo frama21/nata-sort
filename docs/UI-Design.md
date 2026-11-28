@@ -22,7 +22,7 @@
 ## 2. Tokens
 
 Defined once in [`src/app/styles/tokens.css`](../src/app/styles/tokens.css) (`.dark` on `<html>`, set before first paint by
-`public/theme-init.js`) and mapped to Tailwind in `globals.css` (`@theme inline`). Components use tokens only.
+`src/app/theme-init.ts`) and mapped to Tailwind in `globals.css` (`@theme inline`). Components use tokens only.
 
 | Token | Dark | Light | Use |
 | --- | --- | --- | --- |

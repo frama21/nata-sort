@@ -1,7 +1,9 @@
+/// <reference lib="dom" />
+// The callbacks passed to addInitScript/evaluate run in the browser, hence the DOM types above.
 // Captures the install-dialog screenshots in public/screenshots/ from the running production
 // build (pnpm build && pnpm preview --port 4180). Uses generated gradient "photos" in
 // the browser's private storage, so no real photo ends up in the repo.
-// Usage: node scripts/capture-screenshots.mjs [baseUrl]
+// Usage: node scripts/capture-screenshots.ts [baseUrl]
 import { chromium } from "@playwright/test"
 import { mkdir } from "node:fs/promises"
 
@@ -25,8 +27,8 @@ for (const { file, viewport, scale, ...rest } of shots) {
   })
   const page = await context.newPage()
   await page.addInitScript(() => {
-    window.showDirectoryPicker = async () =>
-      (await navigator.storage.getDirectory()).getDirectoryHandle("shots", { create: true })
+    ;(window as unknown as { showDirectoryPicker: () => Promise<FileSystemDirectoryHandle> }).showDirectoryPicker =
+      async () => (await navigator.storage.getDirectory()).getDirectoryHandle("shots", { create: true })
   })
   await page.goto(base)
   await page.evaluate(async () => {
@@ -36,7 +38,7 @@ for (const { file, viewport, scale, ...rest } of shots) {
     const hues = [200, 28, 150, 330, 55, 260, 10, 180]
     for (const [i, hue] of hues.entries()) {
       const canvas = new OffscreenCanvas(1200, 800)
-      const ctx = canvas.getContext("2d")
+      const ctx = canvas.getContext("2d")!
       const g = ctx.createLinearGradient(0, 0, 1200, 800)
       g.addColorStop(0, `hsl(${hue} 70% 62%)`)
       g.addColorStop(1, `hsl(${(hue + 50) % 360} 60% 22%)`)

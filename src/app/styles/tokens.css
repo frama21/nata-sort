@@ -2,7 +2,7 @@
  * NATA design tokens ("Calm Light"). Neutrals, semantic colours, shape, motion and
  * focus follow the suite guide (design-system/); the default accent is NATA's own teal. Components never
  * carry colour literals: they read these tokens (guarded by `pnpm check:contrast`).
- * Dark is the default theme (`data-theme="dark"` on <html>, set by public/theme-init.js); the `:root`
+ * Dark is the default theme (`data-theme="dark"` on <html>, set by src/app/theme-init.ts); the `:root`
  * block holds the light values.
  */
 @layer base {
@@ -159,7 +159,7 @@
   }
 
   /* The accent in use: the app's own by default (NATA teal), or the one chosen in Settings
-     (data-accent on <html>, set by public/theme-init.js). */
+     (data-accent on <html>, set by src/app/theme-init.ts). */
   :root,
   :root[data-accent="nata"] {
     --accent: var(--nata-accent);

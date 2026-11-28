@@ -111,7 +111,7 @@ test("the Reduce motion switch in Settings stops slides and scales and survives 
   await expect(html).toHaveAttribute("data-reduce-motion", "true")
   expect(await html.evaluate(el => getComputedStyle(el).getPropertyValue("--motion").trim())).toBe("0")
 
-  // theme-init.js puts it back before the first paint.
+  // theme-init.ts puts it back before the first paint.
   await page.reload()
   await expect(html).toHaveAttribute("data-reduce-motion", "true")
 })

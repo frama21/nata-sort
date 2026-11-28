@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { haptic } from "@/shared/lib/haptics"
 
-// "Reduce motion" is an app setting: data-reduce-motion on <html> (set by ThemeProvider / theme-init.js).
+// "Reduce motion" is an app setting: data-reduce-motion on <html> (set by ThemeProvider / theme-init.ts).
 const setReducedMotion = (reduce: boolean) => {
   if (reduce) document.documentElement.setAttribute("data-reduce-motion", "true")
   else document.documentElement.removeAttribute("data-reduce-motion")

@@ -287,7 +287,7 @@ dependency scan, and the Docker build context. It is included in the graphify kn
 language is searchable alongside the code.
 
 Do not edit it here. It is a copy of the single source at the root of the creative-suite workspace and is
-updated with `node design-system/scripts/sync.mjs --only nata-sort`, run from the workspace root
+updated with `node design-system/scripts/sync.ts --only nata-sort`, run from the workspace root
 (`--check` reports drift if the copy was edited by hand). NATA's own components follow the guide but live in
 `src/`.
 

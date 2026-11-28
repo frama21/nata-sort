@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { countLiterals, EXCLUDED, regressions } from "../../../../../scripts/check-tokens.mjs"
+import { countLiterals, EXCLUDED, regressions } from "../../../../../scripts/check-tokens.ts"
 
 describe("token guard", () => {
   it("counts colour literals and ignores token classes and anchors", () => {

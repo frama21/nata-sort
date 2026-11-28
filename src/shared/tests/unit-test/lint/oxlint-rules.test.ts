@@ -5,7 +5,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { afterAll, describe, expect, it } from "vitest"
 
-// The project's own lint rules (oxlint/plugin.js) are checked by running oxlint on small files: one that must
+// The project's own lint rules (oxlint/plugin.ts) are checked by running oxlint on small files: one that must
 // pass and one that must fail, as in an ESLint RuleTester.
 const ROOT = process.cwd()
 const dir = mkdtempSync(join(tmpdir(), "nata-oxlint-"))
@@ -14,7 +14,7 @@ afterAll(() => rmSync(dir, { recursive: true, force: true }))
 writeFileSync(
   join(dir, ".oxlintrc.json"),
   JSON.stringify({
-    jsPlugins: [join(ROOT, "oxlint/plugin.js")],
+    jsPlugins: [join(ROOT, "oxlint/plugin.ts")],
     categories: { correctness: "off" },
     rules: { "nata/require-jsdoc": "error", "nata/check-param-names": "error" }
   })

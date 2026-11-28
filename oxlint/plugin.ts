@@ -1,8 +1,33 @@
 // Project lint rules that oxlint has no native version of (ESLint-compatible rule API, loaded through
 // `jsPlugins` in .oxlintrc.json). Each rule has a valid/invalid test in src/shared/tests/unit-test/lint.
 
-/** A JSDoc block is a block comment that starts with two asterisks. */
-const isJsdoc = comment => comment.type === "Block" && comment.value.startsWith("*")
+// The parts of the ESTree / rule-context API these rules use (oxlint ships no types for its plugin API).
+interface Comment {
+  type: string
+  value: string
+}
+interface AstNode {
+  type: string
+  parent?: AstNode
+  id?: { name: string } | null
+  body?: unknown
+  params: AstNode[]
+  name?: string
+  left?: AstNode
+  argument?: AstNode
+  parameter?: AstNode
+}
+interface RuleContext {
+  sourceCode: { getCommentsBefore(node: AstNode): Comment[] }
+  report(descriptor: { node: AstNode | { name: string }; message: string }): void
+}
+
+/**
+ * A JSDoc block is a block comment that starts with two asterisks.
+ * @param comment - The comment.
+ * @returns Whether it is a JSDoc block.
+ */
+const isJsdoc = (comment: Comment) => comment.type === "Block" && comment.value.startsWith("*")
 
 /**
  * The same as eslint-plugin-jsdoc's `require-jsdoc` with its defaults: every function declaration needs a
@@ -14,14 +39,14 @@ const requireJsdoc = {
     docs: { description: "Require a JSDoc block before function declarations." },
     schema: []
   },
-  create(context) {
+  create(context: RuleContext) {
     const source = context.sourceCode
     return {
-      FunctionDeclaration(node) {
+      FunctionDeclaration(node: AstNode) {
         if (!node.body) return // an overload signature or `declare function`
         const exported =
           node.parent?.type === "ExportNamedDeclaration" || node.parent?.type === "ExportDefaultDeclaration"
-        const comments = source.getCommentsBefore(exported ? node.parent : node)
+        const comments = source.getCommentsBefore(exported && node.parent ? node.parent : node)
         if (comments.length > 0 && isJsdoc(comments[comments.length - 1])) return
         context.report({
           node: node.id ?? node,
@@ -37,12 +62,12 @@ const requireJsdoc = {
  * @param fn - Function node.
  * @returns The node whose leading comment documents the function.
  */
-const anchor = fn => {
+const anchor = (fn: AstNode): AstNode => {
   let node = fn
   if (fn.type !== "FunctionDeclaration") {
     const parent = fn.parent
-    if (parent?.type === "VariableDeclarator") node = parent.parent
-    else if (["Property", "MethodDefinition", "PropertyDefinition"].includes(parent?.type)) node = parent
+    if (parent?.type === "VariableDeclarator") node = parent.parent ?? parent
+    else if (parent && ["Property", "MethodDefinition", "PropertyDefinition"].includes(parent.type)) node = parent
   }
   const outer = node.parent
   return outer?.type === "ExportNamedDeclaration" || outer?.type === "ExportDefaultDeclaration" ? outer : node
@@ -53,7 +78,8 @@ const anchor = fn => {
  * @param param - Parameter node.
  * @returns The name, or undefined for a destructured parameter (any root name is fine).
  */
-const paramName = param => {
+const paramName = (param: AstNode | undefined): string | undefined => {
+  if (!param) return undefined
   if (param.type === "Identifier") return param.name
   if (param.type === "AssignmentPattern") return paramName(param.left)
   if (param.type === "RestElement") return paramName(param.argument)
@@ -66,7 +92,7 @@ const paramName = param => {
  * @param comment - JSDoc comment.
  * @returns Documented parameter names in order.
  */
-const documentedNames = comment =>
+const documentedNames = (comment: Comment) =>
   [...comment.value.matchAll(/@param\s+(?:\{[^}]*\}\s+)?(\[[^\]]*\]|\S+)/g)]
     .map(m =>
       m[1]
@@ -83,8 +109,8 @@ const checkParamNames = {
     docs: { description: "@param names match the function's parameters." },
     schema: []
   },
-  create(context) {
-    const check = node => {
+  create(context: RuleContext) {
+    const check = (node: AstNode) => {
       const comment = context.sourceCode.getCommentsBefore(anchor(node)).at(-1)
       if (!comment || !isJsdoc(comment)) return
       documentedNames(comment).forEach((name, i) => {
