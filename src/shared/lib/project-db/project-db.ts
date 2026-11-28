@@ -16,9 +16,9 @@ export const PROJECT_DB_FILES: Record<DbApp, string[]> = {
 const KNOWN_DB_VERSION = { nata: 2, rona: 2, kala: 5 } as const
 
 /** `valid` is readable; `readonly` comes from a newer version (the view is given when it can be); `corrupt` is damaged, misshapen or an unused version. */
-export type DbStatus = "valid" | "readonly" | "corrupt"
+type DbStatus = "valid" | "readonly" | "corrupt"
 
-export interface ViewFolder {
+interface ViewFolder {
   id: string
   name: string
   /** KALA only. */
@@ -26,7 +26,7 @@ export interface ViewFolder {
 }
 
 /** One media file. Optional fields exist only when the source app stores them and the value is not the default. */
-export interface ViewFile {
+interface ViewFile {
   /** NATA: the file name (key of sortedPhotos). RONA and KALA: the path stored in the database, as is. */
   path: string
   /** An `id` in `folders`: a sort folder (NATA) or a bin folder (KALA). */

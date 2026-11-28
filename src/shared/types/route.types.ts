@@ -20,8 +20,3 @@ export interface FeatureRoute {
   /** `label` is an i18n key. */
   nav?: { label: string; order?: number }
 }
-
-/** Shape every `features/<name>/routes.ts` module must export. */
-export interface FeatureRoutesModule {
-  routes: FeatureRoute[]
-}

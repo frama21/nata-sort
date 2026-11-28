@@ -25,7 +25,7 @@ export const getUniqueFileName = async (dir: FileSystemDirectoryHandle, name: st
   return candidate
 }
 
-export const writeFileTo = async (
+const writeFileTo = async (
   dir: FileSystemDirectoryHandle,
   name: string,
   file: File

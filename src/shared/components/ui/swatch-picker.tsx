@@ -7,7 +7,7 @@ import { cn } from "@/shared/lib/utils"
 // design-system/components/SwatchPicker: colour circles in a radio group, with an optional "No color" circle
 // (a grey circle with a red slash) first. The group owns the arrow keys; the chosen circle carries the tab stop.
 
-export interface SwatchColor {
+interface SwatchColor {
   /** The id handed to `onChange`. */
   value: string
   /** Accessible name, also the tooltip. */

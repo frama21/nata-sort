@@ -3,7 +3,7 @@
 // Identical in all three apps; design-system/lib/catalog-fixtures/fingerprint-cases.json is the contract.
 
 /** Length of one sample: 64 KB. */
-export const FP_SAMPLE = 65536
+const FP_SAMPLE = 65536
 
 /**
  * Offsets of the three samples (start, middle, end). A file under 192 KB gets overlapping samples.

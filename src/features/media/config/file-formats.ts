@@ -6,7 +6,7 @@ export interface FileFormatConfig {
   previewable: boolean
 }
 
-export const PHOTO_FORMATS: Record<string, FileFormatConfig> = {
+const PHOTO_FORMATS: Record<string, FileFormatConfig> = {
   // non raw format
   jpeg: {
     extensions: [".jpg", ".jpeg", ".jpe"],

@@ -1,5 +1,5 @@
 export { CATALOG_SCHEMA_VERSION, catalogStatus, mergeCatalog } from "./catalog"
-export type { Catalog, CatalogCollection, CatalogFile, CatalogStatus, Flag, LabelColor, Rating } from "./catalog"
-export { FP_SAMPLE, fingerprint, fingerprintOffsets, fullHash } from "./fingerprint"
+export type { Catalog, CatalogFile, CatalogStatus, Flag, LabelColor, Rating } from "./catalog"
+export { fingerprint, fingerprintOffsets, fullHash } from "./fingerprint"
 export { matchCatalog, unresolved } from "./match"
-export type { MatchCandidate, MatchResult } from "./match"
+export type { MatchCandidate } from "./match"

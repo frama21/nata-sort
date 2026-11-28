@@ -817,7 +817,6 @@ Versi dari `package.json` aktual. Node `>=22.23.4`, pnpm `>=12.0.0` (lihat [Bagi
 | lucide-react                     | ^1.61.0  | Ikon                                    |
 | tailwind-merge, clsx, class-variance-authority | ^3.7.0 / ^2.1.1 / ^0.7.1 | Utilitas kelas |
 | @fontsource-variable/inter       | ^5.3.0   | Font Inter Variable (self-hosted)       |
-| embla-carousel-react             | ^8.6.0   | Carousel                                |
 | lodash.debounce                  | ^4.0.8   | Debounce                                |
 
 **Build, kualitas, test (dev):** vite ^8.3.5 (rolldown), @vitejs/plugin-react ^6.1.2, tailwindcss + @tailwindcss/vite ^4.3.3, vite-plugin-pwa ^1.3.0, typescript ~6.0.3, vitest ^5.0.5, jsdom ^30.1.3, @playwright/test ~1.63.0, @testing-library/react ^16.3.3 · user-event ^14.6.8 · jest-dom ^7.0.1, oxlint ~1.95.0, prettier ^3.9.10.

@@ -10,7 +10,7 @@ import { cn } from "@/shared/lib/utils"
 // its trigger, closes on an outside click or Escape, and arrow keys, Home and End move between items.
 // Items that delete go last and use the danger colour.
 
-export interface DropdownMenuItem {
+interface DropdownMenuItem {
   label: string
   icon?: React.ReactNode
   /** A key shown at the right with Kbd (the shortcut of this action). */

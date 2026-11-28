@@ -1,6 +1,6 @@
 import { isActivityStatus, type StatusItem } from "@/shared/stores/status.store"
 
-export type ActivityPhase = "loading" | "saving" | "saved"
+type ActivityPhase = "loading" | "saving" | "saved"
 
 export interface Activity {
   phase: ActivityPhase

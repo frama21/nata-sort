@@ -12,6 +12,7 @@ All notable changes to this project are documented in this file.
 
 ### Removed
 
+- Dead code found by knip (`knip.json` added; the synced `design-system/` copy is ignored): the unused `embla-carousel-react` dependency, the unused Checkbox component and `KbdGroup`, the unused layouts barrel, and exports nothing imported.
 - Select unsorted (desktop) and the "N selected / Clear" row above the progress bars; the count is in the status bar and the selection bars, Escape clears. On a phone, Show details moved from the top bar into the help (?) menu.
 - Phones: the tool row above the progress bars (Select unsorted, Folders, Details); Sort opens the folders and Details is in the top bar.
 - The second Single / Grid switch above the canvas (desktop and phone); the view is switched in the top bar on a desktop and in the bottom action bar on a phone.

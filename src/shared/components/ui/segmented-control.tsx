@@ -8,7 +8,7 @@ import { cn } from "@/shared/lib/utils"
 // The chosen option's background slides to the new one (a transform; the width follows at once). With
 // "Reduce motion" it jumps. More than four options belong in a Select.
 
-export interface SegmentedOption<T extends string> {
+interface SegmentedOption<T extends string> {
   value: T
   label: React.ReactNode
 }

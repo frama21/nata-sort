@@ -20,7 +20,7 @@ export interface MoveRecord {
 }
 
 /** A file on disk that an entry with several candidates may have moved to. */
-export interface CatalogCandidate {
+interface CatalogCandidate {
   path: string
   size: number
   modified: number

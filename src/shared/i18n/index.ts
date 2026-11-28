@@ -2,7 +2,7 @@ import i18n from "i18next"
 import { initReactI18next } from "react-i18next"
 import LanguageDetector from "i18next-browser-languagedetector"
 
-import { translations, type Language } from "./translations"
+import { translations } from "./translations"
 
 /**
  * i18next setup. English is the default/fallback; the choice is persisted to
@@ -45,5 +45,4 @@ i18n
  */
 export const t = (key: string, params?: Record<string, string | number>): string => i18n.t(key, params)
 
-export type { Language }
 export default i18n
