@@ -69,7 +69,10 @@ export const CatalogMarks = ({ rating = 0, label, flag, onRating, disabled }: Ca
               aria-label={t(n === 1 ? "catalog.starsOne" : "catalog.stars", { count: n })}
               disabled={disabled}
               onClick={() => onRating(n === rating ? 0 : (n as Rating))}
-              className={cn(cls, "cursor-pointer disabled:cursor-default pointer-coarse:p-2.5")}
+              className={cn(
+                cls,
+                "cursor-pointer disabled:cursor-default disabled:opacity-45 pointer-coarse:p-2.5"
+              )}
             >
               <Star on={on} />
             </button>

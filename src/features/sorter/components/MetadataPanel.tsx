@@ -1,8 +1,9 @@
 import { useTranslation } from "react-i18next"
-import { Image, Video } from "lucide-react"
+import { Flag, Image, Video, X } from "lucide-react"
 
-import { CatalogMarks, LabelDot } from "@/shared/components/ui/catalog-marks"
-import { DropdownMenu } from "@/shared/components/ui/dropdown-menu"
+import { CatalogMarks } from "@/shared/components/ui/catalog-marks"
+import { SegmentedControl } from "@/shared/components/ui/segmented-control"
+import { SwatchPicker } from "@/shared/components/ui/swatch-picker"
 import { PanelSection } from "@/shared/components/ui/panel-section"
 import type { LabelColor } from "@/shared/lib/catalog"
 import i18n from "@/shared/i18n"
@@ -17,7 +18,7 @@ interface MetadataPanelProps {
   marks?: Marks
   /** False while the shared catalog is read-only or damaged: the controls are disabled. */
   catalogWritable?: boolean
-  onCatalogAction?: (action: CatalogAction) => void
+  onCatalogAction: (action: CatalogAction) => void
 }
 
 const LABEL_COLORS: LabelColor[] = ["red", "yellow", "green", "blue", "purple"]
@@ -126,27 +127,72 @@ export const MetadataPanel = ({ photo, marks, catalogWritable = true, onCatalogA
       <div className="flex flex-col gap-4">
         <section aria-label={t("info.groupCatalog")} className="flex flex-col gap-2">
           <h3 className="text-sm font-medium">{t("info.groupCatalog")}</h3>
-          <CatalogMarks
-            rating={marks?.rating}
-            label={marks?.colorLabel}
-            flag={marks?.flag}
-            onRating={onCatalogAction && (value => onCatalogAction({ kind: "rating", value }))}
-            disabled={!catalogWritable}
-          />
-          {onCatalogAction && (
-            <div>
-              <DropdownMenu
-                label={t("catalog.label")}
-                text={t("catalog.label")}
-                disabled={!catalogWritable}
-                items={LABEL_COLORS.map(value => ({
-                  label: t(`catalog.color.${value}`),
-                  icon: <LabelDot color={value} />,
-                  onSelect: () => onCatalogAction({ kind: "label", value })
-                }))}
-              />
-            </div>
-          )}
+          <div className="flex flex-col gap-1 text-[13px] leading-[18px]">
+            <span className="text-muted-foreground">{t("catalog.fieldRating")}</span>
+            <CatalogMarks
+              rating={marks?.rating}
+              onRating={value => onCatalogAction({ kind: "rating", value })}
+              disabled={!catalogWritable}
+            />
+          </div>
+          <div className="flex flex-col gap-1 text-[13px] leading-[18px]">
+            <span className="text-muted-foreground">{t("catalog.fieldLabel")}</span>
+            <SwatchPicker
+              label={t("catalog.label")}
+              none
+              disabled={!catalogWritable}
+              value={marks?.colorLabel ?? null}
+              colors={LABEL_COLORS.map(c => ({
+                value: c,
+                name: t(`catalog.color.${c}`),
+                color: `var(--label-${c})`
+              }))}
+              onChange={value => {
+                // Choosing the current color again, or "No color", clears it.
+                if (value === null) {
+                  if (marks?.colorLabel) onCatalogAction({ kind: "label", value: marks.colorLabel })
+                } else if (value !== marks?.colorLabel)
+                  onCatalogAction({ kind: "label", value: value as LabelColor })
+              }}
+            />
+          </div>
+          <div className="flex flex-col gap-1 text-[13px] leading-[18px]">
+            <span className="text-muted-foreground">{t("catalog.fieldFlag")}</span>
+            <SegmentedControl
+              label={t("catalog.fieldFlag")}
+              value={marks?.flag ?? "none"}
+              disabled={!catalogWritable}
+              className="w-full"
+              itemClassName="min-w-0 flex-1 gap-1 px-1"
+              onValueChange={value => {
+                const current = marks?.flag ?? "none"
+                if (value === current) return
+                // The action toggles, so "None" repeats the current flag to clear it.
+                onCatalogAction({ kind: "flag", value: value === "none" ? (current as "pick" | "reject") : value })
+              }}
+              options={[
+                { value: "none", label: t("catalog.flagNone") },
+                {
+                  value: "pick",
+                  label: (
+                    <>
+                      <Flag aria-hidden className="size-4" />
+                      {t("catalog.pick")}
+                    </>
+                  )
+                },
+                {
+                  value: "reject",
+                  label: (
+                    <>
+                      <X aria-hidden className="size-4" />
+                      {t("catalog.reject")}
+                    </>
+                  )
+                }
+              ]}
+            />
+          </div>
         </section>
         {groups.map(g => (
           <section key={g.title} aria-label={g.title} className="flex flex-col gap-2">

@@ -12,6 +12,8 @@ import {
   loadMarks,
   writeMarks
 } from "../../../utils/catalog-marks.utils"
+import type { SortFolder } from "../../../types/sorter.types"
+import { releaseCatalogShortcuts } from "../../../utils/shortcut.utils"
 import { asHandle, bytes, makeDir } from "./fake-fs"
 
 const key = (code: string, extra: Partial<KeyboardEventInit> = {}) =>
@@ -69,7 +71,7 @@ describe("catalog marks on disk", () => {
   it("creates a valid catalog when missing, lazily, and reads it back", async () => {
     const root = makeDir()
     const file = bytes(2000, 1, "a.jpg")
-    expect(await writeMarks(asHandle(root), [{ name: "a.jpg", file, marks: { ...NO_MARKS, rating: 3 } }])).toBe(
+    expect(await writeMarks(asHandle(root), [{ path: "a.jpg", file, marks: { ...NO_MARKS, rating: 3 } }])).toBe(
       "written"
     )
     const text = await root.files.get(CATALOG_FILENAME)!.text()
@@ -81,7 +83,7 @@ describe("catalog marks on disk", () => {
 
     // The same file again updates its entry instead of adding one.
     await writeMarks(asHandle(root), [
-      { name: "a.jpg", file, marks: { rating: 3, colorLabel: "green", flag: "pick" } }
+      { path: "a.jpg", file, marks: { rating: 3, colorLabel: "green", flag: "pick" } }
     ])
     expect(Object.keys((await catalogOf(root)).files)).toHaveLength(1)
   })
@@ -89,14 +91,14 @@ describe("catalog marks on disk", () => {
   it("keeps a change another app wrote meanwhile (merge with the disk)", async () => {
     const root = makeDir()
     const file = bytes(2000, 1, "a.jpg")
-    await writeMarks(asHandle(root), [{ name: "a.jpg", file, marks: { ...NO_MARKS, rating: 1 } }])
+    await writeMarks(asHandle(root), [{ path: "a.jpg", file, marks: { ...NO_MARKS, rating: 1 } }])
     const [id] = Object.keys((await catalogOf(root)).files)
     // Another app adds a keyword and a file between our read and write.
     await updateCatalog(asHandle(root), c => {
       c.files[id].keywords = ["wedding"]
       return c
     })
-    await writeMarks(asHandle(root), [{ name: "a.jpg", file, marks: { ...NO_MARKS, rating: 5 } }])
+    await writeMarks(asHandle(root), [{ path: "a.jpg", file, marks: { ...NO_MARKS, rating: 5 } }])
     expect((await catalogOf(root)).files[id]).toMatchObject({ rating: 5, keywords: ["wedding"] })
   })
 
@@ -104,9 +106,52 @@ describe("catalog marks on disk", () => {
     const root = makeDir()
     root.files.set(CATALOG_FILENAME, new File(["{ nope"], CATALOG_FILENAME))
     const file = bytes(10, 1, "a.jpg")
-    expect(await writeMarks(asHandle(root), [{ name: "a.jpg", file, marks: { ...NO_MARKS, rating: 2 } }])).toBe(
+    expect(await writeMarks(asHandle(root), [{ path: "a.jpg", file, marks: { ...NO_MARKS, rating: 2 } }])).toBe(
       "corrupt"
     )
     expect(await root.files.get(CATALOG_FILENAME)!.text()).toBe("{ nope")
+  })
+
+  it("keeps a root file and a same-named file in a folder apart, even with the same content", async () => {
+    const root = makeDir()
+    const file = bytes(2000, 1, "a.jpg")
+    await writeMarks(asHandle(root), [
+      { path: "a.jpg", file, marks: { ...NO_MARKS, rating: 2 } },
+      { path: "Keep/a.jpg", file, marks: { ...NO_MARKS, flag: "reject" } }
+    ])
+    const marks = await loadMarks(asHandle(root))
+    expect(marks.get("a.jpg")).toEqual({ ...NO_MARKS, rating: 2 })
+    expect(marks.get("Keep/a.jpg")).toEqual({ ...NO_MARKS, flag: "reject" })
+    // Changing one leaves the other alone.
+    await writeMarks(asHandle(root), [{ path: "Keep/a.jpg", file, marks: { ...NO_MARKS, rating: 5 } }])
+    expect((await loadMarks(asHandle(root))).get("a.jpg")).toEqual({ ...NO_MARKS, rating: 2 })
+  })
+})
+
+describe("folder shortcuts that clash with the catalog", () => {
+  const folder = (name: string, shortcut: string | null): SortFolder => ({
+    id: name,
+    name,
+    shortcut,
+    color: "c",
+    createdAt: 0,
+    dirHandle: null
+  })
+
+  it("releases P and X in any case, keeps the folders and the other keys", () => {
+    const { folders, released } = releaseCatalogShortcuts([
+      folder("Keep", "p"),
+      folder("Bin", "X"),
+      folder("Web", "w"),
+      folder("None", null)
+    ])
+    expect(released).toEqual(["Keep", "Bin"])
+    expect(folders.map(f => [f.name, f.shortcut])).toEqual([
+      ["Keep", null],
+      ["Bin", null],
+      ["Web", "w"],
+      ["None", null]
+    ])
+    expect(releaseCatalogShortcuts(folders).released).toEqual([])
   })
 })

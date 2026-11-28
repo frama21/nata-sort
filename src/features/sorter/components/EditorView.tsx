@@ -158,7 +158,7 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
     <>
       <MetadataPanel
         photo={currentPhoto}
-        marks={currentPhoto ? (fs.catalogMarks.get(currentPhoto.name) ?? NO_MARKS) : undefined}
+        marks={currentPhoto ? (fs.catalogMarks.get(currentPhoto.key) ?? NO_MARKS) : undefined}
         catalogWritable={fs.catalogWritable}
         onCatalogAction={fs.applyCatalogAction}
       />

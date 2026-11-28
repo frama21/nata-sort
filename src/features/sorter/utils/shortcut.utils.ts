@@ -40,3 +40,19 @@ export const validateShortcut = (rawKey: string, folders: SortFolder[], folderId
 
   return { ok: true, key }
 }
+
+/**
+ * Releases folder shortcuts that clash with the catalog keys (P and X, any case): the folder stays, its shortcut
+ * is cleared. Run when a project opens, so a folder never fires a sort and a flag from one key press.
+ * @param folders The project's folders.
+ * @returns The folders to use and the names of those that lost their shortcut.
+ */
+export const releaseCatalogShortcuts = (folders: SortFolder[]): { folders: SortFolder[]; released: string[] } => {
+  const released: string[] = []
+  const next = folders.map(f => {
+    if (f.shortcut?.toLowerCase() !== "p" && f.shortcut?.toLowerCase() !== "x") return f
+    released.push(f.name)
+    return { ...f, shortcut: null }
+  })
+  return { folders: next, released }
+}

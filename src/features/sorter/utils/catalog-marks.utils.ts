@@ -77,12 +77,10 @@ export const applyAction = (cur: Marks, a: CatalogAction): Marks => {
   return { ...cur, flag: a.value === cur.flag ? null : a.value }
 }
 
-export const baseName = (path: string) => path.slice(path.lastIndexOf("/") + 1)
-
 /**
- * Reads the marks of every file in the catalog, by file name (a sorted file keeps its name or a numbered copy of it).
+ * Reads the marks of every file in the catalog, by path relative to the project folder.
  * @param root The project folder.
- * @returns The marks by name; empty without a catalog.
+ * @returns The marks by path; empty without a catalog.
  */
 export const loadMarks = async (root: FileSystemDirectoryHandle): Promise<Map<string, Marks>> => {
   const read = await readCatalog(root)
@@ -90,22 +88,17 @@ export const loadMarks = async (root: FileSystemDirectoryHandle): Promise<Map<st
   if (!read.catalog) return map
   for (const f of Object.values(read.catalog.files)) {
     if (f.rating || f.colorLabel || f.flag)
-      map.set(baseName(f.path), { rating: f.rating, colorLabel: f.colorLabel, flag: f.flag })
+      map.set(f.path, { rating: f.rating, colorLabel: f.colorLabel, flag: f.flag })
   }
   return map
 }
 
-const findEntry = (c: Catalog, name: string, fp: string | null): string | undefined => {
-  const ids = Object.keys(c.files)
-  const byName = ids.filter(id => baseName(c.files[id].path) === name)
-  const exact = byName.find(id => c.files[id].path === name)
-  if (exact ?? byName[0]) return exact ?? byName[0]
-  const byFp = fp ? ids.filter(id => c.files[id].fp === fp) : []
-  return byFp.length === 1 ? byFp[0] : undefined
-}
+// By path only: two files with the same content (a copy in a sort folder) must keep separate marks.
+const findEntry = (c: Catalog, path: string): string | undefined =>
+  Object.keys(c.files).find(id => c.files[id].path === path)
 
 /**
- * Writes marks for files: an entry is found by name (else a unique fingerprint) or created, so the fingerprint is
+ * Writes marks for files: an entry is found by its path or created, so the fingerprint is
  * only needed for a file that has no entry yet. Never throws: a catalog that cannot be written must not fail
  * anything else.
  * @param root The project folder.
@@ -114,20 +107,20 @@ const findEntry = (c: Catalog, name: string, fp: string | null): string | undefi
  */
 export const writeMarks = async (
   root: FileSystemDirectoryHandle,
-  files: readonly { name: string; file: File; marks: Marks }[]
+  files: readonly { path: string; file: File; marks: Marks }[]
 ): Promise<CatalogWrite | "failed"> => {
   try {
     const fps = await Promise.all(files.map(f => fingerprint(f.file).catch(() => null)))
     return await updateCatalog(root, c => {
       files.forEach((f, i) => {
-        const id = findEntry(c, f.name, fps[i])
+        const id = findEntry(c, f.path)
         if (id) {
           Object.assign(c.files[id], f.marks)
           return
         }
         if (!fps[i]) return // a file that cannot be read cannot get an entry
         const entry: CatalogFile = {
-          path: f.name,
+          path: f.path,
           size: f.file.size,
           mtime: f.file.lastModified,
           fp: fps[i],

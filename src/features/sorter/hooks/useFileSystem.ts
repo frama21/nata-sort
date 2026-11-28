@@ -44,7 +44,7 @@ import {
   type CatalogAction,
   type Marks
 } from "../utils/catalog-marks.utils"
-import { validateShortcut } from "../utils/shortcut.utils"
+import { releaseCatalogShortcuts, validateShortcut } from "../utils/shortcut.utils"
 import {
   FOLDER_COLORS,
   normalizeFolderColor,
@@ -117,7 +117,7 @@ export interface FileSystemHook {
   resolveCatalogAmbiguity: (id: string, path: string | null) => Promise<void>
   /** "Decide later": stops asking until the folder is opened again. */
   deferCatalogAmbiguities: () => void
-  /** Rating, label and flag from the shared catalog, by file name; a file without data has no entry. */
+  /** Rating, label and flag from the shared catalog, by photo key; a file without data has no entry. */
   catalogMarks: ReadonlyMap<string, Marks>
   /** False while the shared catalog is read-only or damaged: the marks cannot be changed. */
   catalogWritable: boolean
@@ -217,7 +217,10 @@ export const useFileSystem = (): FileSystemHook => {
   const undoingRef = useRef(false)
   const catalogNoticeRef = useRef(false)
   const [catalogAmbiguities, setCatalogAmbiguities] = useState<Ambiguity[]>([])
-  const [catalogMarks, setCatalogMarks] = useState<ReadonlyMap<string, Marks>>(new Map())
+  /** Marks by catalog path (relative to the project folder), so a root file and a same-named file in a folder differ. */
+  const [marksByPath, setMarksByPath] = useState<ReadonlyMap<string, Marks>>(new Map())
+  /** Where a cut put a photo now (`Folder/name`), by photo key; the others are at the root under their name. */
+  const [movedPaths, setMovedPaths] = useState<Readonly<Record<string, string>>>({})
   const [catalogWritable, setCatalogWritable] = useState(true)
   // Anchor index for shift-click range selection.
   const selectionAnchorRef = useRef<number | null>(null)
@@ -290,7 +293,8 @@ export const useFileSystem = (): FileSystemHook => {
         setSelectedKeys(new Set())
         selectionAnchorRef.current = null
         setCatalogAmbiguities([])
-        setCatalogMarks(new Map())
+        setMarksByPath(new Map())
+        setMovedPaths({})
         setCatalogWritable(true)
         catalogNoticeRef.current = false
 
@@ -415,6 +419,17 @@ export const useFileSystem = (): FileSystemHook => {
           }
         }
 
+        // P and X belong to the catalog now: a folder that still has one keeps existing, without the shortcut.
+        const { folders: freed, released } = releaseCatalogShortcuts(restoredFolders)
+        if (released.length > 0) {
+          restoredFolders.splice(0, restoredFolders.length, ...freed)
+          void updateDatabaseFolders(dirHandle, restoredFolders)
+          addStatus({
+            type: "success",
+            message: t("toast.shortcutsReleased", { names: released.join(", ") }),
+            icon: "folder"
+          })
+        }
         setFolders(restoredFolders)
 
         // The shared catalog: files that moved outside NATA are found again by fingerprint. Never blocks or fails the open.
@@ -428,7 +443,7 @@ export const useFileSystem = (): FileSystemHook => {
             setCatalogAmbiguities(r.ambiguous)
             setCatalogWritable(r.status !== "readonly" && r.status !== "corrupt")
             if (r.status === "valid" || r.status === "readonly")
-              void loadMarks(dirHandle).then(m => rootDirHandleRef.current === dirHandle && setCatalogMarks(m))
+              void loadMarks(dirHandle).then(m => rootDirHandleRef.current === dirHandle && setMarksByPath(m))
           })
           .catch(err => console.warn("[Catalog] could not read the catalog:", err))
 
@@ -539,7 +554,8 @@ export const useFileSystem = (): FileSystemHook => {
     rootDirHandleRef.current = null
     selectionAnchorRef.current = null
     setCatalogAmbiguities([])
-    setCatalogMarks(new Map())
+    setMarksByPath(new Map())
+    setMovedPaths({})
 
     setPhotos([])
     setCurrentIndex(0)
@@ -851,9 +867,27 @@ export const useFileSystem = (): FileSystemHook => {
   // === SHARED CATALOG: the entry of a file that NATA moved (a cut, or its undo) follows it ===
   const trackCatalogMoves = (
     root: FileSystemDirectoryHandle,
-    moves: { from: string; to: string; handle: FileSystemFileHandle }[]
+    moves: { key: string; from: string; to: string; handle: FileSystemFileHandle }[]
   ) => {
     if (moves.length === 0) return
+    // The marks follow the file at once; the photo is at the root again when `to` is its own name.
+    setMarksByPath(prev => {
+      const m = new Map(prev)
+      for (const mv of moves) {
+        const marks = m.get(mv.from)
+        m.delete(mv.from)
+        if (marks) m.set(mv.to, marks)
+      }
+      return m
+    })
+    setMovedPaths(prev => {
+      const next = { ...prev }
+      for (const mv of moves) {
+        if (mv.to === mv.key) delete next[mv.key]
+        else next[mv.key] = mv.to
+      }
+      return next
+    })
     void (async () => {
       const records = []
       for (const m of moves) {
@@ -881,6 +915,18 @@ export const useFileSystem = (): FileSystemHook => {
 
   const deferCatalogAmbiguities = useCallback(() => setCatalogAmbiguities([]), [])
 
+  const pathOf = (photo: PhotoFile) => movedPaths[photo.key] ?? photo.name
+
+  // The marks by photo key, for the thumbnails and the info panel.
+  const catalogMarks = useMemo(() => {
+    const byKey = new Map<string, Marks>()
+    for (const p of photos) {
+      const marks = marksByPath.get(movedPaths[p.key] ?? p.name)
+      if (marks) byKey.set(p.key, marks)
+    }
+    return byKey
+  }, [photos, marksByPath, movedPaths])
+
   const applyCatalogAction = (action: CatalogAction) => {
     const root = rootDirHandleRef.current
     const current = photos[currentIndex]
@@ -888,7 +934,7 @@ export const useFileSystem = (): FileSystemHook => {
     const targets = selectedKeys.size > 0 ? photos.filter(p => selectedKeys.has(p.key)) : [current]
     // One decision for the whole selection, taken from the photo in view (else the first selected).
     const lead = targets.find(p => p.key === current.key) ?? targets[0]
-    const next = applyAction(catalogMarks.get(lead.name) ?? NO_MARKS, action)
+    const next = applyAction(catalogMarks.get(lead.key) ?? NO_MARKS, action)
     const patch: Partial<Marks> =
       action.kind === "rating"
         ? { rating: next.rating }
@@ -896,20 +942,20 @@ export const useFileSystem = (): FileSystemHook => {
           ? { colorLabel: next.colorLabel }
           : { flag: next.flag }
     const files = targets.map(p => ({
-      name: p.name,
+      path: pathOf(p),
       file: p.file,
-      marks: { ...(catalogMarks.get(p.name) ?? NO_MARKS), ...patch }
+      marks: { ...(marksByPath.get(pathOf(p)) ?? NO_MARKS), ...patch }
     }))
-    setCatalogMarks(prev => {
+    setMarksByPath(prev => {
       const m = new Map(prev)
-      for (const f of files) m.set(f.name, f.marks)
+      for (const f of files) m.set(f.path, f.marks)
       return m
     })
     void writeMarks(root, files).then(result => {
       noticeCatalog(result, catalogNoticeRef)
       if (result === "readonly" || result === "corrupt") setCatalogWritable(false)
       if (result !== "written")
-        void loadMarks(root).then(m => rootDirHandleRef.current === root && setCatalogMarks(m))
+        void loadMarks(root).then(m => rootDirHandleRef.current === root && setMarksByPath(m))
     })
   }
 
@@ -947,7 +993,7 @@ export const useFileSystem = (): FileSystemHook => {
         const handleUpdates = new Map<string, FileSystemFileHandle>()
         const ops: SortOperation[] = []
         const undoItems: UndoItem[] = []
-        const catalogMoves: { from: string; to: string; handle: FileSystemFileHandle }[] = []
+        const catalogMoves: { key: string; from: string; to: string; handle: FileSystemFileHandle }[] = []
 
         for (const idx of indices) {
           const photo = photos[idx]
@@ -957,7 +1003,12 @@ export const useFileSystem = (): FileSystemHook => {
             assignedDelta[photo.key] = target.id
             if (mode === "cut") {
               handleUpdates.set(photo.key, handle)
-              catalogMoves.push({ from: photo.name, to: `${target.dirHandle.name}/${createdName}`, handle })
+              catalogMoves.push({
+                key: photo.key,
+                from: movedPaths[photo.key] ?? photo.name,
+                to: `${target.dirHandle.name}/${createdName}`,
+                handle
+              })
             }
             ops.push({
               photoName: photo.name,
@@ -1033,7 +1084,7 @@ export const useFileSystem = (): FileSystemHook => {
         clearStatus()
       }
     },
-    [photos, currentIndex]
+    [photos, currentIndex, movedPaths]
   )
 
   const assignPhotoToFolder = useCallback(
@@ -1087,7 +1138,7 @@ export const useFileSystem = (): FileSystemHook => {
     try {
       const removedKeys: string[] = []
       const handleUpdates = new Map<string, FileSystemFileHandle>()
-      const catalogMoves: { from: string; to: string; handle: FileSystemFileHandle }[] = []
+      const catalogMoves: { key: string; from: string; to: string; handle: FileSystemFileHandle }[] = []
       let failed = 0
 
       // Reverse order so collision-suffixed names unwind cleanly.
@@ -1105,6 +1156,7 @@ export const useFileSystem = (): FileSystemHook => {
             const restored = await rootHandle.getFileHandle(item.photoName)
             handleUpdates.set(item.photoKey, restored)
             catalogMoves.push({
+              key: item.photoKey,
               from: `${targetDir.name}/${item.createdName}`,
               to: item.photoName,
               handle: restored

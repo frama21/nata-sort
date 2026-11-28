@@ -28,6 +28,8 @@ interface SegmentedControlProps<T extends string> {
    * keeps the focus here, as a radio group does.
    */
   blurOnPointer?: boolean
+  /** No option can be chosen; the value still shows. */
+  disabled?: boolean
 }
 
 /** A radio group drawn as joined buttons with a sliding highlight. */
@@ -38,7 +40,8 @@ function SegmentedControl<T extends string>({
   onValueChange,
   className,
   itemClassName,
-  blurOnPointer
+  blurOnPointer,
+  disabled
 }: SegmentedControlProps<T>) {
   const ref = React.useRef<HTMLDivElement>(null)
   const [pill, setPill] = React.useState<{ x: number; w: number } | null>(null)
@@ -61,6 +64,7 @@ function SegmentedControl<T extends string>({
     <RadioGroup
       ref={ref}
       aria-label={label}
+      disabled={disabled}
       value={value}
       onValueChange={next => onValueChange(next as T)}
       // A keyboard-made click has detail 0; a mouse or touch click has not.
@@ -88,6 +92,7 @@ function SegmentedControl<T extends string>({
           value={option.value}
           className={cn(
             "relative z-10 inline-flex items-center justify-center gap-2 rounded-md px-3 text-[13px] font-medium whitespace-nowrap text-muted-foreground outline-none transition-colors duration-(--dur-fast) ease-(--ease) hover:text-foreground data-checked:text-foreground",
+            "data-disabled:opacity-45",
             itemClassName
           )}
         >

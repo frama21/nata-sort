@@ -328,11 +328,11 @@
   "catalog.later": "Decide later",
   "catalog.use": "Use this file",
   "info.groupCatalog": "Catalog",
-  "catalog.rating": "Rating {{count}} of 5",
-  "catalog.stars": "{{count}} stars",
+  "catalog.rating": "Rating {count} of 5",
+  "catalog.stars": "{count} stars",
   "catalog.starsOne": "1 star",
   "catalog.label": "Color label",
-  "catalog.labelValue": "Label {{name}}",
+  "catalog.labelValue": "Label {name}",
   "catalog.noLabel": "No label",
   "catalog.color.red": "Red",
   "catalog.color.yellow": "Yellow",
@@ -355,5 +355,11 @@
   "shortcutHelp.label": "Label",
   "shortcutHelp.pick": "Picked",
   "shortcutHelp.reject": "Rejected",
-  "shortcuts.ratingClear": "Clear the rating"
+  "shortcuts.ratingClear": "Clear the rating",
+  "catalog.fieldRating": "Rating",
+  "catalog.fieldLabel": "Label",
+  "catalog.fieldFlag": "Flag",
+  "catalog.noColor": "No color",
+  "catalog.flagNone": "None",
+  "toast.shortcutsReleased": "P and X now belong to the catalog. Choose a new shortcut for: {names}."
 }

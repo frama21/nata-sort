@@ -327,11 +327,11 @@
   "catalog.later": "Putuskan nanti",
   "catalog.use": "Pakai file ini",
   "info.groupCatalog": "Katalog",
-  "catalog.rating": "Rating {{count}} dari 5",
-  "catalog.stars": "{{count}} bintang",
+  "catalog.rating": "Rating {count} dari 5",
+  "catalog.stars": "{count} bintang",
   "catalog.starsOne": "1 bintang",
   "catalog.label": "Label warna",
-  "catalog.labelValue": "Label {{name}}",
+  "catalog.labelValue": "Label {name}",
   "catalog.noLabel": "Tanpa label",
   "catalog.color.red": "Merah",
   "catalog.color.yellow": "Kuning",
@@ -354,5 +354,11 @@
   "shortcutHelp.label": "Label",
   "shortcutHelp.pick": "Dipilih",
   "shortcutHelp.reject": "Ditolak",
-  "shortcuts.ratingClear": "Kosongkan rating"
+  "shortcuts.ratingClear": "Kosongkan rating",
+  "catalog.fieldRating": "Rating",
+  "catalog.fieldLabel": "Label",
+  "catalog.fieldFlag": "Penanda",
+  "catalog.noColor": "Tanpa warna",
+  "catalog.flagNone": "Tidak ada",
+  "toast.shortcutsReleased": "P dan X kini milik katalog. Pilih pintasan baru untuk: {names}."
 }

@@ -80,7 +80,7 @@ export const Filmstrip = ({
               isCurrent={i === currentIndex}
               isSelected={selectedKeys.has(photo.key)}
               folderMeta={getFolderMeta(sortedPhotos[photo.key])}
-              marks={catalogMarks?.get(photo.name)}
+              marks={catalogMarks?.get(photo.key)}
               rawPreviewUrl={rawPreviewUrls.get(photo.key)}
               onOpen={onOpen}
               onSelect={onSelect}
