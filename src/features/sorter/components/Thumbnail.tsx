@@ -5,7 +5,6 @@ import { Check, FileImage, Video } from "lucide-react"
 import { SelectionMark } from "@/shared/components/ui/selection-mark"
 import { cn } from "@/shared/lib/utils"
 import { ThumbCatalogChips, ThumbCompactChip } from "@/shared/components/ui/catalog-marks"
-import { FolderDot } from "./FolderDot"
 import type { Marks } from "../utils/catalog-marks.utils"
 import type { PhotoFile } from "../types/sorter.types"
 
@@ -171,11 +170,14 @@ export const Thumbnail = ({
         {(folderMeta || (marks && (marks.rating > 0 || marks.colorLabel || marks.flag))) && (
           <span className="absolute bottom-1.5 left-1.5 right-1.5 z-10 flex min-w-0 flex-nowrap items-center gap-1">
             {folderMeta && (
+              // The folder chip (design-system MediaThumbnail): the folder's colour as the fill, its name inside.
               <span
-                className="inline-flex h-5 w-fit min-w-0 items-center gap-1 rounded-md bg-brand-ink/72 px-1.5 text-xs text-brand-paper"
+                className={cn(
+                  "inline-flex h-5 w-fit min-w-5 items-center rounded-md px-1.5 text-xs font-medium text-on-folder",
+                  folderMeta.color
+                )}
                 title={folderMeta.name}
               >
-                <FolderDot color={folderMeta.color} />
                 {size === "md" && <span className="truncate">{folderMeta.name}</span>}
               </span>
             )}

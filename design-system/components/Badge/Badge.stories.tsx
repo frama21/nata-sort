@@ -47,3 +47,14 @@ export const Dots: Story = {
     </div>
   )
 }
+
+/** NATA: folder tujuan sortir di kepala viewer, latar penuh warna folder. */
+export const SortFolder: Story = {
+  name: "Folder sortir (NATA)",
+  render: () => (
+    <div className="cs-row">
+      {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => <Badge key={n} folder={n}>{`Folder ${n}`}</Badge>)}
+      <Badge>Belum disortir</Badge>
+    </div>
+  )
+}

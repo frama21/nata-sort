@@ -32,6 +32,7 @@
   --color-folder-6: var(--folder-6);
   --color-folder-7: var(--folder-7);
   --color-folder-8: var(--folder-8);
+  --color-on-folder: var(--on-folder);
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
   --color-muted-foreground: var(--fg-muted);

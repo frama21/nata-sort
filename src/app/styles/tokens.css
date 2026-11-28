@@ -69,6 +69,8 @@
     --folder-6: #5148b5;
     --folder-7: #8d3a98;
     --folder-8: #5d6672;
+    /* Text on a folder-coloured chip (grid thumbnail, viewer badge): at least 4.5:1 on every folder colour. */
+    --on-folder: #ffffff;
     /* Control heights: small (toolbars, dense rows), regular (buttons, inputs, tabs) and large. Touch
        screens raise every control to at least 44 px. */
     --control-sm: 32px;
@@ -150,6 +152,7 @@
     --folder-6: #9a93e6;
     --folder-7: #cf8ad6;
     --folder-8: #a9b0ba;
+    --on-folder: #111111;
 
     --shadow-e1: 0 4px 16px rgb(0 0 0 / 0.28);
     --shadow-e2: 0 12px 32px rgb(0 0 0 / 0.4);

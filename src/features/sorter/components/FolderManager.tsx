@@ -212,7 +212,7 @@ export const FolderManager = ({
                   aria-label={t("folder.sortToAria", { name: folder.name })}
                   className="flex h-full min-w-0 flex-1 items-center gap-2 rounded-md pl-2 text-left outline-none focus-ring-inset"
                 >
-                  <FolderDot color={folder.color} className="size-2.5" />
+                  <FolderDot color={folder.color} className="size-3.5 rounded-[3px]" />
                   <span className="min-w-0 flex-1 truncate text-sm">{folder.name}</span>
                   <span className="text-xs text-muted-foreground tabular-nums">{counts[folder.id] ?? 0}</span>
                 </button>

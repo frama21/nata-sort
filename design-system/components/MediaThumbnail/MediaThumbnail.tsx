@@ -39,18 +39,21 @@ export interface MediaThumbnailProps {
   flag?: "pick" | "reject"
   /** Durasi video (mis. `0:42`); tanpa ini dianggap foto. */
   duration?: string
+  /** NATA: folder tujuan sortir (nama dan nomor warna `folder-1` sampai `folder-8`), chip pertama berlatar warna folder. */
+  folder?: { name: string; color: number }
 }
 
 /** Thumbnail foto atau video dengan tanda katalog dan penanda pilihan. */
-export function MediaThumbnail({ name, app = "rona", tone, selected, rating, label, flag, duration }: MediaThumbnailProps) {
+export function MediaThumbnail({ name, app = "rona", tone, selected, rating, label, flag, duration, folder }: MediaThumbnailProps) {
   const [sel, setSel] = useState(!!selected)
   return (
     <button type="button" className="cs-thumb" aria-selected={sel} aria-label={name + (sel ? ", terpilih" : "")} onClick={() => setSel(!sel)}>
       <span className="cs-thumb-img">
         <SampleArt tone={tone} />
         {sel && <SelectionMark app={app} />}
-        {(rating || label || flag || duration) && (
+        {(rating || label || flag || duration || folder) && (
           <span className="cs-thumb-marks">
+            {folder && <span className="cs-thumb-chip" data-folder="" title={folder.name} style={cssVars({ "--folder": `var(--folder-${folder.color})` })}><span className="cs-thumb-folder-name">{folder.name}</span></span>}
             {rating ? <span className="cs-thumb-chip"><span className="cs-star" data-on="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={STAR} /></svg></span>{rating}</span> : null}
             {label && <span className="cs-thumb-chip"><span className="cs-label-dot" style={cssVars({ "--dot": `var(--label-${label})` })} /></span>}
             {flag === "pick" && <span className="cs-thumb-chip"><Icon name="flag" /></span>}

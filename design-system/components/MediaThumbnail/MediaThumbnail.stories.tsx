@@ -88,3 +88,10 @@ export const LongName: Story = {
   name: "Nama file panjang",
   args: { name: "2026-11-14_Wedding-Dita-Raka_Akad_Sony-A7IV_DSC09876-final-edit.ARW" }
 }
+
+/** NATA: chip folder tujuan sortir berlatar penuh warna folder, nama di dalamnya. */
+export const SortFolder: Story = {
+  name: "Folder sortir (NATA)",
+  args: { app: "nata", rating: 0, label: undefined },
+  render: (args) => <Row args={args} items={[{ folder: { name: "Keep", color: 4 } }, { folder: { name: "Klien terpilih", color: 1 }, rating: 5 }, { folder: { name: "Arsip", color: 6 }, tone: 2 }]} />
+}

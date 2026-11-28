@@ -6,6 +6,7 @@ Thumbnail foto atau video dengan tanda katalog dan penanda pilihan.
 - Gambar di atas `canvas`, `radius-lg`. Terpilih: garis 2px `--accent-strong` dan SelectionMark.
 - Tanda katalog di pojok kiri bawah di atas chip gelap tetap (`brand-ink` 72%) agar terbaca di foto apa pun.
 - Tanda katalog selalu satu baris dan tidak pernah menutupi SelectionMark. Bila lebar thumbnail di bawah 120 px (grid kecil, filmstrip), pakai satu chip ringkas (`.cs-thumb-chip[data-compact]`, lihat Filmstrip). Keputusan berdasarkan lebar item itu sendiri (container query), bukan lebar layar.
+- **Chip folder NATA** (foto yang sudah disortir): chip pertama di kiri bawah, tinggi 20 px, radius 6 px, latar penuh warna folder (`folder-1` sampai `folder-8`) dengan nama folder 12 px tebal 500 dalam `on-folder` (tinta gelap di tema gelap, putih di tema terang; minimal 4.5:1). Nama dipotong elipsis, nama lengkap di `title`. Bila tidak ada ruang untuk nama (item di bawah 120 px, filmstrip), chip tetap berwarna folder tanpa teks, lebar 20 px. Tanpa titik warna di dalamnya.
 - Pilihan berubah instan, tanpa animasi: memilih lewat panah dan pintasan terjadi ratusan kali sehari.
 - Nama file di bawah gambar, 12px, dipotong dengan elipsis.
 - Pointer halus: klik memilih (hanya item itu), Ctrl/⌘ + klik menambah atau melepas, Shift + klik memilih rentang, klik ganda atau Enter membuka.

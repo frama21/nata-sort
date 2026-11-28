@@ -50,6 +50,7 @@
   --folder-6: #9a93e6;
   --folder-7: #cf8ad6;
   --folder-8: #a9b0ba;
+  --on-folder: #111111;
   --shadow-e1: 0 4px 16px rgba(0, 0, 0, 0.28);
   --shadow-e2: 0 12px 32px rgba(0, 0, 0, 0.4);
   color-scheme: dark;
@@ -105,6 +106,7 @@
   --folder-6: #5148b5;
   --folder-7: #8d3a98;
   --folder-8: #5d6672;
+  --on-folder: #ffffff;
   --shadow-e1: 0 4px 16px rgba(17, 17, 17, 0.12);
   --shadow-e2: 0 12px 32px rgba(17, 17, 17, 0.18);
   color-scheme: light;

@@ -7,7 +7,6 @@ import { EmptyState } from "@/shared/components/ui/empty-state"
 import { Spinner } from "@/shared/components/ui/spinner"
 import { Badge } from "@/shared/components/ui/badge"
 import { Button } from "@/shared/components/ui/button"
-import { FolderDot } from "./FolderDot"
 import { useZoomPan } from "../hooks/useZoomPan"
 import { isInsideModal } from "@/shared/lib/modal"
 import { catalogAction } from "../utils/catalog-marks.utils"
@@ -212,8 +211,7 @@ export const ContentViewer = ({
         </span>
         <div className="flex shrink-0 items-center gap-2">
           {currentFolder ? (
-            <Badge key={currentFolder.name} tone="accent" className="max-w-40">
-              <FolderDot color={currentFolder.color} />
+            <Badge key={currentFolder.name} folder={currentFolder.color} className="max-w-40">
               <span className="truncate">{currentFolder.name}</span>
             </Badge>
           ) : (
