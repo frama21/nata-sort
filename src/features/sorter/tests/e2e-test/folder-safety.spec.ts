@@ -139,8 +139,31 @@ test("on a narrow screen (under 720 px), Escape cancels the delete confirmation 
   await expect(trigger).toBeFocused()
 })
 
-test("on a narrow screen the action bar's Sort leads to the folders sheet", async ({ page }) => {
+test("on a narrow screen the action bar's Sort toggles the folders sheet, which sits flush on the bar", async ({
+  page
+}) => {
   await page.setViewportSize({ width: 600, height: 900 })
-  await page.getByRole("button", { name: "Sort", exact: true }).click()
+  const sort = page.getByRole("button", { name: "Sort", exact: true })
+  await sort.click()
   await expect(page.getByRole("textbox", { name: "Add folder" })).toBeVisible()
+
+  // Flush on the action bar, with no drop shadow over it.
+  const sheet = page.locator('[data-side="dock"]')
+  // Polled: the sheet slides in, so it settles after the open transition.
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const dock = document.querySelector('[data-side="dock"]')!.getBoundingClientRect()
+        const bar = document.querySelector('[data-slot="action-bar"]')!.getBoundingClientRect()
+        return Math.round(bar.top - dock.bottom)
+      })
+    )
+    .toBe(0)
+  await expect(sheet).toHaveCSS("box-shadow", "none")
+
+  // The bar stays usable while the sheet is open, and Sort closes it again.
+  await page.getByRole("button", { name: "Next", exact: true }).click()
+  await expect(page.getByText(/^Photo 2\//).first()).toBeVisible()
+  await sort.click()
+  await expect(page.getByRole("textbox", { name: "Add folder" })).toBeHidden()
 })

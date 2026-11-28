@@ -304,12 +304,13 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
 
       {!isMid && (
         <>
-          {/* The folder panel docks above the action bar and is not modal: the photo stays visible and
-              the sort keys keep working while it is open (shortcuts only stop for data-modal="true"). */}
+          {/* The folder panel docks flush on the action bar (56 px + safe area, which the bar pads) and is
+              not modal: the photo stays visible, the bar's buttons work (Sort toggles the panel) and the
+              sort keys keep working while it is open (shortcuts only stop for data-modal="true"). */}
           <Dialog modal={false} open={sheet === "folders"} onOpenChange={open => !open && setSheet(null)}>
             <DialogContent
               side="dock"
-              dialogClassName="bottom-18"
+              dialogClassName="bottom-[calc(3.5rem+env(safe-area-inset-bottom))] pb-0"
               className="h-full content-start gap-0 overflow-y-auto overscroll-contain p-0"
             >
               <DialogHeader className="sr-only">
@@ -341,7 +342,7 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
         totalPhotos={totalPhotos}
         selectedCount={viewMode === "grid" ? selectedCount : 0}
         onNavigate={fs.navigatePhoto}
-        onOpenFolders={() => setSheet("folders")}
+        onOpenFolders={() => setSheet(s => (s === "folders" ? null : "folders"))}
         onToggleView={() => setViewMode(viewMode === "grid" ? "single" : "grid")}
         onAssignFolder={fs.batchAssignToFolder}
         onSortTo={folderId => assignToFolder(fs.currentIndex, folderId)}

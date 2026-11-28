@@ -67,7 +67,8 @@ const DIALOG_SIDES = {
   left: "inset-y-0 left-0 h-dvh max-h-dvh w-full rounded-none border-0 pb-[env(safe-area-inset-bottom)] sm:w-[360px]",
   bottom:
     "inset-x-0 bottom-0 max-h-[85dvh] w-full rounded-t-xl rounded-b-none border-b-0 pb-[env(safe-area-inset-bottom)]",
-  // Docked sheet (use with `modal={false}`): a work panel that sticks to the bottom of a phone screen.
+  // Docked sheet (use with `modal={false}`): a work panel that sticks to the bottom of a phone screen. No
+  // shadow: it sits flush on the action bar, and a drop shadow would smear over the bar below it.
   dock: "inset-x-0 bottom-0 h-[40dvh] w-full [@media(max-height:759px)]:h-[35dvh] rounded-t-xl rounded-b-none border-b-0 pb-[env(safe-area-inset-bottom)]"
 } as const
 
@@ -98,7 +99,8 @@ function DialogContent({
         data-modal={modal ? "true" : "false"}
         aria-modal={modal}
         className={cn(
-          "fixed z-(--z-dialog) overflow-hidden border border-border bg-surface-raised p-0 text-foreground shadow-e2",
+          "fixed z-(--z-dialog) overflow-hidden border border-border bg-surface-raised p-0 text-foreground",
+          side !== "dock" && "shadow-e2",
           DIALOG_SIDES[side],
           dialogClassName
         )}
