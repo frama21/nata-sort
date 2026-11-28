@@ -15,6 +15,7 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
+- **Catalog chips follow the thumbnail's own width:** marks are always one row and never cover the selection mark; a thumbnail under 120 px wide (small grid, filmstrip) shows the compact chip, decided by a container query rather than the screen width. Colour swatches (catalog label, folder colour, accent) show the chosen one with the two rings only, no check mark.
 - **Lint rule `nata/check-param-names`:** the JSDoc `@param` names must match the signature (the migrated `jsdoc/check-param-names`), in `oxlint/plugin.js` with valid and invalid tests.
 - **Lint is oxlint:** ESLint and its plugins are removed. `pnpm lint` runs `oxlint --deny-warnings` with the rules listed in `.oxlintrc.json` (the same set the ESLint config used: TypeScript, React hooks and React Compiler rules, fast refresh, JSDoc, import boundaries). `jsdoc/require-jsdoc`, which oxlint does not ship, is the project rule `nata/require-jsdoc` in `oxlint/plugin.js`, with a valid and an invalid test. Disable comments are `oxlint-disable`.
 - **Shared components, no duplicates:** the inline messages use one `Banner` (new `success` tone; the old `Alert` is removed), the colour circles of the folder palette and the accent picker are one `SwatchRadio` (the accent picker now shows the keyboard focus ring), the activity indicator uses `Spinner`, the toast's close button is a `Button`, and the two-tone focus ring is `focus-ring` / `focus-ring-inset` in `globals.css`. Behaviour, texts and aria are unchanged.

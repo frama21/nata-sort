@@ -62,7 +62,7 @@ export const SwatchPicker = ({ label, colors, value, none, onChange, disabled }:
           aria-label={t("catalog.noColor")}
           onClick={() => onChange(null)}
           className={cn(
-            "bg-surface-3 bg-[linear-gradient(to_top_right,transparent_calc(50%-0.75px),var(--danger)_50%,transparent_calc(50%+0.75px))] text-foreground",
+            "bg-surface-3 bg-[linear-gradient(to_top_right,transparent_calc(50%-0.75px),var(--danger)_50%,transparent_calc(50%+0.75px))]",
             disabled && "opacity-45"
           )}
         />

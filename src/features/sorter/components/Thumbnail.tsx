@@ -124,7 +124,7 @@ export const Thumbnail = ({
         className={cn(
           // The picture sits on the canvas with large corners; a 1 px outline, or 2 px accent-strong when it is
           // the current or a selected one, is drawn over it (design-system/components/MediaThumbnail).
-          "group/thumb relative overflow-hidden bg-canvas after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:content-['']",
+          "group/thumb @container/thumb relative overflow-hidden bg-canvas after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:content-['']",
           size === "sm" ? "size-full rounded-md" : "aspect-[3/2] w-full rounded-lg",
           marked
             ? "after:shadow-[inset_0_0_0_2px_var(--accent-strong)]"
@@ -169,28 +169,26 @@ export const Thumbnail = ({
 
         {/* Dark chips at the bottom left, readable on any photo: the sort status, then the catalog marks. */}
         {(folderMeta || (marks && (marks.rating > 0 || marks.colorLabel || marks.flag))) && (
-          <span className="absolute bottom-1.5 left-1.5 right-1.5 z-10 flex flex-wrap-reverse items-center gap-1">
+          <span className="absolute bottom-1.5 left-1.5 right-1.5 z-10 flex min-w-0 flex-nowrap items-center gap-1">
             {folderMeta && (
               <span
-                className="inline-flex h-5 w-fit max-w-full items-center gap-1 rounded-md bg-brand-ink/72 px-1.5 text-xs text-brand-paper"
+                className="inline-flex h-5 w-fit min-w-0 items-center gap-1 rounded-md bg-brand-ink/72 px-1.5 text-xs text-brand-paper"
                 title={folderMeta.name}
               >
                 <FolderDot color={folderMeta.color} />
                 {size === "md" && <span className="truncate">{folderMeta.name}</span>}
               </span>
             )}
-            {marks && size === "sm" && (
+            {/* One row, never over the selection mark; the compact chip when the item itself is under 120 px. */}
+            {marks && (
               <>
-                <span className="contents max-sm:hidden">
+                <span className="hidden @min-[120px]/thumb:contents">
                   <ThumbCatalogChips rating={marks.rating} label={marks.colorLabel} flag={marks.flag} />
                 </span>
-                <span className="contents sm:hidden">
+                <span className="contents @min-[120px]/thumb:hidden">
                   <ThumbCompactChip rating={marks.rating} label={marks.colorLabel} flag={marks.flag} />
                 </span>
               </>
-            )}
-            {marks && size !== "sm" && (
-              <ThumbCatalogChips rating={marks.rating} label={marks.colorLabel} flag={marks.flag} />
             )}
           </span>
         )}
