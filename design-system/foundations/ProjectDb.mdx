@@ -41,7 +41,7 @@ DB `corrupt` atau `readonly` tanpa tampilan dilewati dengan pesan; jangan dihapu
 - `files[]`: `{ path, folder?, rating?, colorLabel?, flag?, keywords?, missing? }`.
   - NATA: `path` = nama file (kunci `sortedPhotos`), `folder` = id folder tujuan.
   - RONA: `path` = `relativePath`; rating 1 sampai 5, label, penanda, kata kunci; nilai bawaan (0, `none`) tidak dibawa; `missing` bila file asli hilang.
-  - KALA: `path` = path aset, `folder` = `folderId`.
+  - KALA: `path` = path aset, relatif terhadap root folder project, pemisah `/`, tanpa `..` (aset yang diimpor ada di `media/`, file yang sudah ada di folder memakai path aslinya); `folder` = `folderId`.
 - Lokasi file NATA: subfolder sortir tingkat pertama bernama persis `folders[].name`; file yang sudah disortir dicari di `<folder name>/<path>`, lalu di root.
 - Rating, label, dan penanda bersama selalu dibaca dari `.creative-suite.json` (lihat Katalog). Nilai di tampilan DB hanya cadangan bila katalog tidak punya entri untuk file itu.
 

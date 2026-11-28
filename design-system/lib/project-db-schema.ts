@@ -26,7 +26,7 @@ export interface ViewFolder {
 
 /** Satu file media. Kolom opsional hanya ada bila app asal menyimpannya dan nilainya bukan bawaan. */
 export interface ViewFile {
-  /** NATA: nama file (kunci sortedPhotos). RONA dan KALA: path relatif/tersimpan di DB, apa adanya. */
+  /** NATA: nama file (kunci sortedPhotos). RONA dan KALA: path relatif terhadap root folder project, pemisah `/`, apa adanya dari DB. */
   path: string
   /** `id` di `folders`: folder sortir (NATA) atau folder bin (KALA). */
   folder?: string

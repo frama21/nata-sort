@@ -10,7 +10,7 @@ Strip thumbnail mendatar di bawah kanvas (NATA mode Satu, RONA Develop, KALA Med
 - Item yang sedang dilihat: garis 2 px `--accent-strong` (cincin dalam) dan `aria-selected="true"`. Tanda katalog kecil (bintang, titik label) boleh di pojok kiri bawah, chip status sortir NATA juga di kiri bawah.
 - Gulir mendatar dengan bilah gulir tipis; item aktif digulir ke tengah saat berpindah. Panah kiri/kanan berpindah item saat strip difokus.
 - HP: tinggi 64 px (item 48 px), tanpa bilah gulir terlihat.
-- Tanda katalog di item 48 px: satu chip ringkas (`.cs-thumb-chip[data-compact]`, tinggi 16 px, padding 0 4 px, jarak 2 px, teks 10 px) berisi satu bintang 10 px + angka rating, titik label 6 px, dan ikon flag 10 px tanpa kata (kata ada di `aria-label` chip). Tidak pernah lima bintang dan tidak terpotong; data kosong tidak memunculkan chip.
+- Tanda katalog di item di bawah 120 px (termasuk item HP 48 px): satu chip ringkas (`.cs-thumb-chip[data-compact]`, tinggi 16 px, padding 0 4 px, jarak 2 px, teks 10 px) berisi satu bintang 10 px + angka rating, titik label 6 px, dan ikon flag 10 px tanpa kata (kata ada di `aria-label` chip). Tidak pernah lima bintang dan tidak terpotong; data kosong tidak memunculkan chip.
 
 ## Fitur RONA yang dipertahankan
 - Panah gulir kiri/kanan (Button `text` `small` ikon, di kedua ujung strip, vertikal di tengah) dan pil Sync / Auto sync di strip (selain di SelectionBar).
