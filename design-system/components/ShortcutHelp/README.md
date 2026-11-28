@@ -15,7 +15,7 @@ Pintasan keyboard yang terlihat di layar kerja dan di panduan lengkap, bukan han
 
 ## Aturan isi
 - Kelompok menurut tujuan user, bukan menurut tombol: Sortir, Rating dan label, Navigasi, Umum. Urutan dari yang paling sering dipakai.
-- Daftar sama di tiga app untuk aksi yang sama (Urungkan, Rating, Label, Dipilih, Ditolak); katalog memakai Shift 1 sampai 5, Shift 6 sampai 9, P, X.
+- Daftar sama di tiga app untuk aksi yang sama (Urungkan, Rating, Label, Dipilih, Ditolak); katalog memakai Shift 1 sampai 5, Shift 6 sampai 9, P, X. RONA juga mendaftar pintasan lamanya (angka tanpa Shift, 0 ungu, U) di panduan berkelompok; legenda ringkas tetap memakai bentuk bersama.
 - Kelompok Umum selalu memuat `?` (buka panduan) dan Pengaturan.
 - Tidak ada pintasan yang hanya hidup di panduan: bila ada di daftar, harus berfungsi.
 
