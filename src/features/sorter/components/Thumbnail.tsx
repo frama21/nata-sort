@@ -178,7 +178,8 @@ export const Thumbnail = ({
                 )}
                 title={folderMeta.name}
               >
-                {size === "md" && <span className="truncate">{folderMeta.name}</span>}
+                {/* The name shows wherever it has room (grid and desktop filmstrip); a 48 px phone item keeps the colour. */}
+                <span className="hidden truncate @min-[64px]/thumb:inline">{folderMeta.name}</span>
               </span>
             )}
             {/* One row, never over the selection mark; the compact chip when the item itself is under 120 px. */}
