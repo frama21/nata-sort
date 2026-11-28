@@ -264,30 +264,33 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
               />
             </>
           ) : (
-            <GridView
-              photos={fs.photos}
-              currentIndex={fs.currentIndex}
-              selectedKeys={fs.selectedKeys}
-              sortedPhotos={fs.sortedPhotos}
-              rawPreviewUrls={fs.rawThumbUrls}
-              getFolderMeta={fs.getFolderMeta}
-              catalogMarks={fs.catalogMarks}
-              onOpen={index => {
-                fs.goToIndex(index)
-                setViewMode("single")
-              }}
-              onSelect={onSelect}
-            />
-          )}
-          {/* The selection bar floats at the bottom centre of the grid area (a sticky item of the canvas column). */}
-          {viewMode === "grid" && isMid && (
-            <BatchActionBar
-              count={selectedCount}
-              folders={fs.folders}
-              moveMode={fs.moveMode}
-              onAssignFolder={fs.batchAssignToFolder}
-              onClear={fs.clearSelection}
-            />
+            // The grid and its selection bar share one box: the bar overlays the bottom of the grid and stays put
+            // while the grid scrolls (design-system SelectionBar), with no band of its own under the grid.
+            <div className="relative flex min-h-0 flex-col min-[720px]:flex-1">
+              <GridView
+                photos={fs.photos}
+                currentIndex={fs.currentIndex}
+                selectedKeys={fs.selectedKeys}
+                sortedPhotos={fs.sortedPhotos}
+                rawPreviewUrls={fs.rawThumbUrls}
+                getFolderMeta={fs.getFolderMeta}
+                catalogMarks={fs.catalogMarks}
+                onOpen={index => {
+                  fs.goToIndex(index)
+                  setViewMode("single")
+                }}
+                onSelect={onSelect}
+              />
+              {isMid && (
+                <BatchActionBar
+                  count={selectedCount}
+                  folders={fs.folders}
+                  moveMode={fs.moveMode}
+                  onAssignFolder={fs.batchAssignToFolder}
+                  onClear={fs.clearSelection}
+                />
+              )}
+            </div>
           )}
           <ShortcutHelp />
           {/* The strip sits at the bottom of the canvas column, as wide as the column (design-system Filmstrip). */}

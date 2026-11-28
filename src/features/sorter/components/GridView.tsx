@@ -92,7 +92,8 @@ export const GridView = ({
       viewportRef={viewportRef}
       className="h-[72dvh] animate-fade-in min-[720px]:h-auto min-[720px]:min-h-0 min-[720px]:flex-1"
     >
-      <div className="grid grid-cols-3 gap-2 p-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8">
+      {/* Room at the end so the selection bar never covers the last row. */}
+      <div className="grid grid-cols-3 gap-2 p-3 pb-20 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8">
         {photos.slice(0, visible).map((photo, i) => (
           <Thumbnail
             key={photo.key}

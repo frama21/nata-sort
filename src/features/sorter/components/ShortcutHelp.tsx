@@ -17,7 +17,9 @@ export const ShortcutHelp = () => {
   const show = useShortcutHints(s => s.show)
   const setShow = useShortcutHints(s => s.setShow)
   const hasKeyboard = !useMediaQuery("(pointer: coarse) and (hover: none)")
-  if (!show || !hasKeyboard) return null
+  // Not on the phone layout either, even with a keyboard (a narrow window): the bottom bars hold the actions.
+  const wide = useMediaQuery("(min-width: 720px)")
+  if (!show || !hasKeyboard || !wide) return null
 
   const items: Shortcut[] = [
     { keys: ["1"], to: ["9"], label: t("shortcutHelp.sort") },
