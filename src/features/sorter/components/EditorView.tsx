@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { CheckCheck, FolderOpen, PanelRight } from "lucide-react"
+import { CheckCheck, PanelRight } from "lucide-react"
 
 import { Button } from "@/shared/components/ui/button"
 import { Banner } from "@/shared/components/ui/banner"
@@ -48,14 +48,23 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
   // are the phone and tablet version of it.
   const viewMode = useViewMode(s => s.viewMode)
   const setViewMode = useViewMode(s => s.setViewMode)
-  useEffect(() => () => useViewMode.getState().setViewMode("single"), [])
+  useEffect(
+    () => () => {
+      useViewMode.getState().setViewMode("single")
+      useViewMode.getState().setDetailsOpen(false)
+    },
+    []
+  )
+  // Phones: the details sheet opens from the top bar (design-system TopBar, Info on a phone).
+  const detailsOpen = useViewMode(s => s.detailsOpen)
+  const setDetailsOpen = useViewMode(s => s.setDetailsOpen)
   // The layout follows the width (design-system/components/AppShell), not the pointer: from 1080 px a left
   // panel, the canvas and a right panel; from 720 px the left panel and the canvas, with the right panel
   // floating in from the right when its toolbar button is pressed; below 720 px the phone layout, where the
   // panels are sheets. Each panel renders in one place only.
   const isWide = useMediaQuery("(min-width: 1080px)")
   const isMid = useMediaQuery("(min-width: 720px)")
-  const [sheet, setSheet] = useState<"folders" | "info" | null>(null)
+  const [sheet, setSheet] = useState<"folders" | null>(null)
   const [infoOpen, setInfoOpen] = useState(false)
   const floatingInfo = infoOpen && isMid && !isWide
   useEffect(() => {
@@ -200,65 +209,43 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
             "flex min-w-0 flex-1 flex-col gap-3 bg-canvas p-3 pb-[calc(7rem+env(safe-area-inset-bottom))] min-[720px]:min-h-0 min-[720px]:overflow-y-auto min-[720px]:overscroll-contain min-[720px]:pb-3 animate-rise"
           )}
         >
-          {/* The view switch lives in the top bar (desktop) and the phone action bar, not here. */}
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            <div className="flex flex-wrap items-center gap-1">
-              {selectedCount > 0 && (
-                <span className="px-1 text-xs text-muted-foreground tabular-nums">
-                  {t("editor.selectedCount", { count: selectedCount })}
-                </span>
-              )}
-              {/* Phones: both tool buttons are small text icon buttons (44 px to touch), left-aligned, 4 px apart. */}
-              {isMid ? (
-                <Button size="small" onClick={fs.selectAllUnsorted} disabled={unsortedCount === 0}>
-                  <CheckCheck />
-                  {t("editor.selectUnsorted")}
-                </Button>
-              ) : (
-                <Button
-                  variant="text"
-                  size="small"
-                  icon
-                  className="pointer-coarse:size-11"
-                  label={t("editor.selectUnsorted")}
-                  onClick={fs.selectAllUnsorted}
-                  disabled={unsortedCount === 0}
-                >
-                  <CheckCheck />
-                </Button>
-              )}
-              {selectedCount > 0 && (
-                <Button variant="text" size="small" onClick={fs.clearSelection}>
-                  {t("common.clear")}
-                </Button>
-              )}
-              {!isMid && (
-                <Button
-                  variant="text"
-                  size="small"
-                  icon
-                  className="pointer-coarse:size-11"
-                  label={t("editor.openFolders")}
-                  onClick={() => setSheet("folders")}
-                >
-                  <FolderOpen />
-                </Button>
-              )}
-              {!isWide && !(isMid && viewMode === "single") && (
-                <Button
-                  variant="text"
-                  size="small"
-                  icon
-                  className="pointer-coarse:size-11"
-                  label={t("editor.openInfo")}
-                  aria-expanded={isMid ? floatingInfo : undefined}
-                  onClick={() => (isMid ? setInfoOpen(open => !open) : setSheet("info"))}
-                >
-                  <PanelRight />
-                </Button>
-              )}
+          {/* The view switch lives in the top bar (desktop) and the phone action bar, not here. On a phone the row only
+              holds the selection count. */}
+          {(isMid || selectedCount > 0) && (
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <div className="flex flex-wrap items-center gap-1">
+                {selectedCount > 0 && (
+                  <span className="px-1 text-xs text-muted-foreground tabular-nums">
+                    {t("editor.selectedCount", { count: selectedCount })}
+                  </span>
+                )}
+                {/* Phones have no tool buttons here: Sort opens the folders, Info sits in the top bar. */}
+                {isMid && (
+                  <Button size="small" onClick={fs.selectAllUnsorted} disabled={unsortedCount === 0}>
+                    <CheckCheck />
+                    {t("editor.selectUnsorted")}
+                  </Button>
+                )}
+                {selectedCount > 0 && (
+                  <Button variant="text" size="small" onClick={fs.clearSelection}>
+                    {t("common.clear")}
+                  </Button>
+                )}
+                {isMid && !isWide && viewMode === "grid" && (
+                  <Button
+                    variant="text"
+                    size="small"
+                    icon
+                    label={t("editor.openInfo")}
+                    aria-expanded={floatingInfo}
+                    onClick={() => setInfoOpen(open => !open)}
+                  >
+                    <PanelRight />
+                  </Button>
+                )}
+              </div>
             </div>
-          </div>
+          )}
 
           <ProgressBar current={fs.currentIndex} total={totalPhotos} sorted={sortedCount} />
           {allSorted && <Banner tone="success" title={t("editor.allSorted", { count: totalPhotos })} />}
@@ -377,7 +364,7 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
               {foldersPanel}
             </DialogContent>
           </Dialog>
-          <Dialog open={sheet === "info"} onOpenChange={open => !open && setSheet(null)}>
+          <Dialog open={detailsOpen} onOpenChange={setDetailsOpen}>
             <DialogContent
               side="bottom"
               className="max-h-[85dvh] content-start gap-0 overflow-y-auto overscroll-contain p-0"

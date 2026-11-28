@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next"
 import { Link, NavLink, useLocation } from "react-router"
-import { Image as ImageIcon, LayoutGrid, X } from "lucide-react"
+import { Image as ImageIcon, LayoutGrid, PanelRight, X } from "lucide-react"
 
 import { NataMark } from "@/shared/components/brand/NataMark"
 import { ActivityIndicator } from "@/shared/components/feedback/ActivityIndicator"
@@ -32,6 +32,7 @@ export const Navbar = ({ navRoutes }: NavbarProps) => {
   const projectOpen = projectName !== null
   const viewMode = useViewMode(s => s.viewMode)
   const setViewMode = useViewMode(s => s.setViewMode)
+  const setDetailsOpen = useViewMode(s => s.setDetailsOpen)
   const { pathname } = useLocation()
   const activity = useActivity()
   // The start screen is the sorter route ("/") with no project open.
@@ -114,7 +115,7 @@ export const Navbar = ({ navRoutes }: NavbarProps) => {
           </nav>
         )}
 
-        {/* Right: the activity indicator (below the desktop breakpoint), Close project, Help, Settings. */}
+        {/* Right: the activity indicator and Info (below the desktop breakpoint), Close project, Help, Settings. */}
         <div
           className={cn("ml-auto flex min-w-0 items-center justify-end gap-1", projectOpen && "min-[720px]:ml-0")}
         >
@@ -122,6 +123,19 @@ export const Navbar = ({ navRoutes }: NavbarProps) => {
             <div className={cn("flex min-w-0", projectOpen && "min-[720px]:hidden")}>
               <ActivityIndicator activity={activity} />
             </div>
+          )}
+          {/* Phones: the photo details sheet (design-system TopBar, Info stays in the top bar on a phone). */}
+          {projectOpen && (
+            <Button
+              variant="text"
+              size="small"
+              icon
+              className="min-[720px]:hidden"
+              label={t("editor.openInfo")}
+              onClick={() => setDetailsOpen(true)}
+            >
+              <PanelRight />
+            </Button>
           )}
           {closeProject && (
             <Button variant="text" size="small" prependIcon={<X />} onClick={closeProject}>

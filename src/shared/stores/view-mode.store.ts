@@ -6,6 +6,9 @@ export type ViewMode = "single" | "grid"
 interface ViewModeState {
   viewMode: ViewMode
   setViewMode: (mode: ViewMode) => void
+  /** Phones: the photo details sheet, opened from the top bar's Info button. */
+  detailsOpen: boolean
+  setDetailsOpen: (open: boolean) => void
 }
 
 /**
@@ -14,5 +17,7 @@ interface ViewModeState {
  */
 export const useViewMode = create<ViewModeState>(set => ({
   viewMode: "single",
-  setViewMode: viewMode => set({ viewMode })
+  setViewMode: viewMode => set({ viewMode }),
+  detailsOpen: false,
+  setDetailsOpen: detailsOpen => set({ detailsOpen })
 }))

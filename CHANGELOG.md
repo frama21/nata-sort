@@ -6,6 +6,7 @@ All notable changes to this project are documented in this file.
 
 ### Removed
 
+- Phones: the tool row above the progress bars (Select unsorted, Folders, Details); Sort opens the folders and Details is in the top bar.
 - The second Single / Grid switch above the canvas (desktop and phone); the view is switched in the top bar on a desktop and in the bottom action bar on a phone.
 - The NATA / RONA / KALA switch is gone from the top bar (design system TopBar: no app switch).
 

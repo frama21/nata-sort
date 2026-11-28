@@ -226,7 +226,6 @@
   "statusbar.saveFailed": "Save failed",
   "statusbar.photos": "{count} photos",
   "statusbar.left": "{count} left",
-  "editor.openFolders": "Folders",
   "editor.openInfo": "Show details",
   "editor.infoPanel": "Photo details",
   "sorter.leaveTitle": "Leave this page?",
