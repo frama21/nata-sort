@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 5,
+  "app": { "name": "KALA", "version": "0.9.0" },
+  "project": { "id": "p1", "name": "Vlog Bali", "createdAt": "2026-02-01T00:00:00.000Z", "updatedAt": "2026-02-02T00:00:00.000Z", "canvas": { "aspect": "9:16" } },
+  "assets": [
+    { "id": "a1", "kind": "video", "name": "clip1.mp4", "path": "clip1.mp4", "size": 1000, "lastModified": 1767225600000, "durationUs": 5000000, "width": 1080, "height": 1920, "fps": 30, "codec": "avc1", "hasAudio": true, "folderId": "fo2" },
+    { "id": "a2", "kind": "image", "name": "foto.jpg", "path": "Foto/foto.jpg", "size": 500, "lastModified": 1767225600000, "width": 800, "height": 600 },
+    { "id": "a3", "kind": "audio", "name": "musik.mp3", "path": "musik.mp3", "size": 900, "lastModified": 1767225600000, "durationUs": 9000000, "codec": "mp3", "folderId": "fo1" }
+  ],
+  "folders": [{ "id": "fo1", "name": "Audio" }, { "id": "fo2", "name": "B-roll", "parentId": "fo1" }],
+  "timeline": { "tracks": [] }
+}

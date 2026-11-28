@@ -1,0 +1,292 @@
+[
+  {
+    "file": "nata-valid-full.json",
+    "app": "nata",
+    "expect": "valid",
+    "view": {
+      "app": "nata",
+      "version": "2.0",
+      "folders": [
+        {
+          "id": "f1",
+          "name": "Pilihan"
+        },
+        {
+          "id": "f2",
+          "name": "Cadangan"
+        }
+      ],
+      "files": [
+        {
+          "path": "IMG_0001.jpg",
+          "folder": "f1"
+        },
+        {
+          "path": "IMG_0002.jpg",
+          "folder": "f2"
+        },
+        {
+          "path": "IMG_0003.jpg",
+          "folder": "f1"
+        }
+      ]
+    },
+    "why": "DB NATA 2.0 lengkap; operations, metadataCache, stats, dan kunci tak dikenal diabaikan; file = sortedPhotos (nama file ke id folder)"
+  },
+  {
+    "file": "nata-valid-minimal.json",
+    "app": "nata",
+    "expect": "valid",
+    "view": {
+      "app": "nata",
+      "version": "2.0",
+      "folders": [],
+      "files": []
+    },
+    "why": "DB NATA 2.0 kosong yang baru dibuat"
+  },
+  {
+    "file": "nata-legacy-name.json",
+    "app": "nata",
+    "diskName": "nata-photo-db.json",
+    "expect": "valid",
+    "view": {
+      "app": "nata",
+      "version": "2.0",
+      "folders": [
+        {
+          "id": "a",
+          "name": "Bagus"
+        }
+      ],
+      "files": [
+        {
+          "path": "x.jpg",
+          "folder": "a"
+        }
+      ]
+    },
+    "why": "Isi sama dengan DB biasa; disimpan sebagai nata-photo-db.json (nama lama dibaca lewat urutan PROJECT_DB_FILES)"
+  },
+  {
+    "file": "nata-readonly-future.json",
+    "app": "nata",
+    "expect": "readonly",
+    "view": {
+      "app": "nata",
+      "version": "3.0",
+      "folders": [
+        {
+          "id": "a",
+          "name": "Bagus"
+        }
+      ],
+      "files": [
+        {
+          "path": "x.jpg",
+          "folder": "a"
+        }
+      ]
+    },
+    "why": "Versi mayor lebih baru dari 2: dibaca saja, tak pernah ditimpa; tampilan tetap ada bila bentuknya masih dikenal"
+  },
+  {
+    "file": "nata-readonly-future-reshaped.json",
+    "app": "nata",
+    "expect": "readonly",
+    "why": "Versi lebih baru dengan bentuk berubah: readonly tanpa tampilan, bukan corrupt"
+  },
+  {
+    "file": "nata-corrupt-old-v1.json",
+    "app": "nata",
+    "expect": "corrupt",
+    "why": "Versi 1.x tidak kompatibel (app memulai ulang): tak ada yang bisa dibaca"
+  },
+  {
+    "file": "nata-corrupt-json.json",
+    "app": "nata",
+    "expect": "corrupt",
+    "why": "JSON terpotong"
+  },
+  {
+    "file": "nata-corrupt-shape.json",
+    "app": "nata",
+    "expect": "corrupt",
+    "why": "folders bukan array dan operations hilang"
+  },
+  {
+    "file": "rona-valid-full.json",
+    "app": "rona",
+    "expect": "valid",
+    "view": {
+      "app": "rona",
+      "version": "2",
+      "folders": [],
+      "files": [
+        {
+          "path": "DSC_0001.jpg",
+          "rating": 5,
+          "colorLabel": "red",
+          "flag": "pick",
+          "keywords": [
+            "pengantin",
+            "potret/close-up"
+          ]
+        },
+        {
+          "path": "Pilihan/DSC_0002.jpg",
+          "missing": true
+        },
+        {
+          "path": "DSC_0003.jpg",
+          "rating": 3,
+          "flag": "reject"
+        }
+      ],
+      "name": "Pernikahan Dina"
+    },
+    "why": "DB RONA schemaVersion 2; edit, riwayat, dan koleksi diabaikan; 'none' dan 0 tidak dibawa; label tak dikenal dibuang"
+  },
+  {
+    "file": "rona-valid-v1.json",
+    "app": "rona",
+    "expect": "valid",
+    "view": {
+      "app": "rona",
+      "version": "1",
+      "folders": [],
+      "files": [
+        {
+          "path": "a.jpg",
+          "rating": 2
+        }
+      ],
+      "name": "Lama"
+    },
+    "why": "Tanpa schemaVersion = 1 (v1.x), masih dimuat app lewat migrasi"
+  },
+  {
+    "file": "rona-readonly-future.json",
+    "app": "rona",
+    "expect": "readonly",
+    "view": {
+      "app": "rona",
+      "version": "9",
+      "folders": [],
+      "files": [
+        {
+          "path": "z.jpg",
+          "rating": 4,
+          "flag": "pick"
+        }
+      ],
+      "name": "Masa depan"
+    },
+    "why": "schemaVersion 9 > 2: readonly, file tetap terbaca"
+  },
+  {
+    "file": "rona-corrupt-json.json",
+    "app": "rona",
+    "expect": "corrupt",
+    "why": "JSON terpotong"
+  },
+  {
+    "file": "rona-corrupt-shape.json",
+    "app": "rona",
+    "expect": "corrupt",
+    "why": "images bukan array"
+  },
+  {
+    "file": "kala-valid-full.json",
+    "app": "kala",
+    "expect": "valid",
+    "view": {
+      "app": "kala",
+      "version": "5",
+      "folders": [
+        {
+          "id": "fo1",
+          "name": "Audio"
+        },
+        {
+          "id": "fo2",
+          "name": "B-roll",
+          "parentId": "fo1"
+        }
+      ],
+      "files": [
+        {
+          "path": "clip1.mp4",
+          "folder": "fo2"
+        },
+        {
+          "path": "Foto/foto.jpg"
+        },
+        {
+          "path": "musik.mp3",
+          "folder": "fo1"
+        }
+      ],
+      "name": "Vlog Bali"
+    },
+    "why": "DB KALA schemaVersion 5; file = assets, folder lewat folderId; timeline diabaikan"
+  },
+  {
+    "file": "kala-valid-v1.json",
+    "app": "kala",
+    "expect": "valid",
+    "view": {
+      "app": "kala",
+      "version": "1",
+      "folders": [],
+      "files": [
+        {
+          "path": "v.mp4"
+        }
+      ],
+      "name": "Awal"
+    },
+    "why": "schemaVersion 1 (belum ada folders): masih dimuat lewat migrasi"
+  },
+  {
+    "file": "kala-readonly-future.json",
+    "app": "kala",
+    "expect": "readonly",
+    "view": {
+      "app": "kala",
+      "version": "6",
+      "folders": [
+        {
+          "id": "x",
+          "name": "Baru"
+        }
+      ],
+      "files": [
+        {
+          "path": "n.mp4",
+          "folder": "x"
+        }
+      ],
+      "name": "Nanti"
+    },
+    "why": "schemaVersion 6 > 5: readonly, aset tetap terbaca"
+  },
+  {
+    "file": "kala-corrupt-json.json",
+    "app": "kala",
+    "expect": "corrupt",
+    "why": "JSON terpotong"
+  },
+  {
+    "file": "kala-corrupt-shape.json",
+    "app": "kala",
+    "expect": "corrupt",
+    "why": "schemaVersion berupa string"
+  },
+  {
+    "file": "kala-corrupt-array.json",
+    "app": "kala",
+    "expect": "corrupt",
+    "why": "JSON valid tapi bukan objek"
+  }
+]

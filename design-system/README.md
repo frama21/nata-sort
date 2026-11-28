@@ -140,3 +140,6 @@ Tetap per app (memakai token yang sama, tidak masuk paket bersama): viewer dan p
 
 ## Salinan token di app
 Tiap app memegang salinan token (`tokens.css` milik app, superset dengan token khusus app). Nilai token yang juga ada di `design-system/tokens.json` harus identik; perubahan dimulai di design system lalu disalin ke app. App tidak mengimpor `design-system/tokens.css` langsung.
+
+## Kontrak data lintas app
+Kontrak data ditulis di panduan ini (tipe, JSON Schema, implementasi acuan, fixture), tidak sebagai paket bersama; tiap app mengimplementasikan dan menjalankan fixture yang sama. Katalog bersama: `foundations/Katalog.mdx` (`pnpm catalog`). Baca DB app lain, hanya baca: `foundations/ProjectDb.mdx` (`pnpm project-db`).

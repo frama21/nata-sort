@@ -1,0 +1,1 @@
+{ "schemaVersion": 1, "app": { "name": "KALA", "version": "0.1.0" }, "project": { "id": "p0", "name": "Awal" }, "assets": [{ "id": "a1", "kind": "video", "name": "v.mp4", "path": "v.mp4" }], "timeline": { "tracks": [] } }

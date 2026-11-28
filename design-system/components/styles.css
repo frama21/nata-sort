@@ -373,6 +373,7 @@ button, a, [role="button"], [role="tab"], [role="switch"], label.cs-choice, .cs-
 .cs-meta-title { font-weight: 500; }
 .cs-meta-row { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: var(--space-2); font-size: 13px; line-height: 18px; }
 .cs-meta-key { color: var(--fg-muted); }
+.cs-meta-field { display: flex; flex-direction: column; gap: var(--space-1); font-size: 13px; line-height: 18px; }
 .cs-meta-val { font-variant-numeric: tabular-nums; overflow-wrap: break-word; }
 
 /* ---------- Hover: hanya untuk pointer halus (touch memicu hover palsu) ---------- */

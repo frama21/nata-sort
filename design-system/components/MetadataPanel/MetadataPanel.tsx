@@ -1,4 +1,7 @@
+import { LABEL_COLORS } from "../../lib/apps.ts"
 import { CatalogMarks } from "../CatalogMarks/CatalogMarks.tsx"
+import { SegmentedControl } from "../SegmentedControl/SegmentedControl.tsx"
+import { SwatchPicker } from "../SwatchPicker/SwatchPicker.tsx"
 
 export interface MetadataGroup {
   /** Judul kelompok, sentence case. */
@@ -12,6 +15,8 @@ export interface MetadataPanelProps {
   groups?: MetadataGroup[]
 }
 
+const LABEL_NAMES = { red: "Merah", yellow: "Kuning", green: "Hijau", blue: "Biru", purple: "Ungu" }
+
 const DEFAULT_GROUPS: MetadataGroup[] = [
   { title: "File", rows: [["Nama", "IMG_0412.CR3"], ["Ukuran", "24,1 MB"], ["Folder", "Ceremony"]] },
   { title: "Kamera", rows: [["Kamera", "Canon EOS R6"], ["Lensa", "RF 50mm F1.8"], ["Eksposur", "1/250 s, f/2.0, ISO 400"], ["Diambil", "14 Nov 2026, 10.42"]] }
@@ -23,7 +28,15 @@ export function MetadataPanel({ groups = DEFAULT_GROUPS }: MetadataPanelProps) {
     <section className="cs-meta" aria-label="Info file">
       <div className="cs-meta-group">
         <span className="cs-meta-title">Katalog</span>
-        <CatalogMarks rating={4} label="green" flag="pick" editable />
+        <div className="cs-meta-field"><span className="cs-meta-key">Rating</span><CatalogMarks rating={4} editable /></div>
+        <div className="cs-meta-field">
+          <span className="cs-meta-key">Label</span>
+          <SwatchPicker label="Label warna" none value="var(--label-green)" colors={LABEL_COLORS.map((c) => ({ value: `var(--label-${c})`, name: LABEL_NAMES[c] }))} />
+        </div>
+        <div className="cs-meta-field">
+          <span className="cs-meta-key">Penanda</span>
+          <SegmentedControl label="Penanda" defaultValue="pick" options={[{ value: "none", label: "Tidak ada" }, { value: "pick", label: "Dipilih", icon: "flag" }, { value: "reject", label: "Ditolak", icon: "x" }]} />
+        </div>
       </div>
       {groups.map((g) => (
         <div key={g.title} className="cs-meta-group">

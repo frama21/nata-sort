@@ -6,5 +6,12 @@ Panel info file: katalog di atas, lalu kelompok File dan Kamera.
 - Judul kelompok `body-strong` sentence case, bukan label uppercase.
 - Nilai memakai angka tabular. Kosong ditulis "Tidak ada", bukan tanda strip.
 
+## Kelompok Katalog
+- Tiga kolom bertumpuk (kunci 13 px `fg-muted` di atas, kontrol selebar panel): **Rating** (CatalogMarks `editable`, klik bintang yang sama mengosongkan), **Label** (SwatchPicker dengan "Tanpa warna" lalu merah, kuning, hijau, biru, ungu; satu-satunya jalan untuk ungu dan untuk label di layar sentuh), **Penanda** (SegmentedControl: Tidak ada, Dipilih, Ditolak).
+- Ini kontrol mouse dan sentuh untuk semua tanda katalog; pintasan keyboard tetap seperti di Fondasi/Katalog. Perubahan langsung tersimpan, tanpa tombol simpan dan tanpa toast.
+- Beberapa item dipilih: perubahan berlaku untuk semua item terpilih; nilai yang tampil dan arah toggle mengikuti item yang sedang dilihat.
+- Katalog `corrupt` atau `readonly`: ketiga kontrol nonaktif (`disabled`), nilai tetap tampil.
+- KALA hanya membaca katalog: kelompok ini tampil sebagai CatalogMarks tanpa `editable`, tanpa SwatchPicker dan SegmentedControl.
+
 ## Baris per kolom data
 - App yang menampilkan ISO, rana, dan bukaan sebagai baris terpisah (NATA) mempertahankannya; tiap nilai satu baris KeyValue. Ringkasan "Eksposur" satu baris hanya untuk app yang memang sudah memakainya.

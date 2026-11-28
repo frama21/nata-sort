@@ -3,7 +3,7 @@
 Rating, label warna, dan flag dari `.creative-suite.json`, tampil sama di tiga app.
 
 ## Aturan
-- Rating 0 sampai 5 bintang; klik bintang yang sama mengosongkan.
+- Rating 0 sampai 5 bintang; klik bintang yang sama mengosongkan. Label dan flag diubah lewat kelompok Katalog di MetadataPanel (SwatchPicker, SegmentedControl); CatalogMarks sendiri hanya bintang yang bisa diklik.
 - Label warna dari token `label-*`. Flag selalu dengan ikon dan kata ("Dipilih", "Ditolak").
 - Pintasan sama persis di tiga app: Shift+1 sampai Shift+5 memberi rating; menekan rating yang sama lagi melepasnya, Shift+0 selalu mengosongkan. Label: Shift+6 merah, Shift+7 kuning, Shift+8 hijau, Shift+9 biru; ungu lewat menu; tekan lagi untuk melepas. Flag: P Dipilih, X Ditolak; tekan lagi untuk melepas. Tidak memakai L dan U (L sudah dipakai RONA untuk Lights out dan KALA untuk putar J/K/L). Angka 1 sampai 9 tanpa Shift tetap milik folder di NATA.
 - Pintasan katalog aktif saat item media dipilih (grid, media bin, filmstrip), tidak di timeline KALA.

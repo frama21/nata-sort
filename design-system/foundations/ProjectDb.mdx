@@ -1,0 +1,55 @@
+import { Meta } from "@storybook/addon-docs/blocks"
+
+<Meta title="Fondasi/DB Project" />
+
+# DB project lintas app
+
+Tiap app punya DB sendiri di root folder project. Kontrak ini membuat app lain bisa **membaca** DB itu tanpa menulis: RONA mengimpor hasil sortir NATA, KALA mengisi Media Bin dari folder yang sama. Rating dan label tetap lewat katalog bersama (`foundations/Katalog`); kontrak ini hanya untuk daftar file dan folder. Tidak ada paket bersama: kontrak hidup di panduan ini (`lib/project-db-schema.ts`, `lib/project-db.schema.json`, `lib/project-db-reference.ts`, `lib/project-db-fixtures/`), tiap app mengimplementasikan pembacanya sendiri dan lulus fixture yang sama.
+
+## Nama file
+
+| App | File (urutan baca) | Catatan |
+| --- | --- | --- |
+| NATA | `.nata-sort-db.json`, lalu nama lama `nata-sort-db.json`, `nata-photo-db.json`, `photo-sorter-db.json` | Pakai yang pertama ditemukan |
+| RONA | `.rona-db.json` | Hanya mode directory; mode OPFS tidak ada di folder |
+| KALA | `.kala-video-db.json` | |
+
+Daftar ini ada di `PROJECT_DB_FILES`.
+
+## Peran
+
+- **Hanya baca.** App tidak pernah menulis, memigrasi, memindahkan, atau mengunci DB app lain. Tanpa file lock; DB bisa berubah kapan saja, jadi baca ulang saat perlu.
+- Kunci yang tidak dikenal diabaikan. Pembaca tidak pernah melempar: hasilnya selalu status.
+- DB berasal dari folder user, jadi dianggap tidak tepercaya. Jangan memuat `__proto__`, `constructor`, atau `prototype` sebagai kunci peta ke objek biasa.
+
+## Status
+
+| Status | Arti | Tampilan |
+| --- | --- | --- |
+| `valid` | Versi dikenal (termasuk yang lebih lama dan masih dimuat app asal lewat migrasi) | Ada |
+| `readonly` | Versi lebih baru dari yang dikenal: NATA mayor > 2, RONA `schemaVersion` > 2, KALA `schemaVersion` > 5 | Ada bila bentuknya masih dikenali, selain itu kosong |
+| `corrupt` | JSON rusak, bukan objek, bentuk salah, atau versi tak terpakai (NATA 1.x yang dimulai ulang oleh NATA) | Tidak ada |
+
+DB `corrupt` atau `readonly` tanpa tampilan dilewati dengan pesan; jangan dihapus atau ditimpa.
+
+## Bentuk tampilan
+
+`ProjectDbView` sama untuk ketiga app:
+
+- `app`, `version` (apa adanya, RONA memakai `schemaVersion`, bawaan 1), `name?`.
+- `folders[]`: `{ id, name, parentId? }`. NATA: folder sortir. KALA: folder Media Bin. RONA: kosong.
+- `files[]`: `{ path, folder?, rating?, colorLabel?, flag?, keywords?, missing? }`.
+  - NATA: `path` = nama file (kunci `sortedPhotos`), `folder` = id folder tujuan.
+  - RONA: `path` = `relativePath`; rating 1 sampai 5, label, penanda, kata kunci; nilai bawaan (0, `none`) tidak dibawa; `missing` bila file asli hilang.
+  - KALA: `path` = path aset, `folder` = `folderId`.
+- Lokasi file NATA: subfolder sortir tingkat pertama bernama persis `folders[].name`; file yang sudah disortir dicari di `<folder name>/<path>`, lalu di root.
+- Rating, label, dan penanda bersama selalu dibaca dari `.creative-suite.json` (lihat Katalog). Nilai di tampilan DB hanya cadangan bila katalog tidak punya entri untuk file itu.
+
+Data khusus app (edit RONA, timeline KALA, operasi dan cache metadata NATA) tidak masuk tampilan. Skema JSON-nya di `lib/project-db.schema.json`.
+
+## Fixture dan cara tes
+
+`lib/project-db-fixtures/cases.json` mendaftar tiap fixture dengan `file`, `app`, `expect` (status), `view` (tampilan yang diharapkan), dan `why`. Tiap app punya contoh valid lengkap, versi lama yang masih dimuat, versi lebih baru, JSON rusak, dan bentuk salah; NATA juga punya nama file lama.
+
+- Di panduan: `pnpm project-db` menjalankan implementasi acuan pada semua fixture.
+- Di tiap app: salin `lib/` lewat `pnpm sync`, jalankan pembaca app pada fixture yang sama, dan bandingkan status serta tampilan dengan `cases.json`.
