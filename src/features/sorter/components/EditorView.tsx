@@ -21,6 +21,7 @@ import { MobileActionBar } from "./MobileActionBar"
 import { ShortcutHelp } from "./ShortcutHelp"
 import { OperationLog } from "./OperationLog"
 import { MetadataPanel } from "./MetadataPanel"
+import { CatalogPanel } from "./CatalogPanel"
 import { Stats } from "./Stats"
 import { StatusBar } from "./StatusBar"
 
@@ -137,31 +138,36 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
   for (const folderId of Object.values(fs.sortedPhotos)) folderCounts[folderId] = (folderCounts[folderId] ?? 0) + 1
 
   const foldersPanel = (
-    <FolderManager
-      folders={fs.folders}
-      moveMode={fs.moveMode}
-      onAdd={fs.addFolder}
-      onRemove={fs.removeFolder}
-      onSetShortcut={fs.setFolderShortcut}
-      onSetColor={fs.setFolderColor}
-      counts={folderCounts}
-      onAssign={assignToFolder}
-      onMoveModeChange={fs.setMoveMode}
-      currentIndex={fs.currentIndex}
-      canUndo={fs.canUndo}
-      onUndo={fs.undoLastOperation}
-      onJumpUnsorted={fs.jumpToNextUnsorted}
-    />
+    <>
+      <FolderManager
+        folders={fs.folders}
+        moveMode={fs.moveMode}
+        onAdd={fs.addFolder}
+        onRemove={fs.removeFolder}
+        onSetShortcut={fs.setFolderShortcut}
+        onSetColor={fs.setFolderColor}
+        counts={folderCounts}
+        onAssign={assignToFolder}
+        onMoveModeChange={fs.setMoveMode}
+        currentIndex={fs.currentIndex}
+        canUndo={fs.canUndo}
+        onUndo={fs.undoLastOperation}
+        onJumpUnsorted={fs.jumpToNextUnsorted}
+      />
+      {/* NATA gives marks while sorting, so the catalog sits under the folders (design-system MetadataPanel). */}
+      {currentPhoto && (
+        <CatalogPanel
+          marks={fs.catalogMarks.get(currentPhoto.key) ?? NO_MARKS}
+          writable={fs.catalogWritable}
+          onAction={fs.applyCatalogAction}
+        />
+      )}
+    </>
   )
 
   const infoPanel = (
     <>
-      <MetadataPanel
-        photo={currentPhoto}
-        marks={currentPhoto ? (fs.catalogMarks.get(currentPhoto.key) ?? NO_MARKS) : undefined}
-        catalogWritable={fs.catalogWritable}
-        onCatalogAction={fs.applyCatalogAction}
-      />
+      <MetadataPanel photo={currentPhoto} />
       <OperationLog operations={fs.operations} />
       <Stats totalPhotos={totalPhotos} sortedCount={sortedCount} stats={fs.getOperationStats()} />
     </>

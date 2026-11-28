@@ -30,7 +30,7 @@ Rating, label warna, penanda, kata kunci, dan koleksi disimpan satu kali di `.cr
 ## Pintasan katalog (NATA dan RONA)
 
 - **Rating:** Shift + 1 sampai 5 (tekan lagi untuk melepas), Shift + 0 mengosongkan.
-- **Label warna:** Shift + 6 merah, Shift + 7 kuning, Shift + 8 hijau, Shift + 9 biru (tekan lagi untuk melepas). Ungu lewat pilihan Label di kelompok Katalog pada MetadataPanel.
+- **Label warna:** Shift + 6 merah, Shift + 7 kuning, Shift + 8 hijau, Shift + 9 biru (tekan lagi untuk melepas). Ungu lewat pilihan Label di kelompok Katalog (MetadataPanel; di NATA panel Katalog di panel kiri).
 - **Penanda:** P dipilih, X ditolak (tekan lagi untuk melepas).
 - Dicocokkan lewat `KeyboardEvent.code`, aktif saat item media dipilih, tidak saat mengetik di kolom isian.
 - **Tambahan RONA** (pintasan lama gaya Lightroom, tetap ada karena fitur tidak dihapus): angka 1 sampai 5 tanpa Shift memberi rating, 6 sampai 9 tanpa Shift memberi label, 0 memberi label ungu (hanya di Library; di Develop 0 adalah zoom fit), U melepas penanda. Shift + angka di atas tetap berlaku di RONA. NATA tidak memakainya karena angka tanpa Shift milik folder.
@@ -38,7 +38,7 @@ Rating, label warna, penanda, kata kunci, dan koleksi disimpan satu kali di `.cr
 
 ## Tampil di UI
 
-Rating, label, dan penanda ditampilkan oleh komponen CatalogMarks (kolom Non-primitif) pada thumbnail (grid, filmstrip, media bin) dan diubah lewat kelompok Katalog di MetadataPanel (mouse dan sentuh). Pratinjau besar tidak memuat tanda. Katalog yang kosong tidak memunculkan penanda apa pun.
+Rating, label, dan penanda ditampilkan oleh komponen CatalogMarks (kolom Non-primitif) pada thumbnail (grid, filmstrip, media bin) dan diubah lewat kelompok Katalog di MetadataPanel (mouse dan sentuh); NATA menaruh kelompok itu sebagai panel Katalog di panel kerja kiri, di bawah Folder sortir (lihat MetadataPanel). Pratinjau besar tidak memuat tanda. Katalog yang kosong tidak memunculkan penanda apa pun.
 
 Pintasan folder lama yang bentrok dengan pintasan katalog (P, X): saat project dibuka, pintasan folder itu dilepas (folder tetap ada) dan satu Toast info memberi tahu folder mana yang perlu pintasan baru.
 

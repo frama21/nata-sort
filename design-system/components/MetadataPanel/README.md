@@ -12,6 +12,7 @@ Panel info file: katalog di atas, lalu kelompok File dan Kamera.
 - Beberapa item dipilih: perubahan berlaku untuk semua item terpilih; nilai yang tampil dan arah toggle mengikuti item yang sedang dilihat.
 - Katalog `corrupt` atau `readonly`: ketiga kontrol nonaktif (`disabled`), nilai tetap tampil.
 - KALA hanya membaca katalog: kelompok ini tampil sebagai CatalogMarks tanpa `editable`, tanpa SwatchPicker dan SegmentedControl.
+- **NATA:** kelompok ini tidak ada di MetadataPanel. NATA menaruhnya sebagai PanelSection tersendiri "Katalog" (ikon bintang) di panel kerja kiri, tepat di bawah Folder sortir; di HP ikut sheet folder. Isinya, urutan, dan aturannya sama dengan di atas. Alasannya: di NATA rating dan penanda diberi sambil menyortir, jadi letaknya di samping folder. MetadataPanel NATA mulai dari kelompok File. Di panel kiri (240 px) segmen Penanda mengikuti lebar isinya, dan bila kontrol lebih sempit dari 220 px ikon Dipilih/Ditolak disembunyikan (container query) agar teks "Tidak ada / Dipilih / Ditolak" tetap utuh; di sheet HP ikon tetap tampil.
 
 ## Baris per kolom data
 - App yang menampilkan ISO, rana, dan bukaan sebagai baris terpisah (NATA) mempertahankannya; tiap nilai satu baris KeyValue. Ringkasan "Eksposur" satu baris hanya untuk app yang memang sudah memakainya.
