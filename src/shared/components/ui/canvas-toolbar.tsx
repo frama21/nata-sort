@@ -1,12 +1,12 @@
-import { Maximize, Minus, PanelRight, Plus } from "lucide-react"
+import { Maximize, Minus, Plus } from "lucide-react"
 
 import { Button } from "@/shared/components/ui/button"
 
 /**
  * The canvas toolbar (design-system/components/CanvasToolbar): one pill at the bottom right of the canvas
  * (12 px from the edges, 40 px high, a 1 px outline, a soft shadow) with the view tools as small text icon
- * buttons: zoom out, the zoom percentage (tabular; pressing it goes back to 100%), zoom in, fit to screen and,
- * between 720 and 1079 px wide, a button that shows the details panel. Groups are told apart by a 20 px line.
+ * buttons: zoom out, the zoom percentage (tabular; pressing it goes back to 100%), zoom in and fit to screen.
+ * NATA opens the details from the help menu, not from here.
  * @param props The component props.
  * @param props.zoomPercent The zoom as a percentage; 100 is the fitted photo.
  * @param props.zoomOutLabel Label of the zoom-out button.
@@ -16,10 +16,6 @@ import { Button } from "@/shared/components/ui/button"
  * @param props.onZoomOut Called to zoom out.
  * @param props.onZoomIn Called to zoom in.
  * @param props.onFit Called to go back to the fitted photo.
- * @param props.details When given, the details button: its label, whether the panel is open, and what it does.
- * @param props.details.label Label of the button.
- * @param props.details.open Whether the details panel is open.
- * @param props.details.onToggle Called to open or close the panel.
  * @returns The toolbar.
  */
 export const CanvasToolbar = ({
@@ -30,8 +26,7 @@ export const CanvasToolbar = ({
   canZoomOut,
   onZoomOut,
   onZoomIn,
-  onFit,
-  details
+  onFit
 }: {
   zoomPercent: number
   zoomOutLabel: string
@@ -41,7 +36,6 @@ export const CanvasToolbar = ({
   onZoomOut: () => void
   onZoomIn: () => void
   onFit: () => void
-  details?: { label: string; open: boolean; onToggle: () => void }
 }) => {
   return (
     <div
@@ -71,21 +65,6 @@ export const CanvasToolbar = ({
       <Button variant="text" size="small" icon label={fitLabel} onClick={onFit}>
         <Maximize />
       </Button>
-      {details && (
-        <>
-          <span aria-hidden className="mx-1 h-5 w-px bg-border" />
-          <Button
-            variant="text"
-            size="small"
-            icon
-            label={details.label}
-            aria-expanded={details.open}
-            onClick={details.onToggle}
-          >
-            <PanelRight />
-          </Button>
-        </>
-      )}
     </div>
   )
 }

@@ -1,8 +1,6 @@
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { PanelRight } from "lucide-react"
 
-import { Button } from "@/shared/components/ui/button"
 import { Banner } from "@/shared/components/ui/banner"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/shared/components/ui/dialog"
 import { isInsideModal } from "@/shared/lib/modal"
@@ -65,18 +63,16 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
   const isWide = useMediaQuery("(min-width: 1080px)")
   const isMid = useMediaQuery("(min-width: 720px)")
   const [sheet, setSheet] = useState<"folders" | null>(null)
-  const [infoOpen, setInfoOpen] = useState(false)
-  const floatingInfo = infoOpen && isMid && !isWide
-  // The canvas row's details toggle: only where the right panel floats and the grid has no viewer toolbar.
-  const showInfoToggle = isMid && !isWide && viewMode === "grid"
+  // Below 1080 px the details open from the help menu: a floating right panel from 720 px, a sheet below.
+  const floatingInfo = detailsOpen && isMid && !isWide
   useEffect(() => {
     if (!floatingInfo) return
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !isInsideModal(e.target as HTMLElement | null)) setInfoOpen(false)
+      if (e.key === "Escape" && !isInsideModal(e.target as HTMLElement | null)) setDetailsOpen(false)
     }
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)
-  }, [floatingInfo])
+  }, [floatingInfo, setDetailsOpen])
 
   const baseCurrentPhoto = fs.getCurrentPhoto()
   const totalPhotos = fs.photos.length
@@ -211,23 +207,6 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
             "flex min-w-0 flex-1 flex-col gap-3 bg-canvas p-3 pb-[calc(7rem+env(safe-area-inset-bottom))] min-[720px]:min-h-0 min-[720px]:overflow-y-auto min-[720px]:overscroll-contain min-[720px]:pb-3 animate-rise"
           )}
         >
-          {/* Only the details toggle (720 to 1079 px, grid) sits above the progress. The selection count is in the
-              status bar and the selection bars; the view switch in the top bar or the phone action bar. */}
-          {showInfoToggle && (
-            <div className="flex justify-end">
-              <Button
-                variant="text"
-                size="small"
-                icon
-                label={t("editor.openInfo")}
-                aria-expanded={floatingInfo}
-                onClick={() => setInfoOpen(open => !open)}
-              >
-                <PanelRight />
-              </Button>
-            </div>
-          )}
-
           <ProgressBar current={fs.currentIndex} total={totalPhotos} sorted={sortedCount} />
           {allSorted && <Banner tone="success" title={t("editor.allSorted", { count: totalPhotos })} />}
 
@@ -247,15 +226,6 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
                 onUndo={fs.undoLastOperation}
                 onPreviewError={fs.recreatePreviewUrl}
                 onRetryRaw={fs.retryRawDecode}
-                detailsToggle={
-                  isMid && !isWide
-                    ? {
-                        label: t("editor.openInfo"),
-                        open: floatingInfo,
-                        onToggle: () => setInfoOpen(open => !open)
-                      }
-                    : undefined
-                }
                 onAssign={(index, shortcut) => {
                   const key = shortcut.toLowerCase()
                   const folder = fs.folders.find(f => f.shortcut?.toLowerCase() === key)
@@ -314,7 +284,7 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
             aria-label={t("editor.infoPanel")}
             className={cn(
               "flex w-70 shrink-0 flex-col overscroll-contain overflow-y-auto border-l border-border bg-surface",
-              // Between 720 and 1079 px it floats over the canvas from the right: no scrim, Escape or its button closes it.
+              // Between 720 and 1079 px it floats over the canvas from the right: no scrim, Escape or the help menu closes it.
               floatingInfo
                 ? "absolute inset-y-0 right-0 z-(--z-panel) shadow-e1 animate-slide-in-right"
                 : "animate-slide-in-right"

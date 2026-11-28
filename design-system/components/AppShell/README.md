@@ -14,7 +14,7 @@ Kerangka layar kerja: TopBar, panel kiri, kanvas, panel kanan, StatusBar.
 
 ## Titik henti tata letak
 - Tata letak HP vs desktop ditentukan oleh **lebar** (layar kerja: 720 px; Launcher: container 800 px), bukan oleh `(hover)` atau `(pointer)`. Kemampuan pointer hanya mengatur efek hover, petunjuk seret, dan legenda pintasan. Laptop tanpa mouse atau browser headless pada 1440 px tetap memakai tata letak desktop.
-- Tiga lebar: **≥ 1080 px** panel kiri 240 + kanvas + panel kanan 280. **720 sampai 1079 px** panel kiri 240 + kanvas; panel kanan disembunyikan dan dibuka lewat tombol ikon di bilah alat kanvas sebagai panel melayang dari kanan (280 px, di atas kanvas, tanpa scrim, tutup lewat tombol yang sama atau Escape). **< 720 px** tata letak HP (panel jadi sheet bawah).
+- Tiga lebar: **≥ 1080 px** panel kiri 240 + kanvas + panel kanan 280. **720 sampai 1079 px** panel kiri 240 + kanvas; panel kanan disembunyikan dan dibuka lewat tombol ikon di bilah alat kanvas sebagai panel melayang dari kanan (280 px, di atas kanvas, tanpa scrim, tutup lewat tombol yang sama atau Escape; NATA: buka/tutup lewat item "Tampilkan detail"/"Sembunyikan detail" di menu Bantuan TopBar, tanpa tombol di kanvas). **< 720 px** tata letak HP (panel jadi sheet bawah).
 - Kanvas tidak pernah lebih sempit dari 400 px.
 
 ## Kolom kanvas

@@ -13,6 +13,7 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
+- Below 1080 px the details open and close from the help (?) menu (Show details / Hide details): a sheet on a phone, the floating right panel from 720 px. The details buttons on the canvas and the viewer toolbar are gone, and the shortcut legend shows only with the three-column layout (1080 px and up).
 - The grid's selection bar floats over the bottom of the grid and stays put while it scrolls, instead of taking a band of its own under the grid. The shortcut legend is hidden on the phone layout (under 720 px) even with a keyboard.
 - The phone's bottom action bar reads Previous, Sort, Grid, Next (Grid and Next swapped).
 - Folder colours are rounded squares instead of small dots (14 px in the folder list). On a sorted photo the folder chip in the grid and in the filmstrip (with the name too, cut with an ellipsis) and the folder badge above the single photo are filled with the folder's colour, with the folder name inside (dark text on the dark theme's light colours, white on the light theme's; at least 4.5:1, checked by `check:contrast`).

@@ -224,6 +224,7 @@
   "statusbar.saveFailed": "Gagal menyimpan",
   "statusbar.photos": "{count} foto",
   "statusbar.left": "{count} tersisa",
+  "editor.closeInfo": "Sembunyikan detail",
   "editor.openInfo": "Tampilkan detail",
   "editor.infoPanel": "Detail foto",
   "sorter.leaveTitle": "Tinggalkan halaman ini?",

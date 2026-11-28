@@ -33,8 +33,6 @@ interface ContentViewerProps {
   onPreviewError: (photoKey: string) => void
   /** Retries a RAW decode that failed. */
   onRetryRaw: (photoKey: string) => void
-  /** At 720 to 1079 px the toolbar also opens the details panel; when set, the button is shown. */
-  detailsToggle?: { label: string; open: boolean; onToggle: () => void }
 }
 
 export const ContentViewer = ({
@@ -51,8 +49,7 @@ export const ContentViewer = ({
   onJumpUnsorted,
   onUndo,
   onPreviewError,
-  onRetryRaw,
-  detailsToggle
+  onRetryRaw
 }: ContentViewerProps) => {
   const { t } = useTranslation()
 
@@ -359,7 +356,6 @@ export const ContentViewer = ({
                 onZoomOut={zoomOut}
                 onZoomIn={zoomIn}
                 onFit={resetZoom}
-                details={detailsToggle}
               />
             )}
           </div>

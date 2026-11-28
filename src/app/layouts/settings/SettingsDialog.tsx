@@ -15,7 +15,7 @@ import { useViewMode } from "@/shared/stores/view-mode.store"
 const SettingsPanel = lazy(() => import("./SettingsPanel").then(m => ({ default: m.SettingsPanel })))
 
 /**
- * The top bar's help button (?). Help is a menu (on a phone with a project open, Show details first; then
+ * The top bar's help button (?). Help is a menu (below 1080 px with a project open, Show/Hide details first; then
  * Keyboard shortcuts, About); Settings opens on the last tab used; `?` and Ctrl/⌘+, do the same.
  * @returns The button and, once it has been opened, the dialog.
  */
@@ -24,9 +24,10 @@ export const SettingsDialog = () => {
   const open = useSettingsDialog(s => s.open)
   const show = useSettingsDialog(s => s.show)
   const setOpen = useSettingsDialog(s => s.setOpen)
-  // Phones with a project open: the photo details sheet is the help menu's first item (design-system TopBar).
+  // Below 1080 px (no fixed right panel) with a project open: details is the help menu's first item (design-system TopBar).
   const projectOpen = useProjectStore(s => s.name !== null)
-  const phone = useMediaQuery("(max-width: 719px)")
+  const narrow = useMediaQuery("(max-width: 1079px)")
+  const detailsOpen = useViewMode(s => s.detailsOpen)
   const setDetailsOpen = useViewMode(s => s.setDetailsOpen)
   // Kept mounted after the first open, so the dialog can play its exit animation.
   const [loaded, setLoaded] = useState(false)
@@ -54,12 +55,12 @@ export const SettingsDialog = () => {
         label={t("settings.helpTrigger")}
         icon={<CircleHelp aria-hidden />}
         items={[
-          ...(projectOpen && phone
+          ...(projectOpen && narrow
             ? [
                 {
-                  label: t("editor.openInfo"),
+                  label: detailsOpen ? t("editor.closeInfo") : t("editor.openInfo"),
                   icon: <PanelRight aria-hidden />,
-                  onSelect: () => setDetailsOpen(true)
+                  onSelect: () => setDetailsOpen(!detailsOpen)
                 }
               ]
             : []),
