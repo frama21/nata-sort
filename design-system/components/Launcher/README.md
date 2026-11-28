@@ -68,7 +68,7 @@ Layar pertama tiap app: logo, satu kalimat tujuan, bingkai logo tempat "Buka fol
 - Animasi tidak menahan klik. Kurangi animasi: fade saja.
 
 ## Splash sebelum app siap
-- Latar `bg` penuh, `SuiteMark` varian tanda 48 px di tengah layar, tanpa teks, tanpa spinner, tanpa progres. Hilang dengan fade 200 ms begitu Launcher atau layar kerja siap. Kurangi animasi: langsung hilang. Tidak tampil lebih dari yang diperlukan (tanpa durasi minimum).
+- Latar `bg` penuh, `SuiteMark` varian tanda 48 px di tengah layar, lalu 20 px di bawahnya garis progres linear indeterminate: lintasan 132 x 2 px (abu 25%, sudut 2 px), segmen 40% warna `accent-strong` app yang menyapu dari kiri ke kanan 1,15 s berulang (sama dengan RONA). Tanpa teks, tanpa spinner. Kurangi animasi: segmen diam selebar lintasan. Hilang dengan fade 200 ms begitu Launcher atau layar kerja siap. Kurangi animasi: langsung hilang. Tidak tampil lebih dari yang diperlukan (tanpa durasi minimum).
 
 ## URL project dan Lanjutkan project (refresh)
 - Project yang terbuka punya URL sendiri berisi id-nya (RONA `/p/:projectId/…`, NATA `/project/:projectId`; `/project` tanpa id diarahkan ke `/`, id = id di daftar "Terakhir dibuka", tetap untuk folder yang sama). Membuka project dari Launcher menambah satu entri riwayat; Back meminta konfirmasi lalu menutup project, Forward membukanya lagi. Menutup project kembali ke `/` (mengganti entri, tanpa konfirmasi).

@@ -49,6 +49,8 @@ type ButtonProps = Omit<React.ComponentProps<"button">, "color"> &
     icon?: boolean
     /** Accessible name and tooltip of an icon button. */
     label?: string
+    /** The action's keyboard shortcut, shown in the icon button's tooltip (e.g. "Ctrl Z"). */
+    kbd?: string
     /** An icon before the text (an action: download, folder, bin). */
     prependIcon?: React.ReactNode
     /** An icon after the text (a direction or a menu: a chevron). */
@@ -65,6 +67,7 @@ function Button({
   icon = false,
   block = false,
   label,
+  kbd,
   prependIcon,
   appendIcon,
   loading = false,
@@ -92,7 +95,13 @@ function Button({
       </span>
     </button>
   )
-  return icon && label ? <WithTooltip label={label}>{button}</WithTooltip> : button
+  return icon && label ? (
+    <WithTooltip label={label} kbd={kbd}>
+      {button}
+    </WithTooltip>
+  ) : (
+    button
+  )
 }
 
 // oxlint-disable-next-line react/only-export-components

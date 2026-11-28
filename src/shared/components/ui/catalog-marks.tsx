@@ -1,6 +1,7 @@
 import { Flag as FlagIcon, X } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
+import { WithTooltip } from "@/shared/components/ui/tooltip"
 import type { Flag, LabelColor, Rating } from "@/shared/lib/catalog"
 import { cn } from "@/shared/lib/utils"
 
@@ -61,21 +62,26 @@ export const CatalogMarks = ({ rating = 0, label, flag, onRating, disabled }: Ca
           const on = n <= rating
           const cls = cn("inline-flex rounded-sm p-0.5", on ? "text-foreground" : "text-subtle")
           return editable ? (
-            <button
+            <WithTooltip
               key={n}
-              type="button"
-              role="radio"
-              aria-checked={n === rating}
-              aria-label={t(n === 1 ? "catalog.starsOne" : "catalog.stars", { count: n })}
-              disabled={disabled}
-              onClick={() => onRating(n === rating ? 0 : (n as Rating))}
-              className={cn(
-                cls,
-                "cursor-pointer disabled:cursor-default disabled:opacity-45 pointer-coarse:p-2.5"
-              )}
+              label={t(n === 1 ? "catalog.starsOne" : "catalog.stars", { count: n })}
+              kbd={`Shift ${n}`}
             >
-              <Star on={on} />
-            </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={n === rating}
+                aria-label={t(n === 1 ? "catalog.starsOne" : "catalog.stars", { count: n })}
+                disabled={disabled}
+                onClick={() => onRating(n === rating ? 0 : (n as Rating))}
+                className={cn(
+                  cls,
+                  "cursor-pointer disabled:cursor-default disabled:opacity-45 pointer-coarse:p-2.5"
+                )}
+              >
+                <Star on={on} />
+              </button>
+            </WithTooltip>
           ) : (
             <span key={n} className={cls}>
               <Star on={on} />

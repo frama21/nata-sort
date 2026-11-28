@@ -6,6 +6,8 @@ All notable changes to this project are documented in this file.
 
 ### Added
 
+- Every icon-only control has a tooltip with its name and, where there is one, its shortcut: the ⋮ menus and the help button, dialog and sheet close (Esc), the thumbnail select check, folder and label colour swatches (labels with Shift + 6–9), the rating stars (Shift + 1–5), previous / next photo (← →), Settings (Ctrl/⌘ ,) and clear selection (Esc). A dialog's close button shows its tooltip on hover only, so the first Escape still closes the dialog.
+- The loading splash has a thin indeterminate line under the mark, like RONA's.
 - An open project has its own URL, `/project/<id>` (the folder's id in the recent list). A refresh stays in the project instead of going back to the start screen; if the browser dropped the folder access, a "Resume project" screen asks for it with one click. Back asks before closing the project and Forward reopens it. An unknown id or a bare `/project` goes to `/`.
 
 ### Removed

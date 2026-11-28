@@ -392,6 +392,7 @@ export const ContentViewer = ({
           icon
           variant="tonal"
           label={t("viewer.prevPhoto")}
+          kbd="←"
           className="absolute top-1/2 left-3 z-10 hidden -translate-y-1/2 [@media(hover:hover)_and_(pointer:fine)]:inline-flex"
           disabled={currentIndex === 0}
           onClick={() => onNavigate("prev")}
@@ -403,6 +404,7 @@ export const ContentViewer = ({
           icon
           variant="tonal"
           label={t("viewer.nextPhoto")}
+          kbd="→"
           className="absolute top-1/2 right-3 z-10 hidden -translate-y-1/2 [@media(hover:hover)_and_(pointer:fine)]:inline-flex"
           disabled={currentIndex === totalPhotos - 1}
           onClick={() => onNavigate("next")}

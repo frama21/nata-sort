@@ -48,6 +48,8 @@
   "progress.sortAria": "Sort progress",
 
   "thumb.select": "Select {name}",
+  "thumb.selectTip": "Select",
+  "thumb.deselectTip": "Deselect",
   "thumb.deselect": "Deselect {name}",
   "filmstrip.aria": "Photo filmstrip",
 

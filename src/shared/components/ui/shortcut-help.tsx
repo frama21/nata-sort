@@ -2,6 +2,7 @@ import { Fragment, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 
 import { Kbd } from "@/shared/components/ui/kbd"
+import { keyName } from "@/shared/lib/keys"
 import { cn } from "@/shared/lib/utils"
 
 // design-system/components/ShortcutHelp: one component, two shapes. `items` is the one-line legend under
@@ -24,9 +25,6 @@ export interface ShortcutGroup {
   title: string
   items: Shortcut[]
 }
-
-const isMac = () => typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform)
-const keyName = (k: string) => (k === "Mod" ? (isMac() ? "⌘" : "Ctrl") : k)
 
 const Combo = ({ keys }: { keys: string[] }) => (
   <span className="inline-flex items-center gap-1">

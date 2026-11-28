@@ -32,10 +32,12 @@ interface DropdownMenuProps {
   side?: "top" | "bottom"
   /** Your own trigger element (it receives the menu's props), e.g. an action of the phone's action bar. */
   trigger?: React.ReactElement
+  /** The shortcut that opens the menu, shown in the icon trigger's tooltip. */
+  kbd?: string
 }
 
 /** A "more actions" (⋮) button that opens a menu of `items`. */
-function DropdownMenu({ label, items, className, icon, text, side = "bottom", trigger }: DropdownMenuProps) {
+function DropdownMenu({ label, items, className, icon, text, side = "bottom", trigger, kbd }: DropdownMenuProps) {
   // A menu opened from the keyboard appears without animation (design-system/components/Menu): that is
   // a repeated, deliberate action. A keyboard-made click has `detail === 0`; a mouse or touch tap does not.
   const [fromKeyboard, setFromKeyboard] = React.useState(false)
@@ -48,7 +50,6 @@ function DropdownMenu({ label, items, className, icon, text, side = "bottom", tr
       }}
     >
       <Menu.Trigger
-        aria-label={text || trigger ? undefined : label}
         data-slot="dropdown-menu-trigger"
         render={
           trigger ? (
@@ -56,7 +57,8 @@ function DropdownMenu({ label, items, className, icon, text, side = "bottom", tr
           ) : text ? (
             <Button variant="tonal" color="accent" size="small" appendIcon={<ChevronUp />} className={className} />
           ) : (
-            <Button variant="text" size="small" icon className={className} />
+            // The icon trigger is named by `label`, which is also its tooltip (design-system Button `icon`).
+            <Button variant="text" size="small" icon label={label} kbd={kbd} className={className} />
           )
         }
       >

@@ -3,6 +3,7 @@ import { Dialog as BaseDialog } from "@base-ui/react/dialog"
 import { XIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
+import { WithTooltip } from "@/shared/components/ui/tooltip"
 import { cn } from "@/shared/lib/utils"
 
 // Built on Base UI's Dialog (design-system/components/Dialog): focus containment, an inert background,
@@ -118,15 +119,17 @@ function DialogContent({
             </div>
           )}
           {children}
-          <DialogClose
-            className={cn(
-              "absolute grid size-7 place-items-center rounded-md text-muted-foreground transition-colors duration-(--dur-fast) hover:bg-surface-hover hover:text-foreground pointer-coarse:size-11 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
-              isSheet ? "top-2 right-2 pointer-coarse:top-0 pointer-coarse:right-1" : "top-3 right-3"
-            )}
-          >
-            <XIcon />
-            <span className="sr-only">{t("common.close")}</span>
-          </DialogClose>
+          <WithTooltip label={t("common.close")} kbd="Esc" side={isSheet ? "left" : "bottom"} openOnFocus={false}>
+            <DialogClose
+              className={cn(
+                "absolute grid size-7 place-items-center rounded-md text-muted-foreground transition-colors duration-(--dur-fast) hover:bg-surface-hover hover:text-foreground pointer-coarse:size-11 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+                isSheet ? "top-2 right-2 pointer-coarse:top-0 pointer-coarse:right-1" : "top-3 right-3"
+              )}
+            >
+              <XIcon />
+              <span className="sr-only">{t("common.close")}</span>
+            </DialogClose>
+          </WithTooltip>
         </div>
       </BaseDialog.Popup>
     </BaseDialog.Portal>

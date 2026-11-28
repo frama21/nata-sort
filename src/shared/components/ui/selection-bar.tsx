@@ -34,7 +34,7 @@ export const SelectionBar = ({
   >
     <span className="text-sm font-medium whitespace-nowrap tabular-nums">{countLabel}</span>
     <div className="flex items-center gap-2">{children}</div>
-    <Button variant="text" size="small" icon label={clearLabel} onClick={onClear}>
+    <Button variant="text" size="small" icon label={clearLabel} kbd="Esc" onClick={onClear}>
       <X />
     </Button>
   </div>

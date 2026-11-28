@@ -128,7 +128,6 @@ export const AppearanceTab = () => {
                 size="md"
                 selected={on}
                 aria-label={t(a.labelKey)}
-                title={t(a.labelKey)}
                 onClick={() => setAccent(a.value)}
                 className={a.swatch}
               />

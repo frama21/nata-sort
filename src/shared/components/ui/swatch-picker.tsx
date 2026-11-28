@@ -10,10 +10,12 @@ import { cn } from "@/shared/lib/utils"
 export interface SwatchColor {
   /** The id handed to `onChange`. */
   value: string
-  /** Accessible name. */
+  /** Accessible name, also the tooltip. */
   name: string
   /** CSS colour of the circle, e.g. `var(--label-red)`. */
   color: string
+  /** Its keyboard shortcut, shown in the tooltip. */
+  kbd?: string
 }
 
 interface SwatchPickerProps {
@@ -74,6 +76,7 @@ export const SwatchPicker = ({ label, colors, value, none, onChange, disabled }:
           selected={value === c.value}
           disabled={disabled}
           aria-label={c.name}
+          kbd={c.kbd}
           onClick={() => onChange(c.value)}
           style={{ background: c.color }}
           className={cn(disabled && "opacity-45")}

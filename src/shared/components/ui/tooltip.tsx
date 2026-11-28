@@ -30,12 +30,25 @@ interface WithTooltipProps {
   children: React.ReactElement<{ className?: string }>
   /** Classes added to the control itself, e.g. to position it. */
   className?: string
+  /**
+   * False for a control that receives focus by itself (a dialog's close button, focused when the dialog
+   * opens): its tooltip then opens on hover only, so it doesn't pop up on open and eat the first Escape.
+   */
+  openOnFocus?: boolean
 }
 
 /** Shows `label` on hover/focus of its single child. */
-function WithTooltip({ label, kbd, side = "top", children, className }: WithTooltipProps) {
+function WithTooltip({ label, kbd, side = "top", children, className, openOnFocus = true }: WithTooltipProps) {
   return (
-    <Tooltip.Root>
+    <Tooltip.Root
+      onOpenChange={
+        openOnFocus
+          ? undefined
+          : (open, details) => {
+              if (open && details.reason === "trigger-focus") details.cancel()
+            }
+      }
+    >
       <Tooltip.Trigger
         render={React.cloneElement(children, { className: cn(children.props.className, className) })}
       />

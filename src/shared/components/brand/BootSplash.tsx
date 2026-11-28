@@ -5,7 +5,8 @@ import { NataMark } from "./NataMark"
 
 /**
  * The app's loading screen (design-system/components/Launcher, "Splash sebelum app siap"): the NATA mark,
- * 48 px, in the middle of the page background, with no text, spinner or progress bar. `index.html` holds a
+ * 48 px, in the middle of the page background, with a thin indeterminate line 20 px under it (the same
+ * sweep as RONA) and no text or spinner. `index.html` holds a
  * static copy that shows before any script runs; this one takes over when React renders, so the splash
  * stays on screen without a break. When the app is ready it fades out in 200 ms (a ghost copy, so the page
  * underneath is already in place); with "Reduce motion" it goes at once. It has no minimum duration. The
@@ -33,6 +34,9 @@ export const BootSplash = () => {
   return (
     <div ref={ref} className="boot" role="status">
       <NataMark className="boot-mark" />
+      <span className="boot-meter" aria-hidden>
+        <span className="boot-seg" />
+      </span>
       <span className="boot-sr">{t("route.loading")}</span>
     </div>
   )

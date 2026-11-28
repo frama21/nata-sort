@@ -34,6 +34,7 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
+        gap: 20px;
         color: #f3f3f3;
       }
       html[data-theme="light"] .boot {
@@ -42,6 +43,34 @@
       .boot-mark {
         width: 48px;
         height: 48px;
+      }
+      /* An indeterminate line under the mark (design-system Launcher, Splash; the same sweep as RONA). */
+      .boot-meter {
+        position: relative;
+        width: 132px;
+        height: 2px;
+        overflow: hidden;
+        border-radius: 2px;
+        background: rgba(128, 128, 128, 0.25);
+      }
+      .boot-seg {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 40%;
+        border-radius: 2px;
+        background: #14b8a6;
+        animation: boot-sweep 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+      }
+      html[data-theme="light"] .boot-seg {
+        background: #137a6f;
+      }
+      @keyframes boot-sweep {
+        from {
+          transform: translateX(-110%);
+        }
+        to {
+          transform: translateX(320%);
+        }
       }
       .boot-sr {
         position: absolute;
@@ -89,8 +118,13 @@
       }
       /* "Reduce motion" is an app setting (data-reduce-motion on <html>, set by theme-init.js). */
       html[data-reduce-motion="true"] .boot-html,
-      html[data-reduce-motion="true"] .boot-piece {
+      html[data-reduce-motion="true"] .boot-piece,
+      html[data-reduce-motion="true"] .boot-seg {
         animation: none;
+      }
+      /* Reduced motion: a still, full line. */
+      html[data-reduce-motion="true"] .boot-seg {
+        width: 100%;
       }
     </style>
     <title>NATA — Local Photo & Video Sorter</title>
@@ -117,6 +151,7 @@
             />
           </g>
         </svg>
+        <span class="boot-meter" aria-hidden="true"><span class="boot-seg"></span></span>
         <span class="boot-sr">NATA</span>
       </div>
     </div>

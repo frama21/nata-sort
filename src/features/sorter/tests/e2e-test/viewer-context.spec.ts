@@ -142,3 +142,12 @@ test("on a phone the photo sits in the middle of the space between its header an
       .toBe(true)
   }
 })
+
+test("icon-only controls name themselves in a tooltip, with their shortcut", async ({ page }) => {
+  await page.getByRole("radio", { name: "3 stars" }).hover()
+  await expect(page.locator('[data-slot="tooltip"]')).toHaveText("3 starsShift 3")
+  await page.getByRole("radio", { name: "Red" }).hover()
+  await expect(page.locator('[data-slot="tooltip"]')).toHaveText("RedShift 6")
+  await page.getByRole("button", { name: "Settings" }).hover()
+  await expect(page.locator('[data-slot="tooltip"]')).toHaveText(/^Settings(Ctrl|⌘) ,$/)
+})

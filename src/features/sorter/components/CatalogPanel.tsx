@@ -9,6 +9,14 @@ import type { LabelColor } from "@/shared/lib/catalog"
 
 import type { CatalogAction, Marks } from "../utils/catalog-marks.utils"
 
+/** Shift + 6..9 set red, yellow, green and blue (Katalog shortcuts; purple has no key). */
+const LABEL_KEYS: Partial<Record<LabelColor, string>> = {
+  red: "Shift 6",
+  yellow: "Shift 7",
+  green: "Shift 8",
+  blue: "Shift 9"
+}
+
 interface CatalogPanelProps {
   /** Rating, label and flag of the photo being viewed, from the shared catalog. */
   marks: Marks
@@ -47,7 +55,8 @@ export const CatalogPanel = ({ marks, writable, onAction }: CatalogPanelProps) =
             colors={LABEL_COLORS.map(c => ({
               value: c,
               name: t(`catalog.color.${c}`),
-              color: `var(--label-${c})`
+              color: `var(--label-${c})`,
+              kbd: LABEL_KEYS[c]
             }))}
             onChange={value => {
               // Choosing the current color again, or "No color", clears it.

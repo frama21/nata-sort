@@ -5,6 +5,7 @@ import { Check, FileImage, Video } from "lucide-react"
 import { SelectionMark } from "@/shared/components/ui/selection-mark"
 import { cn } from "@/shared/lib/utils"
 import { ThumbCatalogChips, ThumbCompactChip } from "@/shared/components/ui/catalog-marks"
+import { WithTooltip } from "@/shared/components/ui/tooltip"
 import type { Marks } from "../utils/catalog-marks.utils"
 import type { PhotoFile } from "../types/sorter.types"
 
@@ -151,20 +152,22 @@ export const Thumbnail = ({
         {isSelected && <SelectionMark />}
         {/* The check button (sibling of the open button, so the DOM stays valid): shown on hover or focus and on
             touch screens, always while selected. */}
-        <button
-          type="button"
-          onClick={e => onSelect(index, e.shiftKey ? "range" : "toggle")}
-          aria-label={t(isSelected ? "thumb.deselect" : "thumb.select", { name: photo.name })}
-          aria-pressed={isSelected}
-          className={cn(
-            "absolute left-1 top-1 z-10 flex size-6 cursor-pointer items-center justify-center rounded-md border transition-opacity duration-(--dur-fast) focus-visible:opacity-100 group-hover/thumb:opacity-100 [@media(hover:none)]:opacity-100",
-            isSelected
-              ? "border-(--accent-strong) bg-(--accent-strong) text-brand-paper opacity-100"
-              : "border-foreground/50 bg-background/70 text-foreground opacity-0"
-          )}
-        >
-          <Check className="size-3.5" />
-        </button>
+        <WithTooltip label={t(isSelected ? "thumb.deselectTip" : "thumb.selectTip")} side="right">
+          <button
+            type="button"
+            onClick={e => onSelect(index, e.shiftKey ? "range" : "toggle")}
+            aria-label={t(isSelected ? "thumb.deselect" : "thumb.select", { name: photo.name })}
+            aria-pressed={isSelected}
+            className={cn(
+              "absolute left-1 top-1 z-10 flex size-6 cursor-pointer items-center justify-center rounded-md border transition-opacity duration-(--dur-fast) focus-visible:opacity-100 group-hover/thumb:opacity-100 [@media(hover:none)]:opacity-100",
+              isSelected
+                ? "border-(--accent-strong) bg-(--accent-strong) text-brand-paper opacity-100"
+                : "border-foreground/50 bg-background/70 text-foreground opacity-0"
+            )}
+          >
+            <Check className="size-3.5" />
+          </button>
+        </WithTooltip>
 
         {/* Dark chips at the bottom left, readable on any photo: the sort status, then the catalog marks. */}
         {(folderMeta || (marks && (marks.rating > 0 || marks.colorLabel || marks.flag))) && (

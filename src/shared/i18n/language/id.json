@@ -47,6 +47,8 @@
   "progress.sortAria": "Progres sortir",
 
   "thumb.select": "Pilih {name}",
+  "thumb.selectTip": "Pilih",
+  "thumb.deselectTip": "Batalkan pilihan",
   "thumb.deselect": "Batalkan pilih {name}",
   "filmstrip.aria": "Filmstrip foto",
 

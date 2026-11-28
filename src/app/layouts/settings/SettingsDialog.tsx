@@ -4,6 +4,7 @@ import { CircleHelp, PanelRight, Settings } from "lucide-react"
 
 import { Button } from "@/shared/components/ui/button"
 import { DropdownMenu } from "@/shared/components/ui/dropdown-menu"
+import { keyCombo } from "@/shared/lib/keys"
 import { isInsideModal } from "@/shared/lib/modal"
 import { useMediaQuery } from "@/shared/lib/useMediaQuery"
 import { useProjectStore } from "@/shared/stores/project.store"
@@ -73,6 +74,7 @@ export const SettingsDialog = () => {
         size="small"
         icon
         label={t("settings.trigger")}
+        kbd={keyCombo(["Mod", ","])}
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => show()}
