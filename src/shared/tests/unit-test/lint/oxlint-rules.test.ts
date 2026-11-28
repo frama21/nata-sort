@@ -44,7 +44,7 @@ describe("nata/require-jsdoc", () => {
     expect(
       lint(
         "e.ts",
-        "/** Doc. */\nexport function f(a: string): void\nexport function f(a: number): void\nexport function f() {}\n"
+        "export function f(a: string): void\nexport function f(a: number): void\n/** Doc. */\nexport function f() {}\n"
       ).ok
     ).toBe(true)
   })
