@@ -154,6 +154,11 @@ export const routes: FeatureRoute[] = [
   its own error boundary, so a crash or a failed chunk download stays inside
   that route.
 - **Not found:** unknown URLs show a not-found page.
+- **One screen, several URLs:** routes with the same `screen` stay mounted while the URL moves between
+  them (no enter animation, scroll or focus reset). The sorter uses it for `/` and `/project/:projectId`:
+  an open project lives at its own URL (its id in the recent list), a refresh reopens it (or asks for
+  folder access with one click when the browser dropped it), Back asks before closing it, and an unknown
+  id or a bare `/project` goes to `/`.
 - **Not supported yet:** nested routes, per-route layouts, and auth guards. Add
   them to `FeatureRoute` when a feature needs them.
 

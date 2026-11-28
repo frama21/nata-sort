@@ -103,7 +103,6 @@ export const WelcomeView = ({ isLoading, onLoadDirectory, onOpenRecent, onDropFo
               variant="flat"
               color="accent"
               size="large"
-              prependIcon={<FolderOpen />}
               loading={isLoading}
               disabled={isLoading}
               aria-describedby={canDrop ? "welcome-drop-hint" : undefined}

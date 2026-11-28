@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- An open project has its own URL, `/project/<id>` (the folder's id in the recent list). A refresh stays in the project instead of going back to the start screen; if the browser dropped the folder access, a "Resume project" screen asks for it with one click. Back asks before closing the project and Forward reopens it. An unknown id or a bare `/project` goes to `/`.
+
 ### Removed
 
 - Select unsorted (desktop) and the "N selected / Clear" row above the progress bars; the count is in the status bar and the selection bars, Escape clears. On a phone, Show details moved from the top bar into the help (?) menu.
@@ -13,6 +17,7 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
+- The start screen's Open folder button has no folder icon (the folder tile above it already shows one).
 - Phone single view: the photo fills the space left under its header and sits in the middle at any screen height (it used to hug the top on tall phones). The one-tap folder row above the action bar is a swipe carousel that snaps to each button, however many folders there are.
 - Phone folders sheet: sits flush on the action bar (no gap) with no drop shadow, and the bar's Sort button now toggles it (a second tap closes it).
 

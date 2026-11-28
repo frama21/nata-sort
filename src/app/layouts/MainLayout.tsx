@@ -19,10 +19,14 @@ export const MainLayout = ({ navRoutes }: MainLayoutProps) => {
   const matches = useMatches()
   const { pathname } = useLocation()
   const mainRef = useRef<HTMLElement>(null)
+  const handle = matches.at(-1)?.handle as { title?: string; screen?: string } | undefined
   const title = matches
     .map(m => (m.handle as { title?: string } | undefined)?.title)
     .filter(Boolean)
     .at(-1)
+  // A screen change, not just a URL change: routes sharing a `screen` (the sorter's "/" and its project
+  // URL) stay mounted while the URL moves between them.
+  const screen = handle?.screen ?? pathname
 
   useEffect(() => {
     document.title = title ? `${t(title)} — ${appConfig.name}` : appConfig.title
@@ -42,7 +46,7 @@ export const MainLayout = ({ navRoutes }: MainLayoutProps) => {
     }
     mainRef.current?.scrollTo(0, 0)
     if (!isModalOpen()) mainRef.current?.focus({ preventScroll: true })
-  }, [pathname])
+  }, [screen])
 
   return (
     <div className="flex h-dvh flex-col bg-background text-foreground">
@@ -60,7 +64,7 @@ export const MainLayout = ({ navRoutes }: MainLayoutProps) => {
         tabIndex={-1}
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain outline-none focus-visible:shadow-none"
       >
-        <div key={pathname} className="animate-page-enter h-full">
+        <div key={screen} className="animate-page-enter h-full">
           <Outlet />
         </div>
       </main>

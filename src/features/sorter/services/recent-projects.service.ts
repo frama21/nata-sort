@@ -95,8 +95,12 @@ export const getRecentProject = async (id: string): Promise<RecentProject | unde
  * and drops the oldest entries beyond the cap. Never throws; recents are a convenience.
  * @param handle The opened project folder.
  * @param photoCount How many supported files it contains.
+ * @returns The project's id (stable per folder: it is the id in the project URL), or undefined if storage failed.
  */
-export const saveRecentProject = async (handle: FileSystemDirectoryHandle, photoCount: number): Promise<void> => {
+export const saveRecentProject = async (
+  handle: FileSystemDirectoryHandle,
+  photoCount: number
+): Promise<string | undefined> => {
   try {
     const existing = await listRecentProjects()
     let id: string | undefined
@@ -118,8 +122,10 @@ export const saveRecentProject = async (handle: FileSystemDirectoryHandle, photo
       for (const old of stale) store.delete(old.id)
       return store.put(record)
     })
+    return record.id
   } catch (err) {
     console.warn("[RecentProjects] save failed", err)
+    return undefined
   }
 }
 

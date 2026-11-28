@@ -231,6 +231,9 @@
   "sorter.leaveTitle": "Leave this page?",
   "sorter.leaveStay": "Stay",
   "sorter.leaveGo": "Leave",
+  "sorter.resumeBody": "This project lives in a folder on your computer. Your browser needs your permission again before NATA can reopen it.",
+  "sorter.resumeButton": "Allow access and resume",
+  "sorter.resumeBack": "Back to projects",
 
   "nav.sorter": "Sort",
   "nav.skip": "Skip to content",

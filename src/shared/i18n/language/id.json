@@ -230,6 +230,9 @@
   "sorter.leaveTitle": "Tinggalkan halaman ini?",
   "sorter.leaveStay": "Tetap di sini",
   "sorter.leaveGo": "Tinggalkan",
+  "sorter.resumeBody": "Proyek ini ada di folder di komputermu. Browser perlu izinmu lagi sebelum NATA bisa membukanya kembali.",
+  "sorter.resumeButton": "Izinkan akses dan lanjutkan",
+  "sorter.resumeBack": "Kembali ke daftar proyek",
 
   "nav.sorter": "Sortir",
   "nav.skip": "Lewati ke konten",

@@ -129,6 +129,8 @@ export interface FileSystemHook {
 
   /** Name of the open project folder, or null when none is open. */
   projectName: string | null
+  /** The open project's id in the recent list (its URL, `/project/:id`); null until it is saved there. */
+  projectId: string | null
   loadDirectory: () => Promise<void>
   /** Reopens a folder from the recent-projects list (asks for access again if needed). */
   openRecentProject: (id: string) => Promise<void>
@@ -181,6 +183,7 @@ export const useFileSystem = (): FileSystemHook => {
   const [operations, setOperations] = useState<SortOperation[]>([])
   const [undoStack, setUndoStack] = useState<UndoEntry[]>([])
   const [projectName, setProjectName] = useState<string | null>(null)
+  const [projectId, setProjectId] = useState<string | null>(null)
 
   // RAW preview state
   const [rawPreviewUrls, setRawPreviewUrls] = useState<Map<string, string>>(new Map())
@@ -299,6 +302,7 @@ export const useFileSystem = (): FileSystemHook => {
 
         rootDirHandleRef.current = dirHandle
         setProjectName(dirHandle.name)
+        setProjectId(null)
         setIsLoading(true)
         setError(null)
         setOperations([])
@@ -394,7 +398,12 @@ export const useFileSystem = (): FileSystemHook => {
 
         setPhotos(imageFiles)
         setMetadataByKey(nextMetaMap)
-        if (imageFiles.length > 0) void saveRecentProject(dirHandle, imageFiles.length)
+        if (imageFiles.length > 0) {
+          void saveRecentProject(dirHandle, imageFiles.length).then(id => {
+            // Only if this folder is still the open one (it may have been closed or replaced meanwhile).
+            if (id && rootDirHandleRef.current === dirHandle) setProjectId(id)
+          })
+        }
 
         // Persist the freshly-extracted metadata so future opens are instant.
         // Fire-and-forget: the write is queued and its errors are handled inside.
@@ -568,6 +577,7 @@ export const useFileSystem = (): FileSystemHook => {
     setIsDecodingRaw(false)
     setError(null)
     setProjectName(null)
+    setProjectId(null)
   }, [persistMetadata, revokeAllUrls, photos.length])
 
   // === LAZY METADATA: extract for current photo (+ neighbors) on demand ===
@@ -1377,6 +1387,7 @@ export const useFileSystem = (): FileSystemHook => {
     catalogWritable,
     applyCatalogAction,
     projectName,
+    projectId,
     loadDirectory,
     openRecentProject,
     openDroppedFolder,
