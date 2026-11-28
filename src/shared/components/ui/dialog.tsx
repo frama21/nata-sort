@@ -85,6 +85,7 @@ function DialogContent({
 }) {
   const { t } = useTranslation()
   const { modal } = React.useContext(DialogContext)
+  const isSheet = side === "bottom" || side === "dock"
 
   return (
     <BaseDialog.Portal>
@@ -107,11 +108,20 @@ function DialogContent({
           className={cn("relative grid max-h-[inherit] gap-4 p-6", className)}
           {...props}
         >
-          {(side === "bottom" || side === "dock") && (
-            <span aria-hidden className="mx-auto -mb-2 h-1 w-9 rounded-full bg-border-strong" />
+          {/* Sheets get one 44 px head row (DS phone sheet head): the handle in the middle, close on the
+              right, so neither pushes the content down nor overlaps the panel's own header. */}
+          {isSheet && (
+            <div className="flex h-11 shrink-0 items-center justify-center">
+              <span aria-hidden className="h-1 w-9 rounded-full bg-border-strong" />
+            </div>
           )}
           {children}
-          <DialogClose className="absolute top-3 right-3 grid size-7 place-items-center rounded-md text-muted-foreground transition-colors duration-(--dur-fast) hover:bg-surface-hover hover:text-foreground pointer-coarse:size-11 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0">
+          <DialogClose
+            className={cn(
+              "absolute grid size-7 place-items-center rounded-md text-muted-foreground transition-colors duration-(--dur-fast) hover:bg-surface-hover hover:text-foreground pointer-coarse:size-11 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+              isSheet ? "top-2 right-2 pointer-coarse:top-0 pointer-coarse:right-1" : "top-3 right-3"
+            )}
+          >
             <XIcon />
             <span className="sr-only">{t("common.close")}</span>
           </DialogClose>

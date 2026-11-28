@@ -181,6 +181,8 @@ Features the design-system adjustments had removed or replaced are back, with th
 
 ### Fixed
 
+- **Phone sheets have no empty band on top:** the info and folders sheets now start with one 44 px head row (the handle in the middle, close on the right, as in the design-system phone sheet head) instead of padding that pushed the handle and content down, and the first panel section in a sheet no longer draws a line under the handle.
+
 - On a phone narrower than 480 px the activity indicator in the top bar is just its icon (check or spinner),
   with the full text as its name and tooltip, so it no longer crowds the project name.
 - A focused text field shows one focus ring around its box, not a second one on the input inside it.

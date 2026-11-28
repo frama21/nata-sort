@@ -29,7 +29,7 @@ export const PanelSection = ({
   <section
     data-slot="panel-section"
     aria-label={title}
-    className="flex shrink-0 flex-col gap-2 px-4 py-3 not-first:border-t not-first:border-border"
+    className="flex shrink-0 flex-col gap-2 px-4 py-3 not-first-of-type:border-t not-first-of-type:border-border"
   >
     <header className="flex min-h-10 items-center gap-2">
       {icon && (

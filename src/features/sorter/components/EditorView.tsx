@@ -385,7 +385,7 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
             <DialogContent
               side="dock"
               dialogClassName="bottom-18"
-              className="h-full content-start gap-0 overflow-y-auto overscroll-contain p-0 pt-12"
+              className="h-full content-start gap-0 overflow-y-auto overscroll-contain p-0"
             >
               <DialogHeader className="sr-only">
                 <DialogTitle>{t("folder.title")}</DialogTitle>
@@ -396,7 +396,7 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
           <Dialog open={sheet === "info"} onOpenChange={open => !open && setSheet(null)}>
             <DialogContent
               side="bottom"
-              className="max-h-[85dvh] content-start gap-0 overflow-y-auto overscroll-contain p-0 pt-18"
+              className="max-h-[85dvh] content-start gap-0 overflow-y-auto overscroll-contain p-0"
             >
               <DialogHeader className="sr-only">
                 <DialogTitle>{t("editor.infoPanel")}</DialogTitle>
