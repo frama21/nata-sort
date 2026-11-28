@@ -60,21 +60,22 @@ test("a dialog fades out instead of vanishing, and focus returns to its trigger"
   await expect(dialog).toBeVisible()
   await expect(dialog).toHaveAttribute("data-modal", "true")
 
-  // Closing starts at once, but the popup stays mounted while it transitions out (~180 ms).
-  const leaving = page.evaluate(
-    () =>
-      new Promise<boolean>(resolve => {
-        const timer = setTimeout(() => resolve(false), 3000)
-        new MutationObserver(() => {
-          if (document.querySelector('[data-slot="dialog"][data-ending-style]')) {
-            clearTimeout(timer)
-            resolve(true)
-          }
-        }).observe(document.body, { subtree: true, childList: true, attributes: true })
-      })
-  )
+  // Closing starts at once, but the popup stays mounted while it transitions out (~180 ms). The observer is
+  // installed (and awaited) before Escape, so a slow machine can't attach it after the transition ended.
+  await page.evaluate(() => {
+    const w = window as unknown as { __sawLeaving: boolean }
+    w.__sawLeaving = false
+    new MutationObserver((_, observer) => {
+      if (document.querySelector('[data-slot="dialog"][data-ending-style]')) {
+        w.__sawLeaving = true
+        observer.disconnect()
+      }
+    }).observe(document.body, { subtree: true, childList: true, attributes: true })
+  })
   await page.keyboard.press("Escape")
-  expect(await leaving).toBe(true)
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { __sawLeaving: boolean }).__sawLeaving))
+    .toBe(true)
   await expect(dialog).toHaveCount(0)
   await expect(trigger).toBeFocused()
 })

@@ -20,6 +20,8 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
+- Every dependency upgraded to its latest release, including TypeScript 7.0 (the native compiler; `baseUrl` dropped from tsconfig, the `paths` are relative now), i18next 27 / react-i18next 18, vite-plugin-pwa 2, Playwright 1.65, jsdom 31, @testing-library/jest-dom 8 and @types/node 26. `glob` and `minimatch` (via workbox-build) are pinned to patched versions so `pnpm audit` stays clean. A knip check found no unused packages left.
+- The dialog-close e2e test installs its observer before pressing Escape, so it no longer misses the fade on a busy machine.
 - The project is TypeScript only: the check scripts (`scripts/*.ts`, run by Node directly) and the oxlint plugin (`oxlint/plugin.ts`) are typed and type-checked, and `theme-init` is `src/app/theme-init.ts`, compiled to the classic `/theme-init.js` by a small Vite plugin (dev and build) so it still runs before first paint under the CSP.
 - The start screen's Open folder button has no folder icon (the folder tile above it already shows one).
 - Phone single view: the photo fills the space left under its header and sits in the middle at any screen height (it used to hug the top on tall phones). The one-tap folder row above the action bar is a swipe carousel that snaps to each button, however many folders there are.

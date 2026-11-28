@@ -43,6 +43,7 @@ i18n
  * @param params Values for `{name}` placeholders.
  * @returns The translated string in the active language.
  */
-export const t = (key: string, params?: Record<string, string | number>): string => i18n.t(key, params)
+export const t = (key: string, params?: Record<string, string | number>): string =>
+  params ? i18n.t(key, params) : i18n.t(key)
 
 export default i18n
