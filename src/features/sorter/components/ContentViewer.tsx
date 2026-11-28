@@ -199,7 +199,7 @@ export const ContentViewer = ({
   }
 
   return (
-    <section className="flex min-h-0 animate-fade-in flex-col gap-2 select-none min-[720px]:flex-1">
+    <section className="flex min-h-0 flex-1 animate-fade-in flex-col gap-2 select-none">
       {/* The head sits outside the canvas (design-system AppShell, "Kolom kanvas"): the file name, and its
           sort status and format as badges on the right. */}
       <div className="flex h-10 shrink-0 items-center justify-between gap-3">

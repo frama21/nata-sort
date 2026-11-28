@@ -19,7 +19,7 @@ Kerangka layar kerja: TopBar, panel kiri, kanvas, panel kanan, StatusBar.
 
 ## Kolom kanvas
 - Atas: baris kepala 40 px di luar kanvas: nama file 14 px 500 (elipsis) dan Badge status (mis. "Belum disortir", format) di kanan; folder tujuan NATA memakai Badge `folder` (latar penuh warna folder). Bukan kartu: tanpa garis bingkai di sekitar viewer.
-- Kanvas: latar `canvas`, gambar dipaskan; tanpa sudut membulat dan tanpa garis.
+- Kanvas: latar `canvas`, gambar dipaskan; tanpa sudut membulat dan tanpa garis. Kanvas mengisi seluruh tinggi sisa kolom (juga di HP) dan foto/video selalu di tengah vertikal dan horizontal, berapa pun tinggi layar.
 - CanvasToolbar melayang di kanan bawah kanvas; tombol sebelumnya/berikutnya bulat di tepi kiri/kanan (pointer halus).
 - Bawah: legenda ShortcutHelp (pointer halus) lalu Filmstrip menempel di dasar kolom.
 - Grid: SelectionBar melayang di tengah bawah saat ada pilihan. HP: ActionBar di dasar layar.

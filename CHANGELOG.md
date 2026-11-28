@@ -13,6 +13,7 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
+- Phone single view: the photo fills the space left under its header and sits in the middle at any screen height (it used to hug the top on tall phones). The one-tap folder row above the action bar is a swipe carousel that snaps to each button, however many folders there are.
 - Phone folders sheet: sits flush on the action bar (no gap) with no drop shadow, and the bar's Sort button now toggles it (a second tap closes it).
 
 - Below 1080 px the details open and close from the help (?) menu (Show details / Hide details): a sheet on a phone, the floating right panel from 720 px. The details buttons on the canvas and the viewer toolbar are gone, and the shortcut legend shows only with the three-column layout (1080 px and up).
@@ -32,6 +33,7 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
+- Phone single view: the photo fills the space left under its header and sits in the middle at any screen height (it used to hug the top on tall phones). The one-tap folder row above the action bar is a swipe carousel that snaps to each button, however many folders there are.
 - **Catalog chips follow the thumbnail's own width:** marks are always one row and never cover the selection mark; a thumbnail under 120 px wide (small grid, filmstrip) shows the compact chip, decided by a container query rather than the screen width. Colour swatches (catalog label, folder colour, accent) show the chosen one with the two rings only, no check mark.
 - **Lint rule `nata/check-param-names`:** the JSDoc `@param` names must match the signature (the migrated `jsdoc/check-param-names`), in `oxlint/plugin.js` with valid and invalid tests.
 - **Lint is oxlint:** ESLint and its plugins are removed. `pnpm lint` runs `oxlint --deny-warnings` with the rules listed in `.oxlintrc.json` (the same set the ESLint config used: TypeScript, React hooks and React Compiler rules, fast refresh, JSDoc, import boundaries). `jsdoc/require-jsdoc`, which oxlint does not ship, is the project rule `nata/require-jsdoc` in `oxlint/plugin.js`, with a valid and an invalid test. Disable comments are `oxlint-disable`.
@@ -58,6 +60,7 @@ Features the design-system adjustments had removed or replaced are back, with th
 
 ### Changed
 
+- Phone single view: the photo fills the space left under its header and sits in the middle at any screen height (it used to hug the top on tall phones). The one-tap folder row above the action bar is a swipe carousel that snaps to each button, however many folders there are.
 - **The grid is flat.** It sits directly in the canvas column with 12 px of padding, without a bordered box around it.
 - **The loading splash is just the mark.** The 48 px NATA mark on the page background, with no progress bar,
   and it fades out in 200 ms when the app is ready (at once with Reduce motion).
@@ -285,6 +288,7 @@ Features the design-system adjustments had removed or replaced are back, with th
 
 ### Changed
 
+- Phone single view: the photo fills the space left under its header and sits in the middle at any screen height (it used to hug the top on tall phones). The one-tap folder row above the action bar is a swipe carousel that snaps to each button, however many folders there are.
 - **The project state file is now hidden: `.nata-sort-db.json`** (was `nata-sort-db.json`), so it
   no longer clutters the folder in a file manager. Projects saved under the old name
   (`nata-sort-db.json`, `nata-photo-db.json`, `photo-sorter-db.json`) are still read and re-saved
@@ -349,6 +353,7 @@ Features the design-system adjustments had removed or replaced are back, with th
 
 ### Changed
 
+- Phone single view: the photo fills the space left under its header and sits in the middle at any screen height (it used to hug the top on tall phones). The one-tap folder row above the action bar is a swipe carousel that snaps to each button, however many folders there are.
 - **Next and previous photos are decoded ahead of time.** While you look at a photo, the viewer
   warms the decode of its neighbours, so stepping with the arrow keys or Space shows the next image
   without the loading skeleton. Video and RAW are skipped.
@@ -478,6 +483,7 @@ Features the design-system adjustments had removed or replaced are back, with th
 
 ### Changed
 
+- Phone single view: the photo fills the space left under its header and sits in the middle at any screen height (it used to hug the top on tall phones). The one-tap folder row above the action bar is a swipe carousel that snaps to each button, however many folders there are.
 - **Project restructured to Feature-Sliced Design** — `src/{app,pages,features,shared}`
   with a one-way dependency rule and a public-API `index.ts` barrel per slice, for
   readability, scalability, and easy handover. See
@@ -515,6 +521,7 @@ Features the design-system adjustments had removed or replaced are back, with th
 
 ### Changed
 
+- Phone single view: the photo fills the space left under its header and sits in the middle at any screen height (it used to hug the top on tall phones). The one-tap folder row above the action bar is a swipe carousel that snaps to each button, however many folders there are.
 - The filmstrip and grid now scroll inside a shadcn `ScrollArea`.
 
 ## [2.1.0] - 2026-07-14
@@ -540,6 +547,7 @@ Features the design-system adjustments had removed or replaced are back, with th
 
 ### Changed
 
+- Phone single view: the photo fills the space left under its header and sits in the middle at any screen height (it used to hug the top on tall phones). The one-tap folder row above the action bar is a swipe carousel that snaps to each button, however many folders there are.
 - **Deployment no longer uses nginx.** The app is served by a single hardened
   `node:22-alpine` container running an Express + helmet static server
   (`server/index.js`) as a non-root user: strict CSP, cross-origin isolation,
@@ -608,6 +616,7 @@ Features the design-system adjustments had removed or replaced are back, with th
 
 ### Changed
 
+- Phone single view: the photo fills the space left under its header and sits in the middle at any screen height (it used to hug the top on tall phones). The one-tap folder row above the action bar is a swipe carousel that snaps to each button, however many folders there are.
 - Patch the libraw-wasm worker (reject on error) + 20s timeout + terminate the
   worker after each decode.
 - Fall back to libraw `thumbnailData()` for RAW without an embedded JPEG.
@@ -634,6 +643,7 @@ Features the design-system adjustments had removed or replaced are back, with th
 
 ### Changed
 
+- Phone single view: the photo fills the space left under its header and sits in the middle at any screen height (it used to hug the top on tall phones). The one-tap folder row above the action bar is a swipe carousel that snaps to each button, however many folders there are.
 - Sort mappings keyed by file name instead of array index.
 - Operation log is now fully serializable; database writes are atomic.
 - RAW preview uses the largest embedded JPEG (libraw fallback).
@@ -659,6 +669,7 @@ Features the design-system adjustments had removed or replaced are back, with th
 
 ### Changed
 
+- Phone single view: the photo fills the space left under its header and sits in the middle at any screen height (it used to hug the top on tall phones). The one-tap folder row above the action bar is a swipe carousel that snaps to each button, however many folders there are.
 - Migrated to shadcn/Radix components and a Zustand status store.
 
 ### Fixed

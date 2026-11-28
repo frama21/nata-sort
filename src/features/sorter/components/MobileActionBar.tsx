@@ -43,7 +43,7 @@ const OneTapSort = ({
     <div
       data-slot="one-tap-sort"
       className={cn(
-        "fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-(--z-panel) flex items-center gap-2 overflow-x-auto border-t border-border bg-surface px-3 py-1.5 [scrollbar-width:none] min-[720px]:hidden",
+        "fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-(--z-panel) flex touch-pan-x snap-x snap-mandatory scroll-px-3 items-center gap-2 overflow-x-auto overscroll-x-contain border-t border-border bg-surface px-3 py-1.5 [scrollbar-width:none] min-[720px]:hidden",
         animation
       )}
     >
@@ -62,7 +62,7 @@ const OneTapSort = ({
           <Button
             key={folder.id}
             variant="tonal"
-            className="h-11 shrink-0 gap-2 px-3 text-sm"
+            className="h-11 shrink-0 snap-start gap-2 px-3 text-sm"
             aria-label={t("mobile.sortToAria", { name: folder.name })}
             onClick={() => onSortTo(folder.id)}
           >

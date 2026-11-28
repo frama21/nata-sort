@@ -123,3 +123,22 @@ test("the hover loupe magnifies the spot under the cursor, also with empty bands
   await page.mouse.move(box.left - 4, box.top + box.h / 2)
   await expect(loupe).toBeHidden()
 })
+
+test("on a phone the photo sits in the middle of the space between its header and the filmstrip, at any height", async ({
+  page
+}) => {
+  for (const height of [600, 1000]) {
+    await page.setViewportSize({ width: 390, height })
+    // Polled: the layout settles after the resize.
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const img = document.querySelector('main img[alt="photo_001.png"]')!.getBoundingClientRect()
+          const head = document.querySelector('main span[title="photo_001.png"]')!.getBoundingClientRect()
+          const strip = document.querySelector('[aria-label="Photo filmstrip"]')!.getBoundingClientRect()
+          return Math.abs(img.top - head.bottom - (strip.top - img.bottom)) <= 24
+        })
+      )
+      .toBe(true)
+  }
+})
