@@ -48,9 +48,8 @@ describe("app router", () => {
     ])
     expect(await screen.findByRole("heading", { name: "Home" })).toBeInTheDocument()
     expect(screen.queryByRole("navigation", { name: "Main navigation" })).not.toBeInTheDocument()
-    // No logo link and no suite switcher (design-system Launcher): just the two icon buttons.
+    // No logo link (design-system Launcher): just the two icon buttons.
     expect(screen.queryByRole("link", { name: "NATA" })).not.toBeInTheDocument()
-    expect(screen.queryByRole("navigation", { name: "Suite apps" })).not.toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Shortcuts and help" })).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Settings" })).toBeInTheDocument()
   })

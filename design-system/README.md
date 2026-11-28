@@ -124,8 +124,8 @@ Baseline yang wajib ada di ketiga app:
 
 ## Pindah antar app
 
-- Tiap app di origin sendiri, jadi izin folder, IndexedDB, dan localStorage tidak terbawa. `SuiteSwitcher` membuka app lain di tab baru; user memilih folder project yang sama, lalu rating, label, flag, dan koleksi terbaca dari `.creative-suite.json`.
-- Logo ketiga app ada di dalam bundle tiap app (SVG inline di `SuiteMark`). Jangan memuat logo, font, atau apa pun dari domain app lain, dan jangan prefetch tautannya: app tidak boleh membuat request ke origin lain sebelum user mengklik.
+- Tiap app di origin sendiri, jadi izin folder, IndexedDB, dan localStorage tidak terbawa. Tidak ada tombol pindah app; user membuka app lain sendiri dan memilih folder project yang sama, lalu rating, label, flag, dan koleksi terbaca dari `.creative-suite.json`.
+- Logo ketiga app ada di dalam bundle tiap app (SVG inline di `SuiteMark`). Jangan memuat logo, font, atau apa pun dari domain app lain, dan jangan membuat tautan atau prefetch ke sana: app tidak boleh membuat request ke origin lain sebelum user mengklik.
 - Tema, aksen, bahasa, dan Kurangi animasi disimpan per app. Tema bawaan Gelap; pilihan hanya Gelap dan Terang. Atribut `data-theme="dark|light"`, `data-accent`, dan `data-reduce-motion` dipasang di `<html>` sebelum paint, lewat skrip yang lolos CSP app itu: file dari origin sendiri (mis. `/boot-prefs.js`) atau skrip inline ber-hash. Varian `dark:` Tailwind diarahkan ke atribut ini dengan `@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));`, bukan ke kelas `.dark`.
 - Mobile: RONA dan KALA menyimpan project di OPFS, jadi `.creative-suite.json` bersama hanya berlaku untuk project di folder yang dipilih user. Di HP, Launcher app itu menyembunyikan "Buka folder" dan menampilkan "Proyek baru".
 - Pintasan katalog sama di tiga app: Shift+1 sampai 5 rating (tekan lagi untuk melepas, Shift+0 kosongkan), Shift+6 sampai 9 label merah, kuning, hijau, biru (tekan lagi untuk melepas), P Dipilih dan X Ditolak (tekan lagi untuk melepas). Angka dicocokkan lewat `KeyboardEvent.code`. Aktif saat item media dipilih.
@@ -134,7 +134,7 @@ Baseline yang wajib ada di ketiga app:
 
 Primitif dipakai di mana saja dan tidak tahu konteks app: Button (termasuk mode ikon bulat), Input, NumberField, Checkbox, Switch, SegmentedControl, Tabs, Slider, Select, Menu, Tooltip, Dialog, Toast, Badge, Kbd, Progress, Spinner, Skeleton, SelectionMark. Tidak ada paket bersama: tiap app membangun primitifnya sendiri mengikuti panduan ini, disarankan di atas `@base-ui/react`.
 
-Non-primitif adalah susunan khas suite: SuiteMark, SuiteSwitcher, TopBar, StatusBar, AppShell, Launcher, MediaThumbnail, CatalogMarks, FilterBar, MetadataPanel, EmptyState, Banner, ConfirmDialog, ShortcutHelp, SettingsDialog.
+Non-primitif adalah susunan khas suite: SuiteMark, TopBar, StatusBar, AppShell, Launcher, MediaThumbnail, CatalogMarks, FilterBar, MetadataPanel, EmptyState, Banner, ConfirmDialog, ShortcutHelp, SettingsDialog.
 
 Tetap per app (memakai token yang sama, tidak masuk paket bersama): viewer dan panel edit RONA, timeline, curves, scopes KALA, tampilan sortir NATA.
 

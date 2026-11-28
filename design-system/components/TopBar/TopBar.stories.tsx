@@ -10,7 +10,7 @@ const meta = {
   title: "Non-primitif/TopBar",
   component: TopBar,
   parameters: { ...docs(readme), suite: { stack: true } },
-  args: { project: "Wedding Dita & Raka", path: "D:/Proyek/2026-11-wedding", switcher: true },
+  args: { project: "Wedding Dita & Raka", path: "D:/Proyek/2026-11-wedding" },
   argTypes: { app: { control: "inline-radio", options: APP_IDS } },
   render: function Render(args) {
     const app = useSuiteApp()
@@ -23,12 +23,6 @@ type Story = StoryObj<typeof meta>
 
 /** Satu bilah per app, ditumpuk. */
 export const Playground: Story = {}
-
-/** Tanpa SuiteSwitcher, mis. di layar sempit atau dialog layar penuh. */
-export const WithoutSwitcher: Story = {
-  name: "Tanpa SuiteSwitcher",
-  args: { switcher: false }
-}
 
 /** Nama project dan path panjang dipotong dengan elipsis; ikon kanan tetap di tempat. */
 export const LongProject: Story = {

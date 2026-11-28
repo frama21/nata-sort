@@ -13,7 +13,6 @@ import { useProjectStore } from "@/shared/stores/project.store"
 import { useViewMode } from "@/shared/stores/view-mode.store"
 import type { FeatureRoute } from "@/shared/types/route.types"
 import { appConfig } from "../config"
-import { SuiteSwitcher } from "./SuiteSwitcher"
 import { SettingsDialog } from "./settings/SettingsDialog"
 
 interface NavbarProps {
@@ -24,7 +23,7 @@ interface NavbarProps {
 /**
  * Top bar: mark + name, main views in the centre, then Close project (while one is open) and the
  * Settings/help button, with the file-activity indicator beside them. On the start screen it shrinks to the two icon buttons (help, settings), with no
- * background or border, and no suite switcher (design-system Launcher).
+ * background or border (design-system Launcher).
  */
 export const Navbar = ({ navRoutes }: NavbarProps) => {
   const { t } = useTranslation()
@@ -115,7 +114,7 @@ export const Navbar = ({ navRoutes }: NavbarProps) => {
           </nav>
         )}
 
-        {/* Right: the activity indicator (below the desktop breakpoint), Close project, the suite switcher, Help, Settings. */}
+        {/* Right: the activity indicator (below the desktop breakpoint), Close project, Help, Settings. */}
         <div
           className={cn("ml-auto flex min-w-0 items-center justify-end gap-1", projectOpen && "min-[720px]:ml-0")}
         >
@@ -129,7 +128,6 @@ export const Navbar = ({ navRoutes }: NavbarProps) => {
               <span className="max-sm:sr-only">{t("project.close")}</span>
             </Button>
           )}
-          {!minimal && <SuiteSwitcher />}
           <SettingsDialog />
         </div>
       </div>

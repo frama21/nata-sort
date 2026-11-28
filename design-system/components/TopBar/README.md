@@ -1,14 +1,14 @@
 # TopBar
 
-Bilah atas yang sama di tiga app: logo, nama project dan path, SuiteSwitcher, bantuan, pengaturan.
+Bilah atas yang sama di tiga app: logo, nama project dan path, bantuan, pengaturan.
 
 ## Aturan
 - Tinggi `topbar` 48px, `surface-1`, garis bawah `border`. Tanpa gradient atau blur.
-- Urutan tetap, kiri ke kanan: logo 24 px, nama project (500) dengan path redup 12 px (path hanya bila diketahui; di browser tanpa path tampil nama saja), [alat tengah], lalu di kanan: [indikator aktivitas, HP saja], **Tutup project** (Button `text` `small`, ikon `x`, hanya saat project terbuka; di bawah 720 px ikon saja dengan aria-label dan tooltip), SuiteSwitcher, Bantuan, Pengaturan.
+- Urutan tetap, kiri ke kanan: logo 24 px, nama project (500) dengan path redup 12 px (path hanya bila diketahui; di browser tanpa path tampil nama saja), [alat tengah], lalu di kanan: [indikator aktivitas, HP saja], **Tutup project** (Button `text` `small`, ikon `x`, hanya saat project terbuka; di bawah 720 px ikon saja dengan aria-label dan tooltip), Bantuan, Pengaturan.
 - **Alat tengah** (`center`): satu kelompok alat khusus app, di tengah ruang antara nama project dan grup kanan (tidak pernah menimpa keduanya), mis. SegmentedControl tampilan "Satu | Grid" (NATA) atau "Library | Develop" (RONA). Bukan tombol aksi. Di HP disembunyikan. Bila alat tengah memilih layar bertingkat (RONA Library | Develop), di HP layar anak (Develop) menampilkan tombol kembali (Button `text` `small` ikon `prev`, aria-label "Kembali ke Library") di kiri logo; layar induk tidak. Alat tengah lain (NATA Satu | Grid) pindah ke ActionBar.
-- Grup kanan, urutan tetap: [indikator aktivitas, HP saja], [Urungkan, Ulangi: layar edit saja], [Tutup project], SuiteSwitcher, Bantuan, Pengaturan, [aksi utama layar].
+- Grup kanan, urutan tetap: [indikator aktivitas, HP saja], [Urungkan, Ulangi: layar edit saja], [Tutup project], Bantuan, Pengaturan, [aksi utama layar].
 - **Aksi utama layar** (`primary`): maksimal satu, di ujung kanan, Button `flat` `accent` `small` berikon (mis. RONA dan KALA "Ekspor"). Satu-satunya tombol berwarna di TopBar. Di bawah 480 px aksi utama menjadi ikon saja (aria-label + tooltip).
-- SuiteSwitcher wajib di tiga app (membuka app lain di tab baru), disembunyikan hanya di bawah 720 px.
+- Tidak ada tombol pindah app (NATA, RONA, KALA) di TopBar; keputusan user 2026-11-28.
 - Tidak ada tombol lain di TopBar. Status simpan tidak di TopBar desktop (StatusBar). Alat tampilan kanvas (sebelum/sesudah, zoom, pas layar) ada di bilah alat kanvas, bukan TopBar. Nama project tidak berupa menu tarik.
 
 ## Tombol Bantuan dan Pengaturan (sama di Launcher dan layar kerja)

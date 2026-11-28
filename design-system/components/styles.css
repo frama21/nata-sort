@@ -21,8 +21,7 @@
 html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
 html, body { background: var(--bg); color: var(--fg); font-family: var(--font-sans); font-size: 14px; line-height: 20px; font-feature-settings: "cv11"; -webkit-font-smoothing: antialiased; }
 body { margin: 0; padding: 16px; }
-button, a, [role="button"], [role="tab"], [role="switch"], label.cs-choice, .cs-chip, .cs-thumb, .cs-suite-item { touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-
+button, a, [role="button"], [role="tab"], [role="switch"], label.cs-choice, .cs-chip, .cs-thumb, 
 .cs-num { font-variant-numeric: tabular-nums; }
 .cs-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 .cs-col { display: flex; flex-direction: column; gap: var(--space-3); }
@@ -31,7 +30,7 @@ button, a, [role="button"], [role="tab"], [role="switch"], label.cs-choice, .cs-
 .cs-stagebox { position: relative; min-height: 320px; border-radius: var(--radius-lg); overflow: hidden; background: var(--bg); border: 1px solid var(--border); }
 
 /* Fokus: cincin dua lapis, sama di semua elemen. */
-.cs-btn:focus-visible, .cs-input:focus-visible, .cs-seg-item:focus-visible, .cs-tab:focus-visible, .cs-check:focus-visible, .cs-switch:focus-visible, .cs-thumb:focus-visible, .cs-menu-item:focus-visible, .cs-select:focus-visible, .cs-star:focus-visible, .cs-chip:focus-visible, .cs-suite-item:focus-visible, .cs-drop:focus-visible, .cs-accent-dot:focus-visible, .cs-sd-item:focus-visible {
+.cs-btn:focus-visible, .cs-input:focus-visible, .cs-seg-item:focus-visible, .cs-tab:focus-visible, .cs-check:focus-visible, .cs-switch:focus-visible, .cs-thumb:focus-visible, .cs-menu-item:focus-visible, .cs-select:focus-visible, .cs-star:focus-visible, .cs-chip:focus-visible, .cs-drop:focus-visible, .cs-accent-dot:focus-visible, .cs-sd-item:focus-visible {
   outline: none; box-shadow: 0 0 0 2px var(--focus-inner), 0 0 0 4px var(--focus-outer);
 }
 .cs-icon { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
@@ -268,9 +267,6 @@ button, a, [role="button"], [role="tab"], [role="switch"], label.cs-choice, .cs-
 .cs-mark { display: inline-block; flex: none; }
 .cs-mark .frame { fill: var(--frame); }
 .cs-mark .piece-rona { fill: var(--rona-accent); } .cs-mark .piece-nata { fill: var(--nata-accent); } .cs-mark .piece-kala { fill: var(--kala-accent); }
-.cs-suite { display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--radius-md); background: var(--surface-2); border: 1px solid var(--border); }
-.cs-suite-item { display: inline-flex; align-items: center; gap: var(--space-2); height: 28px; padding: 0 var(--space-2); border: 0; border-radius: 6px; background: none; color: var(--fg-muted); font: inherit; font-weight: 500; text-decoration: none; cursor: pointer; transition: color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out); }
-.cs-suite-item[aria-current="page"] { background: var(--surface-3); color: var(--fg); cursor: default; }
 .cs-topbar { position: relative; display: flex; align-items: center; gap: var(--space-3); min-height: var(--topbar); padding: env(safe-area-inset-top, 0px) max(var(--space-3), env(safe-area-inset-right, 0px)) 0 max(var(--space-3), env(safe-area-inset-left, 0px)); background: var(--surface-1); border-bottom: 1px solid var(--border); box-sizing: border-box; min-width: 0; }
 .cs-topbar-project { display: flex; flex-direction: column; min-width: 0; }
 .cs-topbar-name { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -280,7 +276,7 @@ button, a, [role="button"], [role="tab"], [role="switch"], label.cs-choice, .cs-
 .cs-topbar-activity { display: none; }
 @media (max-width: 720px) { .cs-topbar-center { display: none; } .cs-topbar-activity { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--fg-muted); } }
 .cs-topbar-end { margin-left: auto; display: flex; align-items: center; gap: var(--space-1); }
-@media (max-width: 720px) { .cs-topbar .cs-suite-item span.cs-suite-name { display: none; } .cs-topbar-path { display: none; } }
+@media (max-width: 720px) { .cs-topbar-path { display: none; } }
 .cs-statusbar { display: flex; align-items: center; gap: var(--space-4); height: var(--statusbar); padding: 0 var(--space-3); background: var(--surface-1); border-top: 1px solid var(--border); font-size: 12px; line-height: 16px; color: var(--fg-muted); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; }
 .cs-statusbar-end { margin-left: auto; display: flex; gap: var(--space-4); }
 .cs-shell { display: grid; grid-template-rows: auto 1fr auto; height: 420px; border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; background: var(--bg); }
@@ -388,7 +384,6 @@ button, a, [role="button"], [role="tab"], [role="switch"], label.cs-choice, .cs-
   .cs-btn-plain:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 3px; }
   .cs-btn-plain.cs-btn-neutral:hover:not(:disabled) { color: var(--fg); }
   .cs-menu-item:hover { background: var(--surface-3); }
-  .cs-suite-item[href]:hover { color: var(--fg); background: var(--surface-1); }
   .cs-drop:hover { background: var(--surface-2); border-color: var(--fg-subtle); }
   .cs-recent-item:hover { background: var(--surface-2); }
   .cs-recent-item:hover   .cs-chip:hover { color: var(--fg); }
