@@ -17,16 +17,28 @@ export interface ConfirmDialogProps {
   onCancel?: () => void
   /** Penjelasan akibatnya, termasuk bila tidak bisa diurungkan. */
   children?: ReactNode
+  /** Daftar perubahan yang akan diterapkan, satu baris per objek (judul 13 px, rincian 12 px `fg-muted`). */
+  items?: { title: string; detail: string }[]
 }
 
 /** Dialog konfirmasi untuk aksi yang tidak bisa diurungkan. */
-export function ConfirmDialog({ title, confirmLabel, cancelLabel = "Batal", danger, onConfirm, onCancel, children }: ConfirmDialogProps) {
+export function ConfirmDialog({ title, confirmLabel, cancelLabel = "Batal", danger, onConfirm, onCancel, children, items }: ConfirmDialogProps) {
   return (
     <Dialog title={title} actions={<>
       <Button variant="text" onClick={onCancel}>{cancelLabel}</Button>
       <Button variant="flat" color={danger ? "danger" : "accent"} prependIcon={danger ? "trash" : undefined} onClick={onConfirm}>{confirmLabel}</Button>
     </>}>
       <p className="cs-dialog-body">{children}</p>
+      {items && items.length > 0 && (
+        <ul className="cs-confirm-list">
+          {items.map(it => (
+            <li key={it.title + it.detail} className="cs-confirm-item">
+              <span className="cs-confirm-item-title">{it.title}</span>
+              <span className="cs-confirm-item-detail">{it.detail}</span>
+            </li>
+          ))}
+        </ul>
+      )}
     </Dialog>
   )
 }

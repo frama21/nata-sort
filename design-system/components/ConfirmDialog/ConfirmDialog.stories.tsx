@@ -39,3 +39,20 @@ export const Normal: Story = {
     children: "Pengaturan preset lama diganti dengan edit foto ini. 18 foto yang memakai preset ini ikut berubah."
   }
 }
+
+/** NATA, saat project dibuka: koleksi folder sortir diubah di app lain (RONA). Wajib: batal menutup project. Satu baris per folder; tombol menyebut jumlah perubahan. */
+export const CatalogChanges: Story = {
+  name: "Perubahan dari app lain",
+  args: {
+    title: "Changes from another app",
+    confirmLabel: "Apply 6 changes",
+    cancelLabel: "Close project",
+    danger: false,
+    children: "The folder collections in this project were changed in another app. Apply them to the folders on disk?",
+    items: [
+      { title: "Good → Best", detail: "Rename the folder" },
+      { title: "Best", detail: "3 photos to copy in, 1 to move back" },
+      { title: "Venue", detail: "Remove from the sort folders (the folder stays on disk)" }
+    ]
+  }
+}

@@ -23,9 +23,27 @@ Rating, label warna, penanda, kata kunci, dan koleksi disimpan satu kali di `.cr
 
 | App | Baca | Tulis | Keterangan |
 | --- | --- | --- | --- |
-| NATA | ya | ya | Sortir, rating, label, penanda, filter; mencatat file yang dipindahkan lewat fingerprint |
+| NATA | ya | ya | Sortir, rating, label, penanda, filter; mencatat file yang dipindahkan lewat fingerprint; tiap folder sortir dicatat sebagai koleksi |
 | RONA | ya | ya | Migrasi sekali dari `images[]` dan koleksinya; boleh menulis XMP Rating dan Label untuk Lightroom |
 | KALA | ya | tidak (sampai E2-6) | Menampilkan tanda katalog di Media Bin; tanpa pintasan katalog |
+
+## Koleksi folder NATA
+
+Tiap folder sortir NATA dicatat sebagai satu koleksi, supaya app lain bisa menampilkan "foto di folder X". Katalog adalah sumber kebenaran: koleksi ini boleh diubah di app mana pun, dan NATA mengikutinya di disk.
+
+- **Tautan:** `id` koleksi = id folder NATA (UUID tetap), `name` = nama direktori. Anggota = file di direktori folder itu (tingkat pertama): mode Copy memakai salinannya, mode Cut memakai file yang dipindah. Path entrinya `Folder/nama.jpg`.
+- **Entri salinan:** saat entri salinan pertama kali dibuat, rating, label, penanda, dan kata kunci disalin dari entri aslinya (satu entri lain dengan `fp` sama). Setelah itu keduanya berdiri sendiri.
+- **NATA menulis** saat menyortir (masuk), urungkan (keluar), menyortir ulang ke folder lain (pindah koleksi), menambah folder (koleksi kosong), dan menghapus folder (koleksi dihapus). Folder lama tanpa koleksi dicatat sekali saat project dibuka, dari isi direktorinya.
+- **NATA membaca** saat project dibuka. NATA menyimpan salinan terakhir yang sinkron di DB-nya sendiri, lalu membandingkannya dengan katalog:
+  - nama koleksi berubah → direktori di disk di-rename;
+  - koleksi dihapus → folder dikeluarkan dari daftar folder sortir (direktori dan file tetap di disk);
+  - anggota ditambah → file disalin (Copy) atau dipindah (Cut) ke direktori folder, tanpa menimpa;
+  - anggota dikeluarkan:
+    - Cut: file dipindah kembali ke root;
+    - Copy: salinan dihapus bila aslinya (`fp` sama) ada di root, atau dipindah ke root bila tidak ada.
+- File yang ditaruh ke direktori lewat OS (tidak ada di salinan terakhir maupun di koleksi) menjadi anggota baru, bukan dianggap dikeluarkan.
+- Semua perubahan itu ditampilkan dulu di ConfirmDialog "Perubahan dari app lain". Dialog ini wajib: "Apply" menerapkan semuanya lalu project diindeks ulang; batal ("Close project", Escape) menutup project tanpa mengubah apa pun dan kembali ke halaman awal. Project tidak dipakai selama katalog dan disk belum sama.
+- App lain (RONA) yang pernah melihat sebuah koleksi di katalog dan kini tidak menemukannya wajib ikut menghapusnya, bukan menulisnya kembali.
 
 ## Pintasan katalog (NATA dan RONA)
 
@@ -66,5 +84,5 @@ Pintasan folder lama yang bentrok dengan pintasan katalog (P, X): saat project d
 - Path masih ada: tetap (hapus tanda `missing`). Path hilang: cari kandidat dengan `fp` sama. Satu kandidat = path diperbarui; nol = `missing: true` (metadata dipertahankan); lebih dari satu = ambigu (dipertahankan, tidak ditebak), user ditanya.
 - Hemat: `fp` hanya dihitung untuk kandidat yang ukurannya sama dengan entri yang path-nya hilang. Katalog boleh malas: entri dibuat saat file pertama kali diberi data katalog atau dipindahkan oleh app, bukan dengan menghitung fingerprint seluruh folder saat dibuka.
 - Kumpulan kandidat mengikuti struktur project app (NATA: root dan folder sortir tingkat pertama).
-- Pertanyaan ambigu: Dialog "Which file is {path lama}?" berisi grup radio, satu baris per kandidat (baris 40 px, path 13 px terpotong di tengah, ukuran dan tanggal 12 px `fg-muted` sebagai dua teks terpisah berjarak 12 px, tanpa titik tengah; tanggal memakai format tanggal app). Memilih baris hanya memilih; aksi: "Decide later" (`text`), "None of these" (`outlined`, tetap `missing`), dan "Use this file" (`flat` aksen, nonaktif sampai satu baris dipilih). Satu dialog untuk semua entri ambigu, satu per satu.
+- Pertanyaan ambigu: Dialog "Which file is \{path lama\}?" berisi grup radio, satu baris per kandidat (baris 40 px, path 13 px terpotong di tengah, ukuran dan tanggal 12 px `fg-muted` sebagai dua teks terpisah berjarak 12 px, tanpa titik tengah; tanggal memakai format tanggal app). Memilih baris hanya memilih; aksi: "Decide later" (`text`), "None of these" (`outlined`, tetap `missing`), dan "Use this file" (`flat` aksen, nonaktif sampai satu baris dipilih). Satu dialog untuk semua entri ambigu, satu per satu.
 - v1: katalog `corrupt` atau `readonly` dibuka hanya baca dengan satu Toast info; tombol pulihkan dari `.bak` menyusul. Gagal menulis katalog tidak pernah menggagalkan aksi utama app (sortir, simpan).

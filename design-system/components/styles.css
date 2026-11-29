@@ -188,6 +188,10 @@ button, a, [role="button"], [role="tab"], [role="switch"], label.cs-choice, .cs-
 .cs-scrim[data-open="false"] .cs-dialog { opacity: 0; transform: scale(calc(1 - 0.04 * var(--motion))); }
 .cs-dialog-title { margin: 0; font-size: 16px; line-height: 22px; font-weight: 600; }
 .cs-dialog-body { margin: 0; color: var(--fg-muted); }
+.cs-confirm-list { list-style: none; margin: 0; padding: 0; max-height: 240px; overflow-y: auto; overscroll-behavior: contain; border-top: 1px solid var(--border); }
+.cs-confirm-item { display: flex; flex-direction: column; gap: 2px; padding: var(--space-2) 0; border-bottom: 1px solid var(--border); }
+.cs-confirm-item-title { font-size: 13px; line-height: 18px; font-weight: 500; color: var(--fg); overflow-wrap: anywhere; }
+.cs-confirm-item-detail { font-size: 12px; line-height: 16px; color: var(--fg-muted); }
 .cs-dialog-actions { display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-2); flex-wrap: nowrap; }
 .cs-dialog-actions > .cs-btn { flex: 0 1 auto; min-width: 0; }
 .cs-scrim-sheet { place-items: end center; padding: 0; }
