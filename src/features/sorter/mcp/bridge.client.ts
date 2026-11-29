@@ -84,9 +84,7 @@ export const startBridge = (opts: BridgeOptions): BridgeHandle => {
           ? { code: err.code, message: err.message }
           : { code: "FAILED", message: err instanceof Error ? err.message : "Unknown error" }
     }
-    send(
-      error ? { type: "result", id: call.id, ok: false, error } : { type: "result", id: call.id, ok: true, data }
-    )
+    // Logged before answering, so the log is complete as soon as Claude sees the result.
     const root = opts.root()
     if (root)
       await appendAudit(root, {
@@ -96,6 +94,9 @@ export const startBridge = (opts: BridgeOptions): BridgeHandle => {
         ok: !error,
         ...(error ? { error: `${error.code}: ${error.message}` } : { summary: summarize(data) })
       })
+    send(
+      error ? { type: "result", id: call.id, ok: false, error } : { type: "result", id: call.id, ok: true, data }
+    )
   }
 
   const schedule = () => {

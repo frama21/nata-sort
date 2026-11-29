@@ -281,7 +281,7 @@
   "settings.claudePort": "Port",
   "settings.claudePortHint": "Change only if the MCP server uses another port.",
   "settings.claudePortInvalid": "Use a port from 1024 to 65535.",
-  "settings.claudeHowTo": "Add the NATA server to Claude Code (see the README), open a project here, then ask Claude.",
+  "settings.claudeHowTo": "Add the nata server to Claude Code (see the README), open a project here, then ask Claude.",
   "settings.aboutDatabase": "Database format",
   "settings.reduceMotion": "Reduce animations",
   "settings.aboutApp": "Application",

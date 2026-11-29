@@ -281,7 +281,7 @@
   "settings.claudePort": "Port",
   "settings.claudePortHint": "Ubah hanya bila server MCP memakai port lain.",
   "settings.claudePortInvalid": "Pakai port dari 1024 sampai 65535.",
-  "settings.claudeHowTo": "Tambahkan server NATA ke Claude Code (lihat README), buka project di sini, lalu minta Claude.",
+  "settings.claudeHowTo": "Tambahkan server nata ke Claude Code (lihat README), buka project di sini, lalu minta Claude.",
   "settings.aboutDatabase": "Format database",
   "settings.aboutApp": "Aplikasi",
   "settings.aboutVersion": "Versi",

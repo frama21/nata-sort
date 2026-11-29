@@ -13,7 +13,8 @@ test.use({ launchOptions: { executablePath: CHROME } })
 test.describe.configure({ mode: "serial" })
 
 const FOLDER = "e2e-mcp"
-const PORT = 41183 // not the default 41174, so a real MCP server of the user is never touched
+// Not the default 41174 (a real MCP server of the user is never touched); one port per Playwright worker.
+const PORT = 41184 + Number(process.env.TEST_PARALLEL_INDEX ?? 0)
 
 /** The project: OPFS folder `FOLDER` with `count` small PNGs, opened through the stand-in for the folder picker. */
 const openProject = async (page: Page, count = 3) => {
