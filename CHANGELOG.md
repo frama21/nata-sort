@@ -4,252 +4,43 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+## [2.8.0] - 2026-11-29
+
+The suite release: NATA now follows the shared design system, shares one catalog with RONA and KALA, and can be driven by Claude Code.
+
 ### Added
 
-- Claude Code can control NATA through an MCP server (`mcp/`, run with `node mcp/server.ts`; the design system's "Fondasi/MCP"). Tools: `get_status`, `list_folders`, `list_photos` (unsorted, folder, minimum rating, label, flag), `set_marks`, `plan_sort`, `sort_photos`, `set_move_mode`, `create_folder`, `delete_folder`, `undo`; the resource `nata://project` and the prompts "Sort by rating" and "Separate rejected photos". Results are compact JSON with `limit` and `offset`. The server talks to the open tab over a WebSocket on `127.0.0.1` (default port 41174, only the NATA origins, one tab at a time), so the screen changes and the app's own undo applies. Without a tab, reading a project folder (`project_path`) and writing rating, label and flag to the shared catalog (catalog write rules, atomic rename) also work. Cut, deleting a sort folder and sorting more than 20 photos need the user's confirmation through MCP elicitation; a client that cannot ask, or a declined prompt, gets `DENIED`. Every call is appended to `.nata-sort-mcp-log.jsonl` in the project folder (last 1,000 lines).
-- Settings > Claude Code (desktop only): the switch (off by default, nothing connects while off; the bridge code is only loaded when it is on), the connection status (Off, Waiting for Claude Code, Connected, Another tab is connected), the port, and a how-to line; info toasts "Claude Code connected" and "Claude Code disconnected".
-- When the window comes back, NATA compares `.nata-sort-db.json`'s modification time with the last one it read or wrote. A change made outside NATA reloads the project in place (same photo and selection) with the info toast "Project updated outside NATA"; with a save in flight it shows the warning banner "Project changed outside NATA" (Reload / Keep mine) and saves nothing on its own meanwhile.
-- The production CSP allows `ws://127.0.0.1:41174` and `ws://localhost:41174` in `connect-src` (firebase.json and the Dockerfile), for the Claude Code bridge only.
-- README "Using with Claude Code"; SECURITY "Claude Code bridge (MCP)".
-- Each sort folder is a collection in the shared catalog `.creative-suite.json` (id = the folder's id, members = the files in the folder: the copy in Copy mode, the moved file in Cut mode), so RONA can show the photos in a folder. A copy's new catalog entry takes the rating, label, flag and keywords of its original. Sorting, undo, adding and deleting a folder keep the collection in step; folders from before are written once on open. When another app renamed, deleted or changed a folder collection, NATA asks on open ("Changes from another app", required: closing it closes the project) and then renames the directory, removes the folder from its list (the directory stays), or copies / moves files in and out, never overwriting; a copy taken out is deleted only when its identical original (full hash) is at the root. The last collection NATA wrote is kept in `.nata-sort-db.json` (`collectionSnapshots`) to tell another app's changes from its own.
-- Every icon-only control has a tooltip with its name and, where there is one, its shortcut: the ⋮ menus and the help button, dialog and sheet close (Esc), the thumbnail select check, folder and label colour swatches (labels with Shift + 6–9), the rating stars (Shift + 1–5), previous / next photo (← →), Settings (Ctrl/⌘ ,) and clear selection (Esc). A dialog's close button shows its tooltip on hover only, so the first Escape still closes the dialog.
-- The loading splash has a thin indeterminate line under the mark, like RONA's.
-- An open project has its own URL, `/project/<id>` (the folder's id in the recent list). A refresh stays in the project instead of going back to the start screen; if the browser dropped the folder access, a "Resume project" screen asks for it with one click. Back asks before closing the project and Forward reopens it. An unknown id or a bare `/project` goes to `/`.
+- **Shared catalog (`.creative-suite.json`).** Rating (Shift + 1 to 5), colour label (Shift + 6 to 9) and flag are stored in the project folder and shared with RONA and KALA. Metadata follows the file when it is cut, undone or renamed outside NATA (fingerprint match, `missing` entries kept, ambiguities asked). Writes re-read, merge, bump `revision` and keep a `.bak`; a damaged catalog has a banner with "Restore from backup" or a new start; keys NATA does not know and newer schemas are preserved. A `source` field links an export to its original. A unit contract test opens the suite's shared fixture folder (`design-system/lib/suite-fixture`).
+- **Folder collections.** Each sort folder is a collection in the catalog, so RONA and KALA see the same folders. When another app renamed, deleted or changed one, NATA asks on open and applies it to the disk without overwriting anything.
+- **Project databases of the other apps** can be read (`readProjectDb`), read only.
+- **Filter bar** (rating, labels, flag, unsorted, count, Reset) over the grid and the filmstrip; compact catalog chips on thumbnails.
+- **Claude Code (MCP).** An MCP server (`node mcp/server.ts`) with tools to list, mark, plan and sort photos, manage folders, set the mode and undo. It talks to the open tab over a loopback WebSocket (off by default, Settings > Claude Code, desktop only; only NATA origins, one tab). Without a tab it can read a project folder and write marks to the catalog. Cut, deleting a folder and sorting more than 20 photos need confirmation; every call is logged in `.nata-sort-mcp-log.jsonl`.
+- **Help > Suite workflow**: a dialog with the four steps of the suite (Sort, Edit, Video, Claude Code) and "You are here" on NATA (English and Indonesian).
+- Project URLs (`/project/<id>`) with a "Resume project" screen, an external-change check of `.nata-sort-db.json` when the window returns, info toasts, tooltips with shortcuts on every icon-only control, a loading line on the splash.
+- Large folders: the grid and the filmstrip are virtualized.
+- WebKit (iPhone 14) smoke test: NATA says the browser is not supported without errors, and Settings, Help and About still work.
 
-- Filter bar above the grid (Grid) and the filmstrip (Single): Rating (minimum), Label (several), Flag, Unsorted, the count ("12 of 240") and Reset. Filters only narrow the view: arrows, folder shortcuts, `U` (next unsorted), Select all and the selection follow the photos in view, and a photo that leaves the filter because it was just marked stays until you move on. No match shows "No photos match" with "Reset filters". The filter is saved per project in localStorage and reset when another project opens; it is never written to the catalog. On a phone it is one scrollable row.
-- A damaged shared catalog shows a danger banner, "Shared catalog is damaged", with one action: "Restore from backup" when `.creative-suite.json.bak` is valid, else "Start a new catalog". The damaged file is first copied to `.creative-suite.corrupt-<time>.json` (never deleted), then the catalog is restored or started and the open-time steps (reconcile, marks, folder collections) run again. A success toast follows, an error toast on failure; close hides the banner for the session.
-- NATA follows the other apps while open: when the window becomes visible again it re-reads the catalog, reloads the marks, shows the required "Changes from another app" dialog when a folder collection changed, and one info toast "Catalog updated by {app}" when another app wrote a newer revision.
-- Tests: unknown top-level, per-file and per-collection keys survive NATA's writes, and a newer-schema catalog and its `.bak` are never written (E2-9).
-- Toasts have an `info` type (Info icon, expires like success).
-- The catalog file entry may have `source: { path, fp, app }` (the file an export was made from, E3-5). The validator accepts it (and rejects one without `fp`), `mergeCatalog` merges it per field, NATA keeps it when it moves or copies a file, and a copy's new entry carries the `source` of its original. NATA does not show it.
-- Large folders (E3-7): the grid and the filmstrip are virtualized (`@tanstack/react-virtual`), so a 2,000-photo folder keeps a bounded number of thumbnails in the DOM; keyboard navigation, selection, filter and scroll-to-current work as before. Preview object URLs are made when a photo is first shown and kept in a bounded LRU (400) instead of one per file at scan time. Fingerprinting new folder files runs 4 at a time.
+### Changed
+
+- **Design system.** NATA follows the shared guide (`design-system/`): tokens, TopBar, Launcher, SettingsDialog, ShortcutHelp, ConfirmDialog, MediaThumbnail, CanvasToolbar, ActionBar, SelectionBar, flat panels, phone sheets, Base UI primitives, one button component, calmer motion and plainer wording.
+- **Tooling.** oxlint replaces ESLint (with custom `nata/*` rules), the project is TypeScript only, every dependency is on its latest release (TypeScript 7), and the MCP server packages are dev dependencies.
+- Below 1080 px the details open from the Help menu; the catalog controls sit in their own panel section; the phone action bar reads Previous, Sort, Grid, Next.
 
 ### Fixed
 
-- Opening a folder asks for read-write access in the picker (`id: "nata-project"`). On Chrome Android the picker granted read-only access, so the shared catalog could not be written and "Could not update the shared catalog" appeared.
-- Never destroy other apps' content in a sort folder (E3-4): deleting a folder removes only NATA's files (copies are deleted, cut files go back to the project folder) and removes the directory only when it is then empty, else keeps it with an info toast ("Folder X still holds N other items, so it was kept on disk"); adding a folder with the name of an existing directory is refused ("A folder named X already exists in the project") instead of adopting it; renaming a folder that has subfolders (another app's rename) moves the whole tree.
-- Moving a photo on Chrome for Android: `FileSystemHandle.move()` exists there but throws `InvalidStateError`, so a cut failed. `moveFileHandle` now falls back to copy-then-delete when `move()` throws (folder rename already did).
+- Opening a folder asks for read-write access in the picker (`id: "nata-project"`). On Chrome Android the picker granted read-only access, so the shared catalog could not be written ("Could not update the shared catalog").
+- Other apps' content in a sort folder is never destroyed: deleting a folder removes only NATA's files and keeps the directory when anything else is in it; adding a folder named like an existing directory is refused.
+- Cut on Chrome for Android falls back to copy-then-delete when `move()` throws.
+- An unreadable `.nata-sort-db.json` is copied aside instead of being replaced; a newer database is never overwritten.
+- Phone layout, sheets, hover loupe and input-method (IME) folder names, among smaller fixes.
+
+### Security
+
+- The MCP bridge refuses messages over 2 MiB and no longer stops on a socket error; folder names read from the database are bounded and checked. Audit of 2026-11-29 and accepted risks: `docs/SECURITY.md`.
 
 ### Removed
 
-- Dead code found by knip: the unused `embla-carousel-react` dependency, the unused Checkbox component and `KbdGroup`, the unused layouts barrel, and exports nothing imported.
-- Select unsorted (desktop) and the "N selected / Clear" row above the progress bars; the count is in the status bar and the selection bars, Escape clears. On a phone, Show details moved from the top bar into the help (?) menu.
-- Phones: the tool row above the progress bars (Select unsorted, Folders, Details); Sort opens the folders and Details is in the top bar.
-- The second Single / Grid switch above the canvas (desktop and phone); the view is switched in the top bar on a desktop and in the bottom action bar on a phone.
-- The NATA / RONA / KALA switch is gone from the top bar (design system TopBar: no app switch).
-
-### Changed
-
-- `removeFolder` and `undoLastOperation` resolve to whether they succeeded, and the sorter hook exposes `sortPhotosTo`, `setMarksOf` and `getRootHandle` for the bridge; the keyboard and click paths are unchanged.
-- The MCP server's dependencies (`@modelcontextprotocol/sdk`, `ws`, `zod`) are dev dependencies: they are never in the app bundle.
-- The read-only catalog notice is an info toast (it was a success toast) and a failed catalog write is an error toast. The damaged-catalog toast became the banner above.
-- Every dependency upgraded to its latest release, including TypeScript 7.0 (the native compiler; `baseUrl` dropped from tsconfig, the `paths` are relative now), i18next 27 / react-i18next 18, vite-plugin-pwa 2, Playwright 1.65, jsdom 31, @testing-library/jest-dom 8 and @types/node 26. `glob` and `minimatch` (via workbox-build) are pinned to patched versions so `pnpm audit` stays clean. A knip check found no unused packages left.
-- The dialog-close e2e test installs its observer before pressing Escape, so it no longer misses the fade on a busy machine.
-- The project is TypeScript only: the check scripts (`scripts/*.ts`, run by Node directly) and the oxlint plugin (`oxlint/plugin.ts`) are typed and type-checked, and `theme-init` is `src/app/theme-init.ts`, compiled to the classic `/theme-init.js` by a small Vite plugin (dev and build) so it still runs before first paint under the CSP.
-- The start screen's Open folder button has no folder icon (the folder tile above it already shows one).
-- Phone single view: the photo fills the space left under its header and sits in the middle at any screen height (it used to hug the top on tall phones). The one-tap folder row above the action bar is a swipe carousel that snaps to each button, however many folders there are.
-- Phone folders sheet: sits flush on the action bar (no gap) with no drop shadow, and the bar's Sort button now toggles it (a second tap closes it).
-
-- Below 1080 px the details open and close from the help (?) menu (Show details / Hide details): a sheet on a phone, the floating right panel from 720 px. The details buttons on the canvas and the viewer toolbar are gone, and the shortcut legend shows only with the three-column layout (1080 px and up).
-- The grid's selection bar floats over the bottom of the grid and stays put while it scrolls, instead of taking a band of its own under the grid. The shortcut legend is hidden on the phone layout (under 720 px) even with a keyboard.
-- The phone's bottom action bar reads Previous, Sort, Grid, Next (Grid and Next swapped).
-- Folder colours are rounded squares instead of small dots (14 px in the folder list). On a sorted photo the folder chip in the grid and in the filmstrip (with the name too, cut with an ellipsis) and the folder badge above the single photo are filled with the folder's colour, with the folder name inside (dark text on the dark theme's light colours, white on the light theme's; at least 4.5:1, checked by `check:contrast`).
-- The catalog controls (rating, label, flag) moved from the photo info panel to their own Catalog section in the left panel, under the sort folders; on a phone they sit in the folders sheet. In the 240 px panel the flag segments size to their text and drop their icons.
-
-### Added
-
-- **Compact catalog chip on the phone filmstrip:** thumbnails of 48 px show one 16 px chip (10 px star with the rating, 6 px label dot, 10 px flag icon, words in the accessible name) instead of the full chips, so nothing is clipped.
-- **Read-only reader of the other apps' project databases:** `src/shared/lib/project-db` has `readProjectDb(app, text)` and the database file names of NATA, RONA and KALA, following the design-system contract (E3-1). It never writes or locks anything and never throws; a unit test runs every design-system fixture. No UI uses it yet.
-- **Rating, color label and flag (shared catalog):** Shift + 1 to 5 rate (the same key again clears, Shift + 0 clears), Shift + 6 to 9 set red, yellow, green or blue (purple is chosen in the Catalog section), P picks and X rejects (again to clear). Keys are matched by `KeyboardEvent.code`, so the numpad and any layout work; they act on the selected photos (else the current one), never while typing. Marks show at once on thumbnails and in a "Catalog" section of the left panel with three controls: clickable stars, a color picker ("No color" and the five colors) and a None / Picked / Rejected switch, the mouse and touch way to set them; marks are kept per catalog path, so a root file and a same-named file in a folder stay apart, and are written to `.creative-suite.json` so RONA reads them; the file is created when missing, and an entry is created only for a file that gets data. A read-only or damaged catalog disables the controls. P, X and Shift + digits can no longer be folder shortcuts; a folder that still has P or X loses that shortcut when the project opens (the folder stays) and one toast names it. The legend swaps "Next photo" for the rating keys; the shortcut guide lists all catalog keys.
-- **The project database is never replaced without a backup:** if an unusable `.nata-sort-db.json` cannot be copied aside, or it comes from a newer major version of NATA, NATA leaves the file untouched, keeps working in memory and says once that progress will not be saved in that folder. Corrupt and older files are still copied aside and rebuilt as before.
-- **Metadata follows the file:** a cut and its undo update the path in the shared catalog `.creative-suite.json`, and when a folder is opened, files that were renamed or moved outside NATA are found again by their fingerprint (SHA-256 of three 64 KB samples). A file that is gone is marked missing and keeps its metadata; when several files match, NATA asks which one it is. A damaged or newer catalog is only read, never written. The catalog is created the first time a file is moved or rated.
-- **Catalog contract:** `src/shared/lib/catalog` holds `catalogStatus` and `mergeCatalog` for the shared `.creative-suite.json` v1; a unit test runs every design-system fixture.
-
-### Changed
-
-- Phone single view: the photo fills the space left under its header and sits in the middle at any screen height (it used to hug the top on tall phones). The one-tap folder row above the action bar is a swipe carousel that snaps to each button, however many folders there are.
-- **Catalog chips follow the thumbnail's own width:** marks are always one row and never cover the selection mark; a thumbnail under 120 px wide (small grid, filmstrip) shows the compact chip, decided by a container query rather than the screen width. Colour swatches (catalog label, folder colour, accent) show the chosen one with the two rings only, no check mark.
-- **Lint rule `nata/check-param-names`:** the JSDoc `@param` names must match the signature (the migrated `jsdoc/check-param-names`), in `oxlint/plugin.js` with valid and invalid tests.
-- **Lint is oxlint:** ESLint and its plugins are removed. `pnpm lint` runs `oxlint --deny-warnings` with the rules listed in `.oxlintrc.json` (the same set the ESLint config used: TypeScript, React hooks and React Compiler rules, fast refresh, JSDoc, import boundaries). `jsdoc/require-jsdoc`, which oxlint does not ship, is the project rule `nata/require-jsdoc` in `oxlint/plugin.js`, with a valid and an invalid test. Disable comments are `oxlint-disable`.
-- **Shared components, no duplicates:** the inline messages use one `Banner` (new `success` tone; the old `Alert` is removed), the colour circles of the folder palette and the accent picker are one `SwatchRadio` (the accent picker now shows the keyboard focus ring), the activity indicator uses `Spinner`, the toast's close button is a `Button`, and the two-tone focus ring is `focus-ring` / `focus-ring-inset` in `globals.css`. Behaviour, texts and aria are unchanged.
-- **Token guard:** `pnpm check:tokens` fails when a file under `src/` gains a colour literal (hex, `rgb()`, `hsl()`, `oklch()`…); the baseline is `scripts/token-literals-baseline.json` (currently empty). `pnpm check` chains lint, typecheck and the `check:*` scripts.
-- **Settings dialog:** the line under the "Settings" title is gone, as in the design system; only the vertical divider between the section list and the content remains.
-
-### Restored
-
-Features the design-system adjustments had removed or replaced are back, with the suite look:
-
-- **Statistics** show the "ok" and "failed" operation tallies again, as key/value rows.
-- **The error screen** has its "Reload" button next to "Try again".
-- **Thumbnails (grid and filmstrip):** a click opens the photo again, and a check button at the top left selects
-  it (on hover or focus, on touch screens, and always while selected). Ctrl or ⌘ + click toggles and
-  Shift + click selects a range. The filmstrip can select again, from the single view.
-- **Folder shortcut:** clicking the key badge of a folder records a new key again (its hint is the tooltip).
-  Change shortcut in the ⋮ menu stays as a second way.
-- **File info** lists ISO, shutter and aperture as three rows again.
-- **One-tap sort on phones:** a row with one button per folder (colour dot, name, Copy or Move icon) sits above
-  the ActionBar, or "Add a folder to start sorting" when there is none. The Sort button of the ActionBar stays.
-- **The canvas tool row** has the Single/Grid switch, the selected count, Clear and (on phones) Folders back,
-  where they were before; the top bar and the phone bar keep their copies.
-
-### Changed
-
-- Phone single view: the photo fills the space left under its header and sits in the middle at any screen height (it used to hug the top on tall phones). The one-tap folder row above the action bar is a swipe carousel that snaps to each button, however many folders there are.
-- **The grid is flat.** It sits directly in the canvas column with 12 px of padding, without a bordered box around it.
-- **The loading splash is just the mark.** The 48 px NATA mark on the page background, with no progress bar,
-  and it fades out in 200 ms when the app is ready (at once with Reduce motion).
-- **The shortcut legend hides only on touch-only screens** (it used to need a mouse), and its x button turns
-  the "Show shortcut hints" setting off.
-- **Sort folder rows follow the panel guide.** Each row is 40 px: a colour dot, the name, how many photos are in
-  it, its key, and a ⋮ menu (Change shortcut, Change color, Delete, which still asks first). A click on the
-  row sorts the photo you are viewing into it. A folder's colour can now be changed (it is only the dot).
-  Undo and Unsorted sit side by side, the same width.
-  Change color opens a small popover under the ⋮ button with the eight folder colours (arrow keys move,
-  Escape closes).
-- **Phones get the suite's ActionBar.** Under 720 px a bottom bar with Previous, Sort (the main action, it opens
-  the folders sheet), Next and the Single/Grid switch replaces the folder buttons; with photos selected in
-  the grid it becomes "N selected", a folder action and Cancel. Sorting into a folder is now Sort, then the
-  folder's Sort button.
-- **Statistics and the recent log follow the panel guide.** Statistics is the progress bar and Total, Sorted
-  and Left rows (no tiles, no "ok" line); the log is up to three rows of an icon, a sentence and the time.
-- **Selected photos get the suite's SelectionBar.** A pill floats at the bottom centre of the grid: "N selected",
-  one action that opens the folders to copy or move the selection into, and a button that clears it
-  (Escape too). The count and Clear in the toolbar are gone.
-- **The viewer has the suite's CanvasToolbar.** One pill at the bottom right of the canvas: zoom out, the zoom
-  percentage (pressing it goes back to the fitted photo), zoom in, fit to screen and, between 720 and 1079 px,
-  a button that shows the details panel. It is hidden on phones, which pinch to zoom.
-- **The canvas column follows the suite's AppShell.** The file name and its sort status and format badges sit in
-  a 40 px head above the canvas instead of inside a bordered card, the canvas has no corners or outline, and
-  the previous and next buttons are round tonal buttons at the edges for a fine pointer.
-- **The workspace layout follows the width, as the suite's AppShell does.** From 1080 px: the folder panel, the
-  canvas and the info panel. From 720 px: the folder panel and the canvas, with the info panel floating in
-  from the right (no scrim; its toolbar button or Escape closes it). Below 720 px: the phone layout, where
-  the panels are sheets. The status bar shows from 720 px, and a screen is no longer treated as a phone or a
-  desktop by its pointer.
-  The button that opens the info panel is an icon button ("Show details") with a tooltip.
-- **View switch, top bar centre and filmstrip, adjusted.** After a pointer choice the Single | Grid switch gives the
-  focus back to the page, so the arrow keys keep moving between photos; the switch sits in the space between
-  the project name and the right group instead of over the bar; the filmstrip is a strip at the bottom of
-  the canvas column, as wide as it, with a line above only.
-- **The filmstrip follows the suite's Filmstrip.** It is 88 px high (64 px on phones) with 3:2 items that go to
-  that photo on a click or tap; the photo being viewed has a 2 px accent outline. It no longer has check
-  boxes or selects photos (that is the grid's job).
-- **The side panels are flat.** Sort folders, Photo info, Recent log and Statistics are sections of a 240 px
-  left and a 280 px right panel, separated by lines, instead of cards (the suite's PanelSection).
-- **The workspace top bar follows the suite's TopBar.** Logo, the project name, then the Single | Grid
-  switch centred on the bar (it moves into the editor's toolbar on phones and tablets), and on the right
-  the activity indicator (narrow screens), Close project, the suite switcher, Help and Settings.
-- **Help is a menu.** The help button opens a menu with Keyboard shortcuts (key ?) and About NATA; the settings
-  button opens Settings on the tab used last, About at first.
-- **Grid thumbnails select the way the suite's MediaThumbnail does.** A click selects only that photo, Ctrl or
-  ⌘ adds or removes it, Shift selects a range, and a double click or Enter opens it. The checkbox in the
-  corner is gone (the 2 px outline and the mark at the top right show the selection). The filmstrip still
-  opens a photo on a click.
-  On a touch screen a tap opens a photo, a long press starts selecting, and while something is selected a
-  tap adds or removes it.
-- **Failures are danger toasts only.** The activity indicator no longer has a failed state.
-- **Thumbnails follow the suite's MediaThumbnail.** The picture sits on the canvas with 12 px corners, a 1 px
-  outline (2 px accent when it is the current or a selected one) is drawn over it, the sort status is a dark
-  chip at the bottom left, and in the grid the file name is under the picture.
-- **Badges, empty screens and the update message follow the suite.** Badges have only the neutral and accent
-  tones and status dots; empty and error screens show an icon, a title, one sentence and one button (the
-  error pages keep one button each: Try again, Reload, Back to home); the "new version" message is the
-  suite's Banner with a title and what reloading does.
-- **The text field has the suite's Input form.** The Add folder field has its label above, a folder marker
-  inside the box, the error under the box in the error colour, and the focus ring and error border on the
-  whole box.
-- **Deleting a folder uses the suite's ConfirmDialog.** Question, a sentence about what happens, then one row of
-  actions: "Keep folder" on the left and "Delete folder" (danger, with a trash icon) on the right. Dialog
-  actions are always one row now, also on phones.
-- **Activity indicator moves to the status bar on desktop.** "Saved" and what is happening (saving, sorting,
-  reading a folder) now sit at the left of the status bar, and the top bar no longer carries it with a
-  project open on a wide screen; on narrower screens it stays in the top bar.
-- **File info is a list.** The Photo info panel shows File and Camera groups of key and value rows
-  (exposure is one row) instead of tiles, and an empty value reads "None".
-- **The start screen's top bar follows the Launcher guide.** Two icon buttons on the right (Shortcuts and
-  help, then Settings, which opens on About) replace the combined Help & settings button, and the suite
-  switcher is only in the workspace's top bar. The recent-projects card has 12 px corners and the footer
-  is one 12 px row, 16 px from the bottom.
-  The left column lines up with the top of the frame (centred only when there are no recent projects), and
-  each recent row has its open button and a separate small ⋮ menu button, with no arrow.
-- **Settings follow the suite's SettingsDialog.** Appearance now reads Language (a select, with its hint),
-  Theme (Light or Dark with icons), Accent color (three round swatches with a check, its hint below) and Reduce
-  animations (a switch with its hint). The sections are ordered About, Appearance, Shortcuts, Changelog.
-  The dialog is at most 720 px wide and its scrollbars are thin. The selected section in the list has a neutral background instead of the accent
-  line, the content area is a fixed 408 px that scrolls on its own, and About lists the database format.
-- **The start screen follows the redesigned Launcher.** Two equal columns once there is room (one on a
-  phone): the logo, title and sentence with the recent projects on the left, and on the right a dashed
-  frame holding the "Open folder" button and the drag hint. Pressing the frame around the button also
-  opens the picker. Recent projects are now a card of full-width rows (the whole row opens the project;
-  the ⋮ menu still removes it). The logo piece on the frame's corner is larger and ringed in the
-  background colour.
-  On a touch screen the frame has no folder tile, a solid outline and no drag hint, since a folder cannot be
-  dragged there.
-  The block now sits in the middle of the screen, at most 1000 px wide (the frame is half of it minus the
-  gap), and the footer is pinned to the bottom of the screen in one row.
-  The footer also has an "About" link that opens Settings on the About tab.
-- **Shortcut guide in the suite's new form.** Settings > Shortcuts now groups the shortcuts (Sort, Navigate,
-  Select photos, General) and lists only ones that work in NATA. The legend under the canvas gains a
-  "All shortcuts" hint. Press `?` anywhere (outside a text field) to open the guide, or Ctrl/⌘+`,` to open
-  Settings; `?` can no longer be given to a folder. The toast region now carries `data-position`
-  (bottom centre on a phone, bottom right otherwise).
-- **Follows the suite design guide** (`design-system/`, shared with RONA and KALA). Dark is the default
-  and there are two themes, Dark and Light (`data-theme` on `<html>`; no "follow the system" option).
-  Primary buttons are white on a darker teal fill, delete buttons white on crimson, and hover only
-  applies to a mouse. Settings now offers an **Accent colour** (teal, ember or blue) and **Reduce motion**.
-- **Reduce motion is an app setting**, not the device one. It stops slides and scales and keeps fades.
-- **Fewer animations.** Anything you do by keyboard (sorting with 1-9, Space, U, arrows) no longer
-  animates: no photo fade, filmstrip glide, badge pop or log slide. Opening and closing a project is
-  quicker (200-360 ms) and fades.
-- **Plainer wording.** Sentence case in English, "kamu" instead of "Anda" in Indonesian, no emoji,
-  and the start action is **Open folder** (**Buka folder**).
-- **Dialogs, tooltips and menus** are built on Base UI (new dependency `@base-ui/react`, about +53 KB
-  gzip across the app's chunks). Tooltips have a tail, wait 300 ms on hover, appear at once on
-  keyboard focus and flip to stay on screen. Menus and dialogs open from where they belong.
-- **Folders no longer fill buttons with colour.** The batch bar, the phone action bar, thumbnails and
-  the viewer show a small colour dot next to the folder name; the colours are a new palette that does
-  not clash with the accent. Saved projects keep their folders and get the nearest new colour.
-- **A selected photo** shows a small teal square in its top-right corner as well as its outline.
-- **The main shortcuts are shown under the canvas** on desktop. Hide them with the X, or switch them
-  back on in Settings > Appearance.
-- **On a phone the folder panel docks** above the action bar instead of covering the screen, so the
-  photo stays in view and the sort buttons keep working.
-- **One button component.** Buttons come in six shapes (elevated, flat, tonal, outlined, text, plain),
-  three colours and three sizes (32, 40 and 48 px; at least 44 px on a touch screen), with round icon
-  buttons that carry their own tooltip. Inputs, tabs and the move-mode switch share the 40 px height.
-- **Tabs and segmented controls** (theme, accent, language, Copy/Cut) are built on Base UI, with a line
-  or highlight that slides to the chosen option.
-- **A suite switcher** in the top bar links to RONA and KALA. They open in a new tab; pick the same
-  project folder there.
-- **A photo follows your finger** when you swipe on a phone, and snaps back if you do not go far enough.
-- **Menus opened with the keyboard appear at once.** Settings loads when you first open it, so the
-  first download is smaller.
-- **Phones, tidier.** The folder panel is shorter (40% of the screen, 35% on a short one), the toolbar
-  is icons only, toasts sit at the bottom above the action bar, and the shortcut legend and its setting
-  only appear where there is a mouse.
-- **A new start screen.** One title, one sentence, the recent projects, and one main action: a framed
-  **Open folder** target with the logo's teal piece on its corner. You can also drag a project folder
-  onto it. Everything rises in once; the top bar shows the open project's name.
-- **Phones.** Taps no longer flash, controls do not select their text on a long press, the page no
-  longer pulls to refresh behind the app, and toasts and sheets keep clear of the notch and home bar.
-
-### Fixed
-
-- Typing a folder name with an input method (Japanese, Chinese, Korean): the Enter that confirms a character candidate no longer adds the folder with a half-typed name.
-- **Hover loupe shows the spot under the cursor:** when a photo does not fill the viewer (empty bands beside or above it), the loupe stretched it over the whole box and magnified the wrong place; it now measures the drawn photo, and over an empty band it hides.
-- **Phone sheets have no empty band on top:** the info and folders sheets now start with one 44 px head row (the handle in the middle, close on the right, as in the design-system phone sheet head) instead of padding that pushed the handle and content down, and the first panel section in a sheet no longer draws a line under the handle.
-
-- On a phone narrower than 480 px the activity indicator in the top bar is just its icon (check or spinner),
-  with the full text as its name and tooltip, so it no longer crowds the project name.
-- A focused text field shows one focus ring around its box, not a second one on the input inside it.
-- On a phone the filmstrip has no visible scrollbar and sits right on top of the action bar, and the two tool
-  buttons above the canvas (select unsorted, show details) are the same small text icon buttons.
-- **An unreadable project file is no longer lost.** If `.nata-sort-db.json` is corrupt, in the wrong
-  format or from an incompatible version, NATA used to rebuild the database over it. It now keeps the
-  original next to it as `.nata-sort-db.unreadable-<time>.json` first and says so.
-- On a phone, the start screen's footer is no longer covered by the "ready to work offline" toast: the
-  toast sits at the bottom edge there (no action bar) and the Launcher leaves room beneath its footer.
-- The install-dialog screenshots (`public/screenshots/`) show the current interface.
+- Dead code (unused carousel dependency, Checkbox, `KbdGroup`), the NATA / RONA / KALA switch in the top bar, the second Single / Grid switch, and the phone tool row above the progress bars.
 
 ## [2.7.0] - 2026-10-24
 
