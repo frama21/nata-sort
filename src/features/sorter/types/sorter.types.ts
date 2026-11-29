@@ -22,7 +22,6 @@ export interface PhotoFile {
   name: string
   handle: FileSystemFileHandle
   file: File
-  url: string | null
   size: number
   format: FileFormatConfig
   /** May be a lightweight placeholder until metadata is lazily extracted. */

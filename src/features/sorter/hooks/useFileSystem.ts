@@ -3,7 +3,6 @@ import debounce from "lodash.debounce"
 
 import {
   isSupportedImage,
-  isPreviewable,
   getFileFormatInfo,
   decodeRawImage,
   decodeRawThumbnail,
@@ -34,6 +33,7 @@ import { addStatus, clearStatus } from "@/shared/stores/status.store"
 import { t } from "@/shared/i18n"
 import { haptic } from "@/shared/lib/haptics"
 import { validateFolderName } from "../utils/folder-name.utils"
+import { dropPhotoUrl, revokeAllPhotoUrls } from "../utils/photo-url.utils"
 import { applyAssign, clearSortFolder, moveFileHandle, type ClearedFolder } from "../utils/file-ops.utils"
 import { reconcileOnOpen, resolveAmbiguity, trackMoves, type Ambiguity } from "../utils/catalog-track.utils"
 import { hasValidBackup, readCatalog, recoverCatalog, type CatalogWrite } from "../services/catalog.service"
@@ -299,10 +299,7 @@ export const useFileSystem = (): FileSystemHook => {
 
   // === BLOB URL LIFECYCLE: revoke to avoid leaking across reloads/unmount ===
   const revokeAllUrls = useCallback(() => {
-    setPhotos(prev => {
-      prev.forEach(p => p.url && URL.revokeObjectURL(p.url))
-      return prev
-    })
+    revokeAllPhotoUrls()
     setRawPreviewUrls(prev => {
       prev.forEach(url => URL.revokeObjectURL(url))
       return new Map()
@@ -577,7 +574,6 @@ export const useFileSystem = (): FileSystemHook => {
               continue
             }
             const formatInfo = getFileFormatInfo(entry.name)!
-            const canPreview = isPreviewable(entry.name)
             const key = entry.name
 
             // Use cached metadata if present; otherwise a lightweight placeholder.
@@ -595,7 +591,6 @@ export const useFileSystem = (): FileSystemHook => {
               name: entry.name,
               handle: entry,
               file,
-              url: canPreview ? URL.createObjectURL(file) : null,
               size: file.size,
               format: formatInfo,
               metadata
@@ -1691,9 +1686,9 @@ export const useFileSystem = (): FileSystemHook => {
   const recreatePreviewUrl = useCallback((photoKey: string) => {
     setPhotos(prev =>
       prev.map(p => {
-        if (p.key !== photoKey || !p.url) return p
-        URL.revokeObjectURL(p.url)
-        return { ...p, url: URL.createObjectURL(p.file) }
+        if (p.key !== photoKey || !p.format.previewable) return p
+        dropPhotoUrl(p)
+        return { ...p }
       })
     )
   }, [])

@@ -2,7 +2,6 @@
   "common.undo": "Urungkan",
   "common.close": "Tutup",
   "common.loading": "Memuat…",
-  "grid.loadingMore": "Memuat {visible}/{total}…",
   "common.clear": "Bersihkan",
   "common.retry": "Coba lagi",
   "common.sort": "Sortir",

@@ -2,7 +2,6 @@
   "common.undo": "Undo",
   "common.close": "Close",
   "common.loading": "Loading…",
-  "grid.loadingMore": "Loading {visible}/{total}…",
   "common.clear": "Clear",
   "common.retry": "Try again",
   "common.sort": "Sort",

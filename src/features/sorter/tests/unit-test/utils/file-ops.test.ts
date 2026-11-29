@@ -13,7 +13,6 @@ const photoIn = (dir: MemoryDirectoryHandle, name: string, content = "data"): Ph
     name,
     handle: handle as unknown as FileSystemFileHandle,
     file: new File([content], name),
-    url: null,
     size: content.length,
     format: { extensions: [".jpg"], label: "JPEG", category: "standard", previewable: true },
     metadata: { fileSize: content.length, megapixels: 0, isVideo: false, dimensions: { width: 0, height: 0 } }

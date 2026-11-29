@@ -16,9 +16,12 @@ All notable changes to this project are documented in this file.
 - NATA follows the other apps while open: when the window becomes visible again it re-reads the catalog, reloads the marks, shows the required "Changes from another app" dialog when a folder collection changed, and one info toast "Catalog updated by {app}" when another app wrote a newer revision.
 - Tests: unknown top-level, per-file and per-collection keys survive NATA's writes, and a newer-schema catalog and its `.bak` are never written (E2-9).
 - Toasts have an `info` type (Info icon, expires like success).
+- The catalog file entry may have `source: { path, fp, app }` (the file an export was made from, E3-5). The validator accepts it (and rejects one without `fp`), `mergeCatalog` merges it per field, NATA keeps it when it moves or copies a file, and a copy's new entry carries the `source` of its original. NATA does not show it.
+- Large folders (E3-7): the grid and the filmstrip are virtualized (`@tanstack/react-virtual`), so a 2,000-photo folder keeps a bounded number of thumbnails in the DOM; keyboard navigation, selection, filter and scroll-to-current work as before. Preview object URLs are made when a photo is first shown and kept in a bounded LRU (400) instead of one per file at scan time. Fingerprinting new folder files runs 4 at a time.
 
 ### Fixed
 
+- Never destroy other apps' content in a sort folder (E3-4): deleting a folder removes only NATA's files (copies are deleted, cut files go back to the project folder) and removes the directory only when it is then empty, else keeps it with an info toast ("Folder X still holds N other items, so it was kept on disk"); adding a folder with the name of an existing directory is refused ("A folder named X already exists in the project") instead of adopting it; renaming a folder that has subfolders (another app's rename) moves the whole tree.
 - Moving a photo on Chrome for Android: `FileSystemHandle.move()` exists there but throws `InvalidStateError`, so a cut failed. `moveFileHandle` now falls back to copy-then-delete when `move()` throws (folder rename already did).
 
 ### Removed

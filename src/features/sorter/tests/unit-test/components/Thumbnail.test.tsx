@@ -7,8 +7,8 @@ import type { PhotoFile } from "../../../types/sorter.types"
 const photo = {
   key: "a.jpg",
   name: "a.jpg",
-  url: "blob:a",
-  format: { category: "image", label: "JPG" }
+  file: new File([], "a.jpg"),
+  format: { category: "image", label: "JPG", previewable: true }
 } as unknown as PhotoFile
 
 const setup = (isSelected = false) => {
@@ -27,6 +27,8 @@ const setup = (isSelected = false) => {
   )
   return { onSelect, onOpen, thumb: screen.getByRole("button", { name: "a.jpg" }) }
 }
+
+vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:a", revokeObjectURL: () => {} }))
 
 describe("Thumbnail (click opens, a check button selects)", () => {
   it("a click opens the photo; Ctrl or ⌘ toggles and Shift selects a range", () => {

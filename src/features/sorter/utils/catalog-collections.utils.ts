@@ -59,6 +59,9 @@ const listMedia = async (dir: FileSystemDirectoryHandle): Promise<{ name: string
   return out
 }
 
+/** Files fingerprinted at the same time (each reads three 64 KB samples). */
+const FINGERPRINT_CONCURRENCY = 4
+
 const idByPath = (c: Catalog) => new Map(Object.entries(c.files).map(([id, f]) => [f.path, id]))
 
 /**
@@ -82,13 +85,17 @@ export const syncFolderCollections = async (
     const known = await readCatalog(root)
     const paths = known.catalog ? idByPath(known.catalog) : new Map<string, string>()
     const fresh = new Map<string, Omit<CatalogFile, "path" | "rating" | "colorLabel" | "flag" | "keywords">>()
-    for (const { folder, files } of listed) {
-      for (const { name, file } of files) {
-        const path = `${folder.name}/${name}`
-        if (!paths.has(path))
-          fresh.set(path, { size: file.size, mtime: file.lastModified, fp: await fingerprint(file) })
+    const todo = listed.flatMap(({ folder, files }) =>
+      files.map(({ name, file }) => ({ path: `${folder.name}/${name}`, file })).filter(x => !paths.has(x.path))
+    )
+    let next = 0
+    const worker = async () => {
+      while (next < todo.length) {
+        const { path, file } = todo[next++]
+        fresh.set(path, { size: file.size, mtime: file.lastModified, fp: await fingerprint(file) })
       }
     }
+    await Promise.all(Array.from({ length: Math.min(FINGERPRINT_CONCURRENCY, todo.length) }, worker))
     const removed = new Set(opts.removedIds ?? [])
     const drop = new Set(opts.dropPaths ?? [])
     const result = await updateCatalog(root, c => {

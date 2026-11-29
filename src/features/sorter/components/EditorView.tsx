@@ -15,6 +15,7 @@ import { useMediaQuery } from "@/shared/lib/useMediaQuery"
 
 import { ContentViewer } from "./ContentViewer"
 import { FilterBar } from "./FilterBar"
+import { photoUrl } from "../utils/photo-url.utils"
 import { Filmstrip } from "./Filmstrip"
 import { GridView } from "./GridView"
 import { BatchActionBar } from "./BatchActionBar"
@@ -133,7 +134,7 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
   // Images are worth decoding ahead; video is not, and RAW has no URL until it is decoded.
   const previewUrlAt = (index: number | null) => {
     const p = index === null ? undefined : fs.photos[index]
-    return p && p.format.category !== "video" ? p.url : null
+    return p && p.format.category !== "video" ? photoUrl(p) : null
   }
 
   // With a multi-selection active, sorting (folder button or shortcut) applies to

@@ -52,7 +52,11 @@ test("the neighbouring photos are decoded ahead of time", async ({ page }) => {
 test("returning to the grid centres it on the current photo", async ({ page }) => {
   await page.getByRole("radio", { name: "Grid" }).click()
   const thumb = page.getByRole("button", { name: "photo_070.png", exact: true })
-  await thumb.scrollIntoViewIfNeeded()
+  // The grid is virtualized: scroll its own viewport until the row is mounted.
+  await page
+    .locator('[data-slot="scroll-area-viewport"]')
+    .first()
+    .evaluate(el => el.scrollTo(0, el.scrollHeight))
   await thumb.click() // a click opens the photo
   await expect(page.getByRole("img", { name: "photo_070.png" })).toBeVisible()
 

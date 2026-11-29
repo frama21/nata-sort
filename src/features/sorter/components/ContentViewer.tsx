@@ -11,6 +11,7 @@ import { useZoomPan } from "../hooks/useZoomPan"
 import { isInsideModal } from "@/shared/lib/modal"
 import { catalogAction } from "../utils/catalog-marks.utils"
 import { cn } from "@/shared/lib/utils"
+import { photoUrl } from "../utils/photo-url.utils"
 import { isReservedShortcutKey } from "../utils/shortcut.utils"
 import type { PhotoFile } from "../types/sorter.types"
 import { LOUPE_SIZE, LOUPE_ZOOM } from "../constants/sorter.constants"
@@ -92,8 +93,9 @@ export const ContentViewer = ({
   }
 
   const isRaw = photo?.format.category === "raw"
-  const hasPreview = Boolean(photo?.url) || rawPreviewUrl !== null
-  const displayUrl = photo?.url || rawPreviewUrl
+  const photoSrc = photo ? photoUrl(photo) : null
+  const hasPreview = Boolean(photoSrc) || rawPreviewUrl !== null
+  const displayUrl = photoSrc || rawPreviewUrl
   const isVideo = photo?.format.category === "video"
   // A RAW with no preview yet that has not failed is still being decoded.
   const rawPending = isRaw && !hasPreview && !rawFailed

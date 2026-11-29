@@ -6,6 +6,7 @@ import { SelectionMark } from "@/shared/components/ui/selection-mark"
 import { cn } from "@/shared/lib/utils"
 import { ThumbCatalogChips, ThumbCompactChip } from "@/shared/components/ui/catalog-marks"
 import { WithTooltip } from "@/shared/components/ui/tooltip"
+import { photoUrl } from "../utils/photo-url.utils"
 import type { Marks } from "../utils/catalog-marks.utils"
 import type { PhotoFile } from "../types/sorter.types"
 
@@ -78,7 +79,7 @@ export const Thumbnail = ({
   const { t } = useTranslation()
   const isVideo = photo.format.category === "video"
   const isRaw = photo.format.category === "raw"
-  const thumbSrc = isVideo ? null : isRaw ? (rawPreviewUrl ?? null) : photo.url
+  const thumbSrc = isVideo ? null : isRaw ? (rawPreviewUrl ?? null) : photoUrl(photo)
 
   const placeholder = (
     <span className="flex h-full w-full flex-col items-center justify-center gap-1 text-muted-foreground">

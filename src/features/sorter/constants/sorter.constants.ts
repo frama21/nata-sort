@@ -78,6 +78,3 @@ export const RESERVED_SHORTCUT_KEYS: Record<string, string> = {
 /** Desktop hover magnifier ("loupe") geometry. */
 export const LOUPE_SIZE = 176
 export const LOUPE_ZOOM = 2.5
-
-/** Photos rendered per infinite-scroll page in the grid view. */
-export const PAGE_SIZE = 60

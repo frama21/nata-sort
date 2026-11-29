@@ -1,11 +1,10 @@
-import { useEffect, useRef, useState } from "react"
-import { useTranslation } from "react-i18next"
-import { PAGE_SIZE } from "../constants/sorter.constants"
+import { useEffect, useRef } from "react"
+import { useVirtualizer } from "@tanstack/react-virtual"
 
 import { Thumbnail } from "./Thumbnail"
 import type { Marks } from "../utils/catalog-marks.utils"
 import { ScrollArea } from "@/shared/components/ui/scroll-area"
-import { Spinner } from "@/shared/components/ui/spinner"
+import { useMediaQuery } from "@/shared/lib/useMediaQuery"
 import type { PhotoFile, SortedMapping } from "../types/sorter.types"
 
 interface GridViewProps {
@@ -20,13 +19,20 @@ interface GridViewProps {
   onSelect: (index: number, mode: "toggle" | "range") => void
 }
 
-/** How many thumbnails to render per "page" (grows as the user scrolls). */
+/** Columns by viewport width (Tailwind sm, md, lg and xl). */
+const useColumns = (): number => {
+  const xl = useMediaQuery("(min-width: 1280px)")
+  const lg = useMediaQuery("(min-width: 1024px)")
+  const md = useMediaQuery("(min-width: 768px)")
+  const sm = useMediaQuery("(min-width: 640px)")
+  return xl ? 8 : lg ? 6 : md ? 5 : sm ? 4 : 3
+}
 
 /**
- * A responsive grid of every photo for bulk overview and multi-selection. It
- * renders inside a ScrollArea and only mounts a window of thumbnails at a
- * time — more are appended (with a loader) as the sentinel scrolls into view, so
- * a folder of thousands of photos stays light.
+ * A responsive grid of every photo for bulk overview and multi-selection. Only the rows near the viewport are in
+ * the DOM (virtualized), so a folder of thousands of photos stays light. Each row is measured, so the layout
+ * follows the width.
+ * @returns The grid.
  */
 export const GridView = ({
   photos,
@@ -39,51 +45,32 @@ export const GridView = ({
   onOpen,
   onSelect
 }: GridViewProps) => {
-  const { t } = useTranslation()
   const viewportRef = useRef<HTMLDivElement>(null)
-  const sentinelRef = useRef<HTMLDivElement>(null)
   const total = photos.length
-  const [visible, setVisible] = useState(PAGE_SIZE)
-  const [trackedTotal, setTrackedTotal] = useState(total)
-
-  // Render-phase state adjustment (no effect, no cascading render):
-  // reset the window when the photo set changes, and always keep the current
-  // photo inside the rendered window.
-  if (total !== trackedTotal) {
-    setTrackedTotal(total)
-    setVisible(Math.min(total, PAGE_SIZE))
-  } else if (currentIndex >= visible && currentIndex < total) {
-    setVisible(Math.min(total, Math.ceil((currentIndex + 1) / PAGE_SIZE) * PAGE_SIZE))
-  }
-
-  const hasMore = visible < total
+  const cols = useColumns()
+  const rows = Math.ceil(total / cols)
+  // oxlint-disable-next-line react/incompatible-library -- the virtualizer is read inline each render, never memoized
+  const virtualizer = useVirtualizer({
+    count: rows,
+    getScrollElement: () => viewportRef.current,
+    // A 3:2 picture in a cell, 4 px, and the 16 px name; a measured row replaces this.
+    estimateSize: () => {
+      const width = (viewportRef.current?.clientWidth ?? 960) - 24
+      return Math.round(((width - (cols - 1) * 8) / cols) * (2 / 3)) + 20
+    },
+    gap: 8,
+    paddingStart: 12,
+    paddingEnd: 80, // room at the end so the selection bar never covers the last row
+    overscan: 3
+  })
 
   // Coming back from the single view, centre the grid on the current photo instead of the top.
   // Scrolls the grid's own viewport only, so the page toolbar above never moves.
   useEffect(() => {
-    const root = viewportRef.current
-    const el = root?.querySelector<HTMLElement>('[aria-current="true"]')
-    if (!root || !el) return
-    root.scrollTop +=
-      el.getBoundingClientRect().top - root.getBoundingClientRect().top - (root.clientHeight - el.offsetHeight) / 2
+    if (currentIndex > 0 && currentIndex < total)
+      virtualizer.scrollToIndex(Math.floor(currentIndex / cols), { align: "center", behavior: "auto" })
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-
-  // Append the next page when the sentinel scrolls near the viewport bottom.
-  useEffect(() => {
-    if (!hasMore) return
-    const root = viewportRef.current
-    const sentinel = sentinelRef.current
-    if (!root || !sentinel) return
-
-    const io = new IntersectionObserver(
-      entries => {
-        if (entries.some(e => e.isIntersecting)) setVisible(v => Math.min(v + PAGE_SIZE, total))
-      },
-      { root, rootMargin: "300px" }
-    )
-    io.observe(sentinel)
-    return () => io.disconnect()
-  }, [hasMore, total])
 
   if (total === 0) return null
 
@@ -92,35 +79,39 @@ export const GridView = ({
       viewportRef={viewportRef}
       className="h-[72dvh] animate-fade-in min-[720px]:h-auto min-[720px]:min-h-0 min-[720px]:flex-1"
     >
-      {/* Room at the end so the selection bar never covers the last row. */}
-      <div className="grid grid-cols-3 gap-2 p-3 pb-20 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8">
-        {photos.slice(0, visible).map((photo, i) => (
-          <Thumbnail
-            key={photo.key}
-            photo={photo}
-            index={i}
-            size="md"
-            isCurrent={i === currentIndex}
-            isSelected={selectedKeys.has(photo.key)}
-            folderMeta={getFolderMeta(sortedPhotos[photo.key])}
-            marks={catalogMarks?.get(photo.key)}
-            rawPreviewUrl={rawPreviewUrls.get(photo.key)}
-            onOpen={onOpen}
-            onSelect={onSelect}
-          />
+      <div className="relative w-full" style={{ height: virtualizer.getTotalSize() }}>
+        {virtualizer.getVirtualItems().map(row => (
+          <div
+            key={row.key}
+            ref={virtualizer.measureElement}
+            data-index={row.index}
+            className="absolute top-0 left-0 grid w-full gap-2 px-3"
+            style={{
+              gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
+              transform: `translateY(${row.start}px)`
+            }}
+          >
+            {photos.slice(row.index * cols, row.index * cols + cols).map((photo, c) => {
+              const i = row.index * cols + c
+              return (
+                <Thumbnail
+                  key={photo.key}
+                  photo={photo}
+                  index={i}
+                  size="md"
+                  isCurrent={i === currentIndex}
+                  isSelected={selectedKeys.has(photo.key)}
+                  folderMeta={getFolderMeta(sortedPhotos[photo.key])}
+                  marks={catalogMarks?.get(photo.key)}
+                  rawPreviewUrl={rawPreviewUrls.get(photo.key)}
+                  onOpen={onOpen}
+                  onSelect={onSelect}
+                />
+              )
+            })}
+          </div>
         ))}
       </div>
-
-      {hasMore && (
-        <div
-          ref={sentinelRef}
-          aria-live="polite"
-          className="flex items-center justify-center gap-2 py-4 text-sm text-muted-foreground"
-        >
-          <Spinner className="size-4" />
-          {t("grid.loadingMore", { visible, total })}
-        </div>
-      )}
     </ScrollArea>
   )
 }
