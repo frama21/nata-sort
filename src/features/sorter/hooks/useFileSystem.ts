@@ -109,7 +109,7 @@ const noticeCatalog = (result: CatalogWrite | "failed" | "none" | "valid", shown
 const NO_PINNED: ReadonlySet<string> = new Set()
 
 /** How many photos of one assign went through, and how many failed. */
-export interface AssignResult {
+interface AssignResult {
   ok: number
   failed: number
 }

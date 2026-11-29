@@ -17,8 +17,7 @@ export interface CallExtra {
   progress?: (progress: number, message?: string) => void
 }
 
-export const DEFAULT_LIMIT = 200
-export const MAX_LIMIT = 1000
+const DEFAULT_LIMIT = 200
 
 /**
  * Whether a call goes to the connected tab: a tab with a project is connected, and `project_path` (if given)

@@ -14,7 +14,7 @@ export const photoNames = z.array(z.string().min(1).max(255)).min(1).max(5000).d
 export const folderName = z.string().min(1).max(200).describe("Name of a sort folder")
 
 /** Which photos: explicit names, or every photo that matches a filter. */
-export const where = z
+const where = z
   .object({
     unsorted: z.boolean().optional().describe("Only photos not sorted into a folder yet"),
     min_rating: z.number().int().min(0).max(5).optional(),

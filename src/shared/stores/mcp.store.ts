@@ -5,7 +5,7 @@ import { MCP_BRIDGE_PORTS } from "../../../design-system/lib/mcp-bridge"
 /** Where the Claude Code bridge stands (design-system/components/SettingsDialog, "Claude Code"). */
 export type McpStatus = "off" | "waiting" | "connected" | "other-tab"
 
-export const DEFAULT_MCP_PORT = MCP_BRIDGE_PORTS["nata-sort"]
+const DEFAULT_MCP_PORT = MCP_BRIDGE_PORTS["nata-sort"]
 export const isMcpPort = (n: number) => Number.isInteger(n) && n >= 1024 && n <= 65535
 
 const STORAGE_KEY = "nata.mcp"

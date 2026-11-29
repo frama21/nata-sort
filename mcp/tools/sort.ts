@@ -6,7 +6,7 @@ import { usesTab, type CallExtra, type Ctx } from "./context.ts"
 import { folderName, selection } from "./schemas.ts"
 
 /** Sorting more photos than this at once needs the user's confirmation, even in Copy mode. */
-export const CONFIRM_ABOVE = 20
+const CONFIRM_ABOVE = 20
 
 const mode = z.enum(["copy", "cut"])
 
@@ -42,7 +42,7 @@ const planOf = async (ctx: Ctx, a: SortArgs): Promise<Plan> => {
   return (await tabCall(ctx, "plan_sort", a)) as Plan
 }
 
-export const needsConfirmation = (plan: Pick<Plan, "mode" | "will_sort">) =>
+const needsConfirmation = (plan: Pick<Plan, "mode" | "will_sort">) =>
   plan.mode === "cut" || plan.will_sort > CONFIRM_ABOVE
 
 export const planSort = async (ctx: Ctx, a: SortArgs) => {

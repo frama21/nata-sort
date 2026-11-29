@@ -23,7 +23,7 @@ import { fingerprint } from "../src/shared/lib/catalog/fingerprint.ts"
 import { PROJECT_DB_FILES, readProjectDb } from "../src/shared/lib/project-db/project-db.ts"
 import { ToolError } from "./errors.ts"
 
-export const CATALOG_FILE = ".creative-suite.json"
+const CATALOG_FILE = ".creative-suite.json"
 const BACKUP_FILE = ".creative-suite.json.bak"
 export const LOG_FILE = ".nata-sort-mcp-log.jsonl"
 export const LOG_MAX_LINES = 1000
@@ -73,7 +73,7 @@ export const validPhotoName = (name: string): string => {
  * @param projectPath The path from the tool call.
  * @returns The absolute real path.
  */
-export const resolveProjectPath = async (projectPath: string): Promise<string> => {
+const resolveProjectPath = async (projectPath: string): Promise<string> => {
   const abs = resolve(projectPath)
   let real: string
   try {
