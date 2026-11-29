@@ -11,7 +11,7 @@ import {
 } from "@/shared/lib/catalog"
 
 export const CATALOG_FILENAME = ".creative-suite.json"
-export const BACKUP_FILENAME = ".creative-suite.json.bak"
+const BACKUP_FILENAME = ".creative-suite.json.bak"
 
 /** What reading the catalog found: no file yet, or its status and (when valid or readonly) its content. */
 export type CatalogRead =
