@@ -64,6 +64,55 @@ let writeChain: Promise<unknown> = Promise.resolve()
 // could not be backed up). Sorting still works in memory; nothing is saved to this file.
 let readOnlyFor: FileSystemDirectoryHandle | null = null
 
+// When NATA last read or wrote each project's database file (its `lastModified`), to tell a change made outside NATA
+// (another app, a text editor, Claude Code without the tab) from NATA's own writes.
+const seenModified = new WeakMap<FileSystemDirectoryHandle, number>()
+
+// While the "Project changed outside NATA" banner is up, nothing is saved on its own (the metadata cache and the
+// folder-collection snapshots); only what the user does is written.
+let holdAutosave = false
+
+/**
+ * Remembers the database file's current modification time as "known to NATA".
+ * @param dirHandle Handle of the opened project folder.
+ */
+const noteDbSeen = async (dirHandle: FileSystemDirectoryHandle): Promise<void> => {
+  try {
+    seenModified.set(dirHandle, (await (await dirHandle.getFileHandle(DB_FILENAME)).getFile()).lastModified)
+  } catch {
+    // No file under the current name (yet): nothing to compare against.
+  }
+}
+
+/**
+ * Whether the database file was changed by someone other than NATA since NATA last read or wrote it.
+ * @param dirHandle Handle of the opened project folder.
+ * @returns True when its modification time differs from the last one NATA knows.
+ */
+export const dbChangedOutside = async (dirHandle: FileSystemDirectoryHandle): Promise<boolean> => {
+  const known = seenModified.get(dirHandle)
+  if (known === undefined) return false
+  try {
+    return (await (await dirHandle.getFileHandle(DB_FILENAME)).getFile()).lastModified !== known
+  } catch {
+    return false
+  }
+}
+
+/**
+ * "Keep mine": the file on disk is no longer news, the next write replaces it.
+ * @param dirHandle Handle of the opened project folder.
+ */
+export const acceptDbOnDisk = noteDbSeen
+
+/**
+ * Pauses or resumes the saves NATA does on its own while the external-change banner is shown.
+ * @param hold True to pause.
+ */
+export const holdDbAutosave = (hold: boolean): void => {
+  holdAutosave = hold
+}
+
 const enqueue = <T>(task: () => Promise<T>): Promise<T> => {
   const run = writeChain.then(task, task)
   // Keep the chain alive even if a task rejects.
@@ -85,7 +134,10 @@ export const initProjectDatabase = async (dirHandle: FileSystemDirectoryHandle):
   enqueue(async () => {
     readOnlyFor = null
     const existing = await loadProjectState(dirHandle)
-    if (existing && existing !== NEWER && existing !== NOT_BACKED_UP) return existing
+    if (existing && existing !== NEWER && existing !== NOT_BACKED_UP) {
+      await noteDbSeen(dirHandle)
+      return existing
+    }
 
     const freshState: CompleteProjectState = {
       version: DB_VERSION,
@@ -142,6 +194,7 @@ const mutateDatabase = async (
   errorMessage?: string
 ): Promise<void> => {
   if (readOnlyFor === dirHandle) return // see `readOnlyFor`: nothing is saved to this folder
+  if (holdAutosave && !errorMessage) return // see `holdAutosave`
   // Only writes the user can see count as "saving"; the silent metadata cache write doesn't.
   if (errorMessage) beginSave()
   return enqueue(async () => {
@@ -448,4 +501,5 @@ const writeDatabaseFile = async (
   const writable = await fileHandle.createWritable()
   await writable.write(JSON.stringify(state, null, 2))
   await writable.close()
+  await noteDbSeen(dirHandle)
 }

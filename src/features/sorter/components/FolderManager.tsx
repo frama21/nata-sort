@@ -25,7 +25,7 @@ interface FolderManagerProps {
   moveMode: MoveMode
   /** Resolves to true when the folder was created. */
   onAdd: (name: string) => Promise<boolean>
-  onRemove: (folderId: string) => Promise<void>
+  onRemove: (folderId: string) => Promise<unknown>
   onSetShortcut: (folderId: string, rawKey: string | null) => Promise<void>
   onSetColor: (folderId: string, color: string) => Promise<void>
   /** How many photos each folder holds (by folder id). */

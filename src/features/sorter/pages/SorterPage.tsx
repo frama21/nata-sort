@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { useProjectStore } from "@/shared/stores/project.store"
 import { useSaveStore } from "@/shared/stores/save.store"
 
+import { ClaudeBridge } from "../components/ClaudeBridge"
 import { EditorView } from "../components/EditorView"
 import { ResumeProject } from "../components/ResumeProject"
 import { WelcomeView } from "../components/WelcomeView"
@@ -167,6 +168,7 @@ export const SorterPage = () => {
 
   return (
     <>
+      <ClaudeBridge fs={fs} />
       {fs.error && (
         <div className="m-3 max-w-md">
           <Banner

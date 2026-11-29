@@ -11,6 +11,9 @@ import {
   type PhotoMetadata
 } from "@/features/media"
 import {
+  acceptDbOnDisk,
+  dbChangedOutside,
+  holdDbAutosave,
   initProjectDatabase,
   updateDatabaseAfterOperation,
   updateDatabaseFolders,
@@ -29,6 +32,7 @@ import type {
   NavigationDirection
 } from "../types/sorter.types"
 
+import { useSaveStore } from "@/shared/stores/save.store"
 import { addStatus, clearStatus } from "@/shared/stores/status.store"
 import { t } from "@/shared/i18n"
 import { haptic } from "@/shared/lib/haptics"
@@ -104,6 +108,12 @@ const noticeCatalog = (result: CatalogWrite | "failed" | "none" | "valid", shown
 
 const NO_PINNED: ReadonlySet<string> = new Set()
 
+/** How many photos of one assign went through, and how many failed. */
+export interface AssignResult {
+  ok: number
+  failed: number
+}
+
 /** The app that wrote the catalog, as the user knows it. */
 const APP_NAME = { "nata-sort": "NATA", "rona-photo": "RONA", "kala-video": "KALA" } as const
 
@@ -158,6 +168,11 @@ export interface FileSystemHook {
    */
   applyCatalogAction: (action: CatalogAction) => void
   /**
+   * Sets rating, label and/or flag of the given photos to explicit values (no toggling), for Claude Code (MCP).
+   * Shows at once; resolves with how the catalog write ended.
+   */
+  setMarksOf: (keys: readonly string[], patch: Partial<Marks>) => Promise<CatalogWrite | "failed" | "skipped">
+  /**
    * Another app changed the folder collections in the shared catalog: what applying them does to the disk. Shown
    * as a required confirmation; declining closes the project.
    */
@@ -181,13 +196,36 @@ export interface FileSystemHook {
   closeProject: () => void
   /** Resolves to true when the folder was created (false: nothing was created, the reason is shown). */
   addFolder: (name: string) => Promise<boolean>
-  removeFolder: (folderId: string) => Promise<void>
+  /** Resolves to true when the folder was removed (false: the reason is shown). */
+  removeFolder: (folderId: string) => Promise<boolean>
   /** Sets a folder's colour (one of `FOLDER_COLORS`) and saves it. */
   setFolderColor: (folderId: string, color: string) => Promise<void>
   /** Set (or clear, with null) a folder's sort-shortcut key, with validation. */
   setFolderShortcut: (folderId: string, rawKey: string | null) => Promise<void>
   assignPhotoToFolder: (photoIndex: number, folderId: string) => Promise<void>
-  undoLastOperation: () => Promise<void>
+  /** Resolves to true when the last action was undone. */
+  undoLastOperation: () => Promise<boolean>
+  /**
+   * Copies or moves the photos with these keys into a sort folder (one batch, one undo entry) without moving the
+   * current photo, for Claude Code (MCP). `onProgress` is called after each photo.
+   */
+  sortPhotosTo: (
+    keys: readonly string[],
+    folderId: string,
+    mode: MoveMode,
+    onProgress?: (done: number, total: number) => void
+  ) => Promise<AssignResult>
+  /**
+   * True while the project database was changed outside NATA and NATA has unsaved changes of its own: the banner
+   * "Project changed outside NATA" asks which version to keep. NATA saves nothing on its own meanwhile.
+   */
+  externalChange: boolean
+  /** Banner: take the other version (reload the project in place). */
+  reloadExternal: () => Promise<void>
+  /** Banner: keep this version; the next save replaces the file on disk. */
+  keepMine: () => Promise<void>
+  /** The project folder's handle (for the MCP audit log), or null when no project is open. */
+  getRootHandle: () => FileSystemDirectoryHandle | null
   /** The view filter (rating, labels, flag, unsorted); it only narrows what is shown. */
   filter: CatalogFilter
   /** Changes the filter; the selection and the current photo move to what stays in view. Saved per project. */
@@ -263,6 +301,19 @@ export const useFileSystem = (): FileSystemHook => {
 
   // Multi-select (ephemeral).
   const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set())
+
+  // The project database was changed outside NATA while NATA had unsaved changes (see `externalChange`).
+  const [externalChange, setExternalChange] = useState(false)
+  const externalChangeRef = useRef(false)
+  useEffect(() => {
+    externalChangeRef.current = externalChange
+  })
+  /** What an in-place reload keeps: the photo in view and the selection. */
+  const keepViewRef = useRef<{ key: string | undefined; selected: ReadonlySet<string> } | null>(null)
+  const viewRef = useRef({ photos, currentIndex, selectedKeys })
+  useEffect(() => {
+    viewRef.current = { photos, currentIndex, selectedKeys }
+  })
 
   // === REFS ===
   const rootDirHandleRef = useRef<FileSystemDirectoryHandle | null>(null)
@@ -512,7 +563,7 @@ export const useFileSystem = (): FileSystemHook => {
   // === DIRECTORY LOADING ===
   /** Opens the folder returned by `pickDirectory`, replacing any open project. */
   const openProject = useCallback(
-    async (pickDirectory: () => Promise<FileSystemDirectoryHandle>) => {
+    async (pickDirectory: () => Promise<FileSystemDirectoryHandle>, opts?: { quiet?: boolean }) => {
       addStatus({
         type: "loading",
         message: t("toast.loadingProject"),
@@ -532,6 +583,8 @@ export const useFileSystem = (): FileSystemHook => {
         setUndoStack([])
         setSelectedKeys(new Set())
         selectionAnchorRef.current = null
+        setExternalChange(false)
+        holdDbAutosave(false)
         setCatalogAmbiguities([])
         setMarksByPath(new Map())
         setMovedPaths({})
@@ -697,6 +750,15 @@ export const useFileSystem = (): FileSystemHook => {
         setMoveModeState(dbState.moveMode)
         setCurrentIndex(Math.min(dbState.currentIndex, Math.max(imageFiles.length - 1, 0)))
         setOperations(dbState.operations ?? [])
+        // An in-place reload stays on the photo in view and keeps the selection of photos that are still there.
+        const keep = keepViewRef.current
+        keepViewRef.current = null
+        if (keep) {
+          const at = imageFiles.findIndex(p => p.key === keep.key)
+          if (at >= 0) setCurrentIndex(at)
+          const still = new Set(imageFiles.map(p => p.key))
+          setSelectedKeys(new Set([...keep.selected].filter(k => still.has(k))))
+        }
 
         setIsLoading(false)
 
@@ -705,11 +767,12 @@ export const useFileSystem = (): FileSystemHook => {
           // returning to the start screen.
           setError(t("toast.noSupportedPhotos", { name: dirHandle.name }))
         } else {
-          addStatus({
-            type: "success",
-            message: t("toast.projectLoaded"),
-            icon: "file"
-          })
+          if (!opts?.quiet)
+            addStatus({
+              type: "success",
+              message: t("toast.projectLoaded"),
+              icon: "file"
+            })
           if (unreadable > 0) {
             addStatus({ type: "error", message: t("toast.filesUnreadable", { count: unreadable }), icon: "file" })
           }
@@ -758,6 +821,54 @@ export const useFileSystem = (): FileSystemHook => {
     [openProject]
   )
 
+  // === DATABASE CHANGED OUTSIDE NATA: checked when the window comes back (visibilitychange) ===
+  // NATA writes the database at once on every action, so "unsaved changes" means a write in flight; then the user
+  // chooses (banner). Otherwise the project is read again in place, on the same photo, with an info toast.
+  const reloadInPlace = useCallback(
+    async (root: FileSystemDirectoryHandle) => {
+      const { photos: ps, currentIndex: at, selectedKeys: selected } = viewRef.current
+      keepViewRef.current = { key: ps[at]?.key, selected }
+      await openProject(async () => root, { quiet: true })
+      keepViewRef.current = null
+      addStatus({ type: "info", message: t("toast.projectChangedOutside"), icon: "folder" })
+    },
+    [openProject]
+  )
+
+  useEffect(() => {
+    const onVisible = async () => {
+      const root = rootDirHandleRef.current
+      if (document.visibilityState !== "visible" || !root || externalChangeRef.current) return
+      if (!(await dbChangedOutside(root)) || rootDirHandleRef.current !== root || externalChangeRef.current) return
+      const unsaved = useSaveStore.getState().pending > 0 || sortingKeysRef.current.size > 0 || undoingRef.current
+      if (unsaved) {
+        externalChangeRef.current = true
+        holdDbAutosave(true)
+        setExternalChange(true)
+        return
+      }
+      await reloadInPlace(root)
+    }
+    document.addEventListener("visibilitychange", onVisible)
+    return () => document.removeEventListener("visibilitychange", onVisible)
+  }, [reloadInPlace])
+
+  const reloadExternal = useCallback(async () => {
+    const root = rootDirHandleRef.current
+    externalChangeRef.current = false
+    setExternalChange(false)
+    holdDbAutosave(false)
+    if (root) await reloadInPlace(root)
+  }, [reloadInPlace])
+
+  const keepMine = useCallback(async () => {
+    const root = rootDirHandleRef.current
+    externalChangeRef.current = false
+    setExternalChange(false)
+    holdDbAutosave(false)
+    if (root) await acceptDbOnDisk(root)
+  }, [])
+
   const openDroppedFolder = useCallback(
     (dropped: Promise<FileSystemHandle | null>) =>
       openProject(async () => {
@@ -800,6 +911,8 @@ export const useFileSystem = (): FileSystemHook => {
     setCatalogAmbiguities([])
     setMarksByPath(new Map())
     setMovedPaths({})
+    setExternalChange(false)
+    holdDbAutosave(false)
 
     setPhotos([])
     setCurrentIndex(0)
@@ -1110,10 +1223,10 @@ export const useFileSystem = (): FileSystemHook => {
   )
 
   const removeFolder = useCallback(
-    async (folderId: string) => {
+    async (folderId: string): Promise<boolean> => {
       const rootHandle = rootDirHandleRef.current
       const folder = folders.find(f => f.id === folderId)
-      if (!folder || !rootHandle) return
+      if (!folder || !rootHandle) return false
 
       addStatus({ type: "loading", message: t("toast.deletingFolder"), icon: "folder" })
 
@@ -1176,11 +1289,13 @@ export const useFileSystem = (): FileSystemHook => {
               }
             : { type: "success", message: t("toast.folderDeleted", { name: folder.name }), icon: "folder" }
         )
+        return true
       } catch (err) {
         addStatus({ type: "error", message: t("toast.folderDeleteFailed"), icon: "folder" })
         setError(
           t("toast.folderDeleteError", { error: err instanceof Error ? err.message : t("common.unknownError") })
         )
+        return false
       } finally {
         clearStatus()
       }
@@ -1293,6 +1408,30 @@ export const useFileSystem = (): FileSystemHook => {
     [photos, catalogMarks, sortedPhotos, projectId, currentIndex]
   )
 
+  // Writes the same marks patch to the given photos: shown at once, then written to the catalog.
+  const commitMarks = (targets: PhotoFile[], patch: Partial<Marks>): Promise<CatalogWrite | "failed"> => {
+    const root = rootDirHandleRef.current!
+    const files = targets.map(p => ({
+      path: pathOf(p),
+      file: p.file,
+      marks: { ...(marksByPath.get(pathOf(p)) ?? NO_MARKS), ...patch }
+    }))
+    // Marked photos that leave the filter stay in view until the user moves on.
+    if (isFiltering(filter)) setPinned(new Set(targets.map(p => p.key)))
+    setMarksByPath(prev => {
+      const m = new Map(prev)
+      for (const f of files) m.set(f.path, f.marks)
+      return m
+    })
+    return writeMarks(root, files).then(result => {
+      notice(result)
+      if (result === "readonly" || result === "corrupt") setCatalogWritable(false)
+      if (result !== "written")
+        void loadMarks(root).then(m => rootDirHandleRef.current === root && setMarksByPath(m))
+      return result
+    })
+  }
+
   const applyCatalogAction = (action: CatalogAction) => {
     const root = rootDirHandleRef.current
     const current = photos[currentIndex]
@@ -1307,24 +1446,15 @@ export const useFileSystem = (): FileSystemHook => {
         : action.kind === "label"
           ? { colorLabel: next.colorLabel }
           : { flag: next.flag }
-    const files = targets.map(p => ({
-      path: pathOf(p),
-      file: p.file,
-      marks: { ...(marksByPath.get(pathOf(p)) ?? NO_MARKS), ...patch }
-    }))
-    // Marked photos that leave the filter stay in view until the user moves on.
-    if (isFiltering(filter)) setPinned(new Set(targets.map(p => p.key)))
-    setMarksByPath(prev => {
-      const m = new Map(prev)
-      for (const f of files) m.set(f.path, f.marks)
-      return m
-    })
-    void writeMarks(root, files).then(result => {
-      notice(result)
-      if (result === "readonly" || result === "corrupt") setCatalogWritable(false)
-      if (result !== "written")
-        void loadMarks(root).then(m => rootDirHandleRef.current === root && setMarksByPath(m))
-    })
+    void commitMarks(targets, patch)
+  }
+
+  const setMarksOf = (keys: readonly string[], patch: Partial<Marks>) => {
+    const wanted = new Set(keys)
+    const targets = photos.filter(p => wanted.has(p.key))
+    if (!rootDirHandleRef.current || targets.length === 0 || !catalogWritable)
+      return Promise.resolve("skipped" as const)
+    return commitMarks(targets, patch)
   }
 
   // === FILE OPERATIONS ===
@@ -1335,13 +1465,13 @@ export const useFileSystem = (): FileSystemHook => {
       requested: number[],
       target: { id: string; name: string; dirHandle: FileSystemDirectoryHandle },
       mode: MoveMode,
-      opts: { advance: boolean }
-    ) => {
+      opts: { advance: boolean; onProgress?: (done: number, total: number) => void }
+    ): Promise<AssignResult> => {
       const rootHandle = rootDirHandleRef.current
       // A photo already being sorted is skipped: key auto-repeat or a double-click would otherwise
       // run the same copy/move twice (a duplicate log entry, and a spurious failure when moving).
       const indices = requested.filter(i => photos[i] && !sortingKeysRef.current.has(photos[i].key))
-      if (!rootHandle || indices.length === 0) return
+      if (!rootHandle || indices.length === 0) return { ok: 0, failed: 0 }
       for (const i of indices) sortingKeysRef.current.add(photos[i].key)
       setSortingKeys(new Set(sortingKeysRef.current))
 
@@ -1387,6 +1517,7 @@ export const useFileSystem = (): FileSystemHook => {
               timestamp: Date.now()
             })
             undoItems.push({ photoKey: photo.key, photoName: photo.name, createdName, folderId: target.id, mode })
+            opts.onProgress?.(ops.length, indices.length)
           } catch (err) {
             ops.push({
               photoName: photo.name,
@@ -1397,6 +1528,7 @@ export const useFileSystem = (): FileSystemHook => {
               error: err instanceof Error ? err.message : "Unknown error",
               timestamp: Date.now()
             })
+            opts.onProgress?.(ops.length, indices.length)
           }
         }
 
@@ -1446,9 +1578,11 @@ export const useFileSystem = (): FileSystemHook => {
               : t("toast.singleFail"),
           icon: "file"
         })
+        return { ok: okCount, failed: failCount }
       } catch (err) {
         console.warn("[Hook] assign failed:", err)
         addStatus({ type: "error", message: t("toast.singleFail"), icon: "file" })
+        return { ok: 0, failed: indices.length }
       } finally {
         for (const i of indices) sortingKeysRef.current.delete(photos[i].key)
         setSortingKeys(new Set(sortingKeysRef.current))
@@ -1497,11 +1631,34 @@ export const useFileSystem = (): FileSystemHook => {
     [folders, moveMode, selectedIndices, assignManyToTarget]
   )
 
-  const undoLastOperation = useCallback(async () => {
+  const sortPhotosTo = useCallback(
+    async (
+      keys: readonly string[],
+      folderId: string,
+      mode: MoveMode,
+      onProgress?: (done: number, total: number) => void
+    ): Promise<AssignResult> => {
+      const folder = folders.find(f => f.id === folderId)
+      const dirHandle = folder?.dirHandle || folderDirHandlesRef.current.get(folderId)
+      if (!folder || !dirHandle) {
+        setError(t("toast.targetFolderNotFound"))
+        return { ok: 0, failed: keys.length }
+      }
+      const wanted = new Set(keys)
+      const indices = photos.flatMap((p, i) => (wanted.has(p.key) ? [i] : []))
+      return assignManyToTarget(indices, { id: folder.id, name: folder.name, dirHandle }, mode, {
+        advance: false,
+        onProgress
+      })
+    },
+    [folders, photos, assignManyToTarget]
+  )
+
+  const undoLastOperation = useCallback(async (): Promise<boolean> => {
     const entry = undoStack[undoStack.length - 1]
     const rootHandle = rootDirHandleRef.current
     // A second Ctrl+Z while one is in flight would undo the same entry twice.
-    if (!entry || !rootHandle || undoingRef.current) return
+    if (!entry || !rootHandle || undoingRef.current) return false
     undoingRef.current = true
 
     addStatus({ type: "loading", message: t("toast.undoing"), icon: "file" })
@@ -1575,9 +1732,11 @@ export const useFileSystem = (): FileSystemHook => {
             : t("toast.undoSingle", { name: entry.items[0]?.photoName ?? "" }),
         icon: "file"
       })
+      return true
     } catch (err) {
       console.warn("[Hook] undo failed:", err)
       addStatus({ type: "error", message: t("toast.undoFailed"), icon: "file" })
+      return false
     } finally {
       undoingRef.current = false
       clearStatus()
@@ -1760,6 +1919,7 @@ export const useFileSystem = (): FileSystemHook => {
     recoverCatalog: recoverDamagedCatalog,
     dismissCatalogDamage,
     applyCatalogAction,
+    setMarksOf,
     collectionPlan,
     applyCollectionChanges,
     projectName,
@@ -1774,6 +1934,11 @@ export const useFileSystem = (): FileSystemHook => {
     setFolderColor,
     assignPhotoToFolder,
     undoLastOperation,
+    sortPhotosTo,
+    getRootHandle: () => rootDirHandleRef.current,
+    externalChange,
+    reloadExternal,
+    keepMine,
     filter,
     setFilter,
     visible,

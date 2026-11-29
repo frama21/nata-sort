@@ -9,6 +9,7 @@ import { useMediaQuery } from "@/shared/lib/useMediaQuery"
 import { useSettingsDialog, type SettingsTab } from "@/shared/stores/settings-dialog.store"
 import { AboutTab } from "./AboutTab"
 import { AppearanceTab } from "./AppearanceTab"
+import { ClaudeCodeTab } from "./ClaudeCodeTab"
 
 // Loaded on first open of the tab: it carries CHANGELOG.md and the virtual-list library.
 // A chunk that fails to download degrades to a message here instead of throwing into the route's
@@ -27,7 +28,7 @@ const ChangelogTimeline = lazy(() =>
     .catch(() => ({ default: ChangelogUnavailable }))
 )
 
-const TABS = ["about", "appearance", "shortcuts", "changelog"] as const
+const TABS = ["about", "appearance", "shortcuts", "claude", "changelog"] as const
 
 // Vertical list beside the content on desktop; a scrollable row under the title on phones.
 const TAB_LIST =
@@ -56,9 +57,12 @@ export const SettingsPanel = ({
 }) => {
   const { t } = useTranslation()
   const sideBySide = useMediaQuery("(min-width: 640px)") // the tab list sits beside the content
+  // Claude Code needs a computer with a mouse or trackpad: the section is not offered on a phone.
+  const tabs: readonly SettingsTab[] = useMediaQuery("(pointer: fine)") ? TABS : TABS.filter(id => id !== "claude")
   const requestedTab = useSettingsDialog(s => s.tab)
   const setRemembered = useSettingsDialog(s => s.setTab)
-  const [tab, setTab] = useState<SettingsTab>(requestedTab) // the panel mounts already open on first use
+  const [chosen, setTab] = useState<SettingsTab>(requestedTab) // the panel mounts already open on first use
+  const tab = tabs.includes(chosen) ? chosen : "about"
   // Land on the requested tab (the last one used, About at first) when the dialog opens.
   const [wasOpen, setWasOpen] = useState(open)
   if (open !== wasOpen) {
@@ -78,14 +82,14 @@ export const SettingsPanel = ({
           orientation={sideBySide ? "vertical" : "horizontal"}
           value={tab}
           onValueChange={v => {
-            const next = TABS.find(x => x === v) ?? "about"
+            const next = tabs.find(x => x === v) ?? "about"
             setTab(next)
             setRemembered(next)
           }}
           className="gap-0 sm:flex-row"
         >
           <TabsList className={TAB_LIST}>
-            {TABS.map(id => (
+            {tabs.map(id => (
               <TabsTrigger key={id} value={id} className={TAB_TRIGGER}>
                 {t(`settings.tab.${id}`)}
               </TabsTrigger>
@@ -98,6 +102,9 @@ export const SettingsPanel = ({
             </TabsContent>
             <TabsContent value="appearance" className={PANEL}>
               <AppearanceTab />
+            </TabsContent>
+            <TabsContent value="claude" className={PANEL}>
+              <ClaudeCodeTab />
             </TabsContent>
             <TabsContent value="about" className={PANEL}>
               <AboutTab />

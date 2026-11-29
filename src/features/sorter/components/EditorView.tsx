@@ -23,6 +23,7 @@ import { FolderManager } from "./FolderManager"
 import { ProgressBar } from "./ProgressBar"
 import { CatalogAmbiguityDialog } from "./CatalogAmbiguityDialog"
 import { CatalogDamageBanner } from "./CatalogDamageBanner"
+import { ExternalChangeBanner } from "./ExternalChangeBanner"
 import { CollectionSyncDialog } from "./CollectionSyncDialog"
 import { MobileActionBar } from "./MobileActionBar"
 import { ShortcutHelp } from "./ShortcutHelp"
@@ -229,6 +230,7 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
         onRecover={fs.recoverCatalog}
         onDismiss={fs.dismissCatalogDamage}
       />
+      <ExternalChangeBanner show={fs.externalChange} onReload={fs.reloadExternal} onKeep={fs.keepMine} />
       <div className="relative flex flex-1 flex-col min-[720px]:min-h-0 min-[720px]:flex-row">
         {isMid && (
           <nav

@@ -1,0 +1,238 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+
+import { startBridge, type BridgeOptions } from "../../../mcp/bridge.client"
+import { LOG_MAX_LINES, appendAudit, compactParams, summarize } from "../../../mcp/audit"
+import { MemoryDirectoryHandle } from "@/test/global-mocks/file-system"
+
+class FakeSocket {
+  static all: FakeSocket[] = []
+  static OPEN = 1
+  readyState = 1
+  sent: Record<string, unknown>[] = []
+  onopen: (() => void) | null = null
+  onmessage: ((e: { data: string }) => void) | null = null
+  onclose: ((e: { code: number }) => void) | null = null
+  onerror: (() => void) | null = null
+  url: string
+  constructor(url: string) {
+    this.url = url
+    FakeSocket.all.push(this)
+  }
+  send(data: string) {
+    this.sent.push(JSON.parse(data))
+  }
+  close() {
+    this.readyState = 3
+  }
+  // test helpers
+  open() {
+    this.onopen?.()
+  }
+  receive(msg: unknown) {
+    this.onmessage?.({ data: typeof msg === "string" ? msg : JSON.stringify(msg) })
+  }
+  drop(code = 1006) {
+    this.readyState = 3
+    this.onclose?.({ code })
+  }
+}
+
+const flush = async () => {
+  for (let i = 0; i < 6; i++) await vi.advanceTimersByTimeAsync(40)
+}
+
+const host = {
+  projectName: "Trip",
+  projectId: "p1",
+  photos: [{ key: "a.jpg" }],
+  folders: [],
+  sortedPhotos: {},
+  catalogMarks: new Map(),
+  catalogWritable: true,
+  moveMode: "copy",
+  canUndo: false,
+  isLoading: false,
+  sortingKeys: new Set(),
+  collectionPlan: null,
+  catalogAmbiguities: []
+} as unknown as ReturnType<BridgeOptions["host"]>
+
+describe("tab bridge client", () => {
+  let events: string[]
+  let root: MemoryDirectoryHandle
+  const start = (over: Partial<BridgeOptions> = {}) =>
+    startBridge({
+      port: 41174,
+      host: () => host,
+      root: () => root.asHandle(),
+      onStatus: s => events.push(`status:${s}`),
+      onConnected: () => events.push("connected"),
+      onDisconnected: () => events.push("disconnected"),
+      ...over
+    })
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    FakeSocket.all = []
+    events = []
+    root = new MemoryDirectoryHandle("Trip")
+    vi.stubGlobal("WebSocket", FakeSocket)
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
+
+  it("connects to the loopback port and says hello with the project", () => {
+    start({ port: 41190 })
+    const ws = FakeSocket.all[0]
+    expect(ws.url).toBe("ws://127.0.0.1:41190")
+    ws.open()
+    expect(ws.sent[0]).toEqual({
+      type: "hello",
+      protocol: 1,
+      app: "nata-sort",
+      version: expect.any(String),
+      project: { id: "p1", name: "Trip" }
+    })
+    expect(events).toEqual(["status:waiting"])
+  })
+
+  it("is connected only once the server speaks, and answers the first ping", async () => {
+    start()
+    const ws = FakeSocket.all[0]
+    ws.open()
+    ws.receive({ type: "call", id: "1", method: "ping", params: {} })
+    await flush()
+    expect(events).toEqual(["status:waiting", "status:connected", "connected"])
+    expect(ws.sent.at(-1)).toEqual({ type: "result", id: "1", ok: true, data: { pong: true } })
+  })
+
+  it("runs a call, answers it, and writes one audit line", async () => {
+    start()
+    const ws = FakeSocket.all[0]
+    ws.open()
+    ws.receive({ type: "call", id: "2", method: "get_status", params: {} })
+    await flush()
+    const reply = ws.sent.find(m => m.id === "2")
+    expect(reply).toMatchObject({ type: "result", ok: true, data: { project: "Trip", photos: 1 } })
+    const log = (await root.files.get(".nata-sort-mcp-log.jsonl")!.text()).trim().split("\n")
+    expect(log).toHaveLength(1)
+    expect(JSON.parse(log[0])).toMatchObject({ tool: "get_status", ok: true, params: {} })
+  })
+
+  it("answers failures with the code and logs the error, not the content", async () => {
+    start()
+    const ws = FakeSocket.all[0]
+    ws.open()
+    ws.receive({ type: "call", id: "3", method: "sort_photos", params: { photos: ["a.jpg"], folder: "Nope" } })
+    ws.receive({ type: "call", id: "4", method: "bogus", params: {} })
+    await flush()
+    expect(ws.sent.find(m => m.id === "3")).toMatchObject({ ok: false, error: { code: "NOT_FOUND" } })
+    expect(ws.sent.find(m => m.id === "4")).toMatchObject({ ok: false, error: { code: "INVALID" } })
+    const lines = (await root.files.get(".nata-sort-mcp-log.jsonl")!.text())
+      .trim()
+      .split("\n")
+      .map(l => JSON.parse(l))
+    expect(lines.map(l => [l.tool, l.ok])).toEqual([
+      ["sort_photos", false],
+      ["bogus", false]
+    ])
+    expect(lines[0].error).toMatch(/^NOT_FOUND/)
+  })
+
+  it("ignores messages that are not valid calls", async () => {
+    start()
+    const ws = FakeSocket.all[0]
+    ws.open()
+    ws.receive("not json")
+    ws.receive({ type: "call", id: "x", method: "Bad-Name", params: {} })
+    ws.receive({ type: "call", id: "x", method: "undo", params: [] })
+    await flush()
+    expect(ws.sent).toHaveLength(1) // only the hello
+    expect(events).toEqual(["status:waiting"])
+  })
+
+  it("tells a lost connection once, and reconnects without more notices", async () => {
+    start()
+    const first = FakeSocket.all[0]
+    first.open()
+    first.receive({ type: "call", id: "1", method: "ping", params: {} })
+    await flush()
+    first.drop()
+    expect(events.filter(e => e === "disconnected")).toHaveLength(1)
+    await vi.advanceTimersByTimeAsync(1100)
+    const second = FakeSocket.all[1]
+    expect(second).toBeDefined()
+    second.drop() // the retry fails: no second notice
+    await vi.advanceTimersByTimeAsync(2100)
+    FakeSocket.all[2].drop()
+    expect(events.filter(e => e === "disconnected")).toHaveLength(1)
+    expect(events.filter(e => e === "connected")).toHaveLength(1)
+  })
+
+  it("shows 'other tab' for close code 4001 and looks again slowly", async () => {
+    start()
+    FakeSocket.all[0].open()
+    FakeSocket.all[0].drop(4001)
+    expect(events.at(-1)).toBe("status:other-tab")
+    expect(events).not.toContain("connected")
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(FakeSocket.all).toHaveLength(1)
+    await vi.advanceTimersByTimeAsync(6000)
+    expect(FakeSocket.all).toHaveLength(2)
+  })
+
+  it("stop closes the socket, stops retrying, and tells a connection that was up", async () => {
+    const h = start()
+    const ws = FakeSocket.all[0]
+    ws.open()
+    ws.receive({ type: "call", id: "1", method: "ping", params: {} })
+    await flush()
+    h.stop()
+    expect(ws.readyState).toBe(3)
+    expect(events.at(-1)).toBe("disconnected")
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(FakeSocket.all).toHaveLength(1)
+  })
+
+  it("sends hello again when the project changes", () => {
+    const h = start()
+    FakeSocket.all[0].open()
+    h.hello()
+    expect(FakeSocket.all[0].sent).toHaveLength(2)
+  })
+})
+
+describe("audit log", () => {
+  it("keeps the last 1,000 lines", async () => {
+    const dir = new MemoryDirectoryHandle()
+    for (let i = 0; i < LOG_MAX_LINES + 3; i++)
+      await appendAudit(dir.asHandle(), { at: "t", tool: "undo", params: {}, ok: true, summary: String(i) })
+    const lines = (await dir.files.get(".nata-sort-mcp-log.jsonl")!.text()).trim().split("\n")
+    expect(lines).toHaveLength(LOG_MAX_LINES)
+    expect(JSON.parse(lines[0]).summary).toBe("3")
+  })
+  it("never throws when the log cannot be written", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {})
+    const dir = {
+      getFileHandle: async () => Promise.reject(new Error("read-only"))
+    } as unknown as FileSystemDirectoryHandle
+    await expect(appendAudit(dir, { at: "t", tool: "undo", params: {}, ok: true })).resolves.toBeUndefined()
+  })
+  it("shortens parameters and summaries", () => {
+    expect(
+      compactParams({
+        photos: ["a", "b"],
+        folder: "x".repeat(200),
+        long: Array.from({ length: 40 }, (_, i) => `p${i}`)
+      })
+    ).toEqual({
+      photos: ["a", "b"],
+      folder: `${"x".repeat(80)}…`,
+      long: { count: 40, first: ["p0", "p1", "p2", "p3", "p4"] }
+    })
+    expect(summarize({ total: 3, photos: [{ name: "a" }], nested: { a: 1 } })).toBe('{"total":3}')
+    expect(summarize({ s: "y".repeat(300) }).length).toBe(120)
+  })
+})
