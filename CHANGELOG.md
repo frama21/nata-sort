@@ -2,17 +2,6 @@
 
 All notable changes to this project are documented in this file.
 
-## [Unreleased]
-
-### Changed
-
-- **Settings > Claude Code is now Settings > MCP**, with a "Connect an AI agent" section: three steps and an MCP config you can copy (adds `NATA_MCP_PORT` when the port is not the default). The Suite workflow step 4 points to it.
-- `pnpm build` also packs the MCP server as the file `dist/mcp` (an npm tarball: one bundled file, no install, served with `Cache-Control: no-cache`; its `bin` is the suite's launcher, which re-downloads the server on each start so npx never keeps an old copy), so the copied config runs `npx -y <app address>/mcp`. The dev server serves the same package at `/mcp` (packed on each request), so Settings > MCP points only at `<app address>/mcp` in dev too, with no path into the repo.
-
-### Fixed
-
-- The MCP tab no longer overflows the dialog on the right.
-
 ## [2.8.0] - 2026-11-29
 
 The suite release: NATA now follows the shared design system, shares one catalog with RONA and KALA, and can be driven by Claude Code.
@@ -23,7 +12,7 @@ The suite release: NATA now follows the shared design system, shares one catalog
 - **Folder collections.** Each sort folder is a collection in the catalog, so RONA and KALA see the same folders. When another app renamed, deleted or changed one, NATA asks on open and applies it to the disk without overwriting anything.
 - **Project databases of the other apps** can be read (`readProjectDb`), read only.
 - **Filter bar** (rating, labels, flag, unsorted, count, Reset) over the grid and the filmstrip; compact catalog chips on thumbnails.
-- **Claude Code (MCP).** An MCP server (`node mcp/server.ts`) with tools to list, mark, plan and sort photos, manage folders, set the mode and undo. It talks to the open tab over a loopback WebSocket (off by default, Settings > Claude Code, desktop only; only NATA origins, one tab). Without a tab it can read a project folder and write marks to the catalog. Cut, deleting a folder and sorting more than 20 photos need confirmation; every call is logged in `.nata-sort-mcp-log.jsonl`.
+- **Claude Code (MCP).** An MCP server (`node mcp/server.ts`) with tools to list, mark, plan and sort photos, manage folders, set the mode and undo. It talks to the open tab over a loopback WebSocket (off by default, Settings > MCP, desktop only; only NATA origins, one tab). Without a tab it can read a project folder and write marks to the catalog. Cut, deleting a folder and sorting more than 20 photos need confirmation; every call is logged in `.nata-sort-mcp-log.jsonl`.
 - **Help > Suite workflow**: a dialog with the four steps of the suite (Sort, Edit, Video, Claude Code) and "You are here" on NATA (English and Indonesian).
 - Project URLs (`/project/<id>`) with a "Resume project" screen, an external-change check of `.nata-sort-db.json` when the window returns, info toasts, tooltips with shortcuts on every icon-only control, a loading line on the splash.
 - Large folders: the grid and the filmstrip are virtualized.
@@ -31,12 +20,15 @@ The suite release: NATA now follows the shared design system, shares one catalog
 
 ### Changed
 
+- **Settings > Claude Code is now Settings > MCP**, with a "Connect an AI agent" section: three steps and an MCP config you can copy (adds `NATA_MCP_PORT` when the port is not the default). The Suite workflow step 4 points to it.
+- `pnpm build` also packs the MCP server as the file `dist/mcp` (an npm tarball: one bundled file, no install, served with `Cache-Control: no-cache`; its `bin` is the suite's launcher, which re-downloads the server on each start so npx never keeps an old copy), so the copied config runs `npx -y <app address>/mcp`. The dev server serves the same package at `/mcp` (packed on each request), so Settings > MCP points only at `<app address>/mcp` in dev too, with no path into the repo.
 - **Design system.** NATA follows the shared guide (`design-system/`): tokens, TopBar, Launcher, SettingsDialog, ShortcutHelp, ConfirmDialog, MediaThumbnail, CanvasToolbar, ActionBar, SelectionBar, flat panels, phone sheets, Base UI primitives, one button component, calmer motion and plainer wording.
 - **Tooling.** oxlint replaces ESLint (with custom `nata/*` rules), the project is TypeScript only, every dependency is on its latest release (TypeScript 7), and the MCP server packages are dev dependencies.
 - Below 1080 px the details open from the Help menu; the catalog controls sit in their own panel section; the phone action bar reads Previous, Sort, Grid, Next.
 
 ### Fixed
 
+- The MCP tab no longer overflows the dialog on the right.
 - A rating followed at once by a sort could leave the copy with rating 0 in the catalog. Marks, move tracking and folder-collection writes now run one after the other in the order the user did them (they used to queue only at the final write, after fingerprinting).
 - Opening a folder asks for read-write access in the picker (`id: "nata-project"`). On Chrome Android the picker granted read-only access, so the shared catalog could not be written ("Could not update the shared catalog").
 - Other apps' content in a sort folder is never destroyed: deleting a folder removes only NATA's files and keeps the directory when anything else is in it; adding a folder named like an existing directory is refused.
