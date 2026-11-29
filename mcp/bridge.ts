@@ -11,6 +11,9 @@ import {
 } from "../design-system/lib/mcp-bridge.ts"
 import { NO_TAB_MESSAGE, ToolError } from "./errors.ts"
 
+/** The largest WebSocket message accepted from the tab (ws defaults to 100 MiB). A page of 1,000 photos is well under it. */
+export const MAX_MESSAGE_BYTES = 2 * 1024 * 1024
+
 export const DEFAULT_PORT = MCP_BRIDGE_PORTS["nata-sort"]
 
 /**
@@ -71,6 +74,7 @@ export class Bridge {
       const wss = new WebSocketServer({
         host: "127.0.0.1",
         port: this.opts.port,
+        maxPayload: MAX_MESSAGE_BYTES,
         // A missing Origin (not a browser) or an unknown one is refused at the handshake.
         verifyClient: ({ origin }: { origin?: string }) => !!origin && this.opts.origins.has(origin)
       })
@@ -90,10 +94,12 @@ export class Bridge {
 
   private accept(ws: WebSocket) {
     if (this.ws) {
+      ws.on("error", () => undefined)
       ws.close(4001, "Another NATA tab is connected")
       return
     }
     this.ws = ws
+    ws.on("error", () => undefined) // e.g. a message over the size limit: `close` follows, and an unhandled error would stop the server
     ws.on("message", raw => {
       let msg: ReturnType<typeof parseTabMessage> = null
       try {

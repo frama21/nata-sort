@@ -5,7 +5,9 @@ import { countLiterals, EXCLUDED, regressions } from "../../../../../scripts/che
 describe("token guard", () => {
   it("counts colour literals and ignores token classes and anchors", () => {
     expect(countLiterals('className="bg-accent text-foreground"')).toBe(0)
-    expect(countLiterals('style={{ color: "#ff0000", background: "rgb(0 0 0 / .3)", x: "oklch(0.5 0 0)" }}')).toBe(3)
+    expect(countLiterals('style={{ color: "#ff0000", background: "rgb(0 0 0 / .3)", x: "oklch(0.5 0 0)" }}')).toBe(
+      3
+    )
     expect(countLiterals('href="#main" id="#top"')).toBe(0)
   })
 

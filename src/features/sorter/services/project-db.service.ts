@@ -365,6 +365,11 @@ const safeRecord = <T>(input: unknown, valueOk: (v: unknown) => v is T, max: num
  * @param s State that already passed the shape check.
  * @returns A bounded, pollution-free copy of the state.
  */
+// A hostile DB must not feed a path or a huge string to the folder code: one name, no separators or control characters.
+// oxlint-disable-next-line no-control-regex
+const isPlausibleFolderName = (n: string) =>
+  n.length > 0 && n.length <= 255 && n !== "." && n !== ".." && !/[\\/\u0000-\u001f]/.test(n)
+
 const sanitizeState = (s: CompleteProjectState): CompleteProjectState => ({
   ...s,
   folders: (Array.isArray(s.folders) ? s.folders : [])
@@ -373,7 +378,8 @@ const sanitizeState = (s: CompleteProjectState): CompleteProjectState => ({
         !!f &&
         typeof f === "object" &&
         typeof (f as { id?: unknown }).id === "string" &&
-        typeof (f as { name?: unknown }).name === "string"
+        typeof (f as { name?: unknown }).name === "string" &&
+        isPlausibleFolderName((f as { name: string }).name)
     )
     .slice(0, MAX_FOLDERS)
     .map(f => ({ ...f, color: normalizeFolderColor(f.color) })),

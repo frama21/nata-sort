@@ -2,7 +2,7 @@
 
 How NATA is secured, the results of a full security audit, and how to report a vulnerability.
 
-Version 2.0.1 · Last updated 2026-07-14 · Status: Living document
+Version 2.8.0 · Last updated 2026-11-29 · Status: Living document
 
 > **Guiding principles.** This document and the codebase follow six code principles — **Clean Code**, **YAGNI**, **DRY**, **KISS**, **Semantic** naming/HTML, and **A11y** (accessibility). The security posture favors the smallest attack surface and least privilege (KISS/YAGNI), one canonical header definition mirrored across deployment targets (DRY), and clear, auditable controls (Clean Code). Full definitions: **[PRINCIPLES.md](PRINCIPLES.md)**.
 
@@ -225,6 +225,10 @@ curl -sSD - http://localhost:8080/ -o /dev/null
 - **HSTS requires HTTPS** — the container speaks HTTP; the header is inert unless TLS is terminated in front of it (see §6).
 - **`MediaInfoModule.wasm` is not emitted at build time** — Vite cannot statically resolve mediainfo's runtime `new URL(...)`, so **video metadata degrades gracefully** (the extractor catches the failure and returns default metadata). This is a functional note, not a security issue: nothing is fetched cross-origin, and CSP would block it if it were.
 - **Browser support** — the app requires the File System Access API (Chromium-based browsers only).
+- **A local process takes the bridge port first (Low on a one-user computer, Medium on a shared one).** The bridge port (default 41174) is unprivileged, so any local process can bind it before the MCP server does, and the tab (when the user has turned Claude Code on) would then accept its calls. Not High: the process runs on the user's own machine, the tab does no more than the tools allow (sort, folder add/delete, marks, undo) inside the one folder the user granted, never overwrites, and the caller needs to know the call shapes. On a one-user computer such a process can already read and delete the same files directly. On a shared computer another user could use the tab to act on a folder they cannot reach: use a private machine or leave Claude Code off. A pairing code would close it but needs a UX decision; not done.
+- **A local process can pretend to be the tab.** `Origin` stops web pages, not local programs (they can set any header). A fake tab could only answer Claude Code with false data; it receives no more than the calls Claude Code sends. Low.
+- **No-tab mode reads any folder Claude Code names (`project_path`).** By design (the MCP server runs with the user's rights and Claude Code already has file tools). It only lists image names and reads the project database and catalog; writes are limited to the catalog and the audit log. Low.
+- **`project_path` that ends with the open project's folder name is sent to the tab.** `usesTab` compares the last path segment only, so another folder with the same name is served by the open project. Low (an integrity mix-up, not a bypass of the tab's own checks).
 
 ---
 
@@ -243,6 +247,13 @@ curl -sSD - http://localhost:8080/ -o /dev/null
 - **2026-07-14** — Full audit for v2.0.1: patched `exifreader`; removed `shadcn` from production deps; pinned dev-tree advisories to a clean `pnpm audit`; added DB sanitization and folder-name validation; replaced the nginx deployment with a hardened non-root Node/helmet single-container setup; added `security.txt` and this policy.
 - **2026-10-24** — Deployment moved from the Node/helmet server to an unprivileged nginx configured in the `Dockerfile`; `server/` removed (no npm packages in the runtime image). Header set unchanged; Node 24 only in the build stage.
 
+- **2026-11-29** — Audit for v2.8.0 (folder access, MCP bridge, headers, untrusted input, secrets, dependencies).
+  - Fixed, Medium: the MCP server did not handle a `ws` `error` event, so a malformed or oversize frame from a client could throw out of the process and stop the server. Both the accepted and the refused socket now handle it.
+  - Fixed, Low: no message size limit on the bridge. The server now refuses tab messages over 2 MiB (`maxPayload`, close code 1009; `ws` defaults to 100 MiB) and the tab ignores server messages over 2 MiB.
+  - Fixed, Low: folder names read from `.nata-sort-db.json` were typed but not checked. A folder with an empty, over-255-character, `.`/`..` name or one with a path separator or control character is dropped on load.
+  - Checked, no finding: folder access is requested only from a user gesture (picker or "Resume project"), recent-project handles are re-validated and never stored in the project DB; every copy/move/restore goes through `getUniqueFileName` (only `.nata-sort-db.json`, the catalog and the audit log are rewritten on purpose); folder names are validated before `getDirectoryHandle({ create: true })`, MCP photo names are looked up among the open photos and never used as paths; the bridge accepts only configured `Origin`s on `127.0.0.1`, one tab; the audit log holds names and counts, never contents; the CSP and the 14 headers in `firebase.json` and the `Dockerfile` are identical; no secrets or `.env` files in the repository; `pnpm audit` reports no known vulnerabilities.
+  - Accepted (see §8): a local process taking the bridge port first (Low to Medium), a fake tab, `project_path` reach, the basename match. Not High, so no pairing-code UX was started.
+
 ## Claude Code bridge (MCP)
 
 Optional and **off by default** (Settings > Claude Code). When on, the tab opens one WebSocket to `ws://127.0.0.1:<port>` (default 41174), where the MCP server (`node mcp/server.ts`, started by Claude Code) listens. Nothing leaves the computer.
@@ -252,4 +263,5 @@ Optional and **off by default** (Settings > Claude Code). When on, the tab opens
 - Destructive actions (Cut, deleting a sort folder, sorting more than 20 photos) need the user's confirmation through MCP elicitation, asked by the server before it sends the call. A client that cannot ask, or a declined prompt, means `DENIED`; no parameter skips it. Undo and "never overwrite a file" still apply.
 - Every call is appended to `.nata-sort-mcp-log.jsonl` in the project folder (last 1,000 lines; no file contents).
 - Without a tab the server can only read a project folder on disk and write rating, label and flag to the shared catalog, with the catalog's write rules (re-read, three-way merge, `revision + 1`, `.bak`, atomic rename, validated).
+- Messages from the tab are limited to 2 MiB (`maxPayload`), and so are messages the tab accepts from the server.
 - Known limit: the tab trusts whoever answers on the configured loopback port. A hostile local process that binds the port first could send calls to the tab; it still cannot do more than the tools allow, and destructive tools are not confirmed by the tab itself.

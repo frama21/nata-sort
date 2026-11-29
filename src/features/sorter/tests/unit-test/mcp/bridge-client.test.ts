@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-import { startBridge, type BridgeOptions } from "../../../mcp/bridge.client"
+import { MAX_MESSAGE_CHARS, startBridge, type BridgeOptions } from "../../../mcp/bridge.client"
 import { LOG_MAX_LINES, appendAudit, compactParams, summarize } from "../../../mcp/audit"
 import { MemoryDirectoryHandle } from "@/test/global-mocks/file-system"
 
@@ -106,6 +106,18 @@ describe("tab bridge client", () => {
     await flush()
     expect(events).toEqual(["status:waiting", "status:connected", "connected"])
     expect(ws.sent.at(-1)).toEqual({ type: "result", id: "1", ok: true, data: { pong: true } })
+  })
+
+  it("ignores a server message over the size limit", async () => {
+    start()
+    const ws = FakeSocket.all[0]
+    ws.open()
+    ws.receive(
+      JSON.stringify({ type: "call", id: "9", method: "ping", params: { pad: "x".repeat(MAX_MESSAGE_CHARS) } })
+    )
+    await flush()
+    expect(events).not.toContain("connected")
+    expect(ws.sent.filter(m => m.type === "result")).toEqual([])
   })
 
   it("runs a call, answers it, and writes one audit line", async () => {

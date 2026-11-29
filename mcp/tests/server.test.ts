@@ -10,7 +10,7 @@ import { ElicitRequestSchema } from "@modelcontextprotocol/sdk/types.js"
 import { WebSocket } from "ws"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 
-import { Bridge } from "../bridge.ts"
+import { Bridge, MAX_MESSAGE_BYTES } from "../bridge.ts"
 import { registerTools } from "../tools/index.ts"
 
 const ORIGIN = "http://localhost:5174"
@@ -145,6 +145,13 @@ describe("bridge", () => {
     expect(first.readyState).toBe(WebSocket.OPEN)
     const noOrigin = new WebSocket(`ws://127.0.0.1:${port}`)
     await expect(new Promise((_, rej) => noOrigin.on("error", rej))).rejects.toBeTruthy()
+  })
+
+  it("closes a tab that sends a message over the size limit", async () => {
+    const ws = await startTab()
+    const closed = new Promise<number>(res => ws.on("close", code => res(code)))
+    ws.send("x".repeat(MAX_MESSAGE_BYTES + 1))
+    expect(await closed).toBe(1009)
   })
 
   it("is NO_PROJECT with a tab that has no project, and NO_TAB again when the tab goes", async () => {

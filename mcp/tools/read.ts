@@ -40,7 +40,11 @@ export const getStatus = async (ctx: Ctx, a: { project_path?: string }) => {
       move_mode: p.moveMode
     }
   }
-  return { tab_connected: !!tab, bridge, hint: "Open NATA, open the project, and turn on Settings > Claude Code, or pass project_path" }
+  return {
+    tab_connected: !!tab,
+    bridge,
+    hint: "Open NATA, open the project, and turn on Settings > Claude Code, or pass project_path"
+  }
 }
 
 export const listFoldersSchema = { project_path: projectPath, limit, offset }

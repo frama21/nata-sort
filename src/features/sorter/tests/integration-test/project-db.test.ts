@@ -183,6 +183,22 @@ describe("project database (service + folder handle)", () => {
     expect(lastStatus()).toBeUndefined() // the hook announces "loaded" once the scan is done, not the DB layer
   })
 
+  it("drops folders whose name is a path, a control string or absurdly long", async () => {
+    const dir = new MemoryDirectoryHandle()
+    const names = ["Keep", "../x", "a/b", "..", "a\\u0000b", "z".repeat(300)]
+    dir.addFile(
+      DB,
+      JSON.stringify({
+        version: "2.0",
+        folders: names.map((name, i) => ({ id: `f${i}`, name })),
+        sortedPhotos: {},
+        operations: []
+      })
+    )
+    const state = await initProjectDatabase(dir.asHandle())
+    expect(state.folders.map(f => f.name)).toEqual(["Keep"])
+  })
+
   it("serializes concurrent writes so no update is lost", async () => {
     const dir = new MemoryDirectoryHandle()
     await initProjectDatabase(dir.asHandle())
