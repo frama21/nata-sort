@@ -24,7 +24,8 @@ Claude Code ──stdio──► <repo>/mcp/server.ts (Node, @modelcontextprotoc
 - Satu tab pada satu waktu. Tab kedua ditutup dengan kode 4001 dan alasan "Another {App} tab is connected"; tab itu menampilkan status "Another tab is connected".
 - Bridge **mati secara bawaan**, dinyalakan per app di Settings > Claude Code, disimpan per origin. Saat mati, app tidak membuka koneksi apa pun.
 - Pesan dari luar proses tidak tepercaya: `parseTabMessage` / `parseServerMessage` (tidak pernah melempar), parameter tool divalidasi lagi di tab sebelum memanggil store; path tidak boleh keluar dari folder project (`..`, path absolut).
-- CSP produksi menambah hanya `ws://127.0.0.1:<port>` dan `ws://localhost:<port>` milik app itu ke `connect-src`. Tidak ada data yang keluar dari perangkat. Chrome dapat meminta izin "Local Network Access" sekali saat situs produksi pertama kali tersambung ke localhost.
+- CSP produksi menambah hanya `ws://127.0.0.1:<port>` dan `ws://localhost:<port>` milik app itu ke `connect-src`, jadi build produksi hanya tersambung di port bawaan; port lain hanya untuk dev.
+- Bridge tidak bergantung pada jenis pointer: tab tersambung bila switch menyala. Switch hanya ada di Settings desktop, jadi HP tidak pernah menyalakannya. Tidak ada data yang keluar dari perangkat. Chrome dapat meminta izin "Local Network Access" sekali saat situs produksi pertama kali tersambung ke localhost.
 
 ## Protokol
 
@@ -32,7 +33,9 @@ Claude Code ──stdio──► <repo>/mcp/server.ts (Node, @modelcontextprotoc
 2. Server mengirim `call {id, method, params}`; `method` = nama tool tanpa awalan.
 3. Tab menjawab `result {id, ok: true, data}` atau `result {id, ok: false, error: {code, message}}`. Aksi panjang mengirim `progress {id, progress 0..1, message}` yang mengatur ulang batas waktu (`MCP_CALL_TIMEOUT_MS`, 120 detik).
 4. Kode error: `NO_TAB` (tidak ada tab), `NO_PROJECT` (tab tanpa project), `NOT_FOUND` (foto/folder/clip tidak ada), `INVALID` (parameter salah), `BUSY` (app sedang mengerjakan aksi lain, mis. dialog terbuka, ekspor berjalan), `DENIED` (konfirmasi ditolak), `FAILED` (lainnya).
-5. Satu call pada satu waktu per tab; call berikutnya menunggu.
+5. Satu call pada satu waktu per tab; call berikutnya menunggu. Tab mencatat log audit **sebelum** mengirim `result`, jadi log sudah lengkap saat Claude menerima hasil.
+6. Server boleh mengirim `call` `ping` sebagai call pertama; tab menjawab `{pong: true}`. Tab baru menampilkan "Connected" setelah tersambung dan tidak ditutup server (tab kedua ditutup 4001).
+7. `BUSY` hanya untuk aksi yang mengubah saat app mengerjakan hal lain (ekspor berjalan, dialog impor/ekspor/preset terbuka). Dialog Settings tidak dihitung (bridge dinyalakan dari sana); tool baca tidak pernah `BUSY`.
 
 ## Konfirmasi dan dry-run
 
@@ -66,8 +69,13 @@ Nama `snake_case`, kata kerja dulu, tanpa awalan app (klien menambah `mcp__<serv
 | KALA | `delete_clip` | | ya |
 | KALA | `export_video` (preset resolusi dan fps, ke `exports/` project) | | bila menimpa |
 
+- **`get_status`** selalu memuat `tab_connected` (boolean), lalu project dan versi bila ada.
+- **Ekspor RONA** `next_to_original` memberi nama `<nama>-edit.<ext>` di samping aslinya, jadi file asli tidak pernah tertimpa; tujuan `folder` memakai nama asli. Apa pun yang akan menimpa file yang sudah ada meminta konfirmasi.
+- **Ekspor KALA** selalu memilih nama file yang belum ada di `exports/`, jadi tidak pernah menimpa dan tidak perlu konfirmasi.
+- **NATA** `set_move_mode` ke Cut juga meminta konfirmasi (Copy tidak).
 - **Resources:** `<app>://project` (ringkasan project terbuka atau terakhir dibaca).
-- **Prompts:** NATA "Sort by rating", "Separate rejected photos"; RONA "Cull and export picks"; KALA "Rough cut from picks".
+- **Prompts** (nama `snake_case`, judul untuk tampilan): NATA `sort_by_rating` "Sort by rating", `separate_rejected_photos` "Separate rejected photos"; RONA `cull_and_export_picks` "Cull and export picks"; KALA `rough_cut_from_picks` "Rough cut from picks".
+- **Tanpa tab:** tool baca dengan `project_path` bekerja pada folder mana pun yang berisi media, juga folder yang belum pernah dibuka di app itu (daftar dari pemindaian folder dengan aturan impor app, tanda dari katalog). Bila DB app ada, data DB dipakai.
 
 ## DB berubah dari luar
 
