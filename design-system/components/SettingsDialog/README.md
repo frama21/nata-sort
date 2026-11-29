@@ -20,26 +20,26 @@ Bagian dan urutannya sama di tiga app: **Tentang, Tampilan, Pintasan** (hanya bi
   - **Status** sebagai `KeyValue`: "Off" | "Mati", "Waiting for Claude Code" | "Menunggu Claude Code" (dengan Spinner kecil), "Connected" | "Tersambung" (petunjuk hijau `success`), "Another tab is connected" | "Tab lain sudah tersambung" (`warning`).
   - **Port**: NumberField `small` (1024-65535, bawaan port app), petunjuk "Change only if the MCP server uses another port." | "Ubah hanya bila server MCP memakai port lain."
   - **Connect an AI agent** | "Hubungkan ke AI agent": bagian terakhir, di bawah Port dengan garis pemisah, ditumpuk (judul 14 px 500, petunjuk 12 px, lalu isi). Menggantikan kalimat cara memakai yang lama.
-    - Petunjuk: "Works with any MCP client, such as Claude Code, Claude Desktop, Cursor or Codex. Needs Node 24 on this computer. Copy it again after {App} updates." | "Bisa dengan klien MCP apa pun, seperti Claude Code, Claude Desktop, Cursor, atau Codex. Butuh Node 24 di komputer ini. Salin lagi setelah {App} diperbarui."
+    - Petunjuk: "Works with any MCP client, such as Claude Code, Claude Desktop, Cursor or Codex. Needs Node 24 on this computer." | "Bisa dengan klien MCP apa pun, seperti Claude Code, Claude Desktop, Cursor, atau Codex. Butuh Node 24 di komputer ini."
     - Tiga langkah bernomor (`<ol>`, 14 px `fg-muted`, angka biasa "1.", jarak antar langkah 8 px):
       1. "Add the {app} server to your agent's MCP config (Claude Code: `.mcp.json` in your workspace)." | "Tambahkan server {app} ke konfigurasi MCP agent (Claude Code: `.mcp.json` di workspace)."
       2. "Turn on the switch above and open a project here." | "Nyalakan switch di atas dan buka project di sini."
       3. "Ask the agent, for example: “{contoh}”" | "Minta agent, misalnya: “{contoh}”". Contoh tetap bahasa Inggris (prompt): NATA "Sort every photo rated 4 or more into a folder called Picks", RONA "Apply the Warm preset to the picks and export them as JPEG next to the originals", KALA "Make a rough cut from the exported photos, 3 seconds each, and export 1080p".
     - Blok konfigurasi di bawah langkah 1 (di dalam langkah itu): `<pre>` mono 12 px, latar `surface-2`, garis `border`, radius `md`, padding 12 px, gulir mendatar (tidak dibungkus), `dir="ltr"`. Tombol salin di pojok kanan atas blok: Button `text` `small` ikon salin saja, `aria-label` "Copy config" | "Salin konfigurasi", Toast success "Config copied" | "Konfigurasi disalin". Isinya dibuat otomatis, tanpa path yang ditulis tangan (JSON, indentasi 2 spasi):
-      - **Produksi** (origin app bukan localhost): server diambil dari alamat app itu sendiri lewat `npx`. `{origin}` = `location.origin`, `{version}` = versi app.
+      - **Produksi** (origin app bukan localhost): server diambil dari route `/mcp` di alamat app itu sendiri lewat `npx`. `{origin}` = `location.origin`.
         ```json
         {
           "mcpServers": {
             "{app}": {
               "command": "npx",
-              "args": ["-y", "{origin}/mcp/{app}-mcp-{version}.tgz"]
+              "args": ["-y", "{origin}/mcp"]
             }
           }
         }
         ```
       - **Dev** (`import.meta.env.DEV`): `"command": "node"`, `"args": ["{path absolut}/mcp/server.ts"]`; path diisi Vite saat dev dari folder repo (tidak pernah masuk build produksi).
       - Bila Port di atas bukan port bawaan, tambah `"env": { "{APP}_MCP_PORT": "<port>" }` setelah `args`, jadi konfigurasi yang disalin selalu cocok dengan port tab.
-      - Paket server: `pnpm build` juga membuat `dist/mcp/{app}-mcp-{version}.tgz`: satu file JS hasil bundle `mcp/server.ts` beserta kode app dan dependensinya (tanpa dependensi yang perlu dipasang), `package.json` dengan `bin`, dan `engines.node` `>=24`. Nama file memuat versi, jadi app yang diperbarui memberi URL baru dan `npx` tidak memakai salinan lama. File ini tidak masuk precache service worker.
+      - Route `/mcp`: `pnpm build` juga membuat file `dist/mcp` (tanpa ekstensi, isinya tarball npm): satu file JS hasil bundle `mcp/server.ts` beserta kode app dan dependensinya (tanpa dependensi yang perlu dipasang), `package.json` dengan `bin`, versi app, dan `engines.node` `>=24`. Semua yang perlu diunduh untuk MCP hanya lewat `/mcp`; tidak ada URL lain. Hosting menyajikan `/mcp` dengan `Cache-Control: no-cache` (Firebase `headers`, nginx), dan file ini tidak masuk precache service worker. Setelah app di-deploy ulang, `npx` mengambil paket baru karena integritasnya berubah, jadi konfigurasi tidak perlu disalin ulang.
       - Tidak ada server MCP jarak jauh: server selalu berjalan di komputer user dan tab tersambung ke `127.0.0.1`, jadi tidak ada data yang keluar dari perangkat.
       `{app}` = `nata` | `rona` | `kala`, `{repo}` = `nata-sort` | `rona-photo` | `kala-video`.
   - Tersambung dan terputus memunculkan Toast info (lihat README Toast); aksi yang dijalankan Claude tidak memunculkan toast per aksi selain yang sudah dimunculkan aksi itu di UI.
