@@ -36,7 +36,7 @@ import { haptic } from "@/shared/lib/haptics"
 import { validateFolderName } from "../utils/folder-name.utils"
 import { applyAssign, moveFileHandle } from "../utils/file-ops.utils"
 import { reconcileOnOpen, resolveAmbiguity, trackMoves, type Ambiguity } from "../utils/catalog-track.utils"
-import { readCatalog, type CatalogWrite } from "../services/catalog.service"
+import { hasValidBackup, readCatalog, recoverCatalog, type CatalogWrite } from "../services/catalog.service"
 import {
   applyCollectionPlan,
   planCollectionSync,
@@ -49,6 +49,7 @@ import {
   NO_MARKS,
   applyAction,
   loadMarks,
+  marksOf,
   writeMarks,
   type CatalogAction,
   type Marks
@@ -79,22 +80,26 @@ interface UndoEntry {
 }
 
 /**
- * Says once per project why the shared catalog was not changed (read-only, damaged, or a failed write).
+ * Says once per project why the shared catalog was not changed: a read-only (newer) catalog is an info toast, a
+ * failed write an error toast. A damaged catalog has its own banner (see `catalogDamage`), not a toast.
  * @param result What happened to the catalog write or read.
  * @param shown A ref: whether the notice was already shown for this project.
  */
 const noticeCatalog = (result: CatalogWrite | "failed" | "none" | "valid", shown: RefObject<boolean>) => {
   const key =
-    result === "readonly"
-      ? "toast.catalogReadonly"
-      : result === "corrupt"
-        ? "toast.catalogCorrupt"
-        : result === "failed"
-          ? "toast.catalogWriteFailed"
-          : null
+    result === "readonly" ? "toast.catalogReadonly" : result === "failed" ? "toast.catalogWriteFailed" : null
   if (!key || shown.current) return
   shown.current = true
-  addStatus({ type: "success", message: t(key), icon: "folder" })
+  addStatus({ type: result === "failed" ? "error" : "info", message: t(key), icon: "folder" })
+}
+
+/** The app that wrote the catalog, as the user knows it. */
+const APP_NAME = { "nata-sort": "NATA", "rona-photo": "RONA", "kala-video": "KALA" } as const
+
+/** The damaged shared catalog: whether a valid backup can restore it, and whether its banner was closed. */
+export interface CatalogDamage {
+  backup: boolean
+  hidden: boolean
 }
 
 export interface FileSystemHook {
@@ -130,6 +135,12 @@ export interface FileSystemHook {
   catalogMarks: ReadonlyMap<string, Marks>
   /** False while the shared catalog is read-only or damaged: the marks cannot be changed. */
   catalogWritable: boolean
+  /** Set while the shared catalog is damaged (the banner offers the way out); null otherwise. */
+  catalogDamage: CatalogDamage | null
+  /** Restores the damaged catalog from its backup, or starts a new one; the damaged file is kept aside. */
+  recoverCatalog: () => Promise<void>
+  /** Hides the damaged-catalog banner for this session (the catalog stays read-only). */
+  dismissCatalogDamage: () => void
   /**
    * Changes rating, label or flag of the selected photos (else the current one). The same value again clears it.
    * Shows at once; a catalog that cannot be written never affects sorting.
@@ -240,11 +251,16 @@ export const useFileSystem = (): FileSystemHook => {
   /** Where a cut put a photo now (`Folder/name`), by photo key; the others are at the root under their name. */
   const [movedPaths, setMovedPaths] = useState<Readonly<Record<string, string>>>({})
   const [catalogWritable, setCatalogWritable] = useState(true)
+  const [catalogDamage, setCatalogDamage] = useState<CatalogDamage | null>(null)
+  /** Revision of the shared catalog when this project last read it (to tell when another app wrote). */
+  const catalogRevisionRef = useRef(0)
   // Folder collections in the shared catalog (catalog-collections.utils): what NATA last wrote, whether it may write
   // them now (not before another app's changes were looked at), and what the next write removes.
   const [collectionPlan, setCollectionPlan] = useState<CollectionPlan | null>(null)
   const snapshotsRef = useRef<Record<string, CollectionSnapshot>>({})
   const collectionsReadyRef = useRef(false)
+  /** A folder-collection write is in flight: the catalog then changes by NATA's own hand. */
+  const collectionRunningRef = useRef(false)
   const removedCollectionsRef = useRef(new Set<string>())
   const dropPathsRef = useRef(new Set<string>())
   const foldersRef = useRef<SortFolder[]>([])
@@ -308,6 +324,18 @@ export const useFileSystem = (): FileSystemHook => {
     void start()
   }, [catalogAmbiguities])
 
+  // Why the shared catalog was not changed: a toast (read-only, failed write) or, when damaged, the banner.
+  const notice = useCallback((result: CatalogWrite | "failed" | "none" | "valid") => {
+    noticeCatalog(result, catalogNoticeRef)
+    if (result !== "corrupt") return
+    const root = rootDirHandleRef.current
+    if (!root) return
+    setCatalogWritable(false)
+    void hasValidBackup(root).then(backup => {
+      if (rootDirHandleRef.current === root) setCatalogDamage(prev => ({ backup, hidden: prev?.hidden ?? false }))
+    })
+  }, [])
+
   // === FOLDER COLLECTIONS: each sort folder's collection in the shared catalog follows its directory ===
   const runCollectionSync = useCallback(async (root: FileSystemDirectoryHandle) => {
     if (!collectionsReadyRef.current || rootDirHandleRef.current !== root) return
@@ -319,26 +347,138 @@ export const useFileSystem = (): FileSystemHook => {
     const folderRefs = foldersRef.current.flatMap(f =>
       f.dirHandle ? [{ id: f.id, name: f.name, dirHandle: f.dirHandle }] : []
     )
-    const { result, snapshots } = await syncFolderCollections(root, folderRefs, { removedIds, dropPaths })
-    if (rootDirHandleRef.current !== root) return
-    noticeCatalog(result, catalogNoticeRef)
-    if (result !== "written") return
-    const next = { ...snapshotsRef.current, ...snapshots }
-    for (const id of removedIds) delete next[id]
-    snapshotsRef.current = next
-    await updateDatabaseCollections(root, next)
-  }, [])
+    collectionRunningRef.current = true
+    try {
+      const { result, snapshots } = await syncFolderCollections(root, folderRefs, { removedIds, dropPaths })
+      if (rootDirHandleRef.current !== root) return
+      notice(result)
+      if (result !== "written") return
+      const next = { ...snapshotsRef.current, ...snapshots }
+      for (const id of removedIds) delete next[id]
+      snapshotsRef.current = next
+      await updateDatabaseCollections(root, next)
+    } finally {
+      collectionRunningRef.current = false
+    }
+  }, [notice])
   // Quick sorts in a row are written once.
   const collectionTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-  const cancelCollectionSync = useCallback(() => clearTimeout(collectionTimerRef.current), [])
+  const cancelCollectionSync = useCallback(() => {
+    clearTimeout(collectionTimerRef.current)
+    collectionTimerRef.current = undefined
+  }, [])
   const scheduleCollectionSync = useCallback(
     (root: FileSystemDirectoryHandle) => {
       clearTimeout(collectionTimerRef.current)
-      collectionTimerRef.current = setTimeout(() => void runCollectionSync(root), 400)
+      collectionTimerRef.current = setTimeout(() => {
+        collectionTimerRef.current = undefined
+        void runCollectionSync(root)
+      }, 400)
     },
     [runCollectionSync]
   )
   useEffect(() => cancelCollectionSync, [cancelCollectionSync])
+
+  // === SHARED CATALOG, ON OPEN (and again after a damaged catalog is repaired) ===
+  /**
+   * Reconciles the catalog with the folder, loads the marks, and starts the folder collections (or asks about another
+   * app's changes to them). Never blocks or fails the open.
+   * @param dirHandle The project folder.
+   * @param sortFolders The sort folders as restored.
+   */
+  const runCatalogOpenSteps = useCallback(
+    (dirHandle: FileSystemDirectoryHandle, sortFolders: SortFolder[]) =>
+      reconcileOnOpen(
+        dirHandle,
+        sortFolders.flatMap(f => (f.dirHandle ? [f.dirHandle] : []))
+      )
+        .then(r => {
+          notice(r.status)
+          if (rootDirHandleRef.current !== dirHandle) return
+          setCatalogAmbiguities(r.ambiguous)
+          setCatalogWritable(r.status !== "readonly" && r.status !== "corrupt")
+          if (r.status === "valid" || r.status === "readonly")
+            void loadMarks(dirHandle).then(m => rootDirHandleRef.current === dirHandle && setMarksByPath(m))
+          if (r.status === "readonly" || r.status === "corrupt") return
+          const start = () =>
+            readCatalog(dirHandle).then(read => {
+              if (rootDirHandleRef.current !== dirHandle) return
+              catalogRevisionRef.current = read.catalog?.revision ?? 0
+              // Another app's changes to the folder collections are applied (or the project closed) before
+              // NATA writes them again; without any, the collections are written from the directories.
+              const plan = read.catalog ? planCollectionSync(read.catalog, sortFolders, snapshotsRef.current) : null
+              if (plan && planSize(plan) + plan.renames.length > 0) {
+                setCollectionPlan(plan)
+                return
+              }
+              collectionsReadyRef.current = true
+              if (sortFolders.length > 0) void runCollectionSync(dirHandle)
+            })
+          // Which file an entry is decides where the collections' files are: after the ambiguities.
+          if (r.ambiguous.length > 0) collectionStartRef.current = start
+          else return start()
+        })
+        .catch(err => console.warn("[Catalog] could not read the catalog:", err)),
+    [notice, runCollectionSync]
+  )
+
+  /** Repairs a damaged catalog (restore from backup or start anew), then runs the open-time steps again. */
+  const recoverDamagedCatalog = useCallback(async () => {
+    const root = rootDirHandleRef.current
+    if (!root) return
+    try {
+      const how = await recoverCatalog(root)
+      if (rootDirHandleRef.current !== root) return
+      setCatalogDamage(null)
+      collectionsReadyRef.current = false
+      catalogNoticeRef.current = false
+      await runCatalogOpenSteps(root, foldersRef.current)
+      if (how !== "ok")
+        addStatus({
+          type: "success",
+          message: t(how === "restored" ? "toast.catalogRestored" : "toast.catalogStarted"),
+          icon: "folder"
+        })
+    } catch (err) {
+      console.warn("[Catalog] could not repair the catalog:", err)
+      addStatus({ type: "error", message: t("toast.catalogRecoverFailed"), icon: "folder" })
+    }
+  }, [runCatalogOpenSteps])
+  const dismissCatalogDamage = useCallback(
+    () => setCatalogDamage(prev => (prev ? { ...prev, hidden: true } : prev)),
+    []
+  )
+
+  // === FOLLOW ANOTHER APP: the catalog is read again when the window comes back (visibilitychange) ===
+  useEffect(() => {
+    const onVisible = async () => {
+      const root = rootDirHandleRef.current
+      if (document.visibilityState !== "visible" || !root || !collectionsReadyRef.current) return
+      try {
+        const read = await readCatalog(root)
+        if (rootDirHandleRef.current !== root) return
+        if (read.status === "corrupt" || read.status === "readonly") return notice(read.status)
+        if (!read.catalog) return
+        setMarksByPath(marksOf(read.catalog))
+        const { revision, writer } = read.catalog
+        if (revision > catalogRevisionRef.current && writer.app !== "nata-sort")
+          addStatus({
+            type: "info",
+            message: t("toast.catalogUpdatedBy", { app: APP_NAME[writer.app] }),
+            icon: "folder"
+          })
+        catalogRevisionRef.current = revision
+        // Folder collections another app changed: the required dialog (not while NATA's own write is in flight).
+        if (collectionRunningRef.current || collectionTimerRef.current !== undefined) return
+        const plan = planCollectionSync(read.catalog, foldersRef.current, snapshotsRef.current)
+        if (planSize(plan) + plan.renames.length > 0) setCollectionPlan(prev => prev ?? plan)
+      } catch (err) {
+        console.warn("[Catalog] could not follow the catalog:", err)
+      }
+    }
+    document.addEventListener("visibilitychange", onVisible)
+    return () => document.removeEventListener("visibilitychange", onVisible)
+  }, [notice])
 
   // === DIRECTORY LOADING ===
   /** Opens the folder returned by `pickDirectory`, replacing any open project. */
@@ -367,6 +507,7 @@ export const useFileSystem = (): FileSystemHook => {
         setMarksByPath(new Map())
         setMovedPaths({})
         setCatalogWritable(true)
+        setCatalogDamage(null)
         catalogNoticeRef.current = false
         cancelCollectionSync()
         collectionsReadyRef.current = false
@@ -517,36 +658,7 @@ export const useFileSystem = (): FileSystemHook => {
         setFolders(restoredFolders)
 
         // The shared catalog: files that moved outside NATA are found again by fingerprint. Never blocks or fails the open.
-        void reconcileOnOpen(
-          dirHandle,
-          restoredFolders.flatMap(f => (f.dirHandle ? [f.dirHandle] : []))
-        )
-          .then(r => {
-            noticeCatalog(r.status, catalogNoticeRef)
-            if (rootDirHandleRef.current !== dirHandle) return
-            setCatalogAmbiguities(r.ambiguous)
-            setCatalogWritable(r.status !== "readonly" && r.status !== "corrupt")
-            if (r.status === "valid" || r.status === "readonly")
-              void loadMarks(dirHandle).then(m => rootDirHandleRef.current === dirHandle && setMarksByPath(m))
-            if (r.status === "readonly" || r.status === "corrupt") return
-            const start = () =>
-              readCatalog(dirHandle).then(read => {
-                if (rootDirHandleRef.current !== dirHandle) return
-                // Another app's changes to the folder collections are applied (or the project closed) before
-                // NATA writes them again; without any, the collections are written from the directories.
-                const plan = read.catalog ? planCollectionSync(read.catalog, restoredFolders, snapshotsRef.current) : null
-                if (plan && planSize(plan) + plan.renames.length > 0) {
-                  setCollectionPlan(plan)
-                  return
-                }
-                collectionsReadyRef.current = true
-                if (restoredFolders.length > 0) void runCollectionSync(dirHandle)
-              })
-            // Which file an entry is decides where the collections' files are: after the ambiguities.
-            if (r.ambiguous.length > 0) collectionStartRef.current = start
-            else return start()
-          })
-          .catch(err => console.warn("[Catalog] could not read the catalog:", err))
+        void runCatalogOpenSteps(dirHandle, restoredFolders)
 
         // Drop mappings that point at folders that no longer exist.
         const validFolderIds = new Set(restoredFolders.map(f => f.id))
@@ -589,7 +701,7 @@ export const useFileSystem = (): FileSystemHook => {
         clearStatus()
       }
     },
-    [revokeAllUrls, runCollectionSync, cancelCollectionSync]
+    [revokeAllUrls, runCatalogOpenSteps, cancelCollectionSync]
   )
 
   const loadDirectory = useCallback(
@@ -1006,7 +1118,7 @@ export const useFileSystem = (): FileSystemHook => {
           // A file that cannot be read now is left out; the next open finds it by fingerprint.
         }
       }
-      noticeCatalog(await trackMoves(root, records), catalogNoticeRef)
+      notice(await trackMoves(root, records))
     })()
   }
 
@@ -1015,10 +1127,10 @@ export const useFileSystem = (): FileSystemHook => {
     setCatalogAmbiguities(prev => prev.filter(a => a.id !== id))
     if (!root) return
     try {
-      noticeCatalog(await resolveAmbiguity(root, id, path), catalogNoticeRef)
+      notice(await resolveAmbiguity(root, id, path))
     } catch (err) {
       console.warn("[Catalog] could not save the choice:", err)
-      noticeCatalog("failed", catalogNoticeRef)
+      notice("failed")
     }
   }, [])
 
@@ -1102,7 +1214,7 @@ export const useFileSystem = (): FileSystemHook => {
       return m
     })
     void writeMarks(root, files).then(result => {
-      noticeCatalog(result, catalogNoticeRef)
+      notice(result)
       if (result === "readonly" || result === "corrupt") setCatalogWritable(false)
       if (result !== "written")
         void loadMarks(root).then(m => rootDirHandleRef.current === root && setMarksByPath(m))
@@ -1529,6 +1641,9 @@ export const useFileSystem = (): FileSystemHook => {
     deferCatalogAmbiguities,
     catalogMarks,
     catalogWritable,
+    catalogDamage,
+    recoverCatalog: recoverDamagedCatalog,
+    dismissCatalogDamage,
     applyCatalogAction,
     collectionPlan,
     applyCollectionChanges,

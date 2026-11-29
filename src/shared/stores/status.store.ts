@@ -1,6 +1,6 @@
 import { create } from "zustand"
 
-export type StatusType = "idle" | "loading" | "success" | "error"
+export type StatusType = "idle" | "loading" | "success" | "info" | "error"
 
 /** How long a success message stays before it clears itself. */
 export const SUCCESS_MS = 3000

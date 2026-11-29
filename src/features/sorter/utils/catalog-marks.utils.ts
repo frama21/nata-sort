@@ -78,19 +78,27 @@ export const applyAction = (cur: Marks, a: CatalogAction): Marks => {
 }
 
 /**
+ * The marks of every file of a catalog, by path relative to the project folder; files without data are left out.
+ * @param catalog The catalog.
+ * @returns The marks by path.
+ */
+export const marksOf = (catalog: Catalog): Map<string, Marks> => {
+  const map = new Map<string, Marks>()
+  for (const f of Object.values(catalog.files)) {
+    if (f.rating || f.colorLabel || f.flag)
+      map.set(f.path, { rating: f.rating, colorLabel: f.colorLabel, flag: f.flag })
+  }
+  return map
+}
+
+/**
  * Reads the marks of every file in the catalog, by path relative to the project folder.
  * @param root The project folder.
  * @returns The marks by path; empty without a catalog.
  */
 export const loadMarks = async (root: FileSystemDirectoryHandle): Promise<Map<string, Marks>> => {
   const read = await readCatalog(root)
-  const map = new Map<string, Marks>()
-  if (!read.catalog) return map
-  for (const f of Object.values(read.catalog.files)) {
-    if (f.rating || f.colorLabel || f.flag)
-      map.set(f.path, { rating: f.rating, colorLabel: f.colorLabel, flag: f.flag })
-  }
-  return map
+  return read.catalog ? marksOf(read.catalog) : new Map()
 }
 
 // By path only: two files with the same content (a copy in a sort folder) must keep separate marks.

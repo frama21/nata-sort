@@ -2,7 +2,13 @@
 import { describe, expect, it } from "vitest"
 
 import { catalogStatus, type Catalog } from "@/shared/lib/catalog"
-import { CATALOG_FILENAME, readCatalog, updateCatalog } from "../../../services/catalog.service"
+import {
+  CATALOG_FILENAME,
+  hasValidBackup,
+  readCatalog,
+  recoverCatalog,
+  updateCatalog
+} from "../../../services/catalog.service"
 import { reconcileOnOpen, resolveAmbiguity, trackMoves } from "../../../utils/catalog-track.utils"
 import { asHandle, bytes, makeDir } from "../utils/fake-fs"
 
@@ -132,5 +138,47 @@ describe("reconcileOnOpen", () => {
     const root = makeDir()
     expect(await reconcileOnOpen(asHandle(root), [])).toEqual({ status: "none", ambiguous: [] })
     expect(root.files.has(CATALOG_FILENAME)).toBe(false)
+  })
+})
+
+describe("recoverCatalog", () => {
+  const damaged = "{ not json"
+  const quarantined = (root: ReturnType<typeof makeDir>) =>
+    [...root.files.keys()].filter(n => /^\.creative-suite\.corrupt-.+\.json$/.test(n))
+
+  it("restores a valid backup after copying the damaged file aside", async () => {
+    const root = makeDir()
+    await updateCatalog(asHandle(root), c => c)
+    await updateCatalog(asHandle(root), c => ({ ...c, ext: { keep: 1 } })) // the second write leaves a valid .bak
+    const backup = await text(root, ".creative-suite.json.bak")
+    root.files.set(CATALOG_FILENAME, new File([damaged], CATALOG_FILENAME))
+    expect(await hasValidBackup(asHandle(root))).toBe(true)
+
+    expect(await recoverCatalog(asHandle(root))).toBe("restored")
+
+    expect(await text(root, CATALOG_FILENAME)).toBe(backup)
+    const [name] = quarantined(root)
+    expect(await text(root, name)).toBe(damaged)
+    expect((await readCatalog(asHandle(root))).status).toBe("valid")
+  })
+
+  it("starts a new catalog when there is no valid backup, still keeping the damaged file", async () => {
+    const root = makeDir()
+    root.files.set(CATALOG_FILENAME, new File([damaged], CATALOG_FILENAME))
+    root.files.set(".creative-suite.json.bak", new File(["also bad"], ".creative-suite.json.bak"))
+    expect(await hasValidBackup(asHandle(root))).toBe(false)
+
+    expect(await recoverCatalog(asHandle(root))).toBe("started")
+
+    expect(root.files.has(CATALOG_FILENAME)).toBe(false)
+    expect(await text(root, quarantined(root)[0])).toBe(damaged)
+    expect(await updateCatalog(asHandle(root), c => c)).toBe("written") // the next write creates it
+  })
+
+  it("leaves a catalog that is not damaged alone", async () => {
+    const root = makeDir()
+    await updateCatalog(asHandle(root), c => c)
+    expect(await recoverCatalog(asHandle(root))).toBe("ok")
+    expect(quarantined(root)).toEqual([])
   })
 })

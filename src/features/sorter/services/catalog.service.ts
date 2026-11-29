@@ -11,7 +11,7 @@ import {
 } from "@/shared/lib/catalog"
 
 export const CATALOG_FILENAME = ".creative-suite.json"
-const BACKUP_FILENAME = ".creative-suite.json.bak"
+export const BACKUP_FILENAME = ".creative-suite.json.bak"
 
 /** What reading the catalog found: no file yet, or its status and (when valid or readonly) its content. */
 export type CatalogRead =
@@ -82,6 +82,47 @@ export const updateCatalog = (
     if (again.text !== null) await writeText(root, BACKUP_FILENAME, again.text)
     await writeText(root, CATALOG_FILENAME, JSON.stringify(merged, null, 2) + "\n")
     return "written"
+  }
+  const result = chain.then(run, run)
+  chain = result.catch(() => undefined)
+  return result
+}
+
+/**
+ * Whether the backup `.creative-suite.json.bak` holds a valid catalog that can replace a damaged one.
+ * @param root The project folder.
+ * @returns True for a valid backup; false for none, a damaged one, or a newer schema.
+ */
+export const hasValidBackup = async (root: FileSystemDirectoryHandle): Promise<boolean> => {
+  try {
+    const text = await (await (await root.getFileHandle(BACKUP_FILENAME)).getFile()).text()
+    return catalogStatus(text) === "valid"
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Repairs a damaged catalog (design-system/foundations/Katalog.mdx, "Rusak, cadangan, dan pemulihan"). The damaged
+ * file is first copied to `.creative-suite.corrupt-<time>.json` (never deleted). Then a valid `.bak` becomes the
+ * catalog, else the damaged file is removed so the next write starts a new catalog. Runs in the write queue.
+ * @param root The project folder.
+ * @returns `restored` from the backup, `started` for a new catalog, or `ok` when the catalog was not damaged.
+ */
+export const recoverCatalog = (root: FileSystemDirectoryHandle): Promise<"restored" | "started" | "ok"> => {
+  const run = async () => {
+    const current = await readCatalog(root)
+    if (current.status !== "corrupt") return "ok" as const
+    // A file name cannot hold ":" on every system, so the ISO time uses "-" instead.
+    const stamp = new Date().toISOString().replaceAll(/[:.]/g, "-")
+    await writeText(root, `.creative-suite.corrupt-${stamp}.json`, current.text)
+    if (await hasValidBackup(root)) {
+      const backup = await (await (await root.getFileHandle(BACKUP_FILENAME)).getFile()).text()
+      await writeText(root, CATALOG_FILENAME, backup)
+      return "restored" as const
+    }
+    await root.removeEntry(CATALOG_FILENAME)
+    return "started" as const
   }
   const result = chain.then(run, run)
   chain = result.catch(() => undefined)

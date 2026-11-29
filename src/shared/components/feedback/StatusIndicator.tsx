@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { CheckCircle2, XIcon, XCircle } from "lucide-react"
+import { CheckCircle2, Info, XIcon, XCircle } from "lucide-react"
 
 import { Button } from "@/shared/components/ui/button"
 import { Spinner } from "@/shared/components/ui/spinner"
@@ -21,7 +21,7 @@ const Toast = ({ status }: { status: StatusItem }) => {
   const [leaving, setLeaving] = useState(false)
 
   useEffect(() => {
-    if (status.type !== "success" || paused || leaving) return
+    if ((status.type !== "success" && status.type !== "info") || paused || leaving) return
     const timer = setTimeout(() => setLeaving(true), SUCCESS_MS)
     return () => clearTimeout(timer)
   }, [status.type, paused, leaving])
@@ -44,6 +44,7 @@ const Toast = ({ status }: { status: StatusItem }) => {
       <span aria-hidden className="grid shrink-0 place-items-center">
         {status.type === "loading" && <Spinner aria-hidden role="presentation" />}
         {status.type === "success" && <CheckCircle2 className="size-4 text-success" />}
+        {status.type === "info" && <Info className="size-4 text-muted-foreground" />}
         {status.type === "error" && <XCircle className="size-4 text-destructive" />}
       </span>
       <span className="min-w-0 flex-1 break-words">{status.message}</span>
