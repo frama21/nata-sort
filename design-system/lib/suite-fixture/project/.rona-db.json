@@ -1,0 +1,1865 @@
+{
+  "version": "1.0.0",
+  "schemaVersion": 2,
+  "id": "7395d40a-6250-4e04-adf3-abc3eb7d0b55",
+  "name": "suite-fixture",
+  "createdAt": "2026-11-29T15:16:54.702Z",
+  "updatedAt": "2026-11-29T15:17:25.276Z",
+  "settings": {
+    "mode": "directory",
+    "previewResolution": 1920,
+    "writeSidecars": true
+  },
+  "images": [
+    {
+      "id": "587797d6-39a6-46bd-af1c-99dcc3cbf3c6",
+      "fileName": "IMG_0006.jpg",
+      "relativePath": "IMG_0006.jpg",
+      "fileSize": 1413,
+      "mimeType": "image/jpeg",
+      "dimensions": {
+        "width": 160,
+        "height": 120
+      },
+      "captureDate": "2026-11-29T15:16:44.748Z",
+      "importDate": "2026-11-29T15:16:55.136Z",
+      "exif": {
+        "ppi": 1
+      },
+      "rating": 0,
+      "colorLabel": "none",
+      "flag": "reject",
+      "keywords": [],
+      "metadata": {},
+      "editSettings": {
+        "exposure": 0,
+        "contrast": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "whites": 0,
+        "blacks": 0,
+        "temp": 5500,
+        "tint": 0,
+        "vibrance": 0,
+        "saturation": 0,
+        "colorGrading": {
+          "shadows": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "midtones": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "highlights": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "blending": 50,
+          "balance": 0
+        },
+        "hsl": {
+          "red": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "orange": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "yellow": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "green": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "aqua": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "blue": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "purple": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "magenta": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          }
+        },
+        "monochrome": false,
+        "clarity": 0,
+        "dehaze": 0,
+        "vignette": {
+          "amount": 0,
+          "midpoint": 50,
+          "feather": 50,
+          "roundness": 0
+        },
+        "grain": {
+          "amount": 0,
+          "size": 25,
+          "roughness": 50
+        },
+        "sharpening": {
+          "amount": 0,
+          "radius": 1,
+          "detail": 25,
+          "masking": 0
+        },
+        "noiseReduction": {
+          "luminance": 0,
+          "luminanceDetail": 50,
+          "luminanceContrast": 0,
+          "color": 0,
+          "colorDetail": 50
+        },
+        "lensProfile": {
+          "enabled": false,
+          "make": "",
+          "model": "",
+          "distortion": 0,
+          "caRed": 0,
+          "caBlue": 0,
+          "vignetteAmount": 0,
+          "vignetteMidpoint": 50
+        },
+        "defringe": {
+          "enabled": false,
+          "amount": 0,
+          "purpleHue": [
+            30,
+            70
+          ],
+          "greenHue": [
+            40,
+            60
+          ]
+        },
+        "geometry": {
+          "upright": "off",
+          "vertical": 0,
+          "horizontal": 0,
+          "rotate": 0,
+          "aspect": 0,
+          "scale": 100,
+          "xOffset": 0,
+          "yOffset": 0,
+          "flipH": false,
+          "flipV": false,
+          "rotate90": 0
+        },
+        "crop": {
+          "enabled": false,
+          "aspectRatio": "original",
+          "customRatio": [
+            1,
+            1
+          ],
+          "angle": 0,
+          "constrainToImage": true,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 1,
+            "height": 1
+          }
+        },
+        "retouch": [],
+        "aiEnhance": false,
+        "aiNoiseReduction": {
+          "enabled": false,
+          "strength": 50
+        },
+        "aiSuperResolution": {
+          "enabled": false,
+          "scale": 1
+        },
+        "cameraProfile": {
+          "id": "rona-color",
+          "amount": 100
+        },
+        "lut": {
+          "enabled": false,
+          "fileName": null,
+          "intensity": 100
+        }
+      },
+      "masks": [],
+      "snapshots": [],
+      "history": [],
+      "historyIndex": -1,
+      "phash": "0000001010000000",
+      "isRaw": false,
+      "unsupported": false,
+      "missing": false,
+      "processed": false
+    },
+    {
+      "id": "726e54e9-814b-4e05-9f74-4a7c89d8f4f0",
+      "fileName": "IMG_0005.jpg",
+      "relativePath": "IMG_0005.jpg",
+      "fileSize": 1420,
+      "mimeType": "image/jpeg",
+      "dimensions": {
+        "width": 160,
+        "height": 120
+      },
+      "captureDate": "2026-11-29T15:16:44.750Z",
+      "importDate": "2026-11-29T15:16:55.134Z",
+      "exif": {
+        "ppi": 1
+      },
+      "rating": 2,
+      "colorLabel": "purple",
+      "flag": "none",
+      "keywords": [],
+      "metadata": {},
+      "editSettings": {
+        "exposure": 0,
+        "contrast": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "whites": 0,
+        "blacks": 0,
+        "temp": 5500,
+        "tint": 0,
+        "vibrance": 0,
+        "saturation": 0,
+        "colorGrading": {
+          "shadows": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "midtones": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "highlights": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "blending": 50,
+          "balance": 0
+        },
+        "hsl": {
+          "red": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "orange": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "yellow": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "green": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "aqua": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "blue": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "purple": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "magenta": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          }
+        },
+        "monochrome": false,
+        "clarity": 0,
+        "dehaze": 0,
+        "vignette": {
+          "amount": 0,
+          "midpoint": 50,
+          "feather": 50,
+          "roundness": 0
+        },
+        "grain": {
+          "amount": 0,
+          "size": 25,
+          "roughness": 50
+        },
+        "sharpening": {
+          "amount": 0,
+          "radius": 1,
+          "detail": 25,
+          "masking": 0
+        },
+        "noiseReduction": {
+          "luminance": 0,
+          "luminanceDetail": 50,
+          "luminanceContrast": 0,
+          "color": 0,
+          "colorDetail": 50
+        },
+        "lensProfile": {
+          "enabled": false,
+          "make": "",
+          "model": "",
+          "distortion": 0,
+          "caRed": 0,
+          "caBlue": 0,
+          "vignetteAmount": 0,
+          "vignetteMidpoint": 50
+        },
+        "defringe": {
+          "enabled": false,
+          "amount": 0,
+          "purpleHue": [
+            30,
+            70
+          ],
+          "greenHue": [
+            40,
+            60
+          ]
+        },
+        "geometry": {
+          "upright": "off",
+          "vertical": 0,
+          "horizontal": 0,
+          "rotate": 0,
+          "aspect": 0,
+          "scale": 100,
+          "xOffset": 0,
+          "yOffset": 0,
+          "flipH": false,
+          "flipV": false,
+          "rotate90": 0
+        },
+        "crop": {
+          "enabled": false,
+          "aspectRatio": "original",
+          "customRatio": [
+            1,
+            1
+          ],
+          "angle": 0,
+          "constrainToImage": true,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 1,
+            "height": 1
+          }
+        },
+        "retouch": [],
+        "aiEnhance": false,
+        "aiNoiseReduction": {
+          "enabled": false,
+          "strength": 50
+        },
+        "aiSuperResolution": {
+          "enabled": false,
+          "scale": 1
+        },
+        "cameraProfile": {
+          "id": "rona-color",
+          "amount": 100
+        },
+        "lut": {
+          "enabled": false,
+          "fileName": null,
+          "intensity": 100
+        }
+      },
+      "masks": [],
+      "snapshots": [],
+      "history": [],
+      "historyIndex": -1,
+      "phash": "0000001010000000",
+      "isRaw": false,
+      "unsupported": false,
+      "missing": false,
+      "processed": false
+    },
+    {
+      "id": "88c90d28-6ec8-4c9c-a7bd-d5446d13c4e6",
+      "fileName": "IMG_0004.jpg",
+      "relativePath": "IMG_0004.jpg",
+      "fileSize": 1284,
+      "mimeType": "image/jpeg",
+      "dimensions": {
+        "width": 160,
+        "height": 120
+      },
+      "captureDate": "2026-11-29T15:16:44.752Z",
+      "importDate": "2026-11-29T15:16:55.574Z",
+      "exif": {
+        "ppi": 1
+      },
+      "rating": 0,
+      "colorLabel": "blue",
+      "flag": "pick",
+      "keywords": [],
+      "metadata": {},
+      "editSettings": {
+        "exposure": 0,
+        "contrast": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "whites": 0,
+        "blacks": 0,
+        "temp": 5500,
+        "tint": 0,
+        "vibrance": 0,
+        "saturation": 0,
+        "colorGrading": {
+          "shadows": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "midtones": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "highlights": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "blending": 50,
+          "balance": 0
+        },
+        "hsl": {
+          "red": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "orange": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "yellow": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "green": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "aqua": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "blue": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "purple": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "magenta": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          }
+        },
+        "monochrome": false,
+        "clarity": 0,
+        "dehaze": 0,
+        "vignette": {
+          "amount": 0,
+          "midpoint": 50,
+          "feather": 50,
+          "roundness": 0
+        },
+        "grain": {
+          "amount": 0,
+          "size": 25,
+          "roughness": 50
+        },
+        "sharpening": {
+          "amount": 0,
+          "radius": 1,
+          "detail": 25,
+          "masking": 0
+        },
+        "noiseReduction": {
+          "luminance": 0,
+          "luminanceDetail": 50,
+          "luminanceContrast": 0,
+          "color": 0,
+          "colorDetail": 50
+        },
+        "lensProfile": {
+          "enabled": false,
+          "make": "",
+          "model": "",
+          "distortion": 0,
+          "caRed": 0,
+          "caBlue": 0,
+          "vignetteAmount": 0,
+          "vignetteMidpoint": 50
+        },
+        "defringe": {
+          "enabled": false,
+          "amount": 0,
+          "purpleHue": [
+            30,
+            70
+          ],
+          "greenHue": [
+            40,
+            60
+          ]
+        },
+        "geometry": {
+          "upright": "off",
+          "vertical": 0,
+          "horizontal": 0,
+          "rotate": 0,
+          "aspect": 0,
+          "scale": 100,
+          "xOffset": 0,
+          "yOffset": 0,
+          "flipH": false,
+          "flipV": false,
+          "rotate90": 0
+        },
+        "crop": {
+          "enabled": false,
+          "aspectRatio": "original",
+          "customRatio": [
+            1,
+            1
+          ],
+          "angle": 0,
+          "constrainToImage": true,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 1,
+            "height": 1
+          }
+        },
+        "retouch": [],
+        "aiEnhance": false,
+        "aiNoiseReduction": {
+          "enabled": false,
+          "strength": 50
+        },
+        "aiSuperResolution": {
+          "enabled": false,
+          "scale": 1
+        },
+        "cameraProfile": {
+          "id": "rona-color",
+          "amount": 100
+        },
+        "lut": {
+          "enabled": false,
+          "fileName": null,
+          "intensity": 100
+        }
+      },
+      "masks": [],
+      "snapshots": [],
+      "history": [],
+      "historyIndex": -1,
+      "phash": "0000001010000000",
+      "isRaw": false,
+      "unsupported": false,
+      "missing": false,
+      "processed": false
+    },
+    {
+      "id": "e2bbf7b1-b233-4ff7-a281-760bd2a2cd28",
+      "fileName": "IMG_0003.jpg",
+      "relativePath": "IMG_0003.jpg",
+      "fileSize": 1293,
+      "mimeType": "image/jpeg",
+      "dimensions": {
+        "width": 160,
+        "height": 120
+      },
+      "captureDate": "2026-11-29T15:16:44.755Z",
+      "importDate": "2026-11-29T15:16:55.575Z",
+      "exif": {
+        "ppi": 1
+      },
+      "rating": 5,
+      "colorLabel": "none",
+      "flag": "none",
+      "keywords": [],
+      "metadata": {},
+      "editSettings": {
+        "exposure": 0,
+        "contrast": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "whites": 0,
+        "blacks": 0,
+        "temp": 5500,
+        "tint": 0,
+        "vibrance": 0,
+        "saturation": 0,
+        "colorGrading": {
+          "shadows": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "midtones": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "highlights": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "blending": 50,
+          "balance": 0
+        },
+        "hsl": {
+          "red": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "orange": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "yellow": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "green": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "aqua": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "blue": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "purple": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "magenta": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          }
+        },
+        "monochrome": false,
+        "clarity": 0,
+        "dehaze": 0,
+        "vignette": {
+          "amount": 0,
+          "midpoint": 50,
+          "feather": 50,
+          "roundness": 0
+        },
+        "grain": {
+          "amount": 0,
+          "size": 25,
+          "roughness": 50
+        },
+        "sharpening": {
+          "amount": 0,
+          "radius": 1,
+          "detail": 25,
+          "masking": 0
+        },
+        "noiseReduction": {
+          "luminance": 0,
+          "luminanceDetail": 50,
+          "luminanceContrast": 0,
+          "color": 0,
+          "colorDetail": 50
+        },
+        "lensProfile": {
+          "enabled": false,
+          "make": "",
+          "model": "",
+          "distortion": 0,
+          "caRed": 0,
+          "caBlue": 0,
+          "vignetteAmount": 0,
+          "vignetteMidpoint": 50
+        },
+        "defringe": {
+          "enabled": false,
+          "amount": 0,
+          "purpleHue": [
+            30,
+            70
+          ],
+          "greenHue": [
+            40,
+            60
+          ]
+        },
+        "geometry": {
+          "upright": "off",
+          "vertical": 0,
+          "horizontal": 0,
+          "rotate": 0,
+          "aspect": 0,
+          "scale": 100,
+          "xOffset": 0,
+          "yOffset": 0,
+          "flipH": false,
+          "flipV": false,
+          "rotate90": 0
+        },
+        "crop": {
+          "enabled": false,
+          "aspectRatio": "original",
+          "customRatio": [
+            1,
+            1
+          ],
+          "angle": 0,
+          "constrainToImage": true,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 1,
+            "height": 1
+          }
+        },
+        "retouch": [],
+        "aiEnhance": false,
+        "aiNoiseReduction": {
+          "enabled": false,
+          "strength": 50
+        },
+        "aiSuperResolution": {
+          "enabled": false,
+          "scale": 1
+        },
+        "cameraProfile": {
+          "id": "rona-color",
+          "amount": 100
+        },
+        "lut": {
+          "enabled": false,
+          "fileName": null,
+          "intensity": 100
+        }
+      },
+      "masks": [],
+      "snapshots": [],
+      "history": [],
+      "historyIndex": -1,
+      "phash": "0000001010000000",
+      "isRaw": false,
+      "unsupported": false,
+      "missing": false,
+      "processed": false
+    },
+    {
+      "id": "0b5ecc43-7953-4cfd-9892-de73de0702c3",
+      "fileName": "IMG_0002.jpg",
+      "relativePath": "IMG_0002.jpg",
+      "fileSize": 1402,
+      "mimeType": "image/jpeg",
+      "dimensions": {
+        "width": 160,
+        "height": 120
+      },
+      "captureDate": "2026-11-29T15:16:44.758Z",
+      "importDate": "2026-11-29T15:16:55.817Z",
+      "exif": {
+        "ppi": 1
+      },
+      "rating": 3,
+      "colorLabel": "yellow",
+      "flag": "none",
+      "keywords": [
+        "ceremony",
+        "family"
+      ],
+      "metadata": {},
+      "editSettings": {
+        "exposure": 0,
+        "contrast": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "whites": 0,
+        "blacks": 0,
+        "temp": 5500,
+        "tint": 0,
+        "vibrance": 0,
+        "saturation": 0,
+        "colorGrading": {
+          "shadows": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "midtones": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "highlights": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "blending": 50,
+          "balance": 0
+        },
+        "hsl": {
+          "red": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "orange": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "yellow": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "green": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "aqua": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "blue": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "purple": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "magenta": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          }
+        },
+        "monochrome": false,
+        "clarity": 0,
+        "dehaze": 0,
+        "vignette": {
+          "amount": 0,
+          "midpoint": 50,
+          "feather": 50,
+          "roundness": 0
+        },
+        "grain": {
+          "amount": 0,
+          "size": 25,
+          "roughness": 50
+        },
+        "sharpening": {
+          "amount": 0,
+          "radius": 1,
+          "detail": 25,
+          "masking": 0
+        },
+        "noiseReduction": {
+          "luminance": 0,
+          "luminanceDetail": 50,
+          "luminanceContrast": 0,
+          "color": 0,
+          "colorDetail": 50
+        },
+        "lensProfile": {
+          "enabled": false,
+          "make": "",
+          "model": "",
+          "distortion": 0,
+          "caRed": 0,
+          "caBlue": 0,
+          "vignetteAmount": 0,
+          "vignetteMidpoint": 50
+        },
+        "defringe": {
+          "enabled": false,
+          "amount": 0,
+          "purpleHue": [
+            30,
+            70
+          ],
+          "greenHue": [
+            40,
+            60
+          ]
+        },
+        "geometry": {
+          "upright": "off",
+          "vertical": 0,
+          "horizontal": 0,
+          "rotate": 0,
+          "aspect": 0,
+          "scale": 100,
+          "xOffset": 0,
+          "yOffset": 0,
+          "flipH": false,
+          "flipV": false,
+          "rotate90": 0
+        },
+        "crop": {
+          "enabled": false,
+          "aspectRatio": "original",
+          "customRatio": [
+            1,
+            1
+          ],
+          "angle": 0,
+          "constrainToImage": true,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 1,
+            "height": 1
+          }
+        },
+        "retouch": [],
+        "aiEnhance": false,
+        "aiNoiseReduction": {
+          "enabled": false,
+          "strength": 50
+        },
+        "aiSuperResolution": {
+          "enabled": false,
+          "scale": 1
+        },
+        "cameraProfile": {
+          "id": "rona-color",
+          "amount": 100
+        },
+        "lut": {
+          "enabled": false,
+          "fileName": null,
+          "intensity": 100
+        }
+      },
+      "masks": [],
+      "snapshots": [],
+      "history": [],
+      "historyIndex": -1,
+      "phash": "0000001010000000",
+      "isRaw": false,
+      "unsupported": false,
+      "missing": false,
+      "processed": false
+    },
+    {
+      "id": "3a4c265c-1f46-4055-84f5-28e5cede39b2",
+      "fileName": "IMG_0001.jpg",
+      "relativePath": "IMG_0001.jpg",
+      "fileSize": 1330,
+      "mimeType": "image/jpeg",
+      "dimensions": {
+        "width": 160,
+        "height": 120
+      },
+      "captureDate": "2026-11-29T15:16:44.760Z",
+      "importDate": "2026-11-29T15:16:55.818Z",
+      "exif": {
+        "ppi": 1
+      },
+      "rating": 5,
+      "colorLabel": "none",
+      "flag": "none",
+      "keywords": [],
+      "metadata": {},
+      "editSettings": {
+        "exposure": 0.1,
+        "contrast": 12,
+        "highlights": -25,
+        "shadows": 18,
+        "whites": 0,
+        "blacks": 0,
+        "temp": 6800,
+        "tint": 6,
+        "vibrance": 22,
+        "saturation": 4,
+        "colorGrading": {
+          "shadows": {
+            "hue": 220,
+            "sat": 12,
+            "lum": -4
+          },
+          "midtones": {
+            "hue": 35,
+            "sat": 8,
+            "lum": 0
+          },
+          "highlights": {
+            "hue": 45,
+            "sat": 18,
+            "lum": 4
+          },
+          "blending": 55,
+          "balance": 15
+        },
+        "hsl": {
+          "red": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "orange": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "yellow": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "green": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "aqua": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "blue": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "purple": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "magenta": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          }
+        },
+        "monochrome": false,
+        "clarity": 0,
+        "dehaze": 0,
+        "vignette": {
+          "amount": 0,
+          "midpoint": 50,
+          "feather": 50,
+          "roundness": 0
+        },
+        "grain": {
+          "amount": 0,
+          "size": 25,
+          "roughness": 50
+        },
+        "sharpening": {
+          "amount": 0,
+          "radius": 1,
+          "detail": 25,
+          "masking": 0
+        },
+        "noiseReduction": {
+          "luminance": 0,
+          "luminanceDetail": 50,
+          "luminanceContrast": 0,
+          "color": 0,
+          "colorDetail": 50
+        },
+        "lensProfile": {
+          "enabled": false,
+          "make": "",
+          "model": "",
+          "distortion": 0,
+          "caRed": 0,
+          "caBlue": 0,
+          "vignetteAmount": 0,
+          "vignetteMidpoint": 50
+        },
+        "defringe": {
+          "enabled": false,
+          "amount": 0,
+          "purpleHue": [
+            30,
+            70
+          ],
+          "greenHue": [
+            40,
+            60
+          ]
+        },
+        "geometry": {
+          "upright": "off",
+          "vertical": 0,
+          "horizontal": 0,
+          "rotate": 0,
+          "aspect": 0,
+          "scale": 100,
+          "xOffset": 0,
+          "yOffset": 0,
+          "flipH": false,
+          "flipV": false,
+          "rotate90": 0
+        },
+        "crop": {
+          "enabled": false,
+          "aspectRatio": "original",
+          "customRatio": [
+            1,
+            1
+          ],
+          "angle": 0,
+          "constrainToImage": true,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 1,
+            "height": 1
+          }
+        },
+        "retouch": [],
+        "aiEnhance": false,
+        "aiNoiseReduction": {
+          "enabled": false,
+          "strength": 50
+        },
+        "aiSuperResolution": {
+          "enabled": false,
+          "scale": 1
+        },
+        "cameraProfile": {
+          "id": "rona-color",
+          "amount": 100
+        },
+        "lut": {
+          "enabled": false,
+          "fileName": null,
+          "intensity": 100
+        }
+      },
+      "masks": [],
+      "snapshots": [],
+      "history": [
+        {
+          "id": "fa771741-336c-4a37-bb03-a34afa68b929",
+          "label": "Applied Preset \"Warm Sunset\" (Claude Code)",
+          "at": "2026-11-29T15:17:10.669Z",
+          "settings": {
+            "exposure": 0.1,
+            "contrast": 12,
+            "highlights": -25,
+            "shadows": 18,
+            "whites": 0,
+            "blacks": 0,
+            "temp": 6800,
+            "tint": 6,
+            "vibrance": 22,
+            "saturation": 4,
+            "colorGrading": {
+              "shadows": {
+                "hue": 220,
+                "sat": 12,
+                "lum": -4
+              },
+              "midtones": {
+                "hue": 35,
+                "sat": 8,
+                "lum": 0
+              },
+              "highlights": {
+                "hue": 45,
+                "sat": 18,
+                "lum": 4
+              },
+              "blending": 55,
+              "balance": 15
+            },
+            "hsl": {
+              "red": {
+                "hue": 0,
+                "sat": 0,
+                "lum": 0
+              },
+              "orange": {
+                "hue": 0,
+                "sat": 0,
+                "lum": 0
+              },
+              "yellow": {
+                "hue": 0,
+                "sat": 0,
+                "lum": 0
+              },
+              "green": {
+                "hue": 0,
+                "sat": 0,
+                "lum": 0
+              },
+              "aqua": {
+                "hue": 0,
+                "sat": 0,
+                "lum": 0
+              },
+              "blue": {
+                "hue": 0,
+                "sat": 0,
+                "lum": 0
+              },
+              "purple": {
+                "hue": 0,
+                "sat": 0,
+                "lum": 0
+              },
+              "magenta": {
+                "hue": 0,
+                "sat": 0,
+                "lum": 0
+              }
+            },
+            "monochrome": false,
+            "clarity": 0,
+            "dehaze": 0,
+            "vignette": {
+              "amount": 0,
+              "midpoint": 50,
+              "feather": 50,
+              "roundness": 0
+            },
+            "grain": {
+              "amount": 0,
+              "size": 25,
+              "roughness": 50
+            },
+            "sharpening": {
+              "amount": 0,
+              "radius": 1,
+              "detail": 25,
+              "masking": 0
+            },
+            "noiseReduction": {
+              "luminance": 0,
+              "luminanceDetail": 50,
+              "luminanceContrast": 0,
+              "color": 0,
+              "colorDetail": 50
+            },
+            "lensProfile": {
+              "enabled": false,
+              "make": "",
+              "model": "",
+              "distortion": 0,
+              "caRed": 0,
+              "caBlue": 0,
+              "vignetteAmount": 0,
+              "vignetteMidpoint": 50
+            },
+            "defringe": {
+              "enabled": false,
+              "amount": 0,
+              "purpleHue": [
+                30,
+                70
+              ],
+              "greenHue": [
+                40,
+                60
+              ]
+            },
+            "geometry": {
+              "upright": "off",
+              "vertical": 0,
+              "horizontal": 0,
+              "rotate": 0,
+              "aspect": 0,
+              "scale": 100,
+              "xOffset": 0,
+              "yOffset": 0,
+              "flipH": false,
+              "flipV": false,
+              "rotate90": 0
+            },
+            "crop": {
+              "enabled": false,
+              "aspectRatio": "original",
+              "customRatio": [
+                1,
+                1
+              ],
+              "angle": 0,
+              "constrainToImage": true,
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 1,
+                "height": 1
+              }
+            },
+            "retouch": [],
+            "aiEnhance": false,
+            "aiNoiseReduction": {
+              "enabled": false,
+              "strength": 50
+            },
+            "aiSuperResolution": {
+              "enabled": false,
+              "scale": 1
+            },
+            "cameraProfile": {
+              "id": "rona-color",
+              "amount": 100
+            },
+            "lut": {
+              "enabled": false,
+              "fileName": null,
+              "intensity": 100
+            }
+          },
+          "masks": []
+        }
+      ],
+      "historyIndex": 0,
+      "phash": "0000001010000000",
+      "isRaw": false,
+      "unsupported": false,
+      "missing": false,
+      "processed": true,
+      "editedAt": "2026-11-29T15:17:10.668Z"
+    },
+    {
+      "id": "0896dc3e-c4f0-4e7b-9b87-5f01fc58f008",
+      "fileName": "IMG_0003.jpg",
+      "relativePath": "Picks/IMG_0003.jpg",
+      "fileSize": 1293,
+      "mimeType": "image/jpeg",
+      "dimensions": {
+        "width": 160,
+        "height": 120
+      },
+      "captureDate": "2026-11-29T15:16:44.741Z",
+      "importDate": "2026-11-29T15:16:55.962Z",
+      "exif": {
+        "ppi": 1
+      },
+      "rating": 5,
+      "colorLabel": "none",
+      "flag": "none",
+      "keywords": [],
+      "metadata": {},
+      "editSettings": {
+        "exposure": 0,
+        "contrast": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "whites": 0,
+        "blacks": 0,
+        "temp": 5500,
+        "tint": 0,
+        "vibrance": 0,
+        "saturation": 0,
+        "colorGrading": {
+          "shadows": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "midtones": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "highlights": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "blending": 50,
+          "balance": 0
+        },
+        "hsl": {
+          "red": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "orange": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "yellow": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "green": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "aqua": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "blue": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "purple": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "magenta": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          }
+        },
+        "monochrome": false,
+        "clarity": 0,
+        "dehaze": 0,
+        "vignette": {
+          "amount": 0,
+          "midpoint": 50,
+          "feather": 50,
+          "roundness": 0
+        },
+        "grain": {
+          "amount": 0,
+          "size": 25,
+          "roughness": 50
+        },
+        "sharpening": {
+          "amount": 0,
+          "radius": 1,
+          "detail": 25,
+          "masking": 0
+        },
+        "noiseReduction": {
+          "luminance": 0,
+          "luminanceDetail": 50,
+          "luminanceContrast": 0,
+          "color": 0,
+          "colorDetail": 50
+        },
+        "lensProfile": {
+          "enabled": false,
+          "make": "",
+          "model": "",
+          "distortion": 0,
+          "caRed": 0,
+          "caBlue": 0,
+          "vignetteAmount": 0,
+          "vignetteMidpoint": 50
+        },
+        "defringe": {
+          "enabled": false,
+          "amount": 0,
+          "purpleHue": [
+            30,
+            70
+          ],
+          "greenHue": [
+            40,
+            60
+          ]
+        },
+        "geometry": {
+          "upright": "off",
+          "vertical": 0,
+          "horizontal": 0,
+          "rotate": 0,
+          "aspect": 0,
+          "scale": 100,
+          "xOffset": 0,
+          "yOffset": 0,
+          "flipH": false,
+          "flipV": false,
+          "rotate90": 0
+        },
+        "crop": {
+          "enabled": false,
+          "aspectRatio": "original",
+          "customRatio": [
+            1,
+            1
+          ],
+          "angle": 0,
+          "constrainToImage": true,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 1,
+            "height": 1
+          }
+        },
+        "retouch": [],
+        "aiEnhance": false,
+        "aiNoiseReduction": {
+          "enabled": false,
+          "strength": 50
+        },
+        "aiSuperResolution": {
+          "enabled": false,
+          "scale": 1
+        },
+        "cameraProfile": {
+          "id": "rona-color",
+          "amount": 100
+        },
+        "lut": {
+          "enabled": false,
+          "fileName": null,
+          "intensity": 100
+        }
+      },
+      "masks": [],
+      "snapshots": [],
+      "history": [],
+      "historyIndex": -1,
+      "phash": "0000001010000000",
+      "isRaw": false,
+      "unsupported": false,
+      "missing": false,
+      "processed": false
+    },
+    {
+      "id": "5fefb351-6b47-4c92-97df-4109eba306e2",
+      "fileName": "IMG_0001.jpg",
+      "relativePath": "Picks/IMG_0001.jpg",
+      "fileSize": 1330,
+      "mimeType": "image/jpeg",
+      "dimensions": {
+        "width": 160,
+        "height": 120
+      },
+      "captureDate": "2026-11-29T15:16:44.745Z",
+      "importDate": "2026-11-29T15:16:55.962Z",
+      "exif": {
+        "ppi": 1
+      },
+      "rating": 5,
+      "colorLabel": "none",
+      "flag": "none",
+      "keywords": [],
+      "metadata": {},
+      "editSettings": {
+        "exposure": 0,
+        "contrast": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "whites": 0,
+        "blacks": 0,
+        "temp": 5500,
+        "tint": 0,
+        "vibrance": 0,
+        "saturation": 0,
+        "colorGrading": {
+          "shadows": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "midtones": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "highlights": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "blending": 50,
+          "balance": 0
+        },
+        "hsl": {
+          "red": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "orange": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "yellow": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "green": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "aqua": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "blue": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "purple": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          },
+          "magenta": {
+            "hue": 0,
+            "sat": 0,
+            "lum": 0
+          }
+        },
+        "monochrome": false,
+        "clarity": 0,
+        "dehaze": 0,
+        "vignette": {
+          "amount": 0,
+          "midpoint": 50,
+          "feather": 50,
+          "roundness": 0
+        },
+        "grain": {
+          "amount": 0,
+          "size": 25,
+          "roughness": 50
+        },
+        "sharpening": {
+          "amount": 0,
+          "radius": 1,
+          "detail": 25,
+          "masking": 0
+        },
+        "noiseReduction": {
+          "luminance": 0,
+          "luminanceDetail": 50,
+          "luminanceContrast": 0,
+          "color": 0,
+          "colorDetail": 50
+        },
+        "lensProfile": {
+          "enabled": false,
+          "make": "",
+          "model": "",
+          "distortion": 0,
+          "caRed": 0,
+          "caBlue": 0,
+          "vignetteAmount": 0,
+          "vignetteMidpoint": 50
+        },
+        "defringe": {
+          "enabled": false,
+          "amount": 0,
+          "purpleHue": [
+            30,
+            70
+          ],
+          "greenHue": [
+            40,
+            60
+          ]
+        },
+        "geometry": {
+          "upright": "off",
+          "vertical": 0,
+          "horizontal": 0,
+          "rotate": 0,
+          "aspect": 0,
+          "scale": 100,
+          "xOffset": 0,
+          "yOffset": 0,
+          "flipH": false,
+          "flipV": false,
+          "rotate90": 0
+        },
+        "crop": {
+          "enabled": false,
+          "aspectRatio": "original",
+          "customRatio": [
+            1,
+            1
+          ],
+          "angle": 0,
+          "constrainToImage": true,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 1,
+            "height": 1
+          }
+        },
+        "retouch": [],
+        "aiEnhance": false,
+        "aiNoiseReduction": {
+          "enabled": false,
+          "strength": 50
+        },
+        "aiSuperResolution": {
+          "enabled": false,
+          "scale": 1
+        },
+        "cameraProfile": {
+          "id": "rona-color",
+          "amount": 100
+        },
+        "lut": {
+          "enabled": false,
+          "fileName": null,
+          "intensity": 100
+        }
+      },
+      "masks": [],
+      "snapshots": [],
+      "history": [],
+      "historyIndex": -1,
+      "phash": "0000001010000000",
+      "isRaw": false,
+      "unsupported": false,
+      "missing": false,
+      "processed": false
+    }
+  ],
+  "collections": [
+    {
+      "id": "d2753f72-3267-4c11-a667-62b003ece956",
+      "name": "Picks",
+      "imageIds": [
+        "0896dc3e-c4f0-4e7b-9b87-5f01fc58f008",
+        "5fefb351-6b47-4c92-97df-4109eba306e2"
+      ],
+      "createdAt": "2026-11-29T15:16:22.057Z",
+      "catalogSynced": true
+    }
+  ],
+  "smartCollections": [
+    {
+      "id": "d601a8a1-7f8a-441d-8df3-5cccd30c28be",
+      "name": "Picks",
+      "match": "all",
+      "rules": [
+        {
+          "field": "flag",
+          "op": "eq",
+          "value": "pick"
+        }
+      ]
+    },
+    {
+      "id": "e7371142-75b5-4bdd-84e8-be99c8fc40dd",
+      "name": "4+ Stars",
+      "match": "all",
+      "rules": [
+        {
+          "field": "rating",
+          "op": "gte",
+          "value": 4
+        }
+      ]
+    },
+    {
+      "id": "58b7241b-1c01-445e-9040-d8c1d8589b15",
+      "name": "High ISO (3200+)",
+      "match": "all",
+      "rules": [
+        {
+          "field": "iso",
+          "op": "gte",
+          "value": 3200
+        }
+      ]
+    },
+    {
+      "id": "51c8f573-2178-405e-8d91-3f78a27c1cfe",
+      "name": "Edited",
+      "match": "all",
+      "rules": [
+        {
+          "field": "processed",
+          "op": "eq",
+          "value": true
+        }
+      ]
+    }
+  ],
+  "presets": [],
+  "exportPresets": [],
+  "keywordSets": [],
+  "luts": [],
+  "thumbSigs": {
+    "3a4c265c-1f46-4055-84f5-28e5cede39b2": "oia0h0"
+  }
+}

@@ -137,4 +137,6 @@ Pintasan folder lama yang bentrok dengan pintasan katalog (P, X): saat project d
 - Izin tulis di HP hanya selama tab situs masih terbuka: membuka ulang project memakai layar "Lanjutkan project" (izin diminta lagi lewat klik).
 - `FileSystemHandle.move()` ada tetapi gagal (`InvalidStateError`) di folder HP: app wajib menangkap kegagalan itu dan memakai salin-lalu-hapus (pindah file) atau buat-folder-baru-lalu-pindah-isi (ganti nama folder).
 - Fitur dideteksi dengan `"showDirectoryPicker" in window`, bukan dengan jenis pointer atau lebar layar.
+- **iOS Safari** (WebKit) tidak punya `showDirectoryPicker`: tidak ada katalog bersama antar app di iPhone/iPad. RONA dan KALA bekerja dengan project OPFS (katalog per app); NATA tidak bisa dipakai dan menampilkan pesan browser tidak didukung. Diuji lewat Playwright WebKit profil iPhone (bukan perangkat nyata).
+- Contoh folder project lengkap untuk tes ada di `lib/suite-fixture/` (lihat README-nya).
 - Project di penyimpanan browser (OPFS, RONA dan KALA "Proyek baru"): katalog disimpan di root folder project OPFS dengan aturan yang sama, tetapi hanya terlihat oleh app itu (OPFS per origin). Berbagi antar app hanya lewat folder.

@@ -1,0 +1,124 @@
+{
+  "about": "What every app must see when it opens lib/suite-fixture/project (copy it to a temp folder first; never write into the fixture).",
+  "media": {
+    "root": [
+      "IMG_0001-edit.jpg",
+      "IMG_0001.jpg",
+      "IMG_0002.jpg",
+      "IMG_0003.jpg",
+      "IMG_0004.jpg",
+      "IMG_0005.jpg",
+      "IMG_0006.jpg"
+    ],
+    "Picks": [
+      "Picks/IMG_0001.jpg",
+      "Picks/IMG_0003.jpg"
+    ]
+  },
+  "counts": {
+    "nata_root_photos": 7,
+    "nata_sort_folders": [
+      "Picks"
+    ],
+    "rona_photos": 9,
+    "kala_assets": 9,
+    "kala_root_assets": 7
+  },
+  "marks": {
+    "IMG_0001-edit.jpg": {
+      "rating": 5,
+      "colorLabel": null,
+      "flag": null,
+      "keywords": []
+    },
+    "IMG_0001.jpg": {
+      "rating": 5,
+      "colorLabel": null,
+      "flag": null,
+      "keywords": []
+    },
+    "IMG_0002.jpg": {
+      "rating": 3,
+      "colorLabel": "yellow",
+      "flag": null,
+      "keywords": [
+        "ceremony",
+        "family"
+      ]
+    },
+    "IMG_0003.jpg": {
+      "rating": 5,
+      "colorLabel": null,
+      "flag": null,
+      "keywords": []
+    },
+    "IMG_0004.jpg": {
+      "rating": 0,
+      "colorLabel": "blue",
+      "flag": "pick",
+      "keywords": []
+    },
+    "IMG_0005.jpg": {
+      "rating": 2,
+      "colorLabel": "purple",
+      "flag": null,
+      "keywords": []
+    },
+    "IMG_0006.jpg": {
+      "rating": 0,
+      "colorLabel": null,
+      "flag": "reject",
+      "keywords": []
+    },
+    "IMG_0007.jpg": {
+      "rating": 4,
+      "colorLabel": "green",
+      "flag": null,
+      "keywords": [
+        "lost"
+      ]
+    },
+    "Picks/IMG_0001.jpg": {
+      "rating": 5,
+      "colorLabel": null,
+      "flag": null,
+      "keywords": []
+    },
+    "Picks/IMG_0003.jpg": {
+      "rating": 5,
+      "colorLabel": null,
+      "flag": null,
+      "keywords": []
+    }
+  },
+  "collections": {
+    "Picks": [
+      "Picks/IMG_0001.jpg",
+      "Picks/IMG_0003.jpg"
+    ],
+    "Portfolio": [
+      "IMG_0004.jpg"
+    ]
+  },
+  "natafolderCollections": [
+    "Picks"
+  ],
+  "source": {
+    "IMG_0001-edit.jpg": {
+      "path": "IMG_0001.jpg",
+      "app": "rona-photo"
+    }
+  },
+  "missing": [
+    "IMG_0007.jpg"
+  ],
+  "keptUnknownKeys": {
+    "ext": "x-future-app",
+    "topLevel": "futureTopLevel"
+  },
+  "projectDbs": {
+    "nata-sort": ".nata-sort-db.json",
+    "rona-photo": ".rona-db.json",
+    "kala-video": ".kala-video-db.json"
+  }
+}

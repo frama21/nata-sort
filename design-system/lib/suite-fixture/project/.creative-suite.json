@@ -1,0 +1,150 @@
+{
+  "app": "creative-suite",
+  "schemaVersion": 1,
+  "revision": 13,
+  "updatedAt": "2026-11-29T15:18:22.766Z",
+  "writer": {
+    "app": "kala-video",
+    "version": "1.0.0"
+  },
+  "files": {
+    "3befc4ae-8d2f-4fb7-987f-9f2a1ae9b334": {
+      "path": "IMG_0001.jpg",
+      "size": 1330,
+      "mtime": 1795965351857,
+      "fp": "1330:cbe6a6da:cbe6a6da:cbe6a6da",
+      "rating": 5,
+      "colorLabel": null,
+      "flag": null,
+      "keywords": []
+    },
+    "02df97d1-cd50-4c93-9a54-1a7e9fc75d82": {
+      "path": "IMG_0003.jpg",
+      "size": 1293,
+      "mtime": 1795965351892,
+      "fp": "1293:9cba058e:9cba058e:9cba058e",
+      "rating": 5,
+      "colorLabel": null,
+      "flag": null,
+      "keywords": []
+    },
+    "361d7cfd-c897-403a-a730-5f10ac66fc7a": {
+      "path": "IMG_0002.jpg",
+      "size": 1402,
+      "mtime": 1795965351879,
+      "fp": "1402:488c7386:488c7386:488c7386",
+      "rating": 3,
+      "colorLabel": "yellow",
+      "flag": null,
+      "keywords": [
+        "ceremony",
+        "family"
+      ]
+    },
+    "49e404f0-7949-4c92-996b-e596b556107e": {
+      "path": "IMG_0004.jpg",
+      "size": 1284,
+      "mtime": 1795965351910,
+      "fp": "1284:fa2a249b:fa2a249b:fa2a249b",
+      "rating": 0,
+      "colorLabel": "blue",
+      "flag": "pick",
+      "keywords": []
+    },
+    "9bd7af59-f620-4606-a699-d825fe42ee62": {
+      "path": "IMG_0006.jpg",
+      "size": 1413,
+      "mtime": 1795965351956,
+      "fp": "1413:0f4189ef:0f4189ef:0f4189ef",
+      "rating": 0,
+      "colorLabel": null,
+      "flag": "reject",
+      "keywords": []
+    },
+    "cd45b944-1f44-457c-914e-3847b299f8cc": {
+      "path": "Picks/IMG_0003.jpg",
+      "size": 1293,
+      "mtime": 1795965381575,
+      "fp": "1293:9cba058e:9cba058e:9cba058e",
+      "rating": 5,
+      "colorLabel": null,
+      "flag": null,
+      "keywords": []
+    },
+    "e8a29002-2769-43c1-ad05-eb61c2d7233d": {
+      "path": "Picks/IMG_0001.jpg",
+      "size": 1330,
+      "mtime": 1795965381568,
+      "fp": "1330:cbe6a6da:cbe6a6da:cbe6a6da",
+      "rating": 5,
+      "colorLabel": null,
+      "flag": null,
+      "keywords": []
+    },
+    "f4bb03c2-51c4-49a2-8166-a515a080cf79": {
+      "path": "IMG_0001-edit.jpg",
+      "size": 1470,
+      "mtime": 1795965431437,
+      "fp": "1470:0195d43d:0195d43d:0195d43d",
+      "rating": 5,
+      "colorLabel": null,
+      "flag": null,
+      "keywords": [],
+      "source": {
+        "path": "IMG_0001.jpg",
+        "fp": "1330:cbe6a6da:cbe6a6da:cbe6a6da",
+        "app": "rona-photo"
+      }
+    },
+    "7818237b-a93d-44c9-b5dd-fa3c52e8fe12": {
+      "path": "IMG_0005.jpg",
+      "size": 1420,
+      "mtime": 1795965404750,
+      "fp": "1420:2bba216b:2bba216b:2bba216b",
+      "rating": 2,
+      "colorLabel": "purple",
+      "flag": null,
+      "keywords": []
+    },
+    "0b9c1d2e-7f6a-4c3b-9e8d-1a2b3c4d5e6f": {
+      "path": "IMG_0007.jpg",
+      "size": 2048,
+      "mtime": 1764400000000,
+      "fp": "2048:0a0b0c0d:1a1b1c1d:2a2b2c2d",
+      "rating": 4,
+      "colorLabel": "green",
+      "flag": null,
+      "keywords": [
+        "lost"
+      ],
+      "missing": true
+    }
+  },
+  "collections": [
+    {
+      "id": "d2753f72-3267-4c11-a667-62b003ece956",
+      "name": "Picks",
+      "fileIds": [
+        "cd45b944-1f44-457c-914e-3847b299f8cc",
+        "e8a29002-2769-43c1-ad05-eb61c2d7233d"
+      ],
+      "createdAt": "2026-11-29T15:16:22.057Z"
+    },
+    {
+      "id": "906c1483-bbca-40d9-9ff7-77e029a79a35",
+      "name": "Portfolio",
+      "fileIds": [
+        "49e404f0-7949-4c92-996b-e596b556107e"
+      ],
+      "createdAt": "2026-11-29T15:18:05.370Z"
+    }
+  ],
+  "ext": {
+    "x-future-app": {
+      "note": "unknown keys are kept by every app"
+    }
+  },
+  "futureTopLevel": {
+    "kept": true
+  }
+}

@@ -127,8 +127,37 @@ Baseline yang wajib ada di ketiga app:
 - Tiap app di origin sendiri, jadi izin folder, IndexedDB, dan localStorage tidak terbawa. Tidak ada tombol pindah app; user membuka app lain sendiri dan memilih folder project yang sama, lalu rating, label, flag, dan koleksi terbaca dari `.creative-suite.json`.
 - Logo ketiga app ada di dalam bundle tiap app (SVG inline di `SuiteMark`). Jangan memuat logo, font, atau apa pun dari domain app lain, dan jangan membuat tautan atau prefetch ke sana: app tidak boleh membuat request ke origin lain sebelum user mengklik.
 - Tema, aksen, bahasa, dan Kurangi animasi disimpan per app. Tema bawaan Gelap; pilihan hanya Gelap dan Terang. Atribut `data-theme="dark|light"`, `data-accent`, dan `data-reduce-motion` dipasang di `<html>` sebelum paint, lewat skrip yang lolos CSP app itu: file dari origin sendiri (mis. `/boot-prefs.js`) atau skrip inline ber-hash. Varian `dark:` Tailwind diarahkan ke atribut ini dengan `@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));`, bukan ke kelas `.dark`.
-- Mobile: RONA dan KALA menyimpan project di OPFS, jadi `.creative-suite.json` bersama hanya berlaku untuk project di folder yang dipilih user. Di HP, Launcher app itu menyembunyikan "Buka folder" dan menampilkan "Proyek baru".
+- Mobile: Chrome Android punya pemilih folder (diuji 2026-11-29), jadi folder yang sama bisa dipakai ketiga app di HP. Project OPFS ("Proyek baru" RONA/KALA) hanya terlihat oleh app itu. **iOS Safari** tidak punya pemilih folder: RONA dan KALA hanya memakai project OPFS (tanpa katalog bersama antar app), NATA menampilkan pesan bahwa browser ini tidak didukung. "Buka folder" tampil berdasarkan deteksi fitur, bukan jenis perangkat.
 - Pintasan katalog sama di tiga app: Shift+1 sampai 5 rating (tekan lagi untuk melepas, Shift+0 kosongkan), Shift+6 sampai 9 label merah, kuning, hijau, biru (tekan lagi untuk melepas), P Dipilih dan X Ditolak (tekan lagi untuk melepas). Angka dicocokkan lewat `KeyboardEvent.code`. Aktif saat item media dipilih.
+
+## Alur kerja suite (dialog di menu Bantuan)
+
+Item **Alur kerja suite** | "Alur kerja suite" (EN "Suite workflow") di menu Bantuan tiga app membuka Dialog (lebar 480 px, sheet di HP) dengan judul "Suite workflow" | "Alur kerja suite", satu kalimat pembuka, lalu 4 langkah bernomor (ListRow tanpa aksi, nomor dalam lingkaran 24 px `surface-3`):
+1. **NATA — Sort**: "Open the shoot folder and sort photos and videos into folders; rate, label and flag them." | "Buka folder pemotretan, sortir foto dan video ke folder; beri rating, label, dan penanda."
+2. **RONA — Edit**: "Open the same folder; every photo and NATA's folders are already there. Edit and export next to the originals." | "Buka folder yang sama; semua foto dan folder NATA sudah ada. Edit lalu ekspor di samping aslinya."
+3. **KALA — Video**: "Open the same folder; folders become bins with their marks. Build the timeline and export." | "Buka folder yang sama; folder menjadi bin beserta tandanya. Susun timeline lalu ekspor."
+4. **Claude Code (optional)**: "Let Claude sort, edit and export through Settings > Claude Code on a computer." | "Biarkan Claude menyortir, mengedit, dan mengekspor lewat Pengaturan > Claude Code di komputer."
+
+- Kalimat pembuka: "Three apps, one project folder. Ratings, labels, flags and collections travel with the folder." | "Tiga app, satu folder project. Rating, label, penanda, dan koleksi ikut bersama folder."
+- Langkah app yang sedang dipakai memakai Badge `accent` "You are here" | "Kamu di sini" di kanan. Nama app memakai warna logo masing-masing hanya pada nomor (lingkaran berwarna aksen app itu), teks tetap `fg`.
+- Tanpa tautan keluar dan tanpa tombol selain "Close" | "Tutup". Isi sama di tiga app; item juga ada di HP.
+
+## Versi dan rilis
+
+- **SemVer per app.** Tiap app punya versinya sendiri di `package.json` (tampil di Tentang) dan `CHANGELOG.md` (Keep a Changelog, `[Unreleased]` di atas). Tag git `vX.Y.Z` per repo, dibuat saat rilis.
+- **Mayor** naik bila app tidak bisa lagi membuka project lama, atau format file bersama berubah tidak kompatibel; **minor** untuk fitur; **patch** untuk perbaikan.
+- **Matriks kompatibilitas** (kontrak bersama, berubah hanya lewat panduan ini):
+
+| Kontrak | Versi | Sumber |
+| --- | --- | --- |
+| Katalog `.creative-suite.json` | `schemaVersion` 1 (aditif) | `foundations/Katalog.mdx`, `lib/catalog-schema.ts` |
+| Bridge MCP | protokol 1 | `foundations/Mcp.mdx`, `lib/mcp-bridge.ts` |
+| DB NATA (baca lintas app) | `version` "2.0" | `foundations/ProjectDb.mdx` |
+| DB RONA (baca lintas app) | `schemaVersion` 2 | `foundations/ProjectDb.mdx` |
+| DB KALA (baca lintas app) | `schemaVersion` 5 | `foundations/ProjectDb.mdx` |
+
+- **Rilis terkoordinasi:** tiap app menaikkan versinya sendiri (tidak harus sama), lalu satu entri "Changelog suite <tanggal>" di Notion hub mencatat versi ketiga app dan versi kontrak di atas. Perubahan kontrak selalu dirilis di ketiga app pada rilis suite yang sama.
+- **Sebelum rilis:** `pnpm check` dan test tiap app, `suite-e2e` (alur penuh lintas app), `pnpm catalog`, `pnpm project-db`, `pnpm mcp-bridge`, `pnpm suite-fixture` di panduan ini. Tidak ada CI: "CI" = perintah ini dijalankan lokal lewat `scripts/fulltest.sh`.
 
 ## Komponen
 
@@ -142,4 +171,4 @@ Tetap per app (memakai token yang sama, tidak masuk paket bersama): viewer dan p
 Tiap app memegang salinan token (`tokens.css` milik app, superset dengan token khusus app). Nilai token yang juga ada di `design-system/tokens.json` harus identik; perubahan dimulai di design system lalu disalin ke app. App tidak mengimpor `design-system/tokens.css` langsung.
 
 ## Kontrak data lintas app
-Kontrak data ditulis di panduan ini (tipe, JSON Schema, implementasi acuan, fixture), tidak sebagai paket bersama; tiap app mengimplementasikan dan menjalankan fixture yang sama. Katalog bersama: `foundations/Katalog.mdx` (`pnpm catalog`). Baca DB app lain, hanya baca: `foundations/ProjectDb.mdx` (`pnpm project-db`).
+Kontrak data ditulis di panduan ini (tipe, JSON Schema, implementasi acuan, fixture), tidak sebagai paket bersama; tiap app mengimplementasikan dan menjalankan fixture yang sama. Katalog bersama: `foundations/Katalog.mdx` (`pnpm catalog`). Baca DB app lain, hanya baca: `foundations/ProjectDb.mdx` (`pnpm project-db`). Bridge MCP: `foundations/Mcp.mdx` (`pnpm mcp-bridge`). Contoh folder project bersama untuk tes kontrak di tiga app: `lib/suite-fixture/` (`pnpm suite-fixture`).
