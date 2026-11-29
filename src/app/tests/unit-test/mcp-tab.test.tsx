@@ -10,12 +10,8 @@ import { ClaudeCodeTab } from "../../layouts/settings/ClaudeCodeTab"
 import { currentMcpContext, mcpConfigSnippet, type McpConfigContext } from "../../layouts/settings/mcp-config"
 import { SettingsPanel } from "../../layouts/settings/SettingsPanel"
 
-const PROD: McpConfigContext = { dev: false, origin: "https://nata.example", repoPath: "" }
-const DEV: McpConfigContext = {
-  dev: true,
-  origin: "http://localhost:5174",
-  repoPath: "/repo/nata-sort"
-}
+const PROD: McpConfigContext = { origin: "https://nata.example" }
+const DEV: McpConfigContext = { origin: "http://localhost:5174" }
 
 describe("Settings > MCP", () => {
   beforeEach(() => {
@@ -44,14 +40,14 @@ describe("Settings > MCP", () => {
     expect(JSON.parse(mcpConfigSnippet(45000, PROD)).mcpServers.nata.env).toEqual({ NATA_MCP_PORT: "45000" })
   })
 
-  it("production fetches the package from the app's address with npx; dev runs the repo's server with node", () => {
+  it("always fetches the package from the app's own /mcp with npx, in dev too (no repo path)", () => {
     expect(JSON.parse(mcpConfigSnippet(DEFAULT_MCP_PORT, PROD)).mcpServers.nata).toEqual({
       command: "npx",
       args: ["-y", "https://nata.example/mcp"]
     })
     expect(JSON.parse(mcpConfigSnippet(DEFAULT_MCP_PORT, DEV)).mcpServers.nata).toEqual({
-      command: "node",
-      args: ["/repo/nata-sort/mcp/server.ts"]
+      command: "npx",
+      args: ["-y", "http://localhost:5174/mcp"]
     })
   })
 

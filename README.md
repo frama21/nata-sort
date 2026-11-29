@@ -98,9 +98,10 @@ make sorting folders, copy or move photos, and undo. It runs on your computer on
 
 1. Install dependencies once (`pnpm install`).
 2. Add the server to your agent. Easiest: open NATA, go to **Settings > MCP** and press the copy button in
-   **Connect an AI agent**, then paste it into `.mcp.json` at the root of your workspace (Claude Code). On the hosted app
-   it runs `npx -y <app address>/mcp` (a small launcher that fetches the latest server on each start) (`pnpm build` makes it as `dist/mcp`); in dev it
-   points at this repo. From a clone you can also write it by hand:
+   **Connect an AI agent**, then paste it into `.mcp.json` at the root of your workspace (Claude Code). It is always
+   `npx -y <app address>/mcp` (a small launcher that fetches the latest server on each start), on the hosted app and in
+   dev alike: `pnpm build` makes the package as `dist/mcp`, and `pnpm dev` serves the same package at `/mcp`
+   (e.g. `npx -y http://localhost:5173/mcp`). From a clone you can also run the server directly:
 
    ```json
    {

@@ -1,6 +1,7 @@
 /// <reference types="vitest/config" />
 import { readFile } from "node:fs/promises"
 import { defineConfig, transformWithOxc, type Plugin } from "vite"
+import { mcpDevRoute } from "./design-system/lib/mcp-dev-route.ts"
 import react from "@vitejs/plugin-react"
 import tailwindcss from "@tailwindcss/vite"
 import { VitePWA } from "vite-plugin-pwa"
@@ -57,10 +58,10 @@ const classicScript = (url: string, source: string): Plugin => {
   }
 }
 
-export default defineConfig(({ command }) => ({
-  // The repo's absolute path goes into the dev config snippet (Settings > MCP); never into a build.
-  define: { __MCP_REPO_PATH__: JSON.stringify(command === "serve" ? import.meta.dirname : "") },
+export default defineConfig(() => ({
   plugins: [
+    // Dev: /mcp serves the same package as production, so Settings > MCP only ever points at <origin>/mcp.
+    mcpDevRoute(import.meta.dirname, "scripts/build-mcp.ts"),
     react(),
     tailwindcss(),
     preloadSorterPage(),

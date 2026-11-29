@@ -1,19 +1,15 @@
 import { DEFAULT_MCP_PORT } from "@/shared/stores/mcp.store"
 
 export interface McpConfigContext {
-  /** True in `vite` dev: the server is run from the repo with Node. Otherwise it is fetched with npx. */
-  dev: boolean
-  /** `location.origin`, where the production build serves the server package. */
+  /** `location.origin`: the app serves its MCP package at `/mcp` there, in dev and in production. */
   origin: string
-  /** Absolute path of the repo (dev only). */
-  repoPath: string
 }
 
 /**
  * The config to paste into an agent, generated from the app's own address (no hand-written path).
  * `NATA_MCP_PORT` is added only when the port is not the default.
  * @param port The port set in Settings > MCP.
- * @param ctx Dev or production, and where the server is.
+ * @param ctx Where the app runs.
  * @returns The JSON text.
  */
 export const mcpConfigSnippet = (port: number, ctx: McpConfigContext) =>
@@ -21,9 +17,8 @@ export const mcpConfigSnippet = (port: number, ctx: McpConfigContext) =>
     {
       mcpServers: {
         nata: {
-          ...(ctx.dev
-            ? { command: "node", args: [`${ctx.repoPath}/mcp/server.ts`] }
-            : { command: "npx", args: ["-y", `${ctx.origin}/mcp`] }),
+          command: "npx",
+          args: ["-y", `${ctx.origin}/mcp`],
           ...(port !== DEFAULT_MCP_PORT && { env: { NATA_MCP_PORT: String(port) } })
         }
       }
@@ -34,10 +29,6 @@ export const mcpConfigSnippet = (port: number, ctx: McpConfigContext) =>
 
 /**
  * The context of this running app.
- * @returns Dev or production, this origin and the repo path.
+ * @returns This origin.
  */
-export const currentMcpContext = (): McpConfigContext => ({
-  dev: import.meta.env.DEV,
-  origin: location.origin,
-  repoPath: __MCP_REPO_PATH__
-})
+export const currentMcpContext = (): McpConfigContext => ({ origin: location.origin })

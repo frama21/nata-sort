@@ -7,7 +7,7 @@ All notable changes to this project are documented in this file.
 ### Changed
 
 - **Settings > Claude Code is now Settings > MCP**, with a "Connect an AI agent" section: three steps and an MCP config you can copy (adds `NATA_MCP_PORT` when the port is not the default). The Suite workflow step 4 points to it.
-- `pnpm build` also packs the MCP server as the file `dist/mcp` (an npm tarball: one bundled file, no install, served with `Cache-Control: no-cache`; its `bin` is the suite's launcher, which re-downloads the server on each start so npx never keeps an old copy), so the copied config runs `npx -y <app address>/mcp`; in dev it points at `mcp/server.ts`.
+- `pnpm build` also packs the MCP server as the file `dist/mcp` (an npm tarball: one bundled file, no install, served with `Cache-Control: no-cache`; its `bin` is the suite's launcher, which re-downloads the server on each start so npx never keeps an old copy), so the copied config runs `npx -y <app address>/mcp`. The dev server serves the same package at `/mcp` (packed on each request), so Settings > MCP points only at `<app address>/mcp` in dev too, with no path into the repo.
 
 ### Fixed
 
