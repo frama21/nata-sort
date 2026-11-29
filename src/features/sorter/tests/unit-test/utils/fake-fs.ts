@@ -7,6 +7,7 @@ export interface FakeDir {
   getFileHandle: (name: string, opts?: { create?: boolean }) => Promise<unknown>
   getDirectoryHandle: (name: string, opts?: { create?: boolean }) => Promise<FakeDir>
   values: () => AsyncGenerator<unknown>
+  removeEntry: (name: string) => Promise<void>
 }
 
 const notFound = () => new DOMException("not found", "NotFoundError")
@@ -55,8 +56,15 @@ export const makeDir = (name = "root"): FakeDir => {
       return sub
     },
     async *values() {
-      for (const n of dir.files.keys()) yield fileHandle(dir, n)
-      yield* dir.dirs.values()
+      for (const n of [...dir.files.keys()]) yield fileHandle(dir, n)
+      yield* [...dir.dirs.values()]
+    },
+    removeEntry: async n => {
+      if (dir.files.delete(n)) return
+      const sub = dir.dirs.get(n)
+      if (!sub) throw notFound()
+      if (sub.files.size + sub.dirs.size > 0) throw new DOMException("not empty", "InvalidModificationError")
+      dir.dirs.delete(n)
     }
   }
   return dir

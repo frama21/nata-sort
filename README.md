@@ -41,6 +41,11 @@ the [File System Access API](https://developer.mozilla.org/en-US/docs/Web/API/Fi
 - **Auto-persisted project state** — folders, sort mappings, mode, and the
   recent operation log are saved to `.nata-sort-db.json` inside the chosen
   folder and restored on the next visit.
+- **Shared catalog** — ratings, labels and flags live in `.creative-suite.json`, which RONA and KALA read
+  too. Each sort folder is a collection there (its members are the files in the folder), so RONA shows
+  "photos in folder X". When another app renamed, deleted or changed such a collection, NATA shows the
+  changes on open and applies them to the folders on disk once confirmed (closing the dialog closes the
+  project); a copy is deleted only when its identical original is at the root.
 - **Filename-collision safe** — copies/moves never silently overwrite; a
   `_1`, `_2`, … suffix is added when a name already exists.
 - **Installable PWA** — install to your desktop/home screen and keep working

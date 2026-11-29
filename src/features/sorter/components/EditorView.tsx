@@ -5,6 +5,7 @@ import { Banner } from "@/shared/components/ui/banner"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/shared/components/ui/dialog"
 import { isInsideModal } from "@/shared/lib/modal"
 import { cn } from "@/shared/lib/utils"
+import { useProjectStore } from "@/shared/stores/project.store"
 import { useViewMode } from "@/shared/stores/view-mode.store"
 import { useMediaQuery } from "@/shared/lib/useMediaQuery"
 
@@ -15,6 +16,7 @@ import { BatchActionBar } from "./BatchActionBar"
 import { FolderManager } from "./FolderManager"
 import { ProgressBar } from "./ProgressBar"
 import { CatalogAmbiguityDialog } from "./CatalogAmbiguityDialog"
+import { CollectionSyncDialog } from "./CollectionSyncDialog"
 import { MobileActionBar } from "./MobileActionBar"
 import { ShortcutHelp } from "./ShortcutHelp"
 import { OperationLog } from "./OperationLog"
@@ -354,6 +356,14 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
         ambiguities={fs.catalogAmbiguities}
         onResolve={(id, path) => void fs.resolveCatalogAmbiguity(id, path)}
         onLater={fs.deferCatalogAmbiguities}
+      />
+      {/* After the ambiguities: which file an entry is decides where the collections' files are. */}
+      <CollectionSyncDialog
+        plan={fs.catalogAmbiguities.length === 0 && !closing ? fs.collectionPlan : null}
+        folders={fs.folders}
+        mode={fs.moveMode}
+        onApply={() => void fs.applyCollectionChanges()}
+        onClose={() => useProjectStore.getState().close?.()}
       />
     </div>
   )

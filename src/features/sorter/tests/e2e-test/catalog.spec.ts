@@ -68,7 +68,8 @@ const reopen = async (page: Page) => {
 }
 
 test("a cut moves the catalog path with the file and its undo moves it back", async ({ page }) => {
-  expect(await catalogPaths(page)).toBeNull() // lazy: nothing is written until a file moves or gets a rating, label or flag
+  // The new folder's collection is written (empty): no file entry until a file moves or gets a rating, label or flag.
+  await expect.poll(() => catalogPaths(page).then(c => c?.files)).toEqual([])
 
   await page.keyboard.press("1")
   await expect.poll(() => catalogPaths(page).then(c => c?.files)).toEqual([{ path: "Keep/photo_1.png" }])
@@ -80,7 +81,6 @@ test("a cut moves the catalog path with the file and its undo moves it back", as
 })
 
 test("a rating by shortcut creates a valid catalog that another app can read", async ({ page }) => {
-  expect(await catalogPaths(page)).toBeNull()
   await page.keyboard.press("Shift+3")
   await page.keyboard.press("p")
   await expect

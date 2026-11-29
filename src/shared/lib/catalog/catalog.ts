@@ -25,7 +25,7 @@ export interface CatalogFile {
   missing?: boolean
 }
 
-interface CatalogCollection {
+export interface CatalogCollection {
   id: string
   name: string
   fileIds: string[]

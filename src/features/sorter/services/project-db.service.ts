@@ -5,6 +5,7 @@ import { t } from "@/shared/i18n"
 import type { PhotoMetadata } from "@/features/media"
 import { normalizeFolderColor } from "../constants/sorter.constants"
 import type { ProjectState, SortFolder, SortedMapping, MoveMode, SortOperation } from "../types/sorter.types"
+import type { CollectionSnapshot } from "../utils/catalog-collections.utils"
 
 // Dot-prefixed so file managers hide it by default.
 const DB_FILENAME = ".nata-sort-db.json"
@@ -29,6 +30,7 @@ const DANGEROUS_KEYS = new Set(["__proto__", "constructor", "prototype"])
 const MAX_SORTED_ENTRIES = 100_000
 const MAX_METADATA_ENTRIES = 100_000
 const MAX_FOLDERS = 1_000
+const MAX_COLLECTION_FILES = 100_000
 
 // ============================================================
 // PROJECT DATABASE SERVICE
@@ -39,6 +41,8 @@ export interface CompleteProjectState extends ProjectState {
   operations: SortOperation[]
   /** Cached, per-file metadata so it isn't re-extracted on every reload. */
   metadataCache?: Record<string, PhotoMetadata>
+  /** What NATA last wrote for each folder's collection in the shared catalog, by folder id. */
+  collectionSnapshots?: Record<string, CollectionSnapshot>
   stats: {
     totalPhotos: number
     sortedCount: number
@@ -252,6 +256,17 @@ export const updateDatabaseMetadata = async (
   metadataCache: Record<string, PhotoMetadata>
 ): Promise<void> => mutateDatabase(dirHandle, () => ({ metadataCache }))
 
+/**
+ * Persist what NATA last wrote for the folder collections in the shared catalog.
+ * @param dirHandle Handle of the opened project folder.
+ * @param collectionSnapshots By folder id.
+ * @returns Resolves when the write has finished.
+ */
+export const updateDatabaseCollections = async (
+  dirHandle: FileSystemDirectoryHandle,
+  collectionSnapshots: Record<string, CollectionSnapshot>
+): Promise<void> => mutateDatabase(dirHandle, () => ({ collectionSnapshots }))
+
 // ============================================================
 // INTERNAL HELPERS
 // ============================================================
@@ -315,6 +330,17 @@ const sanitizeState = (s: CompleteProjectState): CompleteProjectState => ({
     s.metadataCache,
     (v): v is PhotoMetadata => !!v && typeof v === "object",
     MAX_METADATA_ENTRIES
+  ),
+  collectionSnapshots: safeRecord(
+    s.collectionSnapshots,
+    (v): v is CollectionSnapshot =>
+      !!v &&
+      typeof v === "object" &&
+      typeof (v as CollectionSnapshot).name === "string" &&
+      Array.isArray((v as CollectionSnapshot).fileIds) &&
+      (v as CollectionSnapshot).fileIds.length <= MAX_COLLECTION_FILES &&
+      (v as CollectionSnapshot).fileIds.every(id => typeof id === "string"),
+    MAX_FOLDERS
   ),
   moveMode: s.moveMode === "cut" ? "cut" : "copy",
   currentIndex: Number.isFinite(s.currentIndex) && s.currentIndex >= 0 ? Math.floor(s.currentIndex) : 0

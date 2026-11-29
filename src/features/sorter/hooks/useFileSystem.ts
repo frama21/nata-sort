@@ -16,7 +16,8 @@ import {
   updateDatabaseAfterOperation,
   updateDatabaseFolders,
   updateDatabaseMode,
-  updateDatabaseMetadata
+  updateDatabaseMetadata,
+  updateDatabaseCollections
 } from "../services/project-db.service"
 import { getRecentProject, saveRecentProject } from "../services/recent-projects.service"
 
@@ -35,7 +36,15 @@ import { haptic } from "@/shared/lib/haptics"
 import { validateFolderName } from "../utils/folder-name.utils"
 import { applyAssign, moveFileHandle } from "../utils/file-ops.utils"
 import { reconcileOnOpen, resolveAmbiguity, trackMoves, type Ambiguity } from "../utils/catalog-track.utils"
-import type { CatalogWrite } from "../services/catalog.service"
+import { readCatalog, type CatalogWrite } from "../services/catalog.service"
+import {
+  applyCollectionPlan,
+  planCollectionSync,
+  planSize,
+  syncFolderCollections,
+  type CollectionPlan,
+  type CollectionSnapshot
+} from "../utils/catalog-collections.utils"
 import {
   NO_MARKS,
   applyAction,
@@ -126,6 +135,13 @@ export interface FileSystemHook {
    * Shows at once; a catalog that cannot be written never affects sorting.
    */
   applyCatalogAction: (action: CatalogAction) => void
+  /**
+   * Another app changed the folder collections in the shared catalog: what applying them does to the disk. Shown
+   * as a required confirmation; declining closes the project.
+   */
+  collectionPlan: CollectionPlan | null
+  /** Applies `collectionPlan` to the disk, then reopens the project. */
+  applyCollectionChanges: () => Promise<void>
 
   /** Name of the open project folder, or null when none is open. */
   projectName: string | null
@@ -224,6 +240,17 @@ export const useFileSystem = (): FileSystemHook => {
   /** Where a cut put a photo now (`Folder/name`), by photo key; the others are at the root under their name. */
   const [movedPaths, setMovedPaths] = useState<Readonly<Record<string, string>>>({})
   const [catalogWritable, setCatalogWritable] = useState(true)
+  // Folder collections in the shared catalog (catalog-collections.utils): what NATA last wrote, whether it may write
+  // them now (not before another app's changes were looked at), and what the next write removes.
+  const [collectionPlan, setCollectionPlan] = useState<CollectionPlan | null>(null)
+  const snapshotsRef = useRef<Record<string, CollectionSnapshot>>({})
+  const collectionsReadyRef = useRef(false)
+  const removedCollectionsRef = useRef(new Set<string>())
+  const dropPathsRef = useRef(new Set<string>())
+  const foldersRef = useRef<SortFolder[]>([])
+  const catalogMovesRef = useRef<Promise<unknown>>(Promise.resolve())
+  /** Starts the folder collections once the catalog ambiguities are answered or deferred. */
+  const collectionStartRef = useRef<(() => Promise<void>) | null>(null)
   // Anchor index for shift-click range selection.
   const selectionAnchorRef = useRef<number | null>(null)
 
@@ -271,6 +298,48 @@ export const useFileSystem = (): FileSystemHook => {
     }
   }, [persistMetadata])
 
+  useEffect(() => {
+    foldersRef.current = folders
+  }, [folders])
+  useEffect(() => {
+    if (catalogAmbiguities.length > 0 || !collectionStartRef.current) return
+    const start = collectionStartRef.current
+    collectionStartRef.current = null
+    void start()
+  }, [catalogAmbiguities])
+
+  // === FOLDER COLLECTIONS: each sort folder's collection in the shared catalog follows its directory ===
+  const runCollectionSync = useCallback(async (root: FileSystemDirectoryHandle) => {
+    if (!collectionsReadyRef.current || rootDirHandleRef.current !== root) return
+    await catalogMovesRef.current // a cut's entry must have its new path before the folder is listed
+    const removedIds = [...removedCollectionsRef.current]
+    const dropPaths = [...dropPathsRef.current]
+    removedCollectionsRef.current.clear()
+    dropPathsRef.current.clear()
+    const folderRefs = foldersRef.current.flatMap(f =>
+      f.dirHandle ? [{ id: f.id, name: f.name, dirHandle: f.dirHandle }] : []
+    )
+    const { result, snapshots } = await syncFolderCollections(root, folderRefs, { removedIds, dropPaths })
+    if (rootDirHandleRef.current !== root) return
+    noticeCatalog(result, catalogNoticeRef)
+    if (result !== "written") return
+    const next = { ...snapshotsRef.current, ...snapshots }
+    for (const id of removedIds) delete next[id]
+    snapshotsRef.current = next
+    await updateDatabaseCollections(root, next)
+  }, [])
+  // Quick sorts in a row are written once.
+  const collectionTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const cancelCollectionSync = useCallback(() => clearTimeout(collectionTimerRef.current), [])
+  const scheduleCollectionSync = useCallback(
+    (root: FileSystemDirectoryHandle) => {
+      clearTimeout(collectionTimerRef.current)
+      collectionTimerRef.current = setTimeout(() => void runCollectionSync(root), 400)
+    },
+    [runCollectionSync]
+  )
+  useEffect(() => cancelCollectionSync, [cancelCollectionSync])
+
   // === DIRECTORY LOADING ===
   /** Opens the folder returned by `pickDirectory`, replacing any open project. */
   const openProject = useCallback(
@@ -299,6 +368,12 @@ export const useFileSystem = (): FileSystemHook => {
         setMovedPaths({})
         setCatalogWritable(true)
         catalogNoticeRef.current = false
+        cancelCollectionSync()
+        collectionsReadyRef.current = false
+        collectionStartRef.current = null
+        removedCollectionsRef.current.clear()
+        dropPathsRef.current.clear()
+        setCollectionPlan(null)
 
         rootDirHandleRef.current = dirHandle
         setProjectName(dirHandle.name)
@@ -309,6 +384,7 @@ export const useFileSystem = (): FileSystemHook => {
 
         // === INIT DATABASE: Auto-create if not exists ===
         const dbState = await initProjectDatabase(dirHandle)
+        snapshotsRef.current = { ...dbState.collectionSnapshots }
         const cachedMeta = dbState.metadataCache ?? {}
         metadataCacheRef.current = { ...cachedMeta }
 
@@ -452,6 +528,23 @@ export const useFileSystem = (): FileSystemHook => {
             setCatalogWritable(r.status !== "readonly" && r.status !== "corrupt")
             if (r.status === "valid" || r.status === "readonly")
               void loadMarks(dirHandle).then(m => rootDirHandleRef.current === dirHandle && setMarksByPath(m))
+            if (r.status === "readonly" || r.status === "corrupt") return
+            const start = () =>
+              readCatalog(dirHandle).then(read => {
+                if (rootDirHandleRef.current !== dirHandle) return
+                // Another app's changes to the folder collections are applied (or the project closed) before
+                // NATA writes them again; without any, the collections are written from the directories.
+                const plan = read.catalog ? planCollectionSync(read.catalog, restoredFolders, snapshotsRef.current) : null
+                if (plan && planSize(plan) + plan.renames.length > 0) {
+                  setCollectionPlan(plan)
+                  return
+                }
+                collectionsReadyRef.current = true
+                if (restoredFolders.length > 0) void runCollectionSync(dirHandle)
+              })
+            // Which file an entry is decides where the collections' files are: after the ambiguities.
+            if (r.ambiguous.length > 0) collectionStartRef.current = start
+            else return start()
           })
           .catch(err => console.warn("[Catalog] could not read the catalog:", err))
 
@@ -496,7 +589,7 @@ export const useFileSystem = (): FileSystemHook => {
         clearStatus()
       }
     },
-    [revokeAllUrls]
+    [revokeAllUrls, runCollectionSync, cancelCollectionSync]
   )
 
   const loadDirectory = useCallback(
@@ -561,6 +654,10 @@ export const useFileSystem = (): FileSystemHook => {
     folderDirHandlesRef.current.clear()
     rootDirHandleRef.current = null
     selectionAnchorRef.current = null
+    cancelCollectionSync()
+    collectionsReadyRef.current = false
+    collectionStartRef.current = null
+    setCollectionPlan(null)
     setCatalogAmbiguities([])
     setMarksByPath(new Map())
     setMovedPaths({})
@@ -578,7 +675,7 @@ export const useFileSystem = (): FileSystemHook => {
     setError(null)
     setProjectName(null)
     setProjectId(null)
-  }, [persistMetadata, revokeAllUrls, photos.length])
+  }, [persistMetadata, revokeAllUrls, photos.length, cancelCollectionSync])
 
   // === LAZY METADATA: extract for current photo (+ neighbors) on demand ===
   useEffect(() => {
@@ -744,6 +841,7 @@ export const useFileSystem = (): FileSystemHook => {
         setError(null)
 
         await updateDatabaseFolders(rootHandle, updatedFolders)
+        scheduleCollectionSync(rootHandle)
 
         addStatus({
           type: "success",
@@ -761,7 +859,7 @@ export const useFileSystem = (): FileSystemHook => {
         clearStatus()
       }
     },
-    [folders]
+    [folders, scheduleCollectionSync]
   )
 
   const removeFolder = useCallback(
@@ -798,6 +896,8 @@ export const useFileSystem = (): FileSystemHook => {
         setUndoStack(prev => prev.filter(e => !e.items.some(it => it.folderId === folderId)))
 
         await updateDatabaseFolders(rootHandle, updatedFolders)
+        removedCollectionsRef.current.add(folderId)
+        scheduleCollectionSync(rootHandle)
 
         addStatus({
           type: "success",
@@ -813,7 +913,7 @@ export const useFileSystem = (): FileSystemHook => {
         clearStatus()
       }
     },
-    [folders]
+    [folders, scheduleCollectionSync]
   )
 
   // Assign a custom sort-shortcut to a folder (or clear it with null). The key is
@@ -897,7 +997,7 @@ export const useFileSystem = (): FileSystemHook => {
       }
       return next
     })
-    void (async () => {
+    catalogMovesRef.current = (async () => {
       const records = []
       for (const m of moves) {
         try {
@@ -923,6 +1023,47 @@ export const useFileSystem = (): FileSystemHook => {
   }, [])
 
   const deferCatalogAmbiguities = useCallback(() => setCatalogAmbiguities([]), [])
+
+  // Another app's changes to the folder collections: the disk follows them, then the project is read again.
+  const applyCollectionChanges = useCallback(async () => {
+    const root = rootDirHandleRef.current
+    const plan = collectionPlan
+    if (!root || !plan) return
+    setCollectionPlan(null)
+    addStatus({ type: "loading", message: t("toast.collectionsApplying"), icon: "folder" })
+    let failed = 0
+    try {
+      const refs = folders.flatMap(f => (f.dirHandle ? [{ id: f.id, name: f.name, dirHandle: f.dirHandle }] : []))
+      const res = await applyCollectionPlan(root, plan, refs, moveMode)
+      failed = res.failed
+      const nextFolders = folders
+        .filter(f => !res.removedFolderIds.includes(f.id))
+        .map(f => (res.renamed[f.id] ? { ...f, ...res.renamed[f.id] } : f))
+      await updateDatabaseFolders(root, nextFolders)
+      await updateDatabaseAfterOperation(root, {
+        sortedPatch: res.sorted,
+        removedKeys: res.unsorted.filter(u => sortedPhotos[u.key] === u.folderId).map(u => u.key),
+        currentIndex,
+        totalPhotos: photos.length
+      })
+      // The collections are written from the directories as they are now, before the project is read again.
+      foldersRef.current = nextFolders
+      for (const id of res.removedFolderIds) removedCollectionsRef.current.add(id)
+      collectionsReadyRef.current = true
+      await runCollectionSync(root)
+    } catch (err) {
+      console.warn("[Catalog] could not apply the collection changes:", err)
+      failed++
+    } finally {
+      clearStatus()
+    }
+    await openProject(async () => root)
+    addStatus(
+      failed > 0
+        ? { type: "error", message: t("toast.collectionsPartial", { count: failed }), icon: "folder" }
+        : { type: "success", message: t("toast.collectionsApplied"), icon: "folder" }
+    )
+  }, [collectionPlan, folders, moveMode, sortedPhotos, currentIndex, photos.length, runCollectionSync, openProject])
 
   const pathOf = (photo: PhotoFile) => movedPaths[photo.key] ?? photo.name
 
@@ -1072,6 +1213,7 @@ export const useFileSystem = (): FileSystemHook => {
           operations: ops,
           totalPhotos: photos.length
         })
+        if (okCount > 0) scheduleCollectionSync(rootHandle)
 
         haptic(okCount > 0 ? "success" : "error")
         addStatus({
@@ -1093,7 +1235,7 @@ export const useFileSystem = (): FileSystemHook => {
         clearStatus()
       }
     },
-    [photos, currentIndex, movedPaths]
+    [photos, currentIndex, movedPaths, scheduleCollectionSync]
   )
 
   const assignPhotoToFolder = useCallback(
@@ -1171,8 +1313,9 @@ export const useFileSystem = (): FileSystemHook => {
               handle: restored
             })
           } else {
-            // Copy: just delete the duplicate that was created.
+            // Copy: just delete the duplicate that was created (and the catalog entry made for it).
             await targetDir.removeEntry(item.createdName)
+            dropPathsRef.current.add(`${targetDir.name}/${item.createdName}`)
           }
           removedKeys.push(item.photoKey)
         } catch (err) {
@@ -1202,6 +1345,7 @@ export const useFileSystem = (): FileSystemHook => {
         currentIndex: entry.anchorIndex,
         totalPhotos: photos.length
       })
+      scheduleCollectionSync(rootHandle)
 
       addStatus({
         type: "success",
@@ -1218,7 +1362,7 @@ export const useFileSystem = (): FileSystemHook => {
       undoingRef.current = false
       clearStatus()
     }
-  }, [undoStack, folders, photos.length])
+  }, [undoStack, folders, photos.length, scheduleCollectionSync])
 
   const navigatePhoto = useCallback(
     (direction: NavigationDirection) => {
@@ -1386,6 +1530,8 @@ export const useFileSystem = (): FileSystemHook => {
     catalogMarks,
     catalogWritable,
     applyCatalogAction,
+    collectionPlan,
+    applyCollectionChanges,
     projectName,
     projectId,
     loadDirectory,
