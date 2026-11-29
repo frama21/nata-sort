@@ -157,6 +157,25 @@ describe("folder collections: another app's changes", () => {
     expect(good.files.size).toBe(0)
   })
 
+  it("renaming a folder falls back to moving the files when move() throws (Chrome on Android)", async () => {
+    const { root, good, folder, snapshots } = await base()
+    const fail = () => Promise.reject(new DOMException("no", "InvalidStateError"))
+    Object.assign(good, { move: fail })
+    const getFileHandle = good.getFileHandle
+    good.getFileHandle = async (n, o) => Object.assign((await getFileHandle(n, o)) as object, { move: fail })
+    await updateCatalog(asHandle(root), c => {
+      c.collections[0].name = "Best"
+      return c
+    })
+    const plan = planCollectionSync(await catalogOf(root), [folder], snapshots)
+
+    const res = await applyCollectionPlan(asHandle(root), plan, [folder], "copy")
+
+    expect(res.failed).toBe(0)
+    expect(root.dirs.has("Good")).toBe(false)
+    expect([...root.dirs.get("Best")!.files.keys()]).toEqual(["a.jpg"])
+  })
+
   it("a copy taken out is deleted only when its identical original is at the root", async () => {
     const { root, good, folder } = setup()
     root.files.set("a.jpg", bytes(1000, 1, "a.jpg"))

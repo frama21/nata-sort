@@ -37,8 +37,8 @@ export const writeFileTo = async (
   return handle
 }
 
-// Move a file handle, using the native move() when available and falling back
-// to copy-then-delete otherwise.
+// Move a file handle: the native move() when it works, else copy-then-delete. Some browsers (Chrome on
+// Android) have move() but throw InvalidStateError for it, so a failure falls back too.
 export const moveFileHandle = async (
   handle: FileSystemFileHandle,
   destDir: FileSystemDirectoryHandle,
@@ -47,13 +47,17 @@ export const moveFileHandle = async (
   sourceName: string
 ): Promise<void> => {
   if ("move" in handle) {
-    // @ts-expect-error - move() is not yet in the FileSystem lib typings
-    await handle.move(destDir, destName)
-  } else {
-    const file = await handle.getFile()
-    await writeFileTo(destDir, destName, file)
-    await sourceDir.removeEntry(sourceName)
+    try {
+      // @ts-expect-error - move() is not yet in the FileSystem lib typings
+      await handle.move(destDir, destName)
+      return
+    } catch (err) {
+      console.warn("[FileOps] move() failed, copying instead:", err)
+    }
   }
+  const file = await handle.getFile()
+  await writeFileTo(destDir, destName, file)
+  await sourceDir.removeEntry(sourceName)
 }
 
 // Copy or move a photo into a target directory, never overwriting. Returns the

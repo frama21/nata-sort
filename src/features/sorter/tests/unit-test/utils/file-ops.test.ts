@@ -1,7 +1,7 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 
 import { MemoryDirectoryHandle } from "@/test/global-mocks/file-system"
-import { applyAssign, getUniqueFileName } from "../../../utils/file-ops.utils"
+import { applyAssign, getUniqueFileName, moveFileHandle } from "../../../utils/file-ops.utils"
 import type { PhotoFile } from "../../../types/sorter.types"
 
 const photoIn = (dir: MemoryDirectoryHandle, name: string, content = "data"): PhotoFile => {
@@ -65,6 +65,22 @@ describe("applyAssign", () => {
     const { createdName } = await applyAssign(photo, target.asHandle(), "cut", root.asHandle())
 
     expect(createdName).toBe("a.jpg")
+    expect(root.files.has("a.jpg")).toBe(false)
+    expect(await target.files.get("a.jpg")?.text()).toBe("pixels")
+  })
+})
+
+describe("moveFileHandle", () => {
+  it("falls back to copy-then-delete when move() exists but throws (Chrome on Android)", async () => {
+    const root = new MemoryDirectoryHandle()
+    const target = await root.getDirectoryHandle("Keep", { create: true })
+    const photo = photoIn(root, "a.jpg", "pixels")
+    const move = vi.fn().mockRejectedValue(new DOMException("no", "InvalidStateError"))
+    const handle = Object.assign(photo.handle, { move, getFile: async () => photo.file })
+
+    await moveFileHandle(handle, target.asHandle(), "a.jpg", root.asHandle(), "a.jpg")
+
+    expect(move).toHaveBeenCalledOnce()
     expect(root.files.has("a.jpg")).toBe(false)
     expect(await target.files.get("a.jpg")?.text()).toBe("pixels")
   })
