@@ -145,16 +145,18 @@ export const registerTools = (server: McpServer, ctx: Ctx) => {
     }
   )
 
-  const prompt = (name: string, description: string, body: string) =>
-    server.registerPrompt(name, { description }, () => ({
+  const prompt = (name: string, title: string, description: string, body: string) =>
+    server.registerPrompt(name, { title, description }, () => ({
       messages: [{ role: "user" as const, content: { type: "text" as const, text: body } }]
     }))
   prompt(
+    "sort_by_rating",
     "Sort by rating",
     "Sort the rated photos into one folder per rating.",
     'In NATA, call get_status, then list_photos with min_rating 1 and unsorted true. For each rating from 5 down to 1 make a folder named "N stars" with create_folder if it does not exist, plan_sort the photos with that exact rating into it, and then sort_photos. Report how many photos went where. Do not use Cut mode unless I ask.'
   )
   prompt(
+    "separate_rejected_photos",
     "Separate rejected photos",
     "Move the photos flagged as rejected into a Rejected folder.",
     'In NATA, create a folder named "Rejected" if it does not exist, then plan_sort the photos with flag reject into it and show me the plan. Sort them in Copy mode unless I say Cut, and tell me how many went there.'

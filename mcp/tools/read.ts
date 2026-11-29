@@ -21,13 +21,15 @@ export const getStatus = async (ctx: Ctx, a: { project_path?: string }) => {
     ...(ctx.bridge.listenError ? { error: ctx.bridge.listenError } : {}),
     ...(tab ? { app_version: tab.version, project: tab.project?.name ?? null } : {})
   }
+  // `tab_connected` is the same key RONA and KALA report.
   if (usesTab(ctx, a.project_path))
-    return { bridge, source: "tab", ...((await ctx.bridge.call("get_status", {})) as object) }
+    return { tab_connected: true, bridge, source: "tab", ...((await ctx.bridge.call("get_status", {})) as object) }
   if (a.project_path) {
     const p = await readProject(a.project_path)
     ctx.lastDisk.project = p
     const sorted = p.photos.filter(x => x.folder).length
     return {
+      tab_connected: !!tab,
       bridge,
       source: "disk",
       project: p.name,
@@ -38,7 +40,7 @@ export const getStatus = async (ctx: Ctx, a: { project_path?: string }) => {
       move_mode: p.moveMode
     }
   }
-  return { bridge, hint: "Open NATA, open the project, and turn on Settings > Claude Code, or pass project_path" }
+  return { tab_connected: !!tab, bridge, hint: "Open NATA, open the project, and turn on Settings > Claude Code, or pass project_path" }
 }
 
 export const listFoldersSchema = { project_path: projectPath, limit, offset }
