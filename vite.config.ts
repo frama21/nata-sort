@@ -141,15 +141,22 @@ export default defineConfig({
   // Unit and integration tests live in each feature's tests/ folder. Playwright
   // specs (tests/e2e-test/*.spec.ts) are not matched, so Vitest never runs them.
   test: {
-    projects: ["unit", "integration"].map(name => ({
-      extends: true,
-      test: {
-        name,
-        include: [`src/**/tests/${name}-test/**/*.test.{ts,tsx}`],
-        environment: "jsdom",
-        setupFiles: ["src/test/setup.ts"],
-        restoreMocks: true
+    projects: [
+      ...["unit", "integration"].map(name => ({
+        extends: true,
+        test: {
+          name,
+          include: [`src/**/tests/${name}-test/**/*.test.{ts,tsx}`],
+          environment: "jsdom",
+          setupFiles: ["src/test/setup.ts"],
+          restoreMocks: true
+        }
+      })),
+      // The MCP server (mcp/) runs in Node, not in a browser: no jsdom, no React setup.
+      {
+        extends: true,
+        test: { name: "mcp", include: ["mcp/tests/**/*.test.ts"], environment: "node", restoreMocks: true }
       }
-    }))
+    ]
   }
 })
