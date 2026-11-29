@@ -9,7 +9,7 @@ import {
   type Rating
 } from "@/shared/lib/catalog"
 import { isInsideModal } from "@/shared/lib/modal"
-import { readCatalog, updateCatalog, type CatalogWrite } from "../services/catalog.service"
+import { inOrder, readCatalog, updateCatalog, type CatalogWrite } from "../services/catalog.service"
 
 /** What the catalog says about one file; the default is "no data" and shows no marks. */
 export interface Marks {
@@ -113,7 +113,7 @@ const findEntry = (c: Catalog, path: string): string | undefined =>
  * @param files The files and the marks each should have afterwards.
  * @returns The write result, or `failed`.
  */
-export const writeMarks = async (
+const writeMarksNow = async (
   root: FileSystemDirectoryHandle,
   files: readonly { path: string; file: File; marks: Marks }[]
 ): Promise<CatalogWrite | "failed"> => {
@@ -144,3 +144,9 @@ export const writeMarks = async (
     return "failed"
   }
 }
+
+/**
+ * writeMarks, queued behind the catalog actions started before it (see `inOrder`).
+ * @returns What `writeMarksNow` returns.
+ */
+export const writeMarks: typeof writeMarksNow = (...args) => inOrder(() => writeMarksNow(...args))

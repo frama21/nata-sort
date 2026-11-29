@@ -10,6 +10,7 @@ import {
   syncFolderCollections,
   type FolderRef
 } from "../../../utils/catalog-collections.utils"
+import { writeMarks } from "../../../utils/catalog-marks.utils"
 import { asHandle, bytes, makeDir, type FakeDir } from "./fake-fs"
 
 const catalogOf = async (root: FakeDir) => (await readCatalog(asHandle(root))).catalog as Catalog
@@ -38,6 +39,23 @@ describe("folder collections: NATA writes them from the directories", () => {
     expect(k).toMatchObject({ id: "f-good", name: "Good" })
     expect(k.fileIds.map(id => c.files[id].path).sort()).toEqual(["Good/a.jpg", "Good/b.jpg"])
     expect(snapshots["f-good"]).toEqual({ name: "Good", fileIds: k.fileIds })
+  })
+
+  it("a rating followed at once by a sort: the copy gets the rating (catalog actions keep the user's order)", async () => {
+    const { root, good, folder } = setup()
+    const original = bytes(1000, 7, "a.jpg")
+    root.files.set("a.jpg", original)
+    good.files.set("a.jpg", original) // the copy the sort just made
+    // Neither is awaited before the next starts, as when Shift+4 is followed by a click on a folder.
+    const rated = writeMarks(asHandle(root), [
+      { path: "a.jpg", file: original, marks: { rating: 4, colorLabel: null, flag: null } }
+    ])
+    const synced = syncFolderCollections(asHandle(root), [folder])
+    await Promise.all([rated, synced])
+    const c = await catalogOf(root)
+    const byPath = new Map(Object.values(c.files).map(f => [f.path, f]))
+    expect(byPath.get("a.jpg")?.rating).toBe(4)
+    expect(byPath.get("Good/a.jpg")?.rating).toBe(4)
   })
 
   it("a copy's new entry takes the marks of its original", async () => {

@@ -4,7 +4,7 @@
 // wrote (kept in its own DB) and, after the user confirms, makes the disk follow what another app changed.
 import { isSupportedImage } from "@/features/media"
 import { fingerprint, fullHash, type Catalog, type CatalogFile } from "@/shared/lib/catalog"
-import { readCatalog, updateCatalog, type CatalogWrite } from "../services/catalog.service"
+import { inOrder, readCatalog, updateCatalog, type CatalogWrite } from "../services/catalog.service"
 import type { MoveMode } from "../types/sorter.types"
 import { validateFolderName } from "./folder-name.utils"
 import { getUniqueFileName, moveFileHandle, writeFileTo } from "./file-ops.utils"
@@ -73,7 +73,7 @@ const idByPath = (c: Catalog) => new Map(Object.entries(c.files).map(([id, f]) =
  * @param opts `removedIds`: collections of deleted folders to remove; `dropPaths`: entries of files NATA deleted.
  * @returns The write result and, when written, what was written per folder.
  */
-export const syncFolderCollections = async (
+const syncFolderCollectionsNow = async (
   root: FileSystemDirectoryHandle,
   folders: readonly FolderRef[],
   opts: { removedIds?: readonly string[]; dropPaths?: readonly string[] } = {}
@@ -389,3 +389,10 @@ export const applyCollectionPlan = async (
   }
   return out
 }
+
+/**
+ * syncFolderCollections, queued behind the catalog actions started before it (see `inOrder`).
+ * @returns What `syncFolderCollectionsNow` returns.
+ */
+export const syncFolderCollections: typeof syncFolderCollectionsNow = (...args) =>
+  inOrder(() => syncFolderCollectionsNow(...args))

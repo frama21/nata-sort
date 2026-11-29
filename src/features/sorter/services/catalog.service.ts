@@ -31,6 +31,23 @@ const emptyCatalog = (): Catalog => ({
   ext: {}
 })
 
+// Whole catalog-changing actions (marks, moves, folder collections) run one after the other in the order the user
+// did them, entered BEFORE their async pre-work (fingerprinting, listing). `updateCatalog`'s own queue only orders
+// the final read-merge-write, so without this a rating that is still fingerprinting could be written after a sort
+// that copies it, and the copy would get the old rating.
+let actions: Promise<unknown> = Promise.resolve()
+
+/**
+ * Runs a catalog-changing action after every earlier one has finished.
+ * @param action The action; it may call `updateCatalog`, but not `inOrder`.
+ * @returns What the action returns.
+ */
+export const inOrder = <T>(action: () => Promise<T>): Promise<T> => {
+  const result = actions.then(action, action)
+  actions = result.catch(() => undefined)
+  return result
+}
+
 /**
  * Reads the catalog of a project folder.
  * @param root The project folder.

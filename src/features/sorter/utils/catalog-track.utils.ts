@@ -10,7 +10,7 @@ import {
   type CatalogStatus,
   type MatchCandidate
 } from "@/shared/lib/catalog"
-import { readCatalog, updateCatalog, type CatalogWrite } from "../services/catalog.service"
+import { inOrder, readCatalog, updateCatalog, type CatalogWrite } from "../services/catalog.service"
 
 /** One file that moved: its path relative to the project folder before and after, and the file (at its new place). */
 export interface MoveRecord {
@@ -154,7 +154,7 @@ const entryFor = (c: Catalog, from: string, fp: string): string | undefined => {
  * @param moves The moved files.
  * @returns The write result, or `failed` when it could not be done.
  */
-export const trackMoves = async (
+const trackMovesNow = async (
   root: FileSystemDirectoryHandle,
   moves: readonly MoveRecord[]
 ): Promise<CatalogWrite | "failed"> => {
@@ -188,3 +188,9 @@ export const trackMoves = async (
     return "failed"
   }
 }
+
+/**
+ * trackMoves, queued behind the catalog actions started before it (see `inOrder`).
+ * @returns What `trackMovesNow` returns.
+ */
+export const trackMoves: typeof trackMovesNow = (...args) => inOrder(() => trackMovesNow(...args))

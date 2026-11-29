@@ -28,6 +28,7 @@ The suite release: NATA now follows the shared design system, shares one catalog
 
 ### Fixed
 
+- A rating followed at once by a sort could leave the copy with rating 0 in the catalog. Marks, move tracking and folder-collection writes now run one after the other in the order the user did them (they used to queue only at the final write, after fingerprinting).
 - Opening a folder asks for read-write access in the picker (`id: "nata-project"`). On Chrome Android the picker granted read-only access, so the shared catalog could not be written ("Could not update the shared catalog").
 - Other apps' content in a sort folder is never destroyed: deleting a folder removes only NATA's files and keeps the directory when anything else is in it; adding a folder named like an existing directory is refused.
 - Cut on Chrome for Android falls back to copy-then-delete when `move()` throws.
