@@ -1,7 +1,13 @@
 import { describe, expect, it, vi } from "vitest"
 
 import { MemoryDirectoryHandle } from "@/test/global-mocks/file-system"
-import { applyAssign, clearSortFolder, getUniqueFileName, moveFileHandle } from "../../../utils/file-ops.utils"
+import {
+  applyAssign,
+  clearSortFolder,
+  getUniqueFileName,
+  moveFileHandle,
+  PROJECT_PICKER_OPTIONS
+} from "../../../utils/file-ops.utils"
 import { asHandle, bytes, makeDir } from "./fake-fs"
 import type { PhotoFile } from "../../../types/sorter.types"
 
@@ -130,5 +136,11 @@ describe("clearSortFolder", () => {
     expect(res).toMatchObject({ deleted: ["a.jpg"], kept: 2, removed: false })
     expect([...dir.files.keys()]).toEqual(["notes.txt"])
     expect([...sub.files.keys()]).toEqual(["e.jpg"])
+  })
+})
+
+describe("project folder picker", () => {
+  it("asks for read-write access at once (Chrome Android grants read-only otherwise)", () => {
+    expect(PROJECT_PICKER_OPTIONS).toEqual({ id: "nata-project", mode: "readwrite" })
   })
 })

@@ -2,6 +2,9 @@
 import { isSupportedImage } from "@/features/media"
 import type { MoveMode, PhotoFile } from "../types/sorter.types"
 
+/** The folder picker's options: read-write at once (Chrome Android grants read-only otherwise, so the catalog cannot be written). */
+export const PROJECT_PICKER_OPTIONS = { id: "nata-project", mode: "readwrite" } as const
+
 const fileExists = async (dir: FileSystemDirectoryHandle, name: string): Promise<boolean> => {
   try {
     await dir.getFileHandle(name)

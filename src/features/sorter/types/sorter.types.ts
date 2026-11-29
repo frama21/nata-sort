@@ -2,7 +2,7 @@ import type { FileFormatConfig, PhotoMetadata } from "@/features/media"
 
 declare global {
   interface Window {
-    showDirectoryPicker(): Promise<FileSystemDirectoryHandle>
+    showDirectoryPicker(options?: { id?: string; mode?: "read" | "readwrite" }): Promise<FileSystemDirectoryHandle>
   }
   // A dropped file or folder as a File System Access handle (Chromium); not part of lib.dom.
   interface DataTransferItem {

@@ -46,7 +46,8 @@ const rowsOf = (
       adds > 0 ? t(mode === "cut" ? "collections.moveIn" : "collections.copyIn", { count: adds }) : null,
       outs > 0 ? t("collections.moveBack", { count: outs }) : null
     ].filter(Boolean)
-    if (parts.length > 0) rows.push({ title: rename && !rename.conflict ? rename.to : f.name, detail: parts.join(", ") })
+    if (parts.length > 0)
+      rows.push({ title: rename && !rename.conflict ? rename.to : f.name, detail: parts.join(", ") })
     return rows
   })
 

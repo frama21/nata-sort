@@ -38,7 +38,13 @@ import { t } from "@/shared/i18n"
 import { haptic } from "@/shared/lib/haptics"
 import { validateFolderName } from "../utils/folder-name.utils"
 import { dropPhotoUrl, revokeAllPhotoUrls } from "../utils/photo-url.utils"
-import { applyAssign, clearSortFolder, moveFileHandle, type ClearedFolder } from "../utils/file-ops.utils"
+import {
+  applyAssign,
+  clearSortFolder,
+  moveFileHandle,
+  PROJECT_PICKER_OPTIONS,
+  type ClearedFolder
+} from "../utils/file-ops.utils"
 import { reconcileOnOpen, resolveAmbiguity, trackMoves, type Ambiguity } from "../utils/catalog-track.utils"
 import { hasValidBackup, readCatalog, recoverCatalog, type CatalogWrite } from "../services/catalog.service"
 import {
@@ -798,7 +804,7 @@ export const useFileSystem = (): FileSystemHook => {
     () =>
       openProject(async () => {
         if (!("showDirectoryPicker" in window)) throw new Error(t("toast.browserUnsupported"))
-        return window.showDirectoryPicker()
+        return window.showDirectoryPicker(PROJECT_PICKER_OPTIONS)
       }),
     [openProject]
   )

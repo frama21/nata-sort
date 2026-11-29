@@ -26,6 +26,7 @@ All notable changes to this project are documented in this file.
 
 ### Fixed
 
+- Opening a folder asks for read-write access in the picker (`id: "nata-project"`). On Chrome Android the picker granted read-only access, so the shared catalog could not be written and "Could not update the shared catalog" appeared.
 - Never destroy other apps' content in a sort folder (E3-4): deleting a folder removes only NATA's files (copies are deleted, cut files go back to the project folder) and removes the directory only when it is then empty, else keeps it with an info toast ("Folder X still holds N other items, so it was kept on disk"); adding a folder with the name of an existing directory is refused ("A folder named X already exists in the project") instead of adopting it; renaming a folder that has subfolders (another app's rename) moves the whole tree.
 - Moving a photo on Chrome for Android: `FileSystemHandle.move()` exists there but throws `InvalidStateError`, so a cut failed. `moveFileHandle` now falls back to copy-then-delete when `move()` throws (folder rename already did).
 
