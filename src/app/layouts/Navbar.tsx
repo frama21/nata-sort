@@ -37,7 +37,7 @@ export const Navbar = ({ navRoutes }: NavbarProps) => {
   // The start screen is the sorter route ("/") with no project open; a project URL that is still reopening
   // (or waiting for the resume click) looks the same.
   const minimal = !projectOpen && (pathname === "/" || pathname.startsWith("/project/"))
-  const links = [...navRoutes].sort((a, b) => (a.nav?.order ?? 0) - (b.nav?.order ?? 0))
+  const links = navRoutes.toSorted((a, b) => (a.nav?.order ?? 0) - (b.nav?.order ?? 0))
 
   return (
     <header

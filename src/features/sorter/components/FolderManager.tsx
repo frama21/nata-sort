@@ -178,6 +178,8 @@ export const FolderManager = ({
               onKeyDown={e => {
                 if (e.key === "Enter") {
                   e.preventDefault()
+                  // Enter that confirms an IME candidate (CJK input) is not a submit; 229 covers Safari.
+                  if (e.nativeEvent.isComposing || e.keyCode === 229) return
                   handleAdd()
                 }
               }}

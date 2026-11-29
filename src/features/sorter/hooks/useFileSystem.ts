@@ -1151,7 +1151,7 @@ export const useFileSystem = (): FileSystemHook => {
       let failed = 0
 
       // Reverse order so collision-suffixed names unwind cleanly.
-      for (const item of [...entry.items].reverse()) {
+      for (const item of entry.items.toReversed()) {
         const targetDir =
           folders.find(f => f.id === item.folderId)?.dirHandle || folderDirHandlesRef.current.get(item.folderId)
         if (!targetDir) {

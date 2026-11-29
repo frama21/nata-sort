@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react"
+import { fireEvent, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
 
@@ -43,6 +43,19 @@ describe("FolderManager", () => {
 
     expect(props.onAdd).toHaveBeenCalledWith("Keep")
     expect(input).toHaveValue("")
+  })
+
+  it("an Enter that confirms an IME candidate does not add the folder", async () => {
+    const { props, user } = setup()
+    const input = screen.getByLabelText("Add folder", { selector: "input" })
+    await user.type(input, "写真")
+
+    fireEvent.keyDown(input, { key: "Enter", isComposing: true })
+    fireEvent.keyDown(input, { key: "Enter", keyCode: 229 })
+    expect(props.onAdd).not.toHaveBeenCalled()
+
+    fireEvent.keyDown(input, { key: "Enter" })
+    expect(props.onAdd).toHaveBeenCalledWith("写真")
   })
 
   it("disables the add button until a name is typed", async () => {
