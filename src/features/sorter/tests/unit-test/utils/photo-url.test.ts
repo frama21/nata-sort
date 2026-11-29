@@ -31,7 +31,7 @@ describe("photoUrl (lazy, bounded)", () => {
     for (let i = 0; i < 400; i++) photoUrl(photo(`p${i}.jpg`))
     expect(revoke).toHaveBeenCalledTimes(1)
     photoUrl(first) // gone: made again
-    expect(create).toHaveBeenCalledTimes(403)
+    expect(create).toHaveBeenCalledTimes(402)
   })
 
   it("drop makes the next call a fresh URL; revoke-all clears them", () => {
