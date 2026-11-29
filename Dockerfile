@@ -103,6 +103,13 @@ server {
         try_files $uri =404;
     }
 
+    # The MCP server package (npm tarball, built by `pnpm build`): `npx -y <origin>/mcp`. `expires -1` sends
+    # Cache-Control: no-cache without add_header, so the server-level security headers still apply.
+    location = /mcp {
+        try_files $uri =404;
+        expires -1;
+    }
+
     # Single-view SPA: any other navigation path serves index.html.
     location / {
         try_files $uri /index.html;

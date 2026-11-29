@@ -256,7 +256,7 @@ curl -sSD - http://localhost:8080/ -o /dev/null
 
 ## Claude Code bridge (MCP)
 
-Optional and **off by default** (Settings > Claude Code). When on, the tab opens one WebSocket to `ws://127.0.0.1:<port>` (default 41174), where the MCP server (`node mcp/server.ts`, started by Claude Code) listens. Nothing leaves the computer.
+Optional and **off by default** (Settings > MCP). When on, the tab opens one WebSocket to `ws://127.0.0.1:<port>` (default 41174), where the MCP server (`node mcp/server.ts`, started by Claude Code) listens. Nothing leaves the computer.
 
 - The server listens on `127.0.0.1` only and refuses any WebSocket handshake whose `Origin` is not NATA's (production domain and the dev port; `NATA_MCP_ORIGINS` adds more for tests). Only one tab is accepted at a time.
 - Messages from the server are untrusted input to the tab: they are validated (`parseServerMessage`), and every tool parameter is validated again before it reaches the app's own actions. Calls run one at a time and are refused with `BUSY` while a dialog is open.
@@ -265,3 +265,4 @@ Optional and **off by default** (Settings > Claude Code). When on, the tab opens
 - Without a tab the server can only read a project folder on disk and write rating, label and flag to the shared catalog, with the catalog's write rules (re-read, three-way merge, `revision + 1`, `.bak`, atomic rename, validated).
 - Messages from the tab are limited to 2 MiB (`maxPayload`), and so are messages the tab accepts from the server.
 - Known limit: the tab trusts whoever answers on the configured loopback port. A hostile local process that binds the port first could send calls to the tab; it still cannot do more than the tools allow, and destructive tools are not confirmed by the tab itself.
+- **The MCP launcher runs code from the app's origin on every start (accepted).** The config copied from Settings > MCP is `npx -y <origin>/mcp`. The package's `bin` is a small launcher that downloads `/mcp` (https only, or http on this computer) at each start, takes `server.mjs` out of it, saves it in `~/.cache/creative-suite-mcp/nata-mcp/` and runs it with the user's rights; if the download fails it runs the last saved copy. Whoever controls that origin (or its TLS) can therefore run code on the user's computer. Accepted: the same origin already serves the app, the user chooses to paste the config, and a pinned copy would never get fixes. Anyone who wants no automatic update can run `node mcp/server.ts` from a clone instead.

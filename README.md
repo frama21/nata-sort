@@ -89,7 +89,7 @@ NATA is the first of three apps that share one project folder (Help > Suite work
 1. **NATA, Sort** (you are here): open the shoot folder and sort photos and videos into folders; rate, label and flag them.
 2. **RONA, Edit**: open the same folder; every photo and NATA's folders are already there. Edit and export next to the originals.
 3. **KALA, Video**: open the same folder; folders become bins with their marks. Build the timeline and export.
-4. **Claude Code (optional)**: let Claude sort, edit and export through Settings > Claude Code on a computer.
+4. **Claude Code (optional)**: let Claude sort, edit and export through Settings > MCP on a computer.
 
 ## Using with Claude Code
 
@@ -97,7 +97,10 @@ NATA ships an [MCP](https://modelcontextprotocol.io) server so Claude Code can s
 make sorting folders, copy or move photos, and undo. It runs on your computer only (desktop). Nothing is uploaded.
 
 1. Install dependencies once (`pnpm install`).
-2. Add the server to Claude Code, in `.mcp.json` at the root of your workspace:
+2. Add the server to your agent. Easiest: open NATA, go to **Settings > MCP** and press the copy button in
+   **Connect an AI agent**, then paste it into `.mcp.json` at the root of your workspace (Claude Code). On the hosted app
+   it runs `npx -y <app address>/mcp` (a small launcher that fetches the latest server on each start) (`pnpm build` makes it as `dist/mcp`); in dev it
+   points at this repo. From a clone you can also write it by hand:
 
    ```json
    {
@@ -108,8 +111,8 @@ make sorting folders, copy or move photos, and undo. It runs on your computer on
    ```
 
    (Node 24 runs the TypeScript file directly. `pnpm mcp` does the same from this folder.)
-3. Open NATA, open a project, then **Settings > Claude Code** and turn on **Allow Claude Code to control NATA**. The status
-   turns to **Connected**.
+3. Open NATA, open a project, then **Settings > MCP** and turn on **Allow Claude Code to control NATA**. The status
+   turns to **Connected**. The copied config adds `NATA_MCP_PORT` when you change the port; copy it again after NATA updates.
 4. Ask Claude, for example: *"Sort every photo rated 4 or more into a folder called Picks"* or *"Separate rejected photos"*.
 
 What it does through the open tab is the same as the buttons and shortcuts: the screen updates and **Undo** works. It
@@ -123,7 +126,7 @@ Sorting always needs the tab.
 
 | Setting | Default | Notes |
 | --- | --- | --- |
-| Port | `41174` | The server reads `NATA_MCP_PORT`; set the same number in Settings > Claude Code. |
+| Port | `41174` | The server reads `NATA_MCP_PORT`; set the same number in Settings > MCP. |
 | Allowed origins | the NATA domain and `http://localhost:5174` | `NATA_MCP_ORIGINS` (comma separated) adds more. |
 | Call timeout | 120 s | `MCP_CALL_TIMEOUT_MS`; long calls report progress and keep going. |
 

@@ -8,7 +8,7 @@ import type { BridgeHandle } from "../mcp/bridge.client"
 import type { FileSystemHook } from "../hooks/useFileSystem"
 
 /**
- * The Claude Code bridge (Settings > Claude Code). Renders nothing. While the switch is off it does nothing at all:
+ * The Claude Code bridge (Settings > MCP). Renders nothing. While the switch is off it does nothing at all:
  * the bridge code is not even downloaded and no connection is opened.
  * @param props The component props.
  * @param props.fs The sorter session the bridge acts on.

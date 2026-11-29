@@ -4,6 +4,15 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- **Settings > Claude Code is now Settings > MCP**, with a "Connect an AI agent" section: three steps and an MCP config you can copy (adds `NATA_MCP_PORT` when the port is not the default). The Suite workflow step 4 points to it.
+- `pnpm build` also packs the MCP server as the file `dist/mcp` (an npm tarball: one bundled file, no install, served with `Cache-Control: no-cache`; its `bin` is the suite's launcher, which re-downloads the server on each start so npx never keeps an old copy), so the copied config runs `npx -y <app address>/mcp`; in dev it points at `mcp/server.ts`.
+
+### Fixed
+
+- The MCP tab no longer overflows the dialog on the right.
+
 ## [2.8.0] - 2026-11-29
 
 The suite release: NATA now follows the shared design system, shares one catalog with RONA and KALA, and can be driven by Claude Code.

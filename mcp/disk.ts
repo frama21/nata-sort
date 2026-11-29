@@ -28,9 +28,12 @@ const BACKUP_FILE = ".creative-suite.json.bak"
 export const LOG_FILE = ".nata-sort-mcp-log.jsonl"
 export const LOG_MAX_LINES = 1000
 
-const VERSION: string = (
-  JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
-).version
+declare const __MCP_VERSION__: string | undefined // set by scripts/build-mcp.ts in the npx package, where package.json is not beside the code
+const VERSION: string =
+  typeof __MCP_VERSION__ === "string"
+    ? __MCP_VERSION__
+    : (JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string })
+        .version
 
 export interface Marks {
   rating: Rating

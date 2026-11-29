@@ -43,10 +43,10 @@ const openProject = async (page: Page, count = 3) => {
   await expect(page.getByRole("img", { name: "photo_01.png" })).toBeVisible()
 }
 
-/** Settings > Claude Code: set the port, turn the switch on, close the dialog. */
+/** Settings > MCP: set the port, turn the switch on, close the dialog. */
 const turnOn = async (page: Page) => {
   await page.getByRole("button", { name: "Settings" }).click()
-  await page.getByRole("tab", { name: "Claude Code" }).click()
+  await page.getByRole("tab", { name: "MCP" }).click()
   const port = page.getByRole("spinbutton", { name: "Port" })
   await port.fill(String(PORT))
   await port.press("Enter")
@@ -314,7 +314,7 @@ test("an open dialog makes NATA BUSY; turning the switch off disconnects", async
   await page.getByRole("button", { name: "Settings" }).click()
   expect((await tool("create_folder", { name: "Nope" })).error).toMatch(/^BUSY/)
   expect((await tool("list_photos")).data).toMatchObject({ total: 3 }) // reading is fine
-  await page.getByRole("tab", { name: "Claude Code" }).click()
+  await page.getByRole("tab", { name: "MCP" }).click()
   await page.getByRole("switch", { name: "Allow Claude Code to control NATA" }).click()
   await expect(page.getByTestId("claude-status")).toHaveText("Off")
   await expect(page.getByText("Claude Code disconnected")).toBeVisible()
@@ -327,10 +327,25 @@ test("the switch is off by default and the app opens no connection", async ({ pa
   page.on("websocket", ws => sockets.push(ws.url()))
   await openProject(page)
   await page.getByRole("button", { name: "Settings" }).click()
-  await page.getByRole("tab", { name: "Claude Code" }).click()
+  await page.getByRole("tab", { name: "MCP" }).click()
   await expect(page.getByRole("switch", { name: "Allow Claude Code to control NATA" })).not.toBeChecked()
   await expect(page.getByTestId("claude-status")).toHaveText("Off")
   expect(sockets.filter(u => u.includes("127.0.0.1"))).toEqual([])
+})
+
+test("the MCP tab fits the dialog: only the config block scrolls sideways", async ({ page }) => {
+  await openProject(page)
+  await page.getByRole("button", { name: "Settings" }).click()
+  await page.getByRole("tab", { name: "MCP" }).click()
+  const panel = page.getByRole("tabpanel")
+  await expect(panel.getByRole("heading", { name: "Connect an AI agent" })).toBeVisible()
+  const { content, dialogRight, panelRight } = await panel.evaluate(el => ({
+    content: [el.scrollWidth, el.clientWidth],
+    panelRight: el.getBoundingClientRect().right,
+    dialogRight: (el.closest("[role=dialog]") as HTMLElement).getBoundingClientRect().right
+  }))
+  expect(content[0]).toBeLessThanOrEqual(content[1])
+  expect(panelRight).toBeLessThanOrEqual(dialogRight)
 })
 
 // ---- the project database changed outside NATA (with or without MCP) ----------------------------------------

@@ -86,7 +86,7 @@ export const SettingsPanel = ({
             setTab(next)
             setRemembered(next)
           }}
-          className="gap-0 sm:flex-row"
+          className="min-w-0 gap-0 sm:flex-row"
         >
           <TabsList className={TAB_LIST}>
             {tabs.map(id => (

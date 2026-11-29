@@ -26,7 +26,7 @@ describe("Help menu > Suite workflow", () => {
       expect.stringMatching(/^1NATA — SortOpen the shoot folder.*You are here$/),
       expect.stringMatching(/^2RONA — Edit/),
       expect.stringMatching(/^3KALA — Video/),
-      expect.stringMatching(/^4Claude Code \(optional\)Let Claude sort/)
+      expect.stringMatching(/^4Claude Code \(optional\)Let Claude sort.*Settings > MCP/)
     ])
     expect(within(dialog).getAllByText("You are here")).toHaveLength(1)
     await user.click(within(dialog).getAllByRole("button", { name: "Close" })[0])

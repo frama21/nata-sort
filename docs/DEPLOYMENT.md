@@ -88,7 +88,7 @@ Behavior:
 
 - Sets the strict CSP + full security-header set (`add_header ... always`, declared once at server level) and enables cross-origin isolation (COOP + COEP + CORP). HSTS is always sent; browsers only honour it over HTTPS.
 - Accepts **`GET`/`HEAD` only** (`405` otherwise); no cookies, no upstream calls.
-- Serves hashed `/assets/*` with `immutable` caching; everything else (HTML, `sw.js`, `manifest.webmanifest`) with `no-cache`. `Cache-Control` comes from a map and omits `always`, so 404s are never `immutable`.
+- Serves hashed `/assets/*` with `immutable` caching; everything else (HTML, `sw.js`, `manifest.webmanifest`, and the MCP server package `/mcp`, a file made by `pnpm build`) with `no-cache`. `Cache-Control` comes from a map and omits `always`, so 404s are never `immutable`.
 - Emits correct `application/wasm` and `application/manifest+json` MIME types.
 - Serves `/.well-known/security.txt`; exposes `/healthz`.
 - SPA fallback: unknown *navigation* paths → `index.html`; missing *assets* (under `/assets/` or with a file extension) → real `404`.

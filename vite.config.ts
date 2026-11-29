@@ -57,7 +57,9 @@ const classicScript = (url: string, source: string): Plugin => {
   }
 }
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
+  // The repo's absolute path goes into the dev config snippet (Settings > MCP); never into a build.
+  define: { __MCP_REPO_PATH__: JSON.stringify(command === "serve" ? import.meta.dirname : "") },
   plugins: [
     react(),
     tailwindcss(),
@@ -113,11 +115,11 @@ export default defineConfig({
         // libraw wasm is ~1.3 MB; raise the precache size limit to cover it.
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         // Install-dialog images are fetched by the browser, never by the app: keep them out of the precache.
-        globIgnores: ["screenshots/**"],
+        globIgnores: ["screenshots/**", "mcp"], // the MCP server package (/mcp) is for npx, not the app
         cleanupOutdatedCaches: true,
         navigateFallback: "/index.html",
         // A missing asset must 404, not turn into index.html (the server does the same).
-        navigateFallbackDenylist: [/^\/assets\//, /\.[a-z0-9]+$/i]
+        navigateFallbackDenylist: [/^\/assets\//, /^\/mcp$/, /\.[a-z0-9]+$/i]
       },
       devOptions: {
         enabled: false
@@ -159,4 +161,4 @@ export default defineConfig({
       }
     ]
   }
-})
+}))

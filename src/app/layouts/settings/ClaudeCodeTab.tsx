@@ -1,10 +1,14 @@
+import { Copy } from "lucide-react"
 import { useState, type ReactNode } from "react"
-import { useTranslation } from "react-i18next"
+import { Trans, useTranslation } from "react-i18next"
 
+import { Button } from "@/shared/components/ui/button"
 import { Input } from "@/shared/components/ui/input"
 import { Spinner } from "@/shared/components/ui/spinner"
 import { Switch } from "@/shared/components/ui/switch"
 import { isMcpPort, useMcpStore, type McpStatus } from "@/shared/stores/mcp.store"
+import { currentMcpContext, mcpConfigSnippet } from "./mcp-config"
+import { addStatus } from "@/shared/stores/status.store"
 
 const Row = ({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) => (
   <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border py-3 first:pt-0 last:border-b-0">
@@ -67,8 +71,54 @@ const PortField = () => {
   )
 }
 
+const CODE = <code className="font-mono text-xs" />
+
+/** "Connect an AI agent" (design-system/components/SettingsDialog): hint, three steps, copyable config. */
+const ConnectAgent = () => {
+  const { t } = useTranslation()
+  const port = useMcpStore(s => s.port)
+  const snippet = mcpConfigSnippet(port, currentMcpContext())
+  const copy = () => {
+    void navigator.clipboard
+      .writeText(snippet)
+      .then(() => addStatus({ type: "success", message: t("toast.mcpCopied"), icon: "folder" }))
+      .catch(() => undefined)
+  }
+  return (
+    <div className="flex min-w-0 flex-col gap-2 pt-3">
+      <h3 className="text-sm font-medium">{t("settings.mcpConnect")}</h3>
+      <p className="text-xs text-muted-foreground">{t("settings.mcpConnectHint")}</p>
+      <ol className="flex min-w-0 list-decimal flex-col gap-2 pl-5 text-sm text-muted-foreground">
+        <li className="min-w-0">
+          <Trans i18nKey="settings.mcpStep1" components={{ code: CODE }} />
+          <div className="relative mt-2 min-w-0">
+            <pre
+              dir="ltr"
+              className="max-w-full overflow-x-auto rounded-md border border-border bg-surface-raised p-3 font-mono text-xs whitespace-pre text-foreground"
+            >
+              {snippet}
+            </pre>
+            <Button
+              variant="text"
+              size="small"
+              icon
+              label={t("settings.mcpCopy")}
+              className="absolute top-1.5 right-1.5"
+              onClick={copy}
+            >
+              <Copy />
+            </Button>
+          </div>
+        </li>
+        <li>{t("settings.mcpStep2")}</li>
+        <li>{t("settings.mcpStep3")}</li>
+      </ol>
+    </div>
+  )
+}
+
 /**
- * Settings > Claude Code (design-system/components/SettingsDialog): the switch that lets Claude Code control this
+ * Settings > MCP (design-system/components/SettingsDialog): the switch that lets Claude Code control this
  * tab, the connection status, the port, and how to set it up. Off by default; off opens no connection.
  * @returns The tab's content.
  */
@@ -92,7 +142,7 @@ export const ClaudeCodeTab = () => {
       <Row label={t("settings.claudePort")} hint={t("settings.claudePortHint")}>
         <PortField />
       </Row>
-      <p className="pt-3 text-sm text-muted-foreground">{t("settings.claudeHowTo")}</p>
+      <ConnectAgent />
     </div>
   )
 }
