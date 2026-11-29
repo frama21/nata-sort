@@ -359,17 +359,25 @@ const safeRecord = <T>(input: unknown, valueOk: (v: unknown) => v is T, max: num
 }
 
 /**
+ * A folder name from the database must not feed a path or a huge string to the folder code: one name, no separators
+ * or control characters.
+ * @param name The name as stored.
+ * @returns Whether it is usable.
+ */
+const isPlausibleFolderName = (name: string): boolean =>
+  name.length > 0 &&
+  name.length <= 255 &&
+  name !== "." &&
+  name !== ".." &&
+  ![...name].some(c => c === "/" || c === "\\" || c.charCodeAt(0) < 0x20)
+
+/**
  * Normalize a validated-but-untrusted project state: strip pollution vectors,
  * bound every collection, and coerce scalar fields to safe defaults. Runs on
  * every load so nothing downstream has to re-check the file's contents.
  * @param s State that already passed the shape check.
  * @returns A bounded, pollution-free copy of the state.
  */
-// A hostile DB must not feed a path or a huge string to the folder code: one name, no separators or control characters.
-// oxlint-disable-next-line no-control-regex
-const isPlausibleFolderName = (n: string) =>
-  n.length > 0 && n.length <= 255 && n !== "." && n !== ".." && !/[\\/\u0000-\u001f]/.test(n)
-
 const sanitizeState = (s: CompleteProjectState): CompleteProjectState => ({
   ...s,
   folders: (Array.isArray(s.folders) ? s.folders : [])

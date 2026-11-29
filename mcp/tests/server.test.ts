@@ -2,6 +2,7 @@
 // transport (with or without elicitation), and a fake tab that speaks the bridge protocol over a WebSocket.
 import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
+import { createServer, type AddressInfo } from "node:net"
 import { join } from "node:path"
 import { Client } from "@modelcontextprotocol/sdk/client/index.js"
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js"
@@ -13,8 +14,18 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import { Bridge, MAX_MESSAGE_BYTES } from "../bridge.ts"
 import { registerTools } from "../tools/index.ts"
 
+const freePort = () =>
+  new Promise<number>((resolve, reject) => {
+    const probe = createServer()
+    probe.once("error", reject)
+    probe.listen(0, "127.0.0.1", () => {
+      const { port: free } = probe.address() as AddressInfo
+      probe.close(() => resolve(free))
+    })
+  })
+
 const ORIGIN = "http://localhost:5174"
-let port = 41200 + Math.floor(Math.random() * 500)
+let port = 0
 let bridge: Bridge
 let client: Client
 let server: McpServer
@@ -71,7 +82,7 @@ const call = async (name: string, args: Record<string, unknown> = {}) => {
 }
 
 beforeEach(async () => {
-  port += 1
+  port = await freePort() // not a fixed range: other apps' tests and servers bind loopback ports at the same time
   calls = []
   handler = () => ({})
   bridge = new Bridge({ port, origins: new Set([ORIGIN]), timeoutMs: 400 })
