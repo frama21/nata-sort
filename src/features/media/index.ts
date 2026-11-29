@@ -1,6 +1,6 @@
 // Public API of the media feature: format detection, metadata extraction, and
 // RAW preview decoding. Everything else in this folder is private.
-export { getFileFormatInfo, isPreviewable, isSupportedImage } from "./config/file-formats"
+export { getFileFormatInfo, isSupportedImage } from "./config/file-formats"
 export type { FileFormatConfig } from "./config/file-formats"
 export {
   extractMetadata,
