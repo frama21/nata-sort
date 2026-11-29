@@ -1,0 +1,35 @@
+import { render, screen, within } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import { describe, expect, it } from "vitest"
+
+import { SettingsDialog } from "../../layouts/settings/SettingsDialog"
+
+describe("Help menu > Suite workflow", () => {
+  it("lists Keyboard shortcuts, Suite workflow, About in that order", async () => {
+    const user = userEvent.setup()
+    render(<SettingsDialog />)
+    await user.click(screen.getByRole("button", { name: "Shortcuts and help" }))
+    const items = (await screen.findAllByRole("menuitem")).map(i => i.textContent)
+    expect(items.map(t => t?.replace(/\?$/, ""))).toEqual(["Keyboard shortcuts", "Suite workflow", "About NATA"])
+  })
+
+  it("opens the dialog: intro, four numbered steps, 'You are here' on NATA, a Close button", async () => {
+    const user = userEvent.setup()
+    render(<SettingsDialog />)
+    await user.click(screen.getByRole("button", { name: "Shortcuts and help" }))
+    await user.click(await screen.findByRole("menuitem", { name: /Suite workflow/ }))
+    const dialog = await screen.findByRole("dialog", { name: "Suite workflow" })
+    expect(dialog).toHaveAccessibleDescription(/^Three apps, one project folder\./)
+    const steps = within(dialog).getAllByRole("listitem")
+    expect(steps).toHaveLength(4)
+    expect(steps.map(s => s.textContent)).toEqual([
+      expect.stringMatching(/^1NATA — SortOpen the shoot folder.*You are here$/),
+      expect.stringMatching(/^2RONA — Edit/),
+      expect.stringMatching(/^3KALA — Video/),
+      expect.stringMatching(/^4Claude Code \(optional\)Let Claude sort/)
+    ])
+    expect(within(dialog).getAllByText("You are here")).toHaveLength(1)
+    await user.click(within(dialog).getAllByRole("button", { name: "Close" })[0])
+    expect(screen.queryByRole("dialog", { name: "Suite workflow" })).not.toBeInTheDocument()
+  })
+})

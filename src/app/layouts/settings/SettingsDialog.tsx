@@ -13,11 +13,14 @@ import { useViewMode } from "@/shared/stores/view-mode.store"
 
 // The Settings dialog (Dialog, Tabs, the appearance controls, the shortcut list) is loaded the first time
 // it is opened, so none of that is in the first download. The button stays in the top bar.
+const SuiteWorkflowDialog = lazy(() =>
+  import("./SuiteWorkflowDialog").then(m => ({ default: m.SuiteWorkflowDialog }))
+)
 const SettingsPanel = lazy(() => import("./SettingsPanel").then(m => ({ default: m.SettingsPanel })))
 
 /**
  * The top bar's help button (?). Help is a menu (below 1080 px with a project open, Show/Hide details first; then
- * Keyboard shortcuts, About); Settings opens on the last tab used; `?` and Ctrl/⌘+, do the same.
+ * Keyboard shortcuts, Suite workflow, About); Settings opens on the last tab used; `?` and Ctrl/⌘+, do the same.
  * @returns The button and, once it has been opened, the dialog.
  */
 export const SettingsDialog = () => {
@@ -32,6 +35,8 @@ export const SettingsDialog = () => {
   const setDetailsOpen = useViewMode(s => s.setDetailsOpen)
   // Kept mounted after the first open, so the dialog can play its exit animation.
   const [loaded, setLoaded] = useState(false)
+  const [suiteOpen, setSuiteOpen] = useState(false)
+  const [suiteLoaded, setSuiteLoaded] = useState(false)
   if (open && !loaded) setLoaded(true)
 
   useEffect(() => {
@@ -51,7 +56,7 @@ export const SettingsDialog = () => {
 
   return (
     <>
-      {/* Two icon buttons, like the suite's top bar: help (a menu of two items), then settings. */}
+      {/* Two icon buttons, like the suite's top bar: help (a menu), then settings. */}
       <DropdownMenu
         label={t("settings.helpTrigger")}
         icon={<CircleHelp aria-hidden />}
@@ -66,6 +71,13 @@ export const SettingsDialog = () => {
               ]
             : []),
           { label: t("settings.menuShortcuts"), kbd: "?", onSelect: () => show("shortcuts") },
+          {
+            label: t("settings.menuSuite"),
+            onSelect: () => {
+              setSuiteLoaded(true)
+              setSuiteOpen(true)
+            }
+          },
           { label: t("settings.menuAbout"), onSelect: () => show("about") }
         ]}
       />
@@ -81,6 +93,11 @@ export const SettingsDialog = () => {
       >
         <Settings />
       </Button>
+      {suiteLoaded && (
+        <Suspense fallback={null}>
+          <SuiteWorkflowDialog open={suiteOpen} onOpenChange={setSuiteOpen} />
+        </Suspense>
+      )}
       {loaded && (
         <Suspense fallback={null}>
           <SettingsPanel open={open} onOpenChange={setOpen} />

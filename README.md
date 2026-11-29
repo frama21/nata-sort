@@ -82,6 +82,15 @@ the [File System Access API](https://developer.mozilla.org/en-US/docs/Web/API/Fi
 
 (Shortcuts are ignored while typing in a text field.)
 
+## Suite workflow
+
+NATA is the first of three apps that share one project folder (Help > Suite workflow shows this in the app). Ratings, labels, flags and collections travel with the folder.
+
+1. **NATA, Sort** (you are here): open the shoot folder and sort photos and videos into folders; rate, label and flag them.
+2. **RONA, Edit**: open the same folder; every photo and NATA's folders are already there. Edit and export next to the originals.
+3. **KALA, Video**: open the same folder; folders become bins with their marks. Build the timeline and export.
+4. **Claude Code (optional)**: let Claude sort, edit and export through Settings > Claude Code on a computer.
+
 ## Using with Claude Code
 
 NATA ships an [MCP](https://modelcontextprotocol.io) server so Claude Code can sort for you: list photos, mark them,
