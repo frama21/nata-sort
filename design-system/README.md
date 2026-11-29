@@ -136,7 +136,7 @@ Item **Alur kerja suite** | "Alur kerja suite" (EN "Suite workflow") di menu Ban
 1. **NATA — Sort**: "Open the shoot folder and sort photos and videos into folders; rate, label and flag them." | "Buka folder pemotretan, sortir foto dan video ke folder; beri rating, label, dan penanda."
 2. **RONA — Edit**: "Open the same folder; every photo and NATA's folders are already there. Edit and export next to the originals." | "Buka folder yang sama; semua foto dan folder NATA sudah ada. Edit lalu ekspor di samping aslinya."
 3. **KALA — Video**: "Open the same folder; folders become bins with their marks. Build the timeline and export." | "Buka folder yang sama; folder menjadi bin beserta tandanya. Susun timeline lalu ekspor."
-4. **Claude Code (optional)**: "Let Claude sort, edit and export through Settings > Claude Code on a computer." | "Biarkan Claude menyortir, mengedit, dan mengekspor lewat Pengaturan > Claude Code di komputer."
+4. **Claude Code (optional)**: "Let Claude sort, edit and export through Settings > MCP on a computer." | "Biarkan Claude menyortir, mengedit, dan mengekspor lewat Pengaturan > MCP di komputer."
 
 - Kalimat pembuka: "Three apps, one project folder. Ratings, labels, flags and collections travel with the folder." | "Tiga app, satu folder project. Rating, label, penanda, dan koleksi ikut bersama folder."
 - Langkah app yang sedang dipakai memakai Badge `accent` "You are here" | "Kamu di sini" di kanan. Nomor langkah 1–3 ada di lingkaran 24 px **terisi** warna logo app itu (`fill-teal` NATA, `fill-ember` RONA, `fill-blue` KALA) dengan angka putih; langkah 4 lingkaran `surface-3` dengan angka `fg`. Judul langkah 14 px 500, isi 14 px `fg-muted`; teks tidak diberi warna app.

@@ -9,17 +9,34 @@ Pengaturan app: dialog dengan daftar bagian di kiri dan isi di kanan. Sama di ti
 - Lebar maksimum 720px; tinggi isi tetap sekitar 288px supaya dialog tidak melompat saat ganti bagian.
 
 ## Bagian
-Bagian dan urutannya sama di tiga app: **Tentang, Tampilan, Pintasan** (hanya bila app punya panduan pintasan), **Performa, Penyimpanan, Claude Code** (hanya di perangkat dengan pointer halus), **Perubahan**. App membuang bagian yang tidak punya isi (NATA tanpa Performa dan Penyimpanan), tidak mengubah urutan. Judul tab EN: About, Appearance, Shortcuts, Performance, Storage, Claude Code, Changelog (bukan "Changes"). Isi dialog bergulir sendiri (tinggi dialog tetap sekitar 408px) supaya tidak melompat saat ganti bagian.
+Bagian dan urutannya sama di tiga app: **Tentang, Tampilan, Pintasan** (hanya bila app punya panduan pintasan), **Performa, Penyimpanan, MCP** (hanya di perangkat dengan pointer halus), **Perubahan**. App membuang bagian yang tidak punya isi (NATA tanpa Performa dan Penyimpanan), tidak mengubah urutan. Judul tab EN: About, Appearance, Shortcuts, Performance, Storage, MCP, Changelog (bukan "Changes"). Isi dialog bergulir sendiri (tinggi dialog tetap sekitar 408px) supaya tidak melompat saat ganti bagian.
 - **Tentang**: Aplikasi, Versi, Format database sebagai `KeyValue`; garis; status project ("Belum ada yang dibuka." bila kosong); garis; satu kalimat privasi ("berjalan sepenuhnya di browser kamu") dan satu kalimat penjelasnya; lalu tombol opsional **Salin info diagnostik** (`outlined`, `small`, ikon salin) yang menyalin versi, browser, dan status penyimpanan ke papan klip dengan Toast "Info diagnostik disalin". Tidak di menu Bantuan.
 - **Pintasan**: panduan ShortcutHelp berkelompok (`shortcuts`), tanpa tambahan lain.
 - **Tampilan** (urut): **Bahasa** (select di kanan, petunjuk "Berlaku langsung, tanpa muat ulang."), garis; **Tema** (segmented dengan ikon matahari "Terang" dan bulan "Gelap"); **Warna aksen** (urutan tetap teal, ember, biru, sama di semua app, bukan warna app sendiri dulu; lingkaran 28px, tiga warna logo suite, yang terpilih bercentang dan bercincin; petunjuk "Mewarnai cincin pilihan, baris aktif di sidebar, dan target seret"); **Kurangi animasi** (switch di kanan dengan petunjuk).
 - **Performa**: tiap pengaturan ditumpuk: label, kontrol, petunjuk 12px di bawahnya. Select yang belum bisa dipakai tampil `disabled` dengan petunjuk cara membukanya. Status dukungan perangkat memakai petunjuk hijau (`success`). Switch memakai baris kiri-kanan dengan garis pemisah. Ditutup tombol "Atur ulang ke bawaan" (`small`, outlined) dan petunjuk apa saja yang dikembalikan. Isinya milik app, dikirim lewat `content.performa`; contoh bawaan adalah milik RONA.
 - **Penyimpanan**: aksi penyimpanan milik app (mis. RONA "Tulis sidecar (JSON+XMP)") sebagai Button `outlined` `small` di bawah daftar, masing-masing dengan petunjuk 12 px; lalu `KeyValue` berisi jenis penyimpanan, Penyimpanan permanen (Diizinkan atau Belum diizinkan), dan jumlah Project. Bila belum permanen tampil peringatan kuning (`warning`): "Tanpa penyimpanan permanen, browser bisa menghapus data project saat penyimpanan penuh."
-- **Claude Code** (MCP, lihat Fondasi/MCP): baris kiri-kanan dengan garis pemisah.
+- **MCP** (judul tab "MCP" di EN dan ID, lihat Fondasi/MCP): baris kiri-kanan dengan garis pemisah.
   - **Allow Claude Code to control {App}** | "Izinkan Claude Code mengendalikan {App}": Switch di kanan, mati secara bawaan; petunjuk 12 px "Claude Code connects to this tab on this computer only. Nothing leaves your device." | "Claude Code tersambung ke tab ini di komputer ini saja. Tidak ada yang keluar dari perangkatmu."
   - **Status** sebagai `KeyValue`: "Off" | "Mati", "Waiting for Claude Code" | "Menunggu Claude Code" (dengan Spinner kecil), "Connected" | "Tersambung" (petunjuk hijau `success`), "Another tab is connected" | "Tab lain sudah tersambung" (`warning`).
   - **Port**: NumberField `small` (1024-65535, bawaan port app), petunjuk "Change only if the MCP server uses another port." | "Ubah hanya bila server MCP memakai port lain."
-  - Di bawahnya satu kalimat cara memakai: "Add the {app} server to Claude Code (see the README), open a project here, then ask Claude." | "Tambahkan server {app} ke Claude Code (lihat README), buka project di sini, lalu minta Claude." Tanpa tautan keluar.
+  - **Connect an AI agent** | "Hubungkan ke AI agent": bagian terakhir, di bawah Port dengan garis pemisah, ditumpuk (judul 14 px 500, petunjuk 12 px, lalu isi). Menggantikan kalimat cara memakai yang lama.
+    - Petunjuk: "Works with any MCP client, such as Claude Code, Claude Desktop, Cursor or Codex. Needs Node 24 and the {repo} folder on this computer." | "Bisa dengan klien MCP apa pun, seperti Claude Code, Claude Desktop, Cursor, atau Codex. Butuh Node 24 dan folder {repo} di komputer ini."
+    - Tiga langkah bernomor (`<ol>`, 14 px `fg-muted`, angka biasa "1.", jarak antar langkah 8 px):
+      1. "Add the {app} server to your agent's MCP config (Claude Code: `.mcp.json` in your workspace). Replace `<path>` with where the {repo} folder is." | "Tambahkan server {app} ke konfigurasi MCP agent (Claude Code: `.mcp.json` di workspace). Ganti `<path>` dengan lokasi folder {repo}."
+      2. "Turn on the switch above and open a project here." | "Nyalakan switch di atas dan buka project di sini."
+      3. "Ask the agent, for example: “{contoh}”" | "Minta agent, misalnya: “{contoh}”". Contoh tetap bahasa Inggris (prompt): NATA "Sort every photo rated 4 or more into a folder called Picks", RONA "Apply the Warm preset to the picks and export them as JPEG next to the originals", KALA "Make a rough cut from the exported photos, 3 seconds each, and export 1080p".
+    - Blok konfigurasi di bawah langkah 1 (di dalam langkah itu): `<pre>` mono 12 px, latar `surface-2`, garis `border`, radius `md`, padding 12 px, gulir mendatar (tidak dibungkus), `dir="ltr"`. Tombol salin di pojok kanan atas blok: Button `text` `small` ikon salin saja, `aria-label` "Copy config" | "Salin konfigurasi", Toast success "Config copied" | "Konfigurasi disalin". Isinya (JSON, indentasi 2 spasi):
+      ```json
+      {
+        "mcpServers": {
+          "{app}": {
+            "command": "node",
+            "args": ["<path>/{repo}/mcp/server.ts"]
+          }
+        }
+      }
+      ```
+      Bila Port di atas bukan port bawaan, tambah `"env": { "{APP}_MCP_PORT": "<port>" }` setelah `args`, jadi konfigurasi yang disalin selalu cocok dengan port tab. `{app}` = `nata` | `rona` | `kala`, `{repo}` = `nata-sort` | `rona-photo` | `kala-video`.
   - Tersambung dan terputus memunculkan Toast info (lihat README Toast); aksi yang dijalankan Claude tidak memunculkan toast per aksi selain yang sudah dimunculkan aksi itu di UI.
 - **Perubahan**: garis waktu rilis, terbaru di atas. Tiap rilis: titik di garis (aksen untuk yang terbaru, abu untuk lainnya), versi dengan "v", tanggal, badge "Terbaru", ringkasan; lalu kelompok per jenis (Ditambah, Diubah, Diperbaiki) dengan badge, butirnya berawalan frasa tebal. Label badge sentence case, bukan huruf kapital.
 

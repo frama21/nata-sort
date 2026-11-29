@@ -15,14 +15,14 @@ Claude Code ──stdio──► <repo>/mcp/server.ts (Node, @modelcontextprotoc
 ```
 
 - **Bridge ke tab yang terbuka.** Aksi dijalankan oleh app yang sedang terbuka lewat kode yang sama dengan UI: layar langsung berubah, undo app berlaku, file ditulis lewat izin folder yang sudah diberikan user. Server tidak pernah memegang izin folder browser.
-- **Tanpa tab:** tool baca menerima `project_path` (path folder di disk) dan membaca file project langsung. Satu-satunya tulisan tanpa tab adalah rating, label, flag (dan keyword di RONA) ke `.creative-suite.json`, dengan aturan tulis katalog (baca ulang, merge tiga arah, `revision + 1`, `.bak`, `writer.app` = app itu, semua entri divalidasi). Sortir, edit, timeline, dan ekspor menjawab `NO_TAB` dengan pesan "Open {App}, open the project, and turn on Settings > Claude Code".
+- **Tanpa tab:** tool baca menerima `project_path` (path folder di disk) dan membaca file project langsung. Satu-satunya tulisan tanpa tab adalah rating, label, flag (dan keyword di RONA) ke `.creative-suite.json`, dengan aturan tulis katalog (baca ulang, merge tiga arah, `revision + 1`, `.bak`, `writer.app` = app itu, semua entri divalidasi). Sortir, edit, timeline, dan ekspor menjawab `NO_TAB` dengan pesan "Open {App}, open the project, and turn on Settings > MCP".
 - **Port bawaan** (`MCP_BRIDGE_PORTS`): RONA 41173, NATA 41174, KALA 41175. Server membaca env `RONA_MCP_PORT` / `NATA_MCP_PORT` / `KALA_MCP_PORT`; tab memakai port di Settings.
 
 ## Keamanan
 
 - Server hanya listen di `127.0.0.1`. Header `Origin` WebSocket wajib ada di `MCP_BRIDGE_ORIGINS` app itu (domain produksi dan port dev app itu); env `<APP>_MCP_ORIGINS` (dipisah koma) menambah origin untuk tes. Origin lain ditolak saat handshake.
 - Satu tab pada satu waktu. Tab kedua ditutup dengan kode 4001 dan alasan "Another {App} tab is connected"; tab itu menampilkan status "Another tab is connected".
-- Bridge **mati secara bawaan**, dinyalakan per app di Settings > Claude Code, disimpan per origin. Saat mati, app tidak membuka koneksi apa pun.
+- Bridge **mati secara bawaan**, dinyalakan per app di Settings > MCP, disimpan per origin. Saat mati, app tidak membuka koneksi apa pun.
 - Pesan dari luar proses tidak tepercaya: `parseTabMessage` / `parseServerMessage` (tidak pernah melempar), parameter tool divalidasi lagi di tab sebelum memanggil store; path tidak boleh keluar dari folder project (`..`, path absolut).
 - CSP produksi menambah hanya `ws://127.0.0.1:<port>` dan `ws://localhost:<port>` milik app itu ke `connect-src`, jadi build produksi hanya tersambung di port bawaan; port lain hanya untuk dev.
 - Bridge tidak bergantung pada jenis pointer: tab tersambung bila switch menyala. Switch hanya ada di Settings desktop, jadi HP tidak pernah menyalakannya. Tidak ada data yang keluar dari perangkat. Chrome dapat meminta izin "Local Network Access" sekali saat situs produksi pertama kali tersambung ke localhost.
@@ -86,7 +86,7 @@ Berlaku dengan atau tanpa MCP (MCP tanpa tab, app lain, editor teks). Saat jende
 
 ## Settings
 
-Bagian "Claude Code" di SettingsDialog (lihat README SettingsDialog). Tidak tampil di perangkat tanpa pointer halus (HP).
+Bagian "MCP" di SettingsDialog (lihat README SettingsDialog), termasuk "Connect an AI agent" dengan konfigurasi yang bisa disalin. Tidak tampil di perangkat tanpa pointer halus (HP).
 
 ## Mendaftarkan di Claude Code
 
@@ -102,4 +102,4 @@ Bagian "Claude Code" di SettingsDialog (lihat README SettingsDialog). Tidak tamp
 }
 ```
 
-Lalu: buka app, buka project, Settings > Claude Code > nyalakan. Contoh prompt: "Sort every photo rated 4 or more into a folder called Picks", "Apply the Warm preset to the picks and export them as JPEG next to the originals", "Make a rough cut from the exported photos, 3 seconds each, and export 1080p".
+Lalu: buka app, buka project, Settings > MCP > nyalakan. Contoh prompt: "Sort every photo rated 4 or more into a folder called Picks", "Apply the Warm preset to the picks and export them as JPEG next to the originals", "Make a rough cut from the exported photos, 3 seconds each, and export 1080p".

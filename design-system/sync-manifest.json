@@ -1,7 +1,7 @@
 {
   "note": "Salinan otomatis. Jangan edit di sini; ubah sumber di design-system/ root workspace lalu jalankan sync.",
   "files": {
-    "README.md": "768f6b50bfba220c7f288ee37f569552f393724e5963b0721a06e45eace222c1",
+    "README.md": "9ad3e28e360062d6f058d607ffd92f5e1eb424f6a3c606b9e1ce18b420006486",
     "assets/Logos/README.md": "1443597135ebd3cf529a06cb20d435379fe3ea4298989a6260f2fd56c0a57a1f",
     "assets/Logos/kala-horizontal-color.svg": "3ada9e0d62fe28ea39f8a50329f67c95d921a6e43fbad5fb04eb35b9f38a31a3",
     "assets/Logos/kala-horizontal-reversed.svg": "69a237620484a6714b6023ff3352c204a3ee39aff079448d79e75cd20c63c684",
@@ -124,7 +124,7 @@
     "components/SelectionMark/SelectionMark.stories.tsx": "e1c392c36111a95138315f0c5a83e681c37de504ca137084debcbec157ac4cf3",
     "components/SelectionMark/SelectionMark.tsx": "bd8262e7e1098c91f219649435c18c13b67445794bf2cbc577b87d2f97eaee74",
     "components/SettingsDialog/AppearanceSection.tsx": "7b1f8153e4eaa834908a38c4c48ee4fc00dc0f53a792d021d4b65b504c0c33d0",
-    "components/SettingsDialog/README.md": "a39df7481c295f72ff175406a0ea56223d7f552abcb2cc67cc26c47de634783e",
+    "components/SettingsDialog/README.md": "52c061648b1005f5c17198930bd00cb6fc9dbfa8735a28e013ca4841e125ea57",
     "components/SettingsDialog/SettingsDialog.stories.tsx": "2a03d8914d81f16e93b33ccadddc927900863b7664f5ea7720dc70482c330cf5",
     "components/SettingsDialog/SettingsDialog.tsx": "e60ed73519fa38bdb09477fe23a1ae1d904644c500ff8b330e9527d127941cbb",
     "components/ShortcutHelp/README.md": "b5d54c9470dde79ec230657f74d76cf330b1b714f8cbb9925464208726526804",
@@ -180,7 +180,7 @@
     "fonts/inter-latin-wght-normal.woff2": "3100e775e8616cd2611beecfa23a4263d7037586789b43f035236a2e6fbd4c62",
     "foundations/CaraMemakai.mdx": "3b3cf06c5fae72b5a0e9c2be6149b3db9c900cee03d9b5d2549cfaf03dfdb28a",
     "foundations/Katalog.mdx": "75cb58a8b3246af4ddff9acd95895122ebe24e5d55c49b434d55de30d07913e7",
-    "foundations/Mcp.mdx": "dc8bd583109f72b9763a9567574009734fc6320438d005c9498e0b2210cd65bc",
+    "foundations/Mcp.mdx": "8501753a7bba3c798d477db9ebd626d91035b0bbabffeffefe45d86331c281fe",
     "foundations/Panduan.mdx": "891721c11706890f2a2b10e4abddb73833e5aa5b509512df4839bee7d2c8e1ae",
     "foundations/ProjectDb.mdx": "792280fa74c0b565bbea2ece7281fe31269ba7d404ef9b0e460a644fc1850e28",
     "foundations/Tipografi.mdx": "57c01df432783d7859be5713e285fac81489d5306ff09b8ef7225468c04b6bf6",
