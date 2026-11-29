@@ -54,6 +54,15 @@ import {
   type CatalogAction,
   type Marks
 } from "../utils/catalog-marks.utils"
+import {
+  NO_FILTER,
+  isFiltering,
+  loadFilter,
+  saveFilter,
+  stepVisible,
+  visibleIndices,
+  type CatalogFilter
+} from "../utils/catalog-filter.utils"
 import { releaseCatalogShortcuts, validateShortcut } from "../utils/shortcut.utils"
 import {
   FOLDER_COLORS,
@@ -92,6 +101,8 @@ const noticeCatalog = (result: CatalogWrite | "failed" | "none" | "valid", shown
   shown.current = true
   addStatus({ type: result === "failed" ? "error" : "info", message: t(key), icon: "folder" })
 }
+
+const NO_PINNED: ReadonlySet<string> = new Set()
 
 /** The app that wrote the catalog, as the user knows it. */
 const APP_NAME = { "nata-sort": "NATA", "rona-photo": "RONA", "kala-video": "KALA" } as const
@@ -177,6 +188,12 @@ export interface FileSystemHook {
   setFolderShortcut: (folderId: string, rawKey: string | null) => Promise<void>
   assignPhotoToFolder: (photoIndex: number, folderId: string) => Promise<void>
   undoLastOperation: () => Promise<void>
+  /** The view filter (rating, labels, flag, unsorted); it only narrows what is shown. */
+  filter: CatalogFilter
+  /** Changes the filter; the selection and the current photo move to what stays in view. Saved per project. */
+  setFilter: (filter: CatalogFilter) => void
+  /** Indices into `photos` of the photos in view: all of them without a filter. */
+  visible: number[]
   navigatePhoto: (direction: NavigationDirection) => void
   goToIndex: (index: number) => void
   jumpToNextUnsorted: () => void
@@ -211,6 +228,16 @@ export const useFileSystem = (): FileSystemHook => {
   const [undoStack, setUndoStack] = useState<UndoEntry[]>([])
   const [projectName, setProjectName] = useState<string | null>(null)
   const [projectId, setProjectId] = useState<string | null>(null)
+  // The view filter is kept per project; another project's filter is not carried over (render-phase adjustment).
+  const [filter, setFilterState] = useState<CatalogFilter>(NO_FILTER)
+  const [filterFor, setFilterFor] = useState<string | null>(null)
+  /** Photos that left the filter because they were just marked: they stay in view until the user moves on. */
+  const [pinned, setPinned] = useState<ReadonlySet<string>>(NO_PINNED)
+  if (projectId !== filterFor) {
+    setFilterFor(projectId)
+    setFilterState(projectId ? loadFilter(projectId) : NO_FILTER)
+    setPinned(NO_PINNED)
+  }
 
   // RAW preview state
   const [rawPreviewUrls, setRawPreviewUrls] = useState<Map<string, string>>(new Map())
@@ -337,30 +364,33 @@ export const useFileSystem = (): FileSystemHook => {
   }, [])
 
   // === FOLDER COLLECTIONS: each sort folder's collection in the shared catalog follows its directory ===
-  const runCollectionSync = useCallback(async (root: FileSystemDirectoryHandle) => {
-    if (!collectionsReadyRef.current || rootDirHandleRef.current !== root) return
-    await catalogMovesRef.current // a cut's entry must have its new path before the folder is listed
-    const removedIds = [...removedCollectionsRef.current]
-    const dropPaths = [...dropPathsRef.current]
-    removedCollectionsRef.current.clear()
-    dropPathsRef.current.clear()
-    const folderRefs = foldersRef.current.flatMap(f =>
-      f.dirHandle ? [{ id: f.id, name: f.name, dirHandle: f.dirHandle }] : []
-    )
-    collectionRunningRef.current = true
-    try {
-      const { result, snapshots } = await syncFolderCollections(root, folderRefs, { removedIds, dropPaths })
-      if (rootDirHandleRef.current !== root) return
-      notice(result)
-      if (result !== "written") return
-      const next = { ...snapshotsRef.current, ...snapshots }
-      for (const id of removedIds) delete next[id]
-      snapshotsRef.current = next
-      await updateDatabaseCollections(root, next)
-    } finally {
-      collectionRunningRef.current = false
-    }
-  }, [notice])
+  const runCollectionSync = useCallback(
+    async (root: FileSystemDirectoryHandle) => {
+      if (!collectionsReadyRef.current || rootDirHandleRef.current !== root) return
+      await catalogMovesRef.current // a cut's entry must have its new path before the folder is listed
+      const removedIds = [...removedCollectionsRef.current]
+      const dropPaths = [...dropPathsRef.current]
+      removedCollectionsRef.current.clear()
+      dropPathsRef.current.clear()
+      const folderRefs = foldersRef.current.flatMap(f =>
+        f.dirHandle ? [{ id: f.id, name: f.name, dirHandle: f.dirHandle }] : []
+      )
+      collectionRunningRef.current = true
+      try {
+        const { result, snapshots } = await syncFolderCollections(root, folderRefs, { removedIds, dropPaths })
+        if (rootDirHandleRef.current !== root) return
+        notice(result)
+        if (result !== "written") return
+        const next = { ...snapshotsRef.current, ...snapshots }
+        for (const id of removedIds) delete next[id]
+        snapshotsRef.current = next
+        await updateDatabaseCollections(root, next)
+      } finally {
+        collectionRunningRef.current = false
+      }
+    },
+    [notice]
+  )
   // Quick sorts in a row are written once.
   const collectionTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const cancelCollectionSync = useCallback(() => {
@@ -406,7 +436,9 @@ export const useFileSystem = (): FileSystemHook => {
               catalogRevisionRef.current = read.catalog?.revision ?? 0
               // Another app's changes to the folder collections are applied (or the project closed) before
               // NATA writes them again; without any, the collections are written from the directories.
-              const plan = read.catalog ? planCollectionSync(read.catalog, sortFolders, snapshotsRef.current) : null
+              const plan = read.catalog
+                ? planCollectionSync(read.catalog, sortFolders, snapshotsRef.current)
+                : null
               if (plan && planSize(plan) + plan.renames.length > 0) {
                 setCollectionPlan(plan)
                 return
@@ -1086,53 +1118,59 @@ export const useFileSystem = (): FileSystemHook => {
   )
 
   // === SHARED CATALOG: the entry of a file that NATA moved (a cut, or its undo) follows it ===
-  const trackCatalogMoves = (
-    root: FileSystemDirectoryHandle,
-    moves: { key: string; from: string; to: string; handle: FileSystemFileHandle }[]
-  ) => {
-    if (moves.length === 0) return
-    // The marks follow the file at once; the photo is at the root again when `to` is its own name.
-    setMarksByPath(prev => {
-      const m = new Map(prev)
-      for (const mv of moves) {
-        const marks = m.get(mv.from)
-        m.delete(mv.from)
-        if (marks) m.set(mv.to, marks)
-      }
-      return m
-    })
-    setMovedPaths(prev => {
-      const next = { ...prev }
-      for (const mv of moves) {
-        if (mv.to === mv.key) delete next[mv.key]
-        else next[mv.key] = mv.to
-      }
-      return next
-    })
-    catalogMovesRef.current = (async () => {
-      const records = []
-      for (const m of moves) {
-        try {
-          records.push({ from: m.from, to: m.to, file: await m.handle.getFile() })
-        } catch {
-          // A file that cannot be read now is left out; the next open finds it by fingerprint.
+  const trackCatalogMoves = useCallback(
+    (
+      root: FileSystemDirectoryHandle,
+      moves: { key: string; from: string; to: string; handle: FileSystemFileHandle }[]
+    ) => {
+      if (moves.length === 0) return
+      // The marks follow the file at once; the photo is at the root again when `to` is its own name.
+      setMarksByPath(prev => {
+        const m = new Map(prev)
+        for (const mv of moves) {
+          const marks = m.get(mv.from)
+          m.delete(mv.from)
+          if (marks) m.set(mv.to, marks)
         }
-      }
-      notice(await trackMoves(root, records))
-    })()
-  }
+        return m
+      })
+      setMovedPaths(prev => {
+        const next = { ...prev }
+        for (const mv of moves) {
+          if (mv.to === mv.key) delete next[mv.key]
+          else next[mv.key] = mv.to
+        }
+        return next
+      })
+      catalogMovesRef.current = (async () => {
+        const records = []
+        for (const m of moves) {
+          try {
+            records.push({ from: m.from, to: m.to, file: await m.handle.getFile() })
+          } catch {
+            // A file that cannot be read now is left out; the next open finds it by fingerprint.
+          }
+        }
+        notice(await trackMoves(root, records))
+      })()
+    },
+    [notice]
+  )
 
-  const resolveCatalogAmbiguity = useCallback(async (id: string, path: string | null) => {
-    const root = rootDirHandleRef.current
-    setCatalogAmbiguities(prev => prev.filter(a => a.id !== id))
-    if (!root) return
-    try {
-      notice(await resolveAmbiguity(root, id, path))
-    } catch (err) {
-      console.warn("[Catalog] could not save the choice:", err)
-      notice("failed")
-    }
-  }, [])
+  const resolveCatalogAmbiguity = useCallback(
+    async (id: string, path: string | null) => {
+      const root = rootDirHandleRef.current
+      setCatalogAmbiguities(prev => prev.filter(a => a.id !== id))
+      if (!root) return
+      try {
+        notice(await resolveAmbiguity(root, id, path))
+      } catch (err) {
+        console.warn("[Catalog] could not save the choice:", err)
+        notice("failed")
+      }
+    },
+    [notice]
+  )
 
   const deferCatalogAmbiguities = useCallback(() => setCatalogAmbiguities([]), [])
 
@@ -1175,7 +1213,16 @@ export const useFileSystem = (): FileSystemHook => {
         ? { type: "error", message: t("toast.collectionsPartial", { count: failed }), icon: "folder" }
         : { type: "success", message: t("toast.collectionsApplied"), icon: "folder" }
     )
-  }, [collectionPlan, folders, moveMode, sortedPhotos, currentIndex, photos.length, runCollectionSync, openProject])
+  }, [
+    collectionPlan,
+    folders,
+    moveMode,
+    sortedPhotos,
+    currentIndex,
+    photos.length,
+    runCollectionSync,
+    openProject
+  ])
 
   const pathOf = (photo: PhotoFile) => movedPaths[photo.key] ?? photo.name
 
@@ -1188,6 +1235,32 @@ export const useFileSystem = (): FileSystemHook => {
     }
     return byKey
   }, [photos, marksByPath, movedPaths])
+
+  // What is in view: the whole folder, or what passes the filter (plus photos that just left it by being marked).
+  const visible = useMemo(
+    () => visibleIndices(photos, filter, catalogMarks, sortedPhotos, pinned),
+    [photos, filter, catalogMarks, sortedPhotos, pinned]
+  )
+
+  const setFilter = useCallback(
+    (next: CatalogFilter) => {
+      const nextVisible = visibleIndices(photos, next, catalogMarks, sortedPhotos)
+      setFilterState(next)
+      setPinned(NO_PINNED)
+      if (projectId) saveFilter(projectId, next)
+      // The selection and the current photo follow what stays in view.
+      setSelectedKeys(prev => {
+        const keep = new Set(nextVisible.map(i => photos[i].key))
+        const kept = new Set([...prev].filter(k => keep.has(k)))
+        return kept.size === prev.size ? prev : kept
+      })
+      if (!nextVisible.includes(currentIndex)) {
+        const to = stepVisible(nextVisible, currentIndex, 1) ?? stepVisible(nextVisible, currentIndex, -1)
+        if (to !== null) setCurrentIndex(to)
+      }
+    },
+    [photos, catalogMarks, sortedPhotos, projectId, currentIndex]
+  )
 
   const applyCatalogAction = (action: CatalogAction) => {
     const root = rootDirHandleRef.current
@@ -1208,6 +1281,8 @@ export const useFileSystem = (): FileSystemHook => {
       file: p.file,
       marks: { ...(marksByPath.get(pathOf(p)) ?? NO_MARKS), ...patch }
     }))
+    // Marked photos that leave the filter stay in view until the user moves on.
+    if (isFiltering(filter)) setPinned(new Set(targets.map(p => p.key)))
     setMarksByPath(prev => {
       const m = new Map(prev)
       for (const f of files) m.set(f.path, f.marks)
@@ -1314,8 +1389,10 @@ export const useFileSystem = (): FileSystemHook => {
         let newIndex = currentIndex
         // Stay on a photo that failed so the user sees it and can retry, rather than skipping past it.
         if (opts.advance && failCount === 0) {
-          newIndex = Math.min(indices[indices.length - 1] + 1, photos.length - 1)
+          const last = indices[indices.length - 1]
+          newIndex = stepVisible(visible, last, 1) ?? last
           setCurrentIndex(newIndex)
+          setPinned(NO_PINNED)
         }
         setError(failCount > 0 ? t("toast.processFailed", { count: failCount }) : null)
 
@@ -1347,7 +1424,7 @@ export const useFileSystem = (): FileSystemHook => {
         clearStatus()
       }
     },
-    [photos, currentIndex, movedPaths, scheduleCollectionSync]
+    [photos, currentIndex, visible, movedPaths, scheduleCollectionSync, trackCatalogMoves]
   )
 
   const assignPhotoToFolder = useCallback(
@@ -1474,36 +1551,42 @@ export const useFileSystem = (): FileSystemHook => {
       undoingRef.current = false
       clearStatus()
     }
-  }, [undoStack, folders, photos.length, scheduleCollectionSync])
+  }, [undoStack, folders, photos.length, scheduleCollectionSync, trackCatalogMoves])
 
+  // Moving on lets a photo that left the filter go (at the end there is nowhere to go, so it stays).
   const navigatePhoto = useCallback(
     (direction: NavigationDirection) => {
-      if (direction === "next") {
-        setCurrentIndex(prev => Math.min(prev + 1, photos.length - 1))
-      } else if (direction === "prev") {
-        setCurrentIndex(prev => Math.max(prev - 1, 0))
-      }
+      const to = stepVisible(visible, currentIndex, direction === "next" ? 1 : -1)
+      if (to === null) return
+      setCurrentIndex(to)
+      setPinned(NO_PINNED)
+    },
+    [visible, currentIndex]
+  )
+
+  const goToIndex = useCallback(
+    (index: number) => {
+      setCurrentIndex(Math.max(0, Math.min(index, photos.length - 1)))
+      setPinned(NO_PINNED)
     },
     [photos.length]
   )
 
-  const goToIndex = useCallback(
-    (index: number) => setCurrentIndex(Math.max(0, Math.min(index, photos.length - 1))),
-    [photos.length]
-  )
-
   const jumpToNextUnsorted = useCallback(() => {
-    const n = photos.length
+    // Only photos in view, going round from the current one.
+    const n = visible.length
     if (n === 0) return
-    for (let offset = 1; offset <= n; offset++) {
-      const i = (currentIndex + offset) % n
+    const start = visible.findIndex(i => i > currentIndex)
+    for (let offset = 0; offset < n; offset++) {
+      const i = visible[((start === -1 ? 0 : start) + offset) % n]
       const p = photos[i]
       if (p && !sortedPhotos[p.key]) {
         setCurrentIndex(i)
+        setPinned(NO_PINNED)
         return
       }
     }
-  }, [photos, currentIndex, sortedPhotos])
+  }, [photos, visible, currentIndex, sortedPhotos])
 
   // === MULTI-SELECT ===
   const toggleSelect = useCallback(
@@ -1537,6 +1620,7 @@ export const useFileSystem = (): FileSystemHook => {
       const lo = Math.min(anchor, photoIndex)
       const hi = Math.max(anchor, photoIndex)
       const target = photos[photoIndex]
+      const visibleSet = new Set(visible)
       setSelectedKeys(prev => {
         // Toggle: if the clicked photo is already selected, deselect the whole
         // range; otherwise select it. Repeating shift-click flips it back.
@@ -1544,7 +1628,7 @@ export const useFileSystem = (): FileSystemHook => {
         const next = new Set(prev)
         for (let i = lo; i <= hi; i++) {
           const p = photos[i]
-          if (!p) continue
+          if (!p || !visibleSet.has(i)) continue
           if (shouldSelect) next.add(p.key)
           else next.delete(p.key)
         }
@@ -1552,7 +1636,7 @@ export const useFileSystem = (): FileSystemHook => {
       })
       selectionAnchorRef.current = photoIndex
     },
-    [photos]
+    [photos, visible]
   )
 
   const clearSelection = useCallback(() => {
@@ -1562,9 +1646,9 @@ export const useFileSystem = (): FileSystemHook => {
 
   // Toggle: select every photo, or clear if they are all already selected.
   const toggleSelectAll = useCallback(() => {
-    setSelectedKeys(prev => (prev.size >= photos.length ? new Set() : new Set(photos.map(p => p.key))))
+    setSelectedKeys(prev => (prev.size >= visible.length ? new Set() : new Set(visible.map(i => photos[i].key))))
     selectionAnchorRef.current = null
-  }, [photos])
+  }, [photos, visible])
 
   // Recreate a photo's object URL after an <img> load error. A fresh URL forces
   // the browser to re-fetch/re-decode (some large images fail the first decode).
@@ -1659,6 +1743,9 @@ export const useFileSystem = (): FileSystemHook => {
     setFolderColor,
     assignPhotoToFolder,
     undoLastOperation,
+    filter,
+    setFilter,
+    visible,
     navigatePhoto,
     goToIndex,
     jumpToNextUnsorted,

@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next"
 import { Thumbnail } from "./Thumbnail"
 import type { Marks } from "../utils/catalog-marks.utils"
 import { ScrollArea } from "@/shared/components/ui/scroll-area"
+import { cn } from "@/shared/lib/utils"
 import type { PhotoFile, SortedMapping } from "../types/sorter.types"
 
 interface FilmstripProps {
@@ -16,6 +17,7 @@ interface FilmstripProps {
   getFolderMeta: (folderId: string | undefined) => { name: string; color: string } | null
   onOpen: (index: number) => void
   onSelect: (index: number, mode: "toggle" | "range") => void
+  className?: string
 }
 
 /**
@@ -35,7 +37,8 @@ export const Filmstrip = ({
   getFolderMeta,
   catalogMarks,
   onOpen,
-  onSelect
+  onSelect,
+  className
 }: FilmstripProps) => {
   const { t } = useTranslation()
   const viewportRef = useRef<HTMLDivElement>(null)
@@ -63,7 +66,10 @@ export const Filmstrip = ({
       orientation="horizontal"
       viewportRef={viewportRef}
       viewportClassName="max-[719px]:[scrollbar-width:none]"
-      className="-mx-3 mt-auto h-22 w-[calc(100%+1.5rem)] touch-pan-x animate-fade-in border-t border-border bg-surface max-sm:h-16 min-[720px]:-mb-3"
+      className={cn(
+        "-mx-3 mt-auto h-22 w-[calc(100%+1.5rem)] touch-pan-x animate-fade-in border-t border-border bg-surface max-sm:h-16 min-[720px]:-mb-3",
+        className
+      )}
     >
       <ul
         role="listbox"

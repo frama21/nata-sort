@@ -45,7 +45,19 @@ the [File System Access API](https://developer.mozilla.org/en-US/docs/Web/API/Fi
   too. Each sort folder is a collection there (its members are the files in the folder), so RONA shows
   "photos in folder X". When another app renamed, deleted or changed such a collection, NATA shows the
   changes on open and applies them to the folders on disk once confirmed (closing the dialog closes the
-  project); a copy is deleted only when its identical original is at the root.
+  project); a copy is deleted only when its identical original is at the root. NATA follows the other
+  apps while it is open: when the window comes back it reads the catalog again, updates the marks and
+  shows "Catalog updated by RONA". A damaged catalog shows a banner with one action, "Restore from
+  backup" (a valid `.creative-suite.json.bak`) or "Start a new catalog"; the damaged file is first copied
+  to `.creative-suite.corrupt-<time>.json`, never deleted. A catalog from a newer version is only read,
+  and keys NATA does not know are kept when it writes.
+- **Filter bar** — above the grid and the filmstrip: minimum rating, colour labels (several), flag and
+  Unsorted, with "12 of 240" and Reset. Filters only narrow the view: arrows, folder shortcuts, `U` and
+  the selection follow the photos in view, and a photo you just marked stays until you move on. The
+  filter is kept per project on this device, not in the catalog.
+- **Phones** — folders open with the system folder picker (Chrome on Android); a handle whose `move()`
+  fails falls back to copy-then-delete. NATA has no browser-storage (OPFS) project mode, so the shared
+  catalog lives in the folder you pick.
 - **Filename-collision safe** — copies/moves never silently overwrite; a
   `_1`, `_2`, … suffix is added when a name already exists.
 - **Installable PWA** — install to your desktop/home screen and keep working

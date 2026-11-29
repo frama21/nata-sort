@@ -124,7 +124,7 @@ test("the hover loupe magnifies the spot under the cursor, also with empty bands
   await expect(loupe).toBeHidden()
 })
 
-test("on a phone the photo sits in the middle of the space between its header and the filmstrip, at any height", async ({
+test("on a phone the photo sits in the middle of the space between its header and the filter bar over the filmstrip, at any height", async ({
   page
 }) => {
   for (const height of [600, 1000]) {
@@ -135,7 +135,8 @@ test("on a phone the photo sits in the middle of the space between its header an
         page.evaluate(() => {
           const img = document.querySelector('main img[alt="photo_001.png"]')!.getBoundingClientRect()
           const head = document.querySelector('main span[title="photo_001.png"]')!.getBoundingClientRect()
-          const strip = document.querySelector('[aria-label="Photo filmstrip"]')!.getBoundingClientRect()
+          // The filter bar sits right above the filmstrip, so the photo is centred above it.
+          const strip = document.querySelector('[role="toolbar"][aria-label="Filter"]')!.getBoundingClientRect()
           return Math.abs(img.top - head.bottom - (strip.top - img.bottom)) <= 24
         })
       )

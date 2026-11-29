@@ -38,7 +38,9 @@ const seeded = () => {
         faces: [{ x: 1 }]
       }
     },
-    collections: [{ id: "c1", name: "Mine", fileIds: ["id-a"], createdAt: "2026-01-01T00:00:00.000Z", cover: "id-a" }],
+    collections: [
+      { id: "c1", name: "Mine", fileIds: ["id-a"], createdAt: "2026-01-01T00:00:00.000Z", cover: "id-a" }
+    ],
     ext: FUTURE.ext,
     futureKey: FUTURE.topLevel
   }
@@ -51,7 +53,9 @@ const read = async (root: ReturnType<typeof makeDir>) =>
 describe("unknown keys survive NATA rewrites", () => {
   it("when it writes marks", async () => {
     const { root } = seeded()
-    await writeMarks(asHandle(root), [{ path: "a.jpg", file: root.files.get("a.jpg")!, marks: { ...NO_MARKS, rating: 4 } }])
+    await writeMarks(asHandle(root), [
+      { path: "a.jpg", file: root.files.get("a.jpg")!, marks: { ...NO_MARKS, rating: 4 } }
+    ])
     const c = await read(root)
     expect(c.files["id-a"]).toMatchObject({ rating: 4, faces: [{ x: 1 }] })
     expect(c.futureKey).toEqual(FUTURE.topLevel)
@@ -96,7 +100,9 @@ describe("a newer schema", () => {
     root.files.set(".creative-suite.json.bak", new File(["older backup"], ".creative-suite.json.bak"))
 
     expect(await updateCatalog(asHandle(root), c => c)).toBe("readonly")
-    expect(await writeMarks(asHandle(root), [{ path: "a.jpg", file: bytes(10, 1), marks: NO_MARKS }])).toBe("readonly")
+    expect(await writeMarks(asHandle(root), [{ path: "a.jpg", file: bytes(10, 1), marks: NO_MARKS }])).toBe(
+      "readonly"
+    )
 
     expect(await root.files.get(CATALOG_FILENAME)!.text()).toBe(newer)
     expect(await root.files.get(".creative-suite.json.bak")!.text()).toBe("older backup")

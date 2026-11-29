@@ -46,7 +46,16 @@ describe("folder collections: NATA writes them from the directories", () => {
     root.files.set("a.jpg", original)
     const fp = await fingerprint(original)
     await updateCatalog(asHandle(root), c => {
-      c.files.orig = { path: "a.jpg", size: 1000, mtime: 0, fp, rating: 4, colorLabel: "red", flag: "pick", keywords: ["x"] }
+      c.files.orig = {
+        path: "a.jpg",
+        size: 1000,
+        mtime: 0,
+        fp,
+        rating: 4,
+        colorLabel: "red",
+        flag: "pick",
+        keywords: ["x"]
+      }
       return c
     })
     good.files.set("a.jpg", bytes(1000, 7, "a.jpg"))
@@ -78,7 +87,16 @@ describe("folder collections: another app's changes", () => {
     good.files.set("a.jpg", bytes(1000, 1, "a.jpg"))
     root.files.set("b.jpg", bytes(1200, 2, "b.jpg"))
     await updateCatalog(asHandle(root), c => {
-      c.files.rootB = { path: "b.jpg", size: 1200, mtime: 0, fp: "x", rating: 0, colorLabel: null, flag: null, keywords: [] }
+      c.files.rootB = {
+        path: "b.jpg",
+        size: 1200,
+        mtime: 0,
+        fp: "x",
+        rating: 0,
+        colorLabel: null,
+        flag: null,
+        keywords: []
+      }
       return c
     })
     const { snapshots } = await syncFolderCollections(asHandle(root), [folder])
@@ -153,7 +171,11 @@ describe("folder collections: another app's changes", () => {
     expect(res.renamed["f-good"].name).toBe("Best")
     expect(res.sorted).toEqual({ "b.jpg": "f-good" })
     const c = await catalogOf(root)
-    expect(Object.values(c.files).map(f => f.path).sort()).toEqual(["a.jpg", "b.jpg"])
+    expect(
+      Object.values(c.files)
+        .map(f => f.path)
+        .sort()
+    ).toEqual(["a.jpg", "b.jpg"])
     expect(good.files.size).toBe(0)
   })
 

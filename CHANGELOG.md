@@ -11,6 +11,16 @@ All notable changes to this project are documented in this file.
 - The loading splash has a thin indeterminate line under the mark, like RONA's.
 - An open project has its own URL, `/project/<id>` (the folder's id in the recent list). A refresh stays in the project instead of going back to the start screen; if the browser dropped the folder access, a "Resume project" screen asks for it with one click. Back asks before closing the project and Forward reopens it. An unknown id or a bare `/project` goes to `/`.
 
+- Filter bar above the grid (Grid) and the filmstrip (Single): Rating (minimum), Label (several), Flag, Unsorted, the count ("12 of 240") and Reset. Filters only narrow the view: arrows, folder shortcuts, `U` (next unsorted), Select all and the selection follow the photos in view, and a photo that leaves the filter because it was just marked stays until you move on. No match shows "No photos match" with "Reset filters". The filter is saved per project in localStorage and reset when another project opens; it is never written to the catalog. On a phone it is one scrollable row.
+- A damaged shared catalog shows a danger banner, "Shared catalog is damaged", with one action: "Restore from backup" when `.creative-suite.json.bak` is valid, else "Start a new catalog". The damaged file is first copied to `.creative-suite.corrupt-<time>.json` (never deleted), then the catalog is restored or started and the open-time steps (reconcile, marks, folder collections) run again. A success toast follows, an error toast on failure; close hides the banner for the session.
+- NATA follows the other apps while open: when the window becomes visible again it re-reads the catalog, reloads the marks, shows the required "Changes from another app" dialog when a folder collection changed, and one info toast "Catalog updated by {app}" when another app wrote a newer revision.
+- Tests: unknown top-level, per-file and per-collection keys survive NATA's writes, and a newer-schema catalog and its `.bak` are never written (E2-9).
+- Toasts have an `info` type (Info icon, expires like success).
+
+### Fixed
+
+- Moving a photo on Chrome for Android: `FileSystemHandle.move()` exists there but throws `InvalidStateError`, so a cut failed. `moveFileHandle` now falls back to copy-then-delete when `move()` throws (folder rename already did).
+
 ### Removed
 
 - Dead code found by knip: the unused `embla-carousel-react` dependency, the unused Checkbox component and `KbdGroup`, the unused layouts barrel, and exports nothing imported.
@@ -21,6 +31,7 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
+- The read-only catalog notice is an info toast (it was a success toast) and a failed catalog write is an error toast. The damaged-catalog toast became the banner above.
 - Every dependency upgraded to its latest release, including TypeScript 7.0 (the native compiler; `baseUrl` dropped from tsconfig, the `paths` are relative now), i18next 27 / react-i18next 18, vite-plugin-pwa 2, Playwright 1.65, jsdom 31, @testing-library/jest-dom 8 and @types/node 26. `glob` and `minimatch` (via workbox-build) are pinned to patched versions so `pnpm audit` stays clean. A knip check found no unused packages left.
 - The dialog-close e2e test installs its observer before pressing Escape, so it no longer misses the fade on a busy machine.
 - The project is TypeScript only: the check scripts (`scripts/*.ts`, run by Node directly) and the oxlint plugin (`oxlint/plugin.ts`) are typed and type-checked, and `theme-init` is `src/app/theme-init.ts`, compiled to the classic `/theme-init.js` by a small Vite plugin (dev and build) so it still runs before first paint under the CSP.

@@ -1,7 +1,11 @@
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 
+import { SearchX } from "lucide-react"
+
 import { Banner } from "@/shared/components/ui/banner"
+import { Button } from "@/shared/components/ui/button"
+import { EmptyState } from "@/shared/components/ui/empty-state"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/shared/components/ui/dialog"
 import { isInsideModal } from "@/shared/lib/modal"
 import { cn } from "@/shared/lib/utils"
@@ -10,6 +14,7 @@ import { useViewMode } from "@/shared/stores/view-mode.store"
 import { useMediaQuery } from "@/shared/lib/useMediaQuery"
 
 import { ContentViewer } from "./ContentViewer"
+import { FilterBar } from "./FilterBar"
 import { Filmstrip } from "./Filmstrip"
 import { GridView } from "./GridView"
 import { BatchActionBar } from "./BatchActionBar"
@@ -27,6 +32,7 @@ import { Stats } from "./Stats"
 import { StatusBar } from "./StatusBar"
 
 import type { FileSystemHook } from "../hooks/useFileSystem"
+import { NO_FILTER, stepVisible } from "../utils/catalog-filter.utils"
 import { NO_MARKS, catalogShortcut } from "../utils/catalog-marks.utils"
 
 interface EditorViewProps {
@@ -98,9 +104,35 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
   const currentRawPreview =
     currentPhoto && currentPhoto.format.category === "raw" ? fs.rawPreviewUrls.get(currentPhoto.key) || null : null
 
+  // The filter only narrows the view: the viewer, the grid and the strip show (and count) the photos in view.
+  const { visible } = fs
+  const inView = visible.map(i => fs.photos[i])
+  const viewPos = visible.indexOf(fs.currentIndex) // -1 when the current photo is out of view
+  const noMatch = totalPhotos > 0 && visible.length === 0
+  const resetFilter = () => fs.setFilter(NO_FILTER)
+  const filterBar = (
+    <FilterBar
+      filter={fs.filter}
+      onChange={fs.setFilter}
+      shown={visible.length}
+      total={totalPhotos}
+      className="mt-auto"
+    />
+  )
+  const noMatchState = (
+    <EmptyState
+      icon={<SearchX />}
+      title={t("filter.emptyTitle")}
+      action={<Button onClick={resetFilter}>{t("filter.emptyReset")}</Button>}
+      className="min-h-48 flex-1"
+    >
+      {t("filter.emptyBody")}
+    </EmptyState>
+  )
+
   // Images are worth decoding ahead; video is not, and RAW has no URL until it is decoded.
-  const previewUrlAt = (index: number) => {
-    const p = fs.photos[index]
+  const previewUrlAt = (index: number | null) => {
+    const p = index === null ? undefined : fs.photos[index]
     return p && p.format.category !== "video" ? p.url : null
   }
 
@@ -219,70 +251,87 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
           {allSorted && <Banner tone="success" title={t("editor.allSorted", { count: totalPhotos })} />}
 
           {viewMode === "single" ? (
-            <>
+            noMatch ? (
+              noMatchState
+            ) : (
               <ContentViewer
                 photo={currentPhoto}
-                currentIndex={fs.currentIndex}
-                totalPhotos={totalPhotos}
+                currentIndex={Math.max(viewPos, 0)}
+                totalPhotos={visible.length}
                 currentFolder={fs.getCurrentFolder()}
                 rawPreviewUrl={currentRawPreview}
                 rawFailed={currentPhoto ? fs.rawFailedKeys.has(currentPhoto.key) : false}
-                prevUrl={previewUrlAt(fs.currentIndex - 1)}
-                nextUrl={previewUrlAt(fs.currentIndex + 1)}
+                prevUrl={previewUrlAt(stepVisible(visible, fs.currentIndex, -1))}
+                nextUrl={previewUrlAt(stepVisible(visible, fs.currentIndex, 1))}
                 onNavigate={fs.navigatePhoto}
                 onJumpUnsorted={fs.jumpToNextUnsorted}
                 onUndo={fs.undoLastOperation}
                 onPreviewError={fs.recreatePreviewUrl}
                 onRetryRaw={fs.retryRawDecode}
-                onAssign={(index, shortcut) => {
+                onAssign={(_, shortcut) => {
                   const key = shortcut.toLowerCase()
                   const folder = fs.folders.find(f => f.shortcut?.toLowerCase() === key)
-                  if (folder) assignToFolder(index, folder.id)
+                  if (folder) assignToFolder(fs.currentIndex, folder.id)
                 }}
               />
-            </>
+            )
           ) : (
             // The grid and its selection bar share one box: the bar overlays the bottom of the grid and stays put
             // while the grid scrolls (design-system SelectionBar), with no band of its own under the grid.
-            <div className="relative flex min-h-0 flex-col min-[720px]:flex-1">
-              <GridView
-                photos={fs.photos}
-                currentIndex={fs.currentIndex}
-                selectedKeys={fs.selectedKeys}
-                sortedPhotos={fs.sortedPhotos}
-                rawPreviewUrls={fs.rawThumbUrls}
-                getFolderMeta={fs.getFolderMeta}
-                catalogMarks={fs.catalogMarks}
-                onOpen={index => {
-                  fs.goToIndex(index)
-                  setViewMode("single")
-                }}
-                onSelect={onSelect}
+            <>
+              <FilterBar
+                filter={fs.filter}
+                onChange={fs.setFilter}
+                shown={visible.length}
+                total={totalPhotos}
+                className="-my-1"
               />
-              {isMid && (
-                <BatchActionBar
-                  count={selectedCount}
-                  folders={fs.folders}
-                  moveMode={fs.moveMode}
-                  onAssignFolder={fs.batchAssignToFolder}
-                  onClear={fs.clearSelection}
-                />
-              )}
-            </div>
+              <div className="relative flex min-h-0 flex-col min-[720px]:flex-1">
+                {noMatch ? (
+                  noMatchState
+                ) : (
+                  <GridView
+                    photos={inView}
+                    currentIndex={viewPos}
+                    selectedKeys={fs.selectedKeys}
+                    sortedPhotos={fs.sortedPhotos}
+                    rawPreviewUrls={fs.rawThumbUrls}
+                    getFolderMeta={fs.getFolderMeta}
+                    catalogMarks={fs.catalogMarks}
+                    onOpen={index => {
+                      fs.goToIndex(visible[index])
+                      setViewMode("single")
+                    }}
+                    onSelect={(index, mode) => onSelect(visible[index], mode)}
+                  />
+                )}
+                {isMid && (
+                  <BatchActionBar
+                    count={selectedCount}
+                    folders={fs.folders}
+                    moveMode={fs.moveMode}
+                    onAssignFolder={fs.batchAssignToFolder}
+                    onClear={fs.clearSelection}
+                  />
+                )}
+              </div>
+            </>
           )}
           <ShortcutHelp />
           {/* The strip sits at the bottom of the canvas column, as wide as the column (design-system Filmstrip). */}
+          {viewMode === "single" && filterBar}
           {viewMode === "single" && (
             <Filmstrip
-              photos={fs.photos}
-              currentIndex={fs.currentIndex}
+              className="mt-0"
+              photos={inView}
+              currentIndex={viewPos}
               sortedPhotos={fs.sortedPhotos}
               rawPreviewUrls={fs.rawThumbUrls}
               getFolderMeta={fs.getFolderMeta}
               catalogMarks={fs.catalogMarks}
-              onOpen={fs.goToIndex}
+              onOpen={index => fs.goToIndex(visible[index])}
               selectedKeys={fs.selectedKeys}
-              onSelect={onSelect}
+              onSelect={(index, mode) => onSelect(visible[index], mode)}
             />
           )}
         </div>
@@ -346,8 +395,8 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
         folders={fs.folders}
         moveMode={fs.moveMode}
         viewMode={viewMode}
-        currentIndex={fs.currentIndex}
-        totalPhotos={totalPhotos}
+        currentIndex={Math.max(viewPos, 0)}
+        totalPhotos={visible.length}
         selectedCount={viewMode === "grid" ? selectedCount : 0}
         onNavigate={fs.navigatePhoto}
         onOpenFolders={() => setSheet(s => (s === "folders" ? null : "folders"))}

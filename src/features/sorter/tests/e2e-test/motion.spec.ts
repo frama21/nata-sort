@@ -247,7 +247,10 @@ test.describe("on a short screen", () => {
       expect(result.squeezed).toBe(false)
     }
     // The last control of the folders panel is reachable by scrolling.
-    await page.getByRole("button", { name: "Unsorted", exact: true }).scrollIntoViewIfNeeded()
-    await expect(page.getByRole("button", { name: "Unsorted", exact: true })).toBeInViewport({ ratio: 1 })
+    const unsorted = page
+      .getByRole("navigation", { name: "Sort folders" })
+      .getByRole("button", { name: "Unsorted", exact: true })
+    await unsorted.scrollIntoViewIfNeeded()
+    await expect(unsorted).toBeInViewport({ ratio: 1 })
   })
 })
