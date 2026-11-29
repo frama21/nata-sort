@@ -1,0 +1,10 @@
+{
+  "type": "hello",
+  "protocol": 1,
+  "app": "rona-photo",
+  "version": "2.10.0",
+  "project": {
+    "id": "c23dcba3",
+    "name": "Wedding"
+  }
+}

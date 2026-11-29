@@ -1,0 +1,11 @@
+{
+  "type": "call",
+  "id": "a1",
+  "method": "sort_photos",
+  "params": {
+    "folder": "Good",
+    "photos": [
+      "a.jpg"
+    ]
+  }
+}

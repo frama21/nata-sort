@@ -1,0 +1,68 @@
+[
+  {
+    "file": "hello-valid.json",
+    "side": "tab",
+    "expect": "valid",
+    "why": "tab tersambung dengan project terbuka"
+  },
+  {
+    "file": "hello-no-project.json",
+    "side": "tab",
+    "expect": "valid",
+    "why": "tab tanpa project"
+  },
+  {
+    "file": "hello-bad-app.json",
+    "side": "tab",
+    "expect": "invalid",
+    "why": "app tidak dikenal"
+  },
+  {
+    "file": "result-ok.json",
+    "side": "tab",
+    "expect": "valid",
+    "why": "hasil berhasil"
+  },
+  {
+    "file": "result-error.json",
+    "side": "tab",
+    "expect": "valid",
+    "why": "hasil gagal dengan kode baku"
+  },
+  {
+    "file": "result-bad-code.json",
+    "side": "tab",
+    "expect": "invalid",
+    "why": "kode error tidak baku"
+  },
+  {
+    "file": "progress-valid.json",
+    "side": "tab",
+    "expect": "valid",
+    "why": "kemajuan ekspor"
+  },
+  {
+    "file": "progress-out-of-range.json",
+    "side": "tab",
+    "expect": "invalid",
+    "why": "progress di luar 0..1"
+  },
+  {
+    "file": "call-valid.json",
+    "side": "server",
+    "expect": "valid",
+    "why": "call tool"
+  },
+  {
+    "file": "call-bad-method.json",
+    "side": "server",
+    "expect": "invalid",
+    "why": "nama method bukan snake_case"
+  },
+  {
+    "file": "call-no-params.json",
+    "side": "server",
+    "expect": "invalid",
+    "why": "params wajib objek"
+  }
+]

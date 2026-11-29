@@ -1,0 +1,7 @@
+{
+  "type": "hello",
+  "protocol": 1,
+  "app": "other-app",
+  "version": "1",
+  "project": null
+}

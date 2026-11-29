@@ -1,0 +1,6 @@
+{
+  "type": "call",
+  "id": "a1",
+  "method": "sortPhotos();",
+  "params": {}
+}

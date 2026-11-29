@@ -49,6 +49,8 @@ Tiap folder sortir NATA dicatat sebagai satu koleksi, supaya app lain bisa menam
   - membuat folder sortir dengan nama direktori yang sudah ada di root (bukan folder sortir NATA, mis. `media/` KALA) tidak diam-diam memakainya: Toast error "A folder named X already exists in the project", folder tidak dibuat;
   - mengganti nama folder sortir yang berisi subfolder memindahkan seluruh isinya (rekursif) ke direktori baru, lalu menghapus direktori lama yang sudah kosong.
 
+- **MCP** (lihat Fondasi/MCP): server MCP yang menulis tanda tanpa tab menulis sebagai app-nya sendiri (`writer.app` = `nata-sort`/`rona-photo`/`kala-video`) dengan aturan tulis yang sama; lewat tab, tanda ditulis oleh app seperti dari UI.
+
 ## Batas impor folder (E3-2, E3-3)
 
 - RONA mengimpor sampai 10.000 foto per project, KALA sampai 10.000 file media dengan kedalaman folder sampai 8. File di atas batas tidak diimpor; satu Toast info memberi tahu jumlahnya ("N files were not imported (limit M)"). Tidak pernah terpotong diam-diam.

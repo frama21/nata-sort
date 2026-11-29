@@ -13,6 +13,10 @@ Kabar singkat setelah aksi, muncul di kanan bawah (desktop) atau bawah tengah (H
 - Aksi yang bisa dibatalkan selalu menawarkan "Urungkan".
 - Tanpa emoji.
 
+## Teks tetap lintas app
+- Claude Code (MCP): "Claude Code connected" | "Claude Code tersambung", "Claude Code disconnected" | "Claude Code terputus" (info, sekali per kejadian, tidak saat mencoba sambung ulang).
+- DB berubah dari luar dan dimuat ulang: "Project updated outside {App}" | "Project diperbarui di luar {App}" (info).
+
 ## Gerak
 - Masuk dari bawah dan keluar ke bawah (jalur sama): `opacity` dan `translateY(100%)`, `dur-slow` `ease-out`. Pakai transition, bukan keyframes, agar toast yang dipicu cepat berturut-turut tidak mengulang dari nol.
 - Maksimal 3 tampil; hilang sendiri setelah 4 detik. Posisi ditambah `env(safe-area-inset-bottom)`; di HP digeser naik setinggi bilah aksi atau sheet menempel yang sedang terbuka.
