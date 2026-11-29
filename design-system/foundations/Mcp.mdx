@@ -4,7 +4,7 @@ import { Meta } from "@storybook/addon-docs/blocks"
 
 # MCP: Claude Code mengendalikan app
 
-Claude Code (dan klien MCP lain) bisa menyortir di NATA, mengatur tanda dan preset lalu mengekspor di RONA, dan menyusun timeline lalu mengekspor di KALA. Tiap app punya server MCP sendiri di `<repo>/mcp/` (di luar `src`, tidak masuk bundle app), dijalankan `node mcp/server.ts`. Desktop saja. Kontrak pesan: `lib/mcp-bridge.ts`, fixture `lib/mcp-bridge-fixtures/` (`pnpm mcp-bridge`).
+Claude Code (dan klien MCP lain) bisa menyortir di NATA, mengatur tanda dan preset lalu mengekspor di RONA, dan menyusun timeline lalu mengekspor di KALA. Tiap app punya server MCP sendiri di `<repo>/mcp/` (di luar `src`, tidak masuk bundle app), dijalankan `node mcp/server.ts`. Build produksi juga menyajikan server itu sebagai paket `/mcp/{app}-mcp-{version}.tgz`, jadi user cukup menyalin konfigurasi dari Settings > MCP (`npx -y <url>`) tanpa repo. Desktop saja. Kontrak pesan: `lib/mcp-bridge.ts`, fixture `lib/mcp-bridge-fixtures/` (`pnpm mcp-bridge`).
 
 ## Arsitektur
 
