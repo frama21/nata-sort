@@ -51,7 +51,7 @@ const turnOn = async (page: Page) => {
   await port.fill(String(PORT))
   await port.press("Enter")
   await expect(page.getByTestId("claude-status")).toHaveText("Off")
-  await page.getByRole("switch", { name: "Allow Claude Code to control NATA" }).click()
+  await page.getByRole("switch", { name: "Allow AI agents to control NATA" }).click()
   await expect(page.getByTestId("claude-status")).toHaveText("Connected")
   await page.keyboard.press("Escape")
   await expect(page.getByRole("dialog")).toBeHidden()
@@ -136,7 +136,7 @@ test("connects, shows the status and toasts, and answers get_status", async ({ p
   await openProject(page)
   await connectClient(baseURL!)
   await turnOn(page)
-  await expect(page.getByText("Claude Code connected")).toBeVisible()
+  await expect(page.getByText("AI agent connected")).toBeVisible()
   const status = await tool("get_status")
   expect(status.data).toMatchObject({
     source: "tab",
@@ -315,9 +315,9 @@ test("an open dialog makes NATA BUSY; turning the switch off disconnects", async
   expect((await tool("create_folder", { name: "Nope" })).error).toMatch(/^BUSY/)
   expect((await tool("list_photos")).data).toMatchObject({ total: 3 }) // reading is fine
   await page.getByRole("tab", { name: "MCP" }).click()
-  await page.getByRole("switch", { name: "Allow Claude Code to control NATA" }).click()
+  await page.getByRole("switch", { name: "Allow AI agents to control NATA" }).click()
   await expect(page.getByTestId("claude-status")).toHaveText("Off")
-  await expect(page.getByText("Claude Code disconnected")).toBeVisible()
+  await expect(page.getByText("AI agent disconnected")).toBeVisible()
   await expect.poll(async () => (await tool("get_status")).data?.bridge).toEqual({ connected: false })
   expect((await tool("undo")).error).toMatch(/^NO_TAB/)
 })
@@ -328,7 +328,7 @@ test("the switch is off by default and the app opens no connection", async ({ pa
   await openProject(page)
   await page.getByRole("button", { name: "Settings" }).click()
   await page.getByRole("tab", { name: "MCP" }).click()
-  await expect(page.getByRole("switch", { name: "Allow Claude Code to control NATA" })).not.toBeChecked()
+  await expect(page.getByRole("switch", { name: "Allow AI agents to control NATA" })).not.toBeChecked()
   await expect(page.getByTestId("claude-status")).toHaveText("Off")
   expect(sockets.filter(u => u.includes("127.0.0.1"))).toEqual([])
 })

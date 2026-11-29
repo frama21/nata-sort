@@ -20,7 +20,7 @@ The suite release: NATA now follows the shared design system, shares one catalog
 
 ### Changed
 
-- **Settings > Claude Code is now Settings > MCP**, with a "Connect an AI agent" section: three steps and an MCP config you can copy (adds `NATA_MCP_PORT` when the port is not the default). The Suite workflow step 4 points to it.
+- **Settings > Claude Code is now Settings > MCP** and speaks of "AI agent" everywhere (switch, status, toasts, Suite workflow step 4), since any agent that supports MCP can connect, with a "Connect an AI agent" section: three steps and an MCP config you can copy (adds `NATA_MCP_PORT` when the port is not the default). The Suite workflow step 4 points to it.
 - `pnpm build` also packs the MCP server as the file `dist/mcp` (an npm tarball: one bundled file, no install, served with `Cache-Control: no-cache`; its `bin` is the suite's launcher, which re-downloads the server on each start so npx never keeps an old copy), so the copied config runs `npx -y <app address>/mcp`. The dev server serves the same package at `/mcp` (packed on each request), so Settings > MCP points only at `<app address>/mcp` in dev too, with no path into the repo.
 - **Design system.** NATA follows the shared guide (`design-system/`): tokens, TopBar, Launcher, SettingsDialog, ShortcutHelp, ConfirmDialog, MediaThumbnail, CanvasToolbar, ActionBar, SelectionBar, flat panels, phone sheets, Base UI primitives, one button component, calmer motion and plainer wording.
 - **Tooling.** oxlint replaces ESLint (with custom `nata/*` rules), the project is TypeScript only, every dependency is on its latest release (TypeScript 7), and the MCP server packages are dev dependencies.
