@@ -16,7 +16,7 @@ The architecture is shaped by a handful of non-negotiable principles.
 
 | Principle | How it is realized |
 | --- | --- |
-| **Local-first, zero egress** | No backend API, no telemetry, no analytics, no network calls after the initial asset load. `connect-src` in the CSP is restricted to `'self' blob: data:`. Files are read from and written to the user's chosen directory via native handles. |
+| **Local-first, zero egress** | No backend API, no telemetry, no analytics, no network calls after the initial asset load. `connect-src` in the CSP is restricted to `'self' blob: data:` plus the loopback WebSocket of the opt-in Claude Code bridge (`ws://127.0.0.1:41174`, `ws://localhost:41174`). Files are read from and written to the user's chosen directory via native handles. |
 | **The browser is the runtime** | Heavy work (RAW demosaicing, video probing, EXIF parsing) is done in-page with WASM. Cross-origin isolation (COOP+COEP+CORP) is enabled so `SharedArrayBuffer` is available to the WASM workers. |
 | **Single source of truth per concern** | Durable project state lives in one JSON file inside the opened folder; live application state lives in one controller hook; transient UI toasts live in one Zustand store. |
 | **Fail safe, never destructive** | Copy is the default mode; collisions never overwrite (a `_1`, `_2`, … suffix is appended); every sort is undoable; a corrupt/incompatible database is reset with a visible warning rather than trusted. |

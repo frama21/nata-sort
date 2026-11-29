@@ -82,6 +82,50 @@ the [File System Access API](https://developer.mozilla.org/en-US/docs/Web/API/Fi
 
 (Shortcuts are ignored while typing in a text field.)
 
+## Using with Claude Code
+
+NATA ships an [MCP](https://modelcontextprotocol.io) server so Claude Code can sort for you: list photos, mark them,
+make sorting folders, copy or move photos, and undo. It runs on your computer only (desktop). Nothing is uploaded.
+
+1. Install dependencies once (`pnpm install`).
+2. Add the server to Claude Code, in `.mcp.json` at the root of your workspace:
+
+   ```json
+   {
+     "mcpServers": {
+       "nata": { "command": "node", "args": ["nata-sort/mcp/server.ts"] }
+     }
+   }
+   ```
+
+   (Node 24 runs the TypeScript file directly. `pnpm mcp` does the same from this folder.)
+3. Open NATA, open a project, then **Settings > Claude Code** and turn on **Allow Claude Code to control NATA**. The status
+   turns to **Connected**.
+4. Ask Claude, for example: *"Sort every photo rated 4 or more into a folder called Picks"* or *"Separate rejected photos"*.
+
+What it does through the open tab is the same as the buttons and shortcuts: the screen updates and **Undo** works. It
+asks you to confirm (a prompt in Claude Code) before it moves photos (Cut), deletes a sort folder, or sorts more than 20
+photos at once. Copy of up to 20 photos, marks and new folders need no confirmation. If your client cannot ask, those
+actions are refused. Every call is logged in `.nata-sort-mcp-log.jsonl` in the project folder (the last 1,000 lines).
+
+Without a tab open, `list_folders`, `list_photos` and `set_marks` also work on a project folder on disk
+(`project_path`); marks are written to the shared catalog `.creative-suite.json` with the same rules as the app.
+Sorting always needs the tab.
+
+| Setting | Default | Notes |
+| --- | --- | --- |
+| Port | `41174` | The server reads `NATA_MCP_PORT`; set the same number in Settings > Claude Code. |
+| Allowed origins | the NATA domain and `http://localhost:5174` | `NATA_MCP_ORIGINS` (comma separated) adds more. |
+| Call timeout | 120 s | `MCP_CALL_TIMEOUT_MS`; long calls report progress and keep going. |
+
+Tools: `get_status`, `list_folders`, `list_photos`, `set_marks`, `plan_sort`, `sort_photos`, `set_move_mode`,
+`create_folder`, `delete_folder`, `undo`; resource `nata://project`; prompts "Sort by rating" and "Separate rejected
+photos". Details and the security model: [docs/SECURITY.md](docs/SECURITY.md).
+
+When the project database `.nata-sort-db.json` is changed by something else (another program, a text editor), NATA
+reloads the project in place when the window comes back and says so; if it has unsaved changes it asks you instead
+(**Reload** or **Keep mine**).
+
 ## Tech stack
 
 React 19 · TypeScript (strict) · Vite · React Router · Tailwind CSS v4 · Zustand · i18next ·

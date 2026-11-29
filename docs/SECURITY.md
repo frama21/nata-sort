@@ -10,7 +10,7 @@ Version 2.0.1 · Last updated 2026-07-14 · Status: Living document
 
 ## 1. TL;DR
 
-- **NATA has no backend.** Every file is opened, decoded, and sorted **locally in the browser** via the [File System Access API](https://developer.mozilla.org/en-US/docs/Web/API/File_System_API). Nothing is uploaded; there is no telemetry and no network egress (enforced by `connect-src 'self'`).
+- **NATA has no backend.** Every file is opened, decoded, and sorted **locally in the browser** via the [File System Access API](https://developer.mozilla.org/en-US/docs/Web/API/File_System_API). Nothing is uploaded; there is no telemetry and no network egress (enforced by `connect-src 'self'`, plus one opt-in loopback WebSocket for Claude Code, below).
 - **Dependency tree is clean.** After this audit `pnpm audit` reports **"No known vulnerabilities found"** for both the full tree and the production (`--prod`) tree. The production container ships no Node and no npm packages: only nginx plus the static build.
 - **Deployment is hardened.** A single container runs an unprivileged nginx (config embedded in the `Dockerfile`) as a **non-root** user with a **read-only** root filesystem, **all Linux capabilities dropped**, and `no-new-privileges`.
 - **World-class HTTP headers**, including a strict Content-Security-Policy, cross-origin isolation (COOP + COEP + CORP), HSTS, and a deny-by-default Permissions-Policy.
@@ -78,7 +78,7 @@ default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none';
 form-action 'self'; img-src 'self' blob: data:; media-src 'self' blob:;
 font-src 'self' data:; style-src 'self' 'unsafe-inline';
 script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:;
-connect-src 'self' blob: data:; manifest-src 'self'; upgrade-insecure-requests
+connect-src 'self' blob: data: ws://127.0.0.1:41174 ws://localhost:41174; manifest-src 'self'; upgrade-insecure-requests
 ```
 
 | Directive | Value | Why |
@@ -88,7 +88,7 @@ connect-src 'self' blob: data:; manifest-src 'self'; upgrade-insecure-requests
 | `style-src` | `'self' 'unsafe-inline'` | Required by Tailwind v4 / runtime-injected styles (e.g. the viewer's inline transforms). See [accepted risks](#8-accepted-risks--known-limitations). |
 | `img-src` / `media-src` | `'self' blob: data:` / `'self' blob:` | Previews are locally generated `blob:`/`data:` URLs. |
 | `worker-src` | `'self' blob:` | libraw-wasm and mediainfo spawn Web Workers. |
-| `connect-src` | `'self' blob: data:` | **No remote hosts** — the app never phones home. |
+| `connect-src` | `'self' blob: data: ws://127.0.0.1:41174 ws://localhost:41174` | **No remote hosts** — the app never phones home. The two `ws://` entries are the optional Claude Code bridge to the MCP server on this computer (see below); the app opens no connection unless the user turns it on in Settings. |
 | `object-src` | `'none'` | No plugins/embeds. |
 | `base-uri` | `'self'` | Blocks `<base>` tag hijacking. |
 | `frame-ancestors` | `'none'` | Anti-clickjacking (belt-and-suspenders with `X-Frame-Options`). |
@@ -242,3 +242,14 @@ curl -sSD - http://localhost:8080/ -o /dev/null
 
 - **2026-07-14** — Full audit for v2.0.1: patched `exifreader`; removed `shadcn` from production deps; pinned dev-tree advisories to a clean `pnpm audit`; added DB sanitization and folder-name validation; replaced the nginx deployment with a hardened non-root Node/helmet single-container setup; added `security.txt` and this policy.
 - **2026-10-24** — Deployment moved from the Node/helmet server to an unprivileged nginx configured in the `Dockerfile`; `server/` removed (no npm packages in the runtime image). Header set unchanged; Node 24 only in the build stage.
+
+## Claude Code bridge (MCP)
+
+Optional and **off by default** (Settings > Claude Code). When on, the tab opens one WebSocket to `ws://127.0.0.1:<port>` (default 41174), where the MCP server (`node mcp/server.ts`, started by Claude Code) listens. Nothing leaves the computer.
+
+- The server listens on `127.0.0.1` only and refuses any WebSocket handshake whose `Origin` is not NATA's (production domain and the dev port; `NATA_MCP_ORIGINS` adds more for tests). Only one tab is accepted at a time.
+- Messages from the server are untrusted input to the tab: they are validated (`parseServerMessage`), and every tool parameter is validated again before it reaches the app's own actions. Calls run one at a time and are refused with `BUSY` while a dialog is open.
+- Destructive actions (Cut, deleting a sort folder, sorting more than 20 photos) need the user's confirmation through MCP elicitation, asked by the server before it sends the call. A client that cannot ask, or a declined prompt, means `DENIED`; no parameter skips it. Undo and "never overwrite a file" still apply.
+- Every call is appended to `.nata-sort-mcp-log.jsonl` in the project folder (last 1,000 lines; no file contents).
+- Without a tab the server can only read a project folder on disk and write rating, label and flag to the shared catalog, with the catalog's write rules (re-read, three-way merge, `revision + 1`, `.bak`, atomic rename, validated).
+- Known limit: the tab trusts whoever answers on the configured loopback port. A hostile local process that binds the port first could send calls to the tab; it still cannot do more than the tools allow, and destructive tools are not confirmed by the tab itself.

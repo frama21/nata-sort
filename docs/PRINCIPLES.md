@@ -63,7 +63,7 @@ Related reading: [ARCHITECTURE.md](ARCHITECTURE.md), [SECURITY.md](SECURITY.md),
 **How it shows up in this codebase.**
 
 - File access goes exclusively through the File System Access API. Loading a folder is a direct `window.showDirectoryPicker()` call in [`src/features/sorter/hooks/useFileSystem.ts`](../src/features/sorter/hooks/useFileSystem.ts) (`loadDirectory`), and files are read from `FileSystemFileHandle`s the user explicitly granted.
-- There is **no fetch/XHR/WebSocket to any user-content endpoint** anywhere in the app. The Content-Security-Policy in the nginx config of the [`Dockerfile`](../Dockerfile) pins `connect-src` to `'self' blob: data:` only — the browser itself forbids sending photo bytes to a third party.
+- There is **no fetch/XHR/WebSocket to any user-content endpoint** anywhere in the app. The Content-Security-Policy in the nginx config of the [`Dockerfile`](../Dockerfile) pins `connect-src` to `'self' blob: data:` and, for the opt-in Claude Code bridge, the app's own loopback WebSocket (`ws://127.0.0.1:41174`, `ws://localhost:41174`, nothing remote) — the browser itself forbids sending photo bytes to a third party.
 - Persistence is a local JSON file, `.nata-sort-db.json`, written *inside the folder the user opened* by [`src/features/sorter/services/project-db.service.ts`](../src/features/sorter/services/project-db.service.ts) (`writeDatabaseFile`). State lives next to the data it describes, on the user's disk — not in any cloud.
 - RAW decoding (`libraw-wasm`), EXIF parsing (`ExifReader`), and video metadata (`mediainfo.js`) all run in-browser (WebAssembly / Web Workers). No image is ever sent to a decode service.
 - No analytics SDK, no error-reporting beacon, no "phone home." Diagnostics are `console.warn`/`console.error` only (e.g. the RAW-decode and metadata-extract failure paths in `useFileSystem.ts`), which stay in the user's own devtools.
@@ -108,7 +108,7 @@ Related reading: [ARCHITECTURE.md](ARCHITECTURE.md), [SECURITY.md](SECURITY.md),
   form-action 'self'; img-src 'self' blob: data:; media-src 'self' blob:;
   font-src 'self' data:; style-src 'self' 'unsafe-inline';
   script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:;
-  connect-src 'self' blob: data:; manifest-src 'self'; upgrade-insecure-requests
+  connect-src 'self' blob: data: ws://127.0.0.1:41174 ws://localhost:41174; manifest-src 'self'; upgrade-insecure-requests
   ```
 
   Scripts get only `'wasm-unsafe-eval'` (needed to compile the `libraw`/`mediainfo` WASM) — never arbitrary `eval`. To keep the CSP intact, the service worker is registered manually in [`src/app/main.tsx`](../src/app/main.tsx) on `window` load, so `vite-plugin-pwa` injects **no inline script**.
