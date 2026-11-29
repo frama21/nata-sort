@@ -18,6 +18,7 @@ Panel info file: katalog di atas, lalu kelompok File dan Kamera.
 - Di kelompok File, baris KeyValue terakhir: kunci "From" (bahasa Indonesia: "Dari"), nilai `nama-file.jpg · RONA` (nama file dari `source.path` tanpa folder, lalu nama app pendek NATA/RONA/KALA). Hanya muncul bila entri katalog file itu punya `source`.
 - Nilai teks biasa, tidak bisa diklik; `title` berisi path lengkap. Sumber yang sudah tidak ada di project tetap ditampilkan sama.
 - Dipakai RONA (panel info foto) dan KALA (panel info aset Media Bin). NATA tidak menampilkannya.
+- **KALA:** dialog info aset belum punya kelompok File (hanya satu baris meta di bawah judul). Baris "From" tampil tepat di bawah baris meta itu, sebagai satu baris kunci-nilai yang sama dengan baris kunci-nilai di SettingsDialog (kunci `fg-muted` kiri, nilai kanan).
 
 ## Baris per kolom data
 - App yang menampilkan ISO, rana, dan bukaan sebagai baris terpisah (NATA) mempertahankannya; tiap nilai satu baris KeyValue. Ringkasan "Eksposur" satu baris hanya untuk app yang memang sudah memakainya.
