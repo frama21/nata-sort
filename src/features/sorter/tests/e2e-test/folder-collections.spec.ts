@@ -48,7 +48,9 @@ const collections = (page: Page) =>
   page.evaluate(async folder => {
     const root = await (await navigator.storage.getDirectory()).getDirectoryHandle(folder)
     try {
-      const c = JSON.parse(await (await (await root.getFileHandle(".creative-suite.json")).getFile()).text()) as Cat
+      const c = JSON.parse(
+        await (await (await root.getFileHandle(".creative-suite.json")).getFile()).text()
+      ) as Cat
       return c.collections.map(k => ({ name: k.name, paths: k.fileIds.map(id => c.files[id]?.path).sort() }))
     } catch {
       return null
@@ -73,16 +75,28 @@ const filesIn = (page: Page, sub: string) =>
   )
 
 /** Changes the catalog the way another app (RONA) would, while the project is closed. */
-const editCatalog = (page: Page, change: "rename-swap" | "delete") =>
+const editCatalog = (page: Page, change: "rename-swap" | "rename" | "delete") =>
   page.evaluate(
     async ([folder, change]) => {
       const root = await (await navigator.storage.getDirectory()).getDirectoryHandle(folder)
       const handle = await root.getFileHandle(".creative-suite.json")
-      const c = JSON.parse(await (await handle.getFile()).text()) as Omit<Cat, "files"> & { files: Record<string, unknown> }
+      const c = JSON.parse(await (await handle.getFile()).text()) as Omit<Cat, "files"> & {
+        files: Record<string, unknown>
+      }
       if (change === "delete") c.collections = []
+      else if (change === "rename") c.collections[0].name = "Best"
       else {
         // Renamed to Best; photo_2 (at the root) added; the copy of photo_1 taken out.
-        c.files.p2 = { path: "photo_2.png", size: 1, mtime: 0, fp: "1:a:b:c", rating: 0, colorLabel: null, flag: null, keywords: [] }
+        c.files.p2 = {
+          path: "photo_2.png",
+          size: 1,
+          mtime: 0,
+          fp: "1:a:b:c",
+          rating: 0,
+          colorLabel: null,
+          flag: null,
+          keywords: []
+        }
         c.collections[0].name = "Best"
         c.collections[0].fileIds = ["p2"]
       }
@@ -139,4 +153,35 @@ test("closing the confirmation closes the project and changes nothing", async ({
   await expect(page).toHaveURL(/\/$/)
   expect(await filesIn(page, "Keep")).toEqual(["photo_1.png"])
   expect(await collections(page)).toEqual([])
+})
+
+test("renaming a folder that holds a subfolder moves the whole tree", async ({ page }) => {
+  await page.keyboard.press("1")
+  await expect.poll(() => collections(page)).toEqual([{ name: "Keep", paths: ["Keep/photo_1.png"] }])
+  await page.evaluate(async folder => {
+    const keep = await (
+      await (await navigator.storage.getDirectory()).getDirectoryHandle(folder)
+    ).getDirectoryHandle("Keep")
+    const w = await (
+      await (await keep.getDirectoryHandle("exports", { create: true })).getFileHandle("out.png", { create: true })
+    ).createWritable()
+    await w.write("png")
+    await w.close()
+  }, FOLDER)
+
+  await closeAndReopen(page, () => editCatalog(page, "rename"))
+  const dialog = page.getByRole("dialog", { name: "Changes from another app" })
+  await expect(dialog).toContainText("Keep → Best")
+  await dialog.getByRole("button", { name: /^Apply/ }).click()
+
+  await expect(page.getByRole("button", { name: "Sort to Best" }).first()).toBeVisible()
+  expect(await filesIn(page, "Keep")).toBeNull()
+  expect(await filesIn(page, "Best")).toEqual(["photo_1.png"])
+  const moved = await page.evaluate(async folder => {
+    const best = await (
+      await (await navigator.storage.getDirectory()).getDirectoryHandle(folder)
+    ).getDirectoryHandle("Best")
+    return (await (await best.getDirectoryHandle("exports")).getFileHandle("out.png")).name
+  }, FOLDER)
+  expect(moved).toBe("out.png")
 })

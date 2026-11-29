@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest"
 
 import { MemoryDirectoryHandle } from "@/test/global-mocks/file-system"
-import { applyAssign, getUniqueFileName, moveFileHandle } from "../../../utils/file-ops.utils"
+import { applyAssign, clearSortFolder, getUniqueFileName, moveFileHandle } from "../../../utils/file-ops.utils"
+import { asHandle, bytes, makeDir } from "./fake-fs"
 import type { PhotoFile } from "../../../types/sorter.types"
 
 const photoIn = (dir: MemoryDirectoryHandle, name: string, content = "data"): PhotoFile => {
@@ -83,5 +84,52 @@ describe("moveFileHandle", () => {
     expect(move).toHaveBeenCalledOnce()
     expect(root.files.has("a.jpg")).toBe(false)
     expect(await target.files.get("a.jpg")?.text()).toBe("pixels")
+  })
+})
+
+describe("clearSortFolder", () => {
+  const setup = () => {
+    const root = makeDir("proj")
+    const dir = makeDir("Keep")
+    root.dirs.set("Keep", dir)
+    return { root, dir }
+  }
+
+  it("copy: deletes the copies and the then-empty directory", async () => {
+    const { root, dir } = setup()
+    dir.files.set("a.jpg", bytes(10, 1, "a.jpg"))
+    const res = await clearSortFolder(asHandle(root), asHandle(dir), "copy")
+    expect(res).toMatchObject({ deleted: ["a.jpg"], kept: 0, removed: true })
+    expect(root.dirs.has("Keep")).toBe(false)
+  })
+
+  it("cut: moves files back to the root without overwriting", async () => {
+    const { root, dir } = setup()
+    root.files.set("a.jpg", bytes(10, 2, "a.jpg"))
+    dir.files.set("a.jpg", bytes(10, 1, "a.jpg"))
+    const res = await clearSortFolder(asHandle(root), asHandle(dir), "cut")
+    expect(res.moved.map(m => m.to)).toEqual(["a_1.jpg"])
+    expect([...root.files.keys()].sort()).toEqual(["a.jpg", "a_1.jpg"])
+    expect(root.dirs.has("Keep")).toBe(false)
+  })
+
+  it("copy: a file known to be cut in goes back to the root, not deleted", async () => {
+    const { root, dir } = setup()
+    dir.files.set("b.jpg", bytes(10, 1, "b.jpg"))
+    await clearSortFolder(asHandle(root), asHandle(dir), "copy", new Set(["b.jpg"]))
+    expect(root.files.has("b.jpg")).toBe(true)
+  })
+
+  it("keeps the directory and everything that is not NATA's when something else is in it", async () => {
+    const { root, dir } = setup()
+    dir.files.set("a.jpg", bytes(10, 1, "a.jpg"))
+    dir.files.set("notes.txt", bytes(5, 2, "notes.txt"))
+    const sub = makeDir("exports")
+    sub.files.set("e.jpg", bytes(10, 3, "e.jpg"))
+    dir.dirs.set("exports", sub)
+    const res = await clearSortFolder(asHandle(root), asHandle(dir), "copy")
+    expect(res).toMatchObject({ deleted: ["a.jpg"], kept: 2, removed: false })
+    expect([...dir.files.keys()]).toEqual(["notes.txt"])
+    expect([...sub.files.keys()]).toEqual(["e.jpg"])
   })
 })

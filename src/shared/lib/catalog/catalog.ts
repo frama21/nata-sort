@@ -23,6 +23,16 @@ export interface CatalogFile {
   keywords: string[]
   /** Not found when the folder was opened; its metadata is kept. */
   missing?: boolean
+  /** The file this one was made from (an export), kept even when the source is gone. Never changed by NATA. */
+  source?: CatalogSource
+}
+
+/** Link to the source file of an exported file. */
+interface CatalogSource {
+  path: string
+  fp: string
+  /** The app that made the file (the writer id, e.g. `rona-photo`). */
+  app: string
 }
 
 interface CatalogCollection {
@@ -57,6 +67,9 @@ const isObj = (v: unknown): v is Record<string, unknown> =>
 const isInt = (v: unknown, min = 0): v is number => Number.isInteger(v) && (v as number) >= min
 const isStr = (v: unknown): v is string => typeof v === "string"
 
+const sourceOk = (s: unknown): boolean =>
+  isObj(s) && isStr(s.path) && isStr(s.fp) && s.fp.length > 0 && isStr(s.app) && s.app.length > 0
+
 const fileOk = (f: unknown): boolean =>
   isObj(f) &&
   isStr(f.path) &&
@@ -71,7 +84,8 @@ const fileOk = (f: unknown): boolean =>
   (f.flag === null || f.flag === "pick" || f.flag === "reject") &&
   Array.isArray(f.keywords) &&
   f.keywords.every(isStr) &&
-  (f.missing === undefined || typeof f.missing === "boolean")
+  (f.missing === undefined || typeof f.missing === "boolean") &&
+  (f.source === undefined || sourceOk(f.source))
 
 const collectionOk = (k: unknown): boolean =>
   isObj(k) &&
@@ -111,7 +125,18 @@ export function catalogStatus(text: string): CatalogStatus {
   return ok ? "valid" : "corrupt"
 }
 
-const SHARED = ["path", "size", "mtime", "fp", "rating", "colorLabel", "flag", "keywords", "missing"] as const
+const SHARED = [
+  "path",
+  "size",
+  "mtime",
+  "fp",
+  "rating",
+  "colorLabel",
+  "flag",
+  "keywords",
+  "missing",
+  "source"
+] as const
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
 /**

@@ -167,3 +167,80 @@ test("on a narrow screen the action bar's Sort toggles the folders sheet, which 
   await sort.click()
   await expect(page.getByRole("textbox", { name: "Add folder" })).toBeHidden()
 })
+
+/** Puts `exports/out.png` and `notes.txt` into the directory `name`, creating it, the way another app would. */
+const putOtherContent = (page: Page, name: string) =>
+  page.evaluate(
+    async ([folder, name]) => {
+      const dir = await (
+        await (await navigator.storage.getDirectory()).getDirectoryHandle(folder)
+      ).getDirectoryHandle(name, {
+        create: true
+      })
+      const sub = await dir.getDirectoryHandle("exports", { create: true })
+      for (const [d, n] of [
+        [sub, "out.png"],
+        [dir, "notes.txt"]
+      ] as const) {
+        const w = await (await d.getFileHandle(n, { create: true })).createWritable()
+        await w.write("x")
+        await w.close()
+      }
+    },
+    [FOLDER, name] as const
+  )
+
+test("deleting a sort folder keeps the directory and what other apps put in it", async ({ page }) => {
+  await addFolder(page, "Keep")
+  await page.getByRole("radio", { name: "Single" }).focus()
+  await page.keyboard.press("1")
+  await expect.poll(() => filesIn(page, "Keep")).toEqual(["photo_1.png"])
+  await putOtherContent(page, "Keep")
+
+  await page.getByRole("button", { name: "Actions for Keep" }).click()
+  await page.getByRole("menuitem", { name: "Delete" }).click()
+  await page
+    .getByRole("dialog", { name: /Delete folder/ })
+    .getByRole("button", { name: "Delete folder", exact: true })
+    .click()
+
+  await expect(page.getByText('Folder "Keep" still holds 2 other items, so it was kept on disk')).toBeVisible()
+  await expect(page.getByRole("button", { name: "Sort to Keep" })).toHaveCount(0)
+  expect(await filesIn(page, "Keep")).toEqual(["exports", "notes.txt"]) // the copy is gone, the rest stays
+})
+
+test("Cut: deleting a sort folder moves the photos back to the project folder", async ({ page }) => {
+  await addFolder(page, "Keep")
+  await page.getByRole("radio", { name: "Cut" }).click()
+  await page.getByRole("radio", { name: "Single" }).focus()
+  await page.keyboard.press("1")
+  await expect.poll(() => filesIn(page, "Keep")).toEqual(["photo_1.png"])
+
+  await page.getByRole("button", { name: "Actions for Keep" }).click()
+  await page.getByRole("menuitem", { name: "Delete" }).click()
+  await page
+    .getByRole("dialog", { name: /Delete folder/ })
+    .getByRole("button", { name: "Delete folder", exact: true })
+    .click()
+
+  await expect.poll(() => filesIn(page, "Keep")).toBeNull()
+  const rootFiles = await page.evaluate(async folder => {
+    const dir = await (await navigator.storage.getDirectory()).getDirectoryHandle(folder)
+    const names: string[] = []
+    for await (const [n, h] of dir as unknown as AsyncIterable<[string, FileSystemHandle]>)
+      if (h.kind === "file") names.push(n)
+    return names.filter(n => n.endsWith(".png")).sort()
+  }, FOLDER)
+  expect(rootFiles).toEqual(["photo_1.png", "photo_2.png", "photo_3.png"])
+})
+
+test("a sort folder is never created over a directory that is already in the project", async ({ page }) => {
+  await putOtherContent(page, "media")
+  const input = page.getByRole("textbox", { name: "Add folder" })
+  await input.fill("media")
+  await input.press("Enter")
+
+  await expect(page.getByText('A folder named "media" already exists in the project').first()).toBeVisible()
+  await expect(page.getByRole("button", { name: "Sort to media" })).toHaveCount(0)
+  expect(await filesIn(page, "media")).toEqual(["exports", "notes.txt"])
+})

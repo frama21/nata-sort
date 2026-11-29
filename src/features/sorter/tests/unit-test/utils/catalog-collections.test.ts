@@ -67,6 +67,35 @@ describe("folder collections: NATA writes them from the directories", () => {
     expect(copy).toMatchObject({ rating: 4, colorLabel: "red", flag: "pick", keywords: ["x"] })
   })
 
+  it("a copy's new entry also carries the source of its original", async () => {
+    const { root, good, folder } = setup()
+    const original = bytes(1000, 7, "a.jpg")
+    root.files.set("a.jpg", original)
+    const source = { path: "raw/a.cr3", fp: "9:aa:bb:cc", app: "rona-photo" }
+    const fp = await fingerprint(original)
+    await updateCatalog(asHandle(root), c => {
+      c.files.orig = {
+        path: "a.jpg",
+        size: 1000,
+        mtime: 0,
+        fp,
+        rating: 0,
+        colorLabel: null,
+        flag: null,
+        keywords: [],
+        source
+      }
+      return c
+    })
+    good.files.set("a.jpg", bytes(1000, 7, "a.jpg"))
+
+    await syncFolderCollections(asHandle(root), [folder])
+
+    const c = await catalogOf(root)
+    expect(Object.values(c.files).find(f => f.path === "Good/a.jpg")!.source).toEqual(source)
+    expect(c.files.orig.source).toEqual(source)
+  })
+
   it("removes the collection of a deleted folder and the entries of deleted copies", async () => {
     const { root, good, folder } = setup()
     good.files.set("a.jpg", bytes(1000, 1, "a.jpg"))
@@ -196,6 +225,30 @@ describe("folder collections: another app's changes", () => {
     expect(res.failed).toBe(0)
     expect(root.dirs.has("Good")).toBe(false)
     expect([...root.dirs.get("Best")!.files.keys()]).toEqual(["a.jpg"])
+  })
+
+  it("renaming a folder with subfolders moves the whole tree and removes the old directory", async () => {
+    const { root, good, folder, snapshots } = await base()
+    const sub = makeDir("exports")
+    sub.files.set("e.jpg", bytes(500, 9, "e.jpg"))
+    const deep = makeDir("deep")
+    deep.files.set("d.txt", bytes(5, 1, "d.txt"))
+    sub.dirs.set("deep", deep)
+    good.dirs.set("exports", sub)
+    await updateCatalog(asHandle(root), c => {
+      c.collections[0].name = "Best"
+      return c
+    })
+    const plan = planCollectionSync(await catalogOf(root), [folder], snapshots)
+
+    const res = await applyCollectionPlan(asHandle(root), plan, [folder], "copy")
+
+    expect(res.failed).toBe(0)
+    expect(root.dirs.has("Good")).toBe(false)
+    const best = root.dirs.get("Best")!
+    expect([...best.files.keys()]).toEqual(["a.jpg"])
+    expect([...best.dirs.get("exports")!.files.keys()]).toEqual(["e.jpg"])
+    expect([...best.dirs.get("exports")!.dirs.get("deep")!.files.keys()]).toEqual(["d.txt"])
   })
 
   it("a copy taken out is deleted only when its identical original is at the root", async () => {

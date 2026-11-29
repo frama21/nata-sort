@@ -32,3 +32,23 @@ describe("catalog contract (design-system fixtures)", () => {
     })
   }
 })
+
+describe("catalog file source (E3-5)", () => {
+  const src = JSON.parse(read("valid-source.json")) as Catalog
+  const id = Object.keys(src.files).find(k => src.files[k].source)!
+
+  it("the fixture has a source, and a source without fp is corrupt", () => {
+    expect(src.files[id].source).toBeDefined()
+    expect(catalogStatus(read("corrupt-source.json"))).toBe("corrupt")
+  })
+
+  it("a merge keeps the source from disk when I did not touch it, and my change wins when I did", () => {
+    const base = structuredClone(src)
+    const disk = structuredClone(src)
+    const mine = structuredClone(src)
+    mine.files[id].rating = 1
+    expect(mergeCatalog(base, mine, disk).files[id].source).toEqual(src.files[id].source)
+    mine.files[id].source = { path: "x.jpg", fp: "1:a:b:c", app: "rona-photo" }
+    expect(mergeCatalog(base, mine, disk).files[id].source?.path).toBe("x.jpg")
+  })
+})

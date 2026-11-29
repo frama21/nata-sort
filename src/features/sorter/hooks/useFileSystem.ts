@@ -34,7 +34,7 @@ import { addStatus, clearStatus } from "@/shared/stores/status.store"
 import { t } from "@/shared/i18n"
 import { haptic } from "@/shared/lib/haptics"
 import { validateFolderName } from "../utils/folder-name.utils"
-import { applyAssign, moveFileHandle } from "../utils/file-ops.utils"
+import { applyAssign, clearSortFolder, moveFileHandle, type ClearedFolder } from "../utils/file-ops.utils"
 import { reconcileOnOpen, resolveAmbiguity, trackMoves, type Ambiguity } from "../utils/catalog-track.utils"
 import { hasValidBackup, readCatalog, recoverCatalog, type CatalogWrite } from "../services/catalog.service"
 import {
@@ -966,6 +966,17 @@ export const useFileSystem = (): FileSystemHook => {
       addStatus({ type: "loading", message: t("toast.creatingFolder"), icon: "folder" })
 
       try {
+        // A directory that is already there is not a NATA sort folder (those are in `folders`): never adopt it.
+        const taken = await rootHandle.getDirectoryHandle(folderName).then(
+          () => true,
+          () => false
+        )
+        if (taken) {
+          const msg = t("toast.folderDirExists", { name: folderName })
+          setError(msg)
+          addStatus({ type: "error", message: msg, icon: "folder" })
+          return false
+        }
         const dirHandle = await rootHandle.getDirectoryHandle(folderName, {
           create: true
         })
@@ -999,60 +1010,6 @@ export const useFileSystem = (): FileSystemHook => {
           t("toast.folderCreateError", { error: err instanceof Error ? err.message : t("common.unknownError") })
         )
         return false
-      } finally {
-        clearStatus()
-      }
-    },
-    [folders, scheduleCollectionSync]
-  )
-
-  const removeFolder = useCallback(
-    async (folderId: string) => {
-      const rootHandle = rootDirHandleRef.current
-      const folder = folders.find(f => f.id === folderId)
-      if (!folder || !rootHandle) return
-
-      addStatus({ type: "loading", message: t("toast.deletingFolder"), icon: "folder" })
-
-      try {
-        // recursive: true so a folder that already contains sorted files is
-        // actually removed (instead of silently failing and leaving an orphan).
-        try {
-          await rootHandle.removeEntry(folder.name, { recursive: true })
-        } catch (err) {
-          // Already gone is fine; anything else must not be reported as a deletion.
-          if (!(err instanceof DOMException && err.name === "NotFoundError")) throw err
-        }
-
-        folderDirHandlesRef.current.delete(folderId)
-
-        const updatedFolders = folders.filter(f => f.id !== folderId)
-        setFolders(updatedFolders)
-
-        // Drop mappings + undo entries pointing at the removed folder.
-        setSortedPhotos(prev => {
-          const updated: SortedMapping = {}
-          for (const [k, v] of Object.entries(prev)) {
-            if (v !== folderId) updated[k] = v
-          }
-          return updated
-        })
-        setUndoStack(prev => prev.filter(e => !e.items.some(it => it.folderId === folderId)))
-
-        await updateDatabaseFolders(rootHandle, updatedFolders)
-        removedCollectionsRef.current.add(folderId)
-        scheduleCollectionSync(rootHandle)
-
-        addStatus({
-          type: "success",
-          message: t("toast.folderDeleted", { name: folder.name }),
-          icon: "folder"
-        })
-      } catch (err) {
-        addStatus({ type: "error", message: t("toast.folderDeleteFailed"), icon: "folder" })
-        setError(
-          t("toast.folderDeleteError", { error: err instanceof Error ? err.message : t("common.unknownError") })
-        )
       } finally {
         clearStatus()
       }
@@ -1155,6 +1112,85 @@ export const useFileSystem = (): FileSystemHook => {
       })()
     },
     [notice]
+  )
+
+  const removeFolder = useCallback(
+    async (folderId: string) => {
+      const rootHandle = rootDirHandleRef.current
+      const folder = folders.find(f => f.id === folderId)
+      if (!folder || !rootHandle) return
+
+      addStatus({ type: "loading", message: t("toast.deletingFolder"), icon: "folder" })
+
+      try {
+        // Only NATA's files go; a folder with anything else in it stays on disk.
+        let cleared: ClearedFolder | null = null
+        try {
+          const dir = await rootHandle.getDirectoryHandle(folder.name)
+          const prefix = `${folder.name}/`
+          const cutNames = new Set(
+            Object.values(movedPaths)
+              .filter(p => p.startsWith(prefix))
+              .map(p => p.slice(prefix.length))
+          )
+          cleared = await clearSortFolder(rootHandle, dir, moveMode, cutNames)
+        } catch (err) {
+          // Already gone is fine; anything else must not be reported as a deletion.
+          if (!(err instanceof DOMException && err.name === "NotFoundError")) throw err
+        }
+        if (cleared) {
+          for (const name of cleared.deleted) dropPathsRef.current.add(`${folder.name}/${name}`)
+          const byPath = new Map(photos.map(p => [movedPaths[p.key], p.key]))
+          const back = cleared.moved.map(m => ({
+            key: byPath.get(`${folder.name}/${m.from}`) ?? m.to,
+            from: `${folder.name}/${m.from}`,
+            to: m.to,
+            handle: m.handle
+          }))
+          trackCatalogMoves(rootHandle, back)
+          const handles = new Map(back.map(m => [m.key, m.handle]))
+          if (handles.size > 0)
+            setPhotos(prev => prev.map(p => (handles.has(p.key) ? { ...p, handle: handles.get(p.key)! } : p)))
+        }
+
+        folderDirHandlesRef.current.delete(folderId)
+
+        const updatedFolders = folders.filter(f => f.id !== folderId)
+        setFolders(updatedFolders)
+
+        // Drop mappings + undo entries pointing at the removed folder.
+        setSortedPhotos(prev => {
+          const updated: SortedMapping = {}
+          for (const [k, v] of Object.entries(prev)) {
+            if (v !== folderId) updated[k] = v
+          }
+          return updated
+        })
+        setUndoStack(prev => prev.filter(e => !e.items.some(it => it.folderId === folderId)))
+
+        await updateDatabaseFolders(rootHandle, updatedFolders)
+        removedCollectionsRef.current.add(folderId)
+        scheduleCollectionSync(rootHandle)
+
+        addStatus(
+          cleared && cleared.kept > 0
+            ? {
+                type: "info",
+                message: t("toast.folderKept", { name: folder.name, count: cleared.kept }),
+                icon: "folder"
+              }
+            : { type: "success", message: t("toast.folderDeleted", { name: folder.name }), icon: "folder" }
+        )
+      } catch (err) {
+        addStatus({ type: "error", message: t("toast.folderDeleteFailed"), icon: "folder" })
+        setError(
+          t("toast.folderDeleteError", { error: err instanceof Error ? err.message : t("common.unknownError") })
+        )
+      } finally {
+        clearStatus()
+      }
+    },
+    [folders, photos, movedPaths, moveMode, scheduleCollectionSync, trackCatalogMoves]
   )
 
   const resolveCatalogAmbiguity = useCallback(

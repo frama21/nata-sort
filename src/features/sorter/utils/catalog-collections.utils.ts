@@ -85,7 +85,8 @@ export const syncFolderCollections = async (
     for (const { folder, files } of listed) {
       for (const { name, file } of files) {
         const path = `${folder.name}/${name}`
-        if (!paths.has(path)) fresh.set(path, { size: file.size, mtime: file.lastModified, fp: await fingerprint(file) })
+        if (!paths.has(path))
+          fresh.set(path, { size: file.size, mtime: file.lastModified, fp: await fingerprint(file) })
       }
     }
     const removed = new Set(opts.removedIds ?? [])
@@ -96,7 +97,9 @@ export const syncFolderCollections = async (
       const byPath = idByPath(c)
       c.collections = c.collections
         .filter(k => !removed.has(k.id))
-        .map(k => (k.fileIds.some(f => dropped.has(f)) ? { ...k, fileIds: k.fileIds.filter(f => !dropped.has(f)) } : k))
+        .map(k =>
+          k.fileIds.some(f => dropped.has(f)) ? { ...k, fileIds: k.fileIds.filter(f => !dropped.has(f)) } : k
+        )
       for (const { folder, files } of listed) {
         const fileIds: string[] = []
         for (const { name } of files) {
@@ -113,7 +116,8 @@ export const syncFolderCollections = async (
               rating: from?.rating ?? 0,
               colorLabel: from?.colorLabel ?? null,
               flag: from?.flag ?? null,
-              keywords: [...(from?.keywords ?? [])]
+              keywords: [...(from?.keywords ?? [])],
+              ...(from?.source ? { source: { ...from.source } } : {})
             }
             byPath.set(path, id)
           }
@@ -216,9 +220,24 @@ const exists = async (root: FileSystemDirectoryHandle, name: string) => {
   }
 }
 
+// Moves everything in `src` (subdirectories too) into `dest`, removing each emptied subdirectory from `src`.
+const moveTree = async (src: FileSystemDirectoryHandle, dest: FileSystemDirectoryHandle): Promise<void> => {
+  const entries: FileSystemHandle[] = []
+  for await (const entry of src.values()) entries.push(entry)
+  for (const entry of entries) {
+    if (entry.kind === "file") {
+      await moveFileHandle(entry as FileSystemFileHandle, dest, entry.name, src, entry.name)
+    } else {
+      const sub = await dest.getDirectoryHandle(entry.name, { create: true })
+      await moveTree(entry as FileSystemDirectoryHandle, sub)
+      await src.removeEntry(entry.name)
+    }
+  }
+}
+
 /**
- * Renames a sort folder's directory: the native move when the browser has it, else a new directory, each file
- * moved into it, and the old one removed only once empty. A directory with subdirectories is not renamed.
+ * Renames a sort folder's directory: the native move when the browser has it, else a new directory, everything
+ * in it (subfolders too) moved into it, and the old one removed once empty.
  * @param root The project folder.
  * @param dir The folder's directory.
  * @param to The new name.
@@ -238,13 +257,8 @@ const renameDir = async (
       // Not supported for this directory: move the files one by one.
     }
   }
-  const names: string[] = []
-  for await (const entry of dir.values()) {
-    if (entry.kind !== "file") throw new Error(`"${dir.name}" has subfolders`)
-    names.push(entry.name)
-  }
   const dest = await root.getDirectoryHandle(to, { create: true })
-  for (const name of names) await moveFileHandle(await dir.getFileHandle(name), dest, name, dir, name)
+  await moveTree(dir, dest)
   await root.removeEntry(dir.name)
   return dest
 }
