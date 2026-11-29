@@ -73,5 +73,15 @@
     "file": "merge-concurrent.json",
     "expect": "merge",
     "why": "gabung tiga arah: base, mine, disk -> expected"
+  },
+  {
+    "file": "valid-source.json",
+    "expect": "valid",
+    "why": "hasil ekspor RONA dengan source (E3-5): tanda diwarisi dari file sumber"
+  },
+  {
+    "file": "corrupt-source.json",
+    "expect": "corrupt",
+    "why": "source tanpa fp"
   }
 ]

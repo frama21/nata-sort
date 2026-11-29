@@ -32,7 +32,16 @@
           "colorLabel": { "enum": ["red", "yellow", "green", "blue", "purple", null] },
           "flag": { "enum": ["pick", "reject", null] },
           "keywords": { "type": "array", "items": { "type": "string" } },
-          "missing": { "type": "boolean" }
+          "missing": { "type": "boolean" },
+          "source": {
+            "type": "object",
+            "required": ["path", "fp", "app"],
+            "properties": {
+              "path": { "type": "string" },
+              "fp": { "type": "string", "minLength": 1 },
+              "app": { "type": "string", "minLength": 1 }
+            }
+          }
         }
       }
     },

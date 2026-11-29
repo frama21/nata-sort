@@ -24,7 +24,7 @@ Rating, label warna, penanda, kata kunci, dan koleksi disimpan satu kali di `.cr
 | App | Baca | Tulis | Keterangan |
 | --- | --- | --- | --- |
 | NATA | ya | ya | Sortir, rating, label, penanda, filter; mencatat file yang dipindahkan lewat fingerprint; tiap folder sortir dicatat sebagai koleksi |
-| RONA | ya | ya | Migrasi sekali dari `images[]` dan koleksinya; boleh menulis XMP Rating dan Label untuk Lightroom |
+| RONA | ya | ya | Migrasi sekali dari `images[]` dan koleksinya; boleh menulis XMP Rating dan Label untuk Lightroom; mencatat asal file hasil ekspor (`source`) |
 | KALA | ya | ya | Media Bin: tanda katalog di kartu aset, diubah lewat CatalogMarks dengan mouse/sentuh (tanpa pintasan katalog); filter dan urut menurut tanda; koleksi katalog (lihat, buat, ganti nama, hapus, tambah, keluarkan) |
 
 ## Koleksi folder NATA
@@ -44,6 +44,24 @@ Tiap folder sortir NATA dicatat sebagai satu koleksi, supaya app lain bisa menam
 - File yang ditaruh ke direktori lewat OS (tidak ada di salinan terakhir maupun di koleksi) menjadi anggota baru, bukan dianggap dikeluarkan.
 - Semua perubahan itu ditampilkan dulu di ConfirmDialog "Perubahan dari app lain". Dialog ini wajib: "Apply" menerapkan semuanya lalu project diindeks ulang; batal ("Close project", Escape) menutup project tanpa mengubah apa pun dan kembali ke halaman awal. Project tidak dipakai selama katalog dan disk belum sama.
 - App lain (RONA) yang pernah melihat sebuah koleksi di katalog dan kini tidak menemukannya wajib ikut menghapusnya, bukan menulisnya kembali.
+- **Isi milik app lain di direktori folder sortir** (subfolder, file non-media, file yang tidak dimasukkan NATA) tidak pernah dihapus NATA:
+  - menghapus folder sortir hanya menghapus file milik NATA (salinan di mode Copy, atau mengembalikan file ke root di mode Cut, seperti sekarang); direktori dihapus dari disk hanya bila setelah itu kosong; bila masih ada isi lain, direktori dibiarkan dan satu Toast info menyebutkannya ("Folder X still holds N other items, so it was kept on disk");
+  - membuat folder sortir dengan nama direktori yang sudah ada di root (bukan folder sortir NATA, mis. `media/` KALA) tidak diam-diam memakainya: Toast error "A folder named X already exists in the project", folder tidak dibuat;
+  - mengganti nama folder sortir yang berisi subfolder memindahkan seluruh isinya (rekursif) ke direktori baru, lalu menghapus direktori lama yang sudah kosong.
+
+## Batas impor folder (E3-2, E3-3)
+
+- RONA mengimpor sampai 10.000 foto per project, KALA sampai 10.000 file media dengan kedalaman folder sampai 8. File di atas batas tidak diimpor; satu Toast info memberi tahu jumlahnya ("N files were not imported (limit M)"). Tidak pernah terpotong diam-diam.
+- Folder dikenali dari jenis entri (`kind === "directory"`), bukan dari titik di nama: `v1.2/` tetap ditelusuri.
+- Menyeret folder project ke halaman awal sama dengan "Buka folder": folder itu menjadi project folder (katalog dibaca, subfolder NATA ikut), bukan disalin ke penyimpanan browser. Menyeret file lepas tetap menyalinnya ke project baru di penyimpanan browser.
+
+## Asal file (E3-5)
+
+- Entri file boleh punya `source: { path, fp, app }`: file ini dibuat dari file lain oleh app `app` (id penulis, mis. `rona-photo`). `path` dan `fp` adalah milik file sumber saat file ini dibuat. Field ini aditif di schema 1; app lama mempertahankannya lewat aturan kunci tak dikenal.
+- **RONA menulisnya** saat mengekspor ke dalam folder project (tujuan "Next to the original" atau folder lain di dalam project): satu entri baru untuk file hasil ekspor (path relatif root, `fp` file hasil) dengan `source` = foto asal. Rating, label, penanda, dan kata kunci disalin dari foto asal sekali, lalu keduanya berdiri sendiri. Ekspor ke Downloads atau ke luar folder project tidak menulis katalog.
+- Ekspor ulang ke path yang sama memperbarui entri itu (`fp`, `size`, `mtime`, `source`) tanpa menimpa tanda yang sudah diubah user di file hasil.
+- `source` tidak pernah dihapus atau diubah app lain; NATA mempertahankannya saat memindah atau menyalin file. Bila file sumber hilang atau dipindah, tautan tetap disimpan dan ditampilkan sebagai teks biasa.
+- **Tampil:** baris "From" di kelompok File MetadataPanel (RONA panel info, KALA panel info aset), lihat README MetadataPanel. NATA tidak menampilkannya.
 
 ## Pintasan katalog (NATA dan RONA)
 

@@ -21,6 +21,8 @@ function fileOk(f: unknown): boolean {
     && (f.flag === null || f.flag === "pick" || f.flag === "reject")
     && Array.isArray(f.keywords) && f.keywords.every(isStr)
     && (f.missing === undefined || typeof f.missing === "boolean")
+    && (f.source === undefined || (isObj(f.source) && isStr(f.source.path) && isStr(f.source.fp)
+      && (f.source.fp as string).length > 0 && isStr(f.source.app) && (f.source.app as string).length > 0))
 }
 
 /**
@@ -41,7 +43,7 @@ export function catalogStatus(text: string): CatalogStatus {
   return ok ? "valid" : "corrupt"
 }
 
-const SHARED: (keyof CatalogFile)[] = ["path", "size", "mtime", "fp", "rating", "colorLabel", "flag", "keywords", "missing"]
+const SHARED: (keyof CatalogFile)[] = ["path", "size", "mtime", "fp", "rating", "colorLabel", "flag", "keywords", "missing", "source"]
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
 /**

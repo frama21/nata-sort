@@ -1,0 +1,43 @@
+{
+  "app": "creative-suite",
+  "schemaVersion": 1,
+  "revision": 3,
+  "updatedAt": "2026-11-15T10:00:00.000Z",
+  "writer": {
+    "app": "rona-photo",
+    "version": "2.10.0"
+  },
+  "files": {
+    "3f1c2a9e-0b6d-4c4e-9a51-1d2e3f405162": {
+      "path": "2026/IMG_0001.jpg",
+      "size": 2481920,
+      "mtime": 1763200000000,
+      "fp": "2481920:9f2c1a7e:4b88d013:c01d5e22",
+      "rating": 4,
+      "colorLabel": "green",
+      "flag": "pick",
+      "keywords": [
+        "wedding"
+      ]
+    },
+    "b1c2d3e4-f5a6-4b7c-8d9e-0f1a2b3c4d5e": {
+      "path": "2026/IMG_0001-edit.jpg",
+      "size": 1048576,
+      "mtime": 1763300000000,
+      "fp": "1048576:11aa22bb:33cc44dd:55ee66ff",
+      "rating": 4,
+      "colorLabel": "green",
+      "flag": "pick",
+      "keywords": [
+        "wedding"
+      ],
+      "source": {
+        "path": "2026/IMG_0001.jpg",
+        "fp": "2481920:9f2c1a7e:4b88d013:c01d5e22",
+        "app": "rona-photo"
+      }
+    }
+  },
+  "collections": [],
+  "ext": {}
+}

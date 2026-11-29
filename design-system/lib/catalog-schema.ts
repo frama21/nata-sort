@@ -22,6 +22,16 @@ export interface CatalogFile {
   keywords: string[]
   /** Tidak ditemukan saat folder dibuka; metadata dipertahankan, jangan dihapus. */
   missing?: boolean
+  /** Asal file hasil ekspor (E3-5): path dan `fp` file sumber saat ekspor, dan app yang mengekspor. */
+  source?: CatalogSource
+}
+
+/** Tautan ke file sumber. Tetap disimpan walau sumbernya hilang atau dipindah. */
+export interface CatalogSource {
+  path: string
+  fp: string
+  /** Id app penulis, sama dengan `writer.app` (mis. `rona-photo`). */
+  app: string
 }
 
 export interface CatalogCollection {
