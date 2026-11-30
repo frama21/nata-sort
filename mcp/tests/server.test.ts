@@ -110,7 +110,7 @@ describe("without a tab", () => {
   it("answers NO_TAB with how to turn it on", async () => {
     await connectClient()
     const r = await call("sort_photos", { photos: ["a.jpg"], folder: "Good" })
-    expect(r.error).toBe("NO_TAB: Open NATA, open the project, and turn on Settings > Claude Code")
+    expect(r.error).toBe("NO_TAB: Open NATA, open the project, and turn on Settings > MCP")
     expect((await call("undo")).error).toMatch(/^NO_TAB/)
     expect((await call("list_photos")).error).toMatch(/^NO_TAB/)
     expect((await call("get_status")).data?.bridge).toEqual({ connected: false })

@@ -28,7 +28,7 @@ interface Plan {
 
 const tabCall = async (ctx: Ctx, method: string, params: Record<string, unknown>, extra?: CallExtra) => {
   if (!ctx.bridge.tab)
-    throw new ToolError("NO_TAB", "Open NATA, open the project, and turn on Settings > Claude Code")
+    throw new ToolError("NO_TAB", "Open NATA, open the project, and turn on Settings > MCP")
   if (!usesTab(ctx)) throw new ToolError("NO_PROJECT", "NATA is connected but no project is open there")
   return ctx.bridge.call(method, params, extra?.progress)
 }

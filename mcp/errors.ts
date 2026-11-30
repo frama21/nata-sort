@@ -9,4 +9,4 @@ export class ToolError extends Error {
   }
 }
 
-export const NO_TAB_MESSAGE = "Open NATA, open the project, and turn on Settings > Claude Code"
+export const NO_TAB_MESSAGE = "Open NATA, open the project, and turn on Settings > MCP"

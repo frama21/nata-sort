@@ -43,7 +43,7 @@ export const getStatus = async (ctx: Ctx, a: { project_path?: string }) => {
   return {
     tab_connected: !!tab,
     bridge,
-    hint: "Open NATA, open the project, and turn on Settings > Claude Code, or pass project_path"
+    hint: "Open NATA, open the project, and turn on Settings > MCP, or pass project_path"
   }
 }
 
