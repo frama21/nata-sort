@@ -1,7 +1,7 @@
 /// <reference lib="dom" />
 // The callbacks passed to addInitScript/evaluate run in the browser, hence the DOM types above.
 // Captures the install-dialog screenshots in public/screenshots/ from the running production
-// build (pnpm build && pnpm preview --port 4180). Uses generated gradient "photos" in
+// build (bun run build && bun run preview --port 4180). Uses generated gradient "photos" in
 // the browser's private storage, so no real photo ends up in the repo.
 // Usage: node scripts/capture-screenshots.ts [baseUrl]
 import { chromium } from "@playwright/test"

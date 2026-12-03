@@ -24,7 +24,7 @@ export default defineConfig({
   ],
   // Test the production build, served by Vite's preview server.
   webServer: {
-    command: `pnpm build && pnpm preview --port ${PORT} --strictPort`,
+    command: `bun run build && bun run preview --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000

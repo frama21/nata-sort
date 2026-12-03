@@ -11,7 +11,7 @@ Version 2.8.0 · Last updated 2026-11-29 · Status: Living document
 ## 1. TL;DR
 
 - **NATA has no backend.** Every file is opened, decoded, and sorted **locally in the browser** via the [File System Access API](https://developer.mozilla.org/en-US/docs/Web/API/File_System_API). Nothing is uploaded; there is no telemetry and no network egress (enforced by `connect-src 'self'`, plus one opt-in loopback WebSocket for Claude Code, below).
-- **Dependency tree is clean.** After this audit `pnpm audit` reports **"No known vulnerabilities found"** for both the full tree and the production (`--prod`) tree. The production container ships no Node and no npm packages: only nginx plus the static build.
+- **Dependency tree is clean.** After this audit `bun audit` reports **"No known vulnerabilities found"** for both the full tree and the production (`--prod`) tree. The production container ships no Node and no npm packages: only nginx plus the static build.
 - **Deployment is hardened.** A single container runs an unprivileged nginx (config embedded in the `Dockerfile`) as a **non-root** user with a **read-only** root filesystem, **all Linux capabilities dropped**, and `no-new-privileges`.
 - **World-class HTTP headers**, including a strict Content-Security-Policy, cross-origin isolation (COOP + COEP + CORP), HSTS, and a deny-by-default Permissions-Policy.
 
@@ -159,14 +159,14 @@ All responses carry the full header set (verified live):
 | 5 | Hardening | Folder-name input only blocked a few characters. | `validateFolderName` (see §4.4). |
 | 6 | Hardening | nginx image shipped the whole toolchain and ran as root. | Minimal non-root nginx runtime + hardened compose (see §6). |
 
-> **Production vs. development:** the only reason any advisory ever appeared in the tree is the `shadcn` CLI, which is a **build-time-only** dev dependency. It is never installed into the production image and never reaches a browser. The `pnpm.overrides` in [`package.json`](../package.json) keep even the dev tree green.
+> **Production vs. development:** the only reason any advisory ever appeared in the tree is the `shadcn` CLI, which is a **build-time-only** dev dependency. It is never installed into the production image and never reaches a browser. The `overrides` in [`package.json`](../package.json) keep even the dev tree green.
 
 ### Reproduce
 
 ```bash
-pnpm install
-pnpm audit             # full tree  → No known vulnerabilities found
-pnpm audit --prod      # prod only  → No known vulnerabilities found
+bun install
+bun audit             # full tree  → No known vulnerabilities found
+bun audit --prod      # prod only  → No known vulnerabilities found
 ```
 
 ---
@@ -177,7 +177,7 @@ The app deploys as **one container** via `docker compose` — no separate revers
 
 **Image (`Dockerfile`)**
 
-- Two stages: (1) build the SPA with pnpm 12.8.1 on `node:24-alpine` (the only Node in the image chain, thrown away); (2) `nginxinc/nginx-unprivileged:stable-alpine` containing **only** the nginx config and the static `dist`.
+- Two stages: (1) build the SPA with bun 1.4.5 on `node:24-alpine` (the only Node in the image chain, thrown away); (2) `nginxinc/nginx-unprivileged:stable-alpine` containing **only** the nginx config and the static `dist`.
 - Runs as the unprivileged `nginx` user (no root), listening on `8080`.
 - No build toolchain and no frontend dependencies in the final image.
 - `HEALTHCHECK` uses BusyBox `wget --spider` against `/healthz`.
@@ -203,9 +203,9 @@ HSTS is always sent but only honoured by browsers over HTTPS. For a public deplo
 
 ## 7. Verification checklist
 
-- [x] `pnpm audit` and `pnpm audit --prod` → **clean**.
-- [x] `pnpm build` (typecheck + bundle) → **passes**.
-- [x] `pnpm lint` → **clean**.
+- [x] `bun audit` and `bun audit --prod` → **clean**.
+- [x] `bun run build` (typecheck + bundle) → **passes**.
+- [x] `bun run lint` → **clean**.
 - [x] Live header check on `/`, `/assets/*`, `/manifest.webmanifest`, `/.well-known/security.txt` → CSP + all headers present; WASM served as `application/wasm`; immutable vs `no-cache` correct.
 - [x] `POST /` → `405`; missing `/assets/x.js` → `404`; unknown route → SPA shell.
 - [x] `SIGTERM` → graceful shutdown.
@@ -234,11 +234,11 @@ curl -sSD - http://localhost:8080/ -o /dev/null
 
 ## 9. Hardening recommendations for operators
 
-- Pin the image by digest and run `pnpm audit` / `docker scout` (or Trivy) in CI on every build.
+- Pin the image by digest and run `bun audit` / `docker scout` (or Trivy) in CI on every build.
 - Serve only over HTTPS; consider submitting the domain to the [HSTS preload list](https://hstspreload.org/).
 - Keep the container updated (`docker compose pull && up -d --build`) so dependency patches ship.
 - Do not add cross-origin `<script>`/`connect` sources to the CSP; the app is designed to need none.
-- If you fork, keep `shadcn` in `devDependencies` and retain the `pnpm.overrides`.
+- If you fork, keep `shadcn` in `devDependencies` and retain the `overrides`.
 
 ---
 
@@ -251,7 +251,7 @@ curl -sSD - http://localhost:8080/ -o /dev/null
   - Fixed, Medium: the MCP server did not handle a `ws` `error` event, so a malformed or oversize frame from a client could throw out of the process and stop the server. Both the accepted and the refused socket now handle it.
   - Fixed, Low: no message size limit on the bridge. The server now refuses tab messages over 2 MiB (`maxPayload`, close code 1009; `ws` defaults to 100 MiB) and the tab ignores server messages over 2 MiB.
   - Fixed, Low: folder names read from `.nata-sort-db.json` were typed but not checked. A folder with an empty, over-255-character, `.`/`..` name or one with a path separator or control character is dropped on load.
-  - Checked, no finding: folder access is requested only from a user gesture (picker or "Resume project"), recent-project handles are re-validated and never stored in the project DB; every copy/move/restore goes through `getUniqueFileName` (only `.nata-sort-db.json`, the catalog and the audit log are rewritten on purpose); folder names are validated before `getDirectoryHandle({ create: true })`, MCP photo names are looked up among the open photos and never used as paths; the bridge accepts only configured `Origin`s on `127.0.0.1`, one tab; the audit log holds names and counts, never contents; the CSP and the 14 headers in `firebase.json` and the `Dockerfile` are identical; no secrets or `.env` files in the repository; `pnpm audit` reports no known vulnerabilities.
+  - Checked, no finding: folder access is requested only from a user gesture (picker or "Resume project"), recent-project handles are re-validated and never stored in the project DB; every copy/move/restore goes through `getUniqueFileName` (only `.nata-sort-db.json`, the catalog and the audit log are rewritten on purpose); folder names are validated before `getDirectoryHandle({ create: true })`, MCP photo names are looked up among the open photos and never used as paths; the bridge accepts only configured `Origin`s on `127.0.0.1`, one tab; the audit log holds names and counts, never contents; the CSP and the 14 headers in `firebase.json` and the `Dockerfile` are identical; no secrets or `.env` files in the repository; `bun audit` reports no known vulnerabilities.
   - Accepted (see §8): a local process taking the bridge port first (Low to Medium), a fake tab, `project_path` reach, the basename match. Not High, so no pairing-code UX was started.
 
 ## Claude Code bridge (MCP)

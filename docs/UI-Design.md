@@ -40,7 +40,7 @@ Defined once in [`src/app/styles/tokens.css`](../src/app/styles/tokens.css) (`.d
 - **Shape**: radius 6 / 8 / 12 / 16; `--shadow-e1` (popover, toast), `--shadow-e2` (dialog). Panels are flat.
 - **Motion**: `--dur-fast` 120 ms, `--dur-base` 180 ms, `--dur-slow` 280 ms, `--dur-xl` 460 ms (the welcome-to-workspace transition only); `--ease: cubic-bezier(.2,0,0,1)` for state changes, `--ease-out: cubic-bezier(.16,1,.3,1)` for entrances (spring-out feel), `--ease-in: cubic-bezier(.4,0,1,1)` for exits; press scales to 0.97. Entrance keyframes (`rise`, `page-enter`, `pop-in`, `slide-in-bottom`) live in `globals.css`.
 - **Focus**: `box-shadow: 0 0 0 2px var(--focus-inner), 0 0 0 4px var(--focus-outer)` on `:focus-visible`, on every element.
-- **Contrast**: `pnpm check:contrast` recomputes the WCAG 2.2 pairs (text ≥ 4.5, UI ≥ 3) in both themes and fails on any hex/rgb/hsl/oklch literal in components. The teal keeps ≥ 4.5:1 on `surface-1`, white/dark text ≥ 4.5:1 on top of it, and ≥ 3:1 on `canvas`, and sits ~180° away from `--danger` so a primary button never reads as destructive.
+- **Contrast**: `bun run check:contrast` recomputes the WCAG 2.2 pairs (text ≥ 4.5, UI ≥ 3) in both themes and fails on any hex/rgb/hsl/oklch literal in components. The teal keeps ≥ 4.5:1 on `surface-1`, white/dark text ≥ 4.5:1 on top of it, and ≥ 3:1 on `canvas`, and sits ~180° away from `--danger` so a primary button never reads as destructive.
 
 Folder colours are Tailwind palette classes stored in the project file (schema `"2.0"`), so they are unchanged; white text on the yellow/orange ones is a known contrast debt.
 

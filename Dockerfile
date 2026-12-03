@@ -4,30 +4,29 @@
 # NATA — production image
 #
 # Two stages, Node appears exactly once:
-#   1. build   — node:24-alpine + pnpm compile the SPA (thrown away).
+#   1. build   — node:24-alpine + bun compile the SPA (thrown away).
 #   2. runtime — unprivileged nginx serving the static build. The whole nginx
 #                config (security headers, caching, SPA fallback) lives below.
 # ============================================================
 
 # ------------------------------------------------------------
-# Stage 1 — Build the static site with pnpm
+# Stage 1 — Build the static site with bun
 # ------------------------------------------------------------
 FROM node:24-alpine AS build
 
-ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 WORKDIR /app
 
-# Enable pnpm via corepack, pinned to the version used by the lockfile.
-RUN corepack enable && corepack prepare pnpm@12.8.1 --activate
+# bun installs; Node runs the build scripts (`node scripts/*.ts`). Both are musl builds.
+COPY --from=oven/bun:1.4.5-alpine /usr/local/bin/bun /usr/local/bin/bun
 
 # Install dependencies first so this layer is cached unless the lockfile changes.
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
-    pnpm install --frozen-lockfile --store-dir=/pnpm/store
+COPY package.json bun.lock ./
+RUN --mount=type=cache,id=bun-cache,target=/root/.bun/install/cache \
+    bun install --frozen-lockfile
 
 # Build the production bundle (tsc -b && vite build → /app/dist).
 COPY . .
-RUN pnpm run build
+RUN bun run build
 
 # ------------------------------------------------------------
 # Stage 2 — nginx (non-root, listens on 8080) + built assets only
@@ -103,7 +102,7 @@ server {
         try_files $uri =404;
     }
 
-    # The MCP server package (npm tarball, built by `pnpm build`): `npx -y <origin>/mcp`. `expires -1` sends
+    # The MCP server package (npm tarball, built by `bun run build`): `npx -y <origin>/mcp`. `expires -1` sends
     # Cache-Control: no-cache without add_header, so the server-level security headers still apply.
     location = /mcp {
         try_files $uri =404;

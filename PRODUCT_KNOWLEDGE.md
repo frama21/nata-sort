@@ -173,7 +173,7 @@
 - Layout FSD satu arah: `app → pages/features → shared`; impor lewat `index.ts` tiap slice.
 - Format baru hanya ditambahkan di `src/features/media/config/file-formats.ts`.
 - Cabut blob URL, hentikan worker WASM; async yang tampil ke pengguna dibungkus try/catch/finally dan menampilkan toast.
-- Dependensi produksi seminimal mungkin; `pnpm audit` harus bersih.
+- Dependensi produksi seminimal mungkin; `bun audit` harus bersih.
 - Jangan ubah tanpa alasan kuat: CSP/header di konfigurasi nginx dalam `Dockerfile` dan `firebase.json`, patch worker libraw dan timeout 20 detik, versi skema DB `"2.0"`.
 
 ---
@@ -632,7 +632,7 @@ Cross-origin isolation (COOP+COEP+CORP) dibutuhkan agar worker WASM dapat memaka
 ### 12.5 Dependensi dan pelaporan
 
 - `pnpm audit` (penuh dan `--prod`) dilaporkan bersih _(per docs v2.0.1)_. Advisory yang sudah ditutup: ExifReader GHSA-h64w-w9pr-82m4 (HIGH, tag ICC `mluc` buatan) dan GHSA-rr89-w3h9-m66j (MODERATE, dekompresi metadata tak terbatas). CLI `shadcn` dipindah ke devDependencies.
-- Override transitif dev-only ada di `pnpm-workspace.yaml`.
+- Override transitif dev-only ada di `overrides` pada `package.json` (sejak migrasi ke bun, 2026-12-03).
 - Image produksi tidak memuat Node maupun paket npm: hanya nginx dan hasil build statis.
 - **Pelaporan:** GitHub private advisory; `public/.well-known/security.txt` (RFC 9116) dengan `Expires: 2027-01-01`, `Preferred-Languages: id, en`. **Perlu diperbarui sebelum Januari 2027.**
 - **Rekomendasi operator:** pin image dengan digest, jalankan Trivy/`docker scout`, hanya HTTPS, pertimbangkan HSTS preload, jangan tambah sumber lintas-origin ke CSP.
@@ -647,12 +647,12 @@ Cross-origin isolation (COOP+COEP+CORP) dibutuhkan agar worker WASM dapat memaka
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | **A. Docker Compose (disarankan)** | `docker compose up -d --build` → http://localhost:8080                                                     |
 | B. Docker biasa            | `docker build -t nata-sort .` lalu `docker run --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges -p 8080:8080 nata-sort` |
-| C. Firebase Hosting        | `pnpm build` lalu `firebase deploy --only hosting` (site `nata-sort`, `public: dist`, header identik dengan konfigurasi nginx, HTTPS bawaan sehingga HSTS efektif) |
-| D. Dari source             | `pnpm build; pnpm preview` (hanya untuk uji lokal; bukan jalur produksi)                                            |
+| C. Firebase Hosting        | `bun run build` lalu `firebase deploy --only hosting` (site `nata-sort`, `public: dist`, header identik dengan konfigurasi nginx, HTTPS bawaan sehingga HSTS efektif) |
+| D. Dari source             | `bun run build; bun run preview` (hanya untuk uji lokal; bukan jalur produksi)                                            |
 
 ### 13.2 Dockerfile (2 tahap)
 
-1. **build** — `node:24-alpine` (satu-satunya Node), corepack + pnpm `12.8.1`, salin `package.json` + `pnpm-lock.yaml` + `pnpm-workspace.yaml` (agar `overrides` cocok dengan lockfile), `pnpm install --frozen-lockfile`, `pnpm run build`.
+1. **build** — `node:24-alpine` (satu-satunya Node), bun `1.4.5` dari `oven/bun:1.4.5-alpine`, salin `package.json` + `bun.lock`, `bun install --frozen-lockfile`, `bun run build`.
 2. **runtime** — `nginxinc/nginx-unprivileged:stable-alpine`; konfigurasi nginx lengkap ditulis lewat heredoc ke `/etc/nginx/conf.d/default.conf`; `dist` disalin ke `/usr/share/nginx/html`; berjalan non-root; `EXPOSE 8080`; `HEALTHCHECK` tiap 30 s (timeout 5 s, start 10 s, 3 retry) menjalankan `wget -q --spider http://127.0.0.1:8080/healthz`.
 
 Repo hanya berisi `Dockerfile` dan `docker-compose.yml` untuk deployment; folder `server/` sudah dihapus.
@@ -705,7 +705,7 @@ Tema **"Calm Light"** (nuansa keluarga RONA; aksen dan mark milik NATA). Konten 
 
 ### 14.2 Token tema (`src/app/styles/tokens.css`)
 
-Komponen hanya memakai token (tanpa literal warna); `pnpm check:contrast` menghitung ulang pasangan kontras WCAG 2.2 dan gagal bila ada literal hex/rgb/hsl/oklch di komponen. `globals.css` memetakan token ke Tailwind (`@theme inline`) dan menyimpan alias nama shadcn lama (`primary`→`--accent`, `card`→`--surface-2`, `muted`→`--surface-3`, dst.).
+Komponen hanya memakai token (tanpa literal warna); `bun run check:contrast` menghitung ulang pasangan kontras WCAG 2.2 dan gagal bila ada literal hex/rgb/hsl/oklch di komponen. `globals.css` memetakan token ke Tailwind (`@theme inline`) dan menyimpan alias nama shadcn lama (`primary`→`--accent`, `card`→`--surface-2`, `muted`→`--surface-3`, dst.).
 
 | Token                     | Gelap                         | Terang                        | Pakai                                   |
 | ------------------------- | ----------------------------- | ----------------------------- | --------------------------------------- |
@@ -780,7 +780,7 @@ Antarmuka dwibahasa (Inggris default, Indonesia) lewat i18next; semua string dar
 
 - Tes diletakkan di samping fitur: `src/**/tests/{unit-test,integration-test,e2e-test}/`.
 - **Vitest:** dua project (`unit`, `integration`), `jsdom`, `setupFiles: src/test/setup.ts`, `restoreMocks: true`. Mock File System Access ada di `src/test/global-mocks/file-system.ts`.
-- **Playwright:** Chromium (Desktop Chrome) saja, `testDir: src`, `fullyParallel`; `webServer` menjalankan `pnpm build && pnpm preview --port ${E2E_PORT:-4175} --strictPort` (timeout 180 s); di CI `forbidOnly` dan `retries: 1`; trace dipertahankan saat gagal.
+- **Playwright:** Chromium (Desktop Chrome) saja, `testDir: src`, `fullyParallel`; `webServer` menjalankan `bun run build && bun run preview --port ${E2E_PORT:-4175} --strictPort` (timeout 180 s); di CI `forbidOnly` dan `retries: 1`; trace dipertahankan saat gagal.
 - **Cakupan saat ini** (hitungan kasar dari pemanggilan `it`/`test`): ±47 tes — ±37 Vitest (9 unit, 2 integration) dan ±10 Playwright dalam 4 spec. Tes parameter mungkin terhitung kurang.
 
 | Jenis       | File (jumlah tes)                                                                                                                                       |
@@ -790,18 +790,18 @@ Antarmuka dwibahasa (Inggris default, Indonesia) lewat i18next; semua string dar
 | E2E         | `navigation` (2), `sorting-flow` (5), `welcome` (2), `help` (1)                                                                                         |
 
 - **Tidak ada** ambang atau tooling coverage.
-- **Gerbang statis:** `tsc -b`, oxlint (typescript, react termasuk aturan React Compiler, jsdoc, `nata/require-jsdoc`, aturan batas layer; warning menggagalkan), Prettier, `check:architecture`, `pnpm audit`.
+- **Gerbang statis:** `tsc -b`, oxlint (typescript, react termasuk aturan React Compiler, jsdoc, `nata/require-jsdoc`, aturan batas layer; warning menggagalkan), Prettier, `check:architecture`, `bun audit`.
 - **Pemeriksaan manual** _(docs/TDD.md)_: alur buka folder, Copy/Cut dengan tabrakan `_1` yang dipaksa, undo kedua mode, penolakan nama folder, jalur RAW, reset DB akibat korup/downgrade.
 
 ### 15.3 Definition of Done
 
-`pnpm lint` dan `pnpm build` lulus; `pnpm audit` bersih (penuh dan `--prod`); privasi terjaga; input tetap zero-trust; header/CSP utuh; keselamatan data terjaga; kegagalan terkurung pada satu file; performa, aksesibilitas, responsif; maintainable; **dokumen diperbarui** (README, CHANGELOG, ARCHITECTURE, SECURITY, DEPLOYMENT sesuai relevansi). Kode, komentar, README, CHANGELOG berbahasa Inggris.
+`bun run lint` dan `bun run build` lulus; `bun audit` bersih (penuh dan `--prod`); privasi terjaga; input tetap zero-trust; header/CSP utuh; keselamatan data terjaga; kegagalan terkurung pada satu file; performa, aksesibilitas, responsif; maintainable; **dokumen diperbarui** (README, CHANGELOG, ARCHITECTURE, SECURITY, DEPLOYMENT sesuai relevansi). Kode, komentar, README, CHANGELOG berbahasa Inggris.
 
 ---
 
 ## 16. Tech stack dan dependensi
 
-Versi dari `package.json` aktual. Node `>=22.23.4`, pnpm `>=12.0.0` (lihat [Bagian 21](#21-ketidakkonsistenan-dokumen-vs-kode) tentang pnpm). Paket `nata-sort` v2.3.0, ESM, `private: true`.
+Versi dari `package.json` aktual. Node `>=22.23.4`, bun `>=1.4.5` (`packageManager: bun@1.4.5`). Paket `nata-sort` v2.3.0, ESM, `private: true`.
 
 **Runtime**
 
@@ -823,7 +823,7 @@ Versi dari `package.json` aktual. Node `>=22.23.4`, pnpm `>=12.0.0` (lihat [Bagi
 
 **Server:** tidak ada dependensi npm di runtime; nginx berasal dari image `nginxinc/nginx-unprivileged:stable-alpine`.
 
-**`pnpm-workspace.yaml`:** `allowBuilds: exifreader, msw`; override: `@babel/core@<7.29.6 → >=7.29.6 <8`, `vite@<8.0.16 → >=8.0.16`, `brace-expansion@>=5.0.0 <5.0.6 → >=5.0.6`.
+**`package.json`:** `trustedDependencies: exifreader`; `overrides`: `@babel/core@<7.29.6 → >=7.29.6 <8`, `vite@<8.0.16 → >=8.0.16`, `brace-expansion@>=5.0.0 <5.0.6 → >=5.0.6`.
 
 **Vite:** plugin react, tailwindcss, VitePWA; alias `@ → src`; `optimizeDeps.exclude: ["mediainfo.js"]`; dev server mengirim COOP `same-origin` dan COEP `require-corp`.
 
@@ -941,9 +941,9 @@ Skema DB tetap `"2.0"` sepanjang 2.0 → 2.2.
 | 5   | i18n                       | Versi lama dokumen ini: "folder i18n tidak ada, string inline Indonesia"                                                      | `src/shared/i18n` (i18next, `en.json`/`id.json`) ada; UI dwibahasa dengan `LanguageToggle`                         | Selesai: dokumen disinkronkan                   |
 | 6   | Pengujian                  | TDD §14: belum ada suite unit; E2E "masa depan"                                                                               | ±47 tes (Vitest + Playwright), `check:architecture`                                                                | Tulis ulang bagian testing di TDD                                       |
 | 7   | Batch / filmstrip / grid / zoom / dialog pintasan | PRD: bulk filing = Could; PRD/SPEC tidak menyebut filmstrip, grid, loupe, `?`, shortcut grid                       | Semua sudah shipped (2.1.0/2.2.0)                                                                                  | Tambahkan ke PRD/SPEC; SPEC undo harus menyebut batch = 1 entri         |
-| 8   | Toolchain                  | Docs lama: Node 22+, pnpm 9 (OBSOLETE; Dockerfile kini `node:24-alpine`, pnpm `12.8.1`)                                                                          | `engines`: node `>=22.23.4`, pnpm `>=12.0.0`                                                                       | Verifikasi nilai `pnpm >=12.0.0` dan samakan dengan Dockerfile          |
+| 8   | Toolchain                  | Docs lama: Node 22+, pnpm 9 (OBSOLETE; Dockerfile kini `node:24-alpine`, pnpm `12.8.1`)                                                                          | `engines`: node `>=22.23.4`, pnpm `>=12.0.0`                                                                       | OBSOLETE: pindah ke bun `>=1.4.5` (2026-12-03)          |
 | 9   | Versi dependensi           | TDD: React ^19.2.5, Vite ^8.1.4, Tailwind ^4.2.4, exifreader ^4.41.0, libraw-wasm ^1.4.0, mediainfo.js ^0.3.7                  | React ^19.3.1, Vite ^8.3.5, Tailwind ^4.3.3, exifreader ^4.51.0, libraw-wasm ^1.6.0, mediainfo.js ^0.3.8           | Perbarui                                                                |
-| 10  | Lokasi `pnpm.overrides`    | Docs: di `package.json`                                                                                                       | Di `pnpm-workspace.yaml`                                                                                           | Koreksi; aturan "Keep `pnpm.overrides`" tetap berlaku                   |
+| 10  | Lokasi `overrides`    | Docs: di `package.json`                                                                                                       | Di `pnpm-workspace.yaml`                                                                                           | OBSOLETE: kini memang di `package.json` (bun, 2026-12-03)                   |
 | 11  | Nama file DB               | UI-Design: `.nata-sort-db.json` (titik di depan, sudah dikoreksi); CHANGELOG 2.0.0/PRD v2.0.0 menyebut nama baru padahal dulu `photo-sorter-db.json` | Kode: `.nata-sort-db.json` (OBSOLETE: sudah selaras)                                                                                          | Koreksi typo; tandai catatan historis                                   |
 | 12  | Field `moved`              | SPEC FR-SORT-2 dan PRINCIPLES masih menjelaskan `PhotoFile.moved`                                                              | CHANGELOG 2.1.0: field write-only itu dihapus                                                                      | Hapus dari SPEC/PRINCIPLES                                              |
 | 13  | Dekode RAW                 | README: "dekode libraw-wasm resolusi penuh"                                                                                   | Setengah ukuran (`halfSize`), AHD, sRGB                                                                            | Koreksi README                                                          |
@@ -1001,7 +1001,7 @@ Skema DB tetap `"2.0"` sepanjang 2.0 → 2.2.
 6. Bagaimana metrik dikumpulkan tanpa telemetri (siapa, kapan, dengan protokol apa)?
 7. Apakah ada bahasa tambahan di luar EN/ID, dan apakah format tanggal metadata perlu mengikuti bahasa UI?
 8. Apakah dukungan mobile akan ditingkatkan dari "sekunder", mengingat ketergantungan pada API browser?
-9. Apakah nilai `engines.pnpm >=12.0.0` benar, dan nama proyek/site Firebase serta URL repo perlu disesuaikan dengan brand NATA?
+9. Apakah nama proyek/site Firebase serta URL repo perlu disesuaikan dengan brand NATA?
 10. Apakah pintasan sortir perlu bekerja juga di grid view?
 
 ---

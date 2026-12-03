@@ -1,7 +1,7 @@
 /*
  * NATA design tokens ("Calm Light"). Neutrals, semantic colours, shape, motion and
  * focus follow the suite guide (design-system/); the default accent is NATA's own teal. Components never
- * carry colour literals: they read these tokens (guarded by `pnpm check:contrast`).
+ * carry colour literals: they read these tokens (guarded by `bun run check:contrast`).
  * Dark is the default theme (`data-theme="dark"` on <html>, set by src/app/theme-init.ts); the `:root`
  * block holds the light values.
  */

@@ -2,7 +2,7 @@
 /**
  * Guards the design tokens: recomputes the WCAG 2.2 contrast pairs from
  * src/app/styles/tokens.css and fails on colour literals in components.
- * Run with `pnpm check:contrast`.
+ * Run with `bun run check:contrast`.
  */
 import { readFileSync, readdirSync, statSync } from "node:fs"
 import { join } from "node:path"

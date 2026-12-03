@@ -12,7 +12,7 @@ Beyond the product principles below, **all code in this repository is written an
 
 ### Clean Code
 
-Small, single-responsibility functions with intention-revealing names; no dead code; comments explain _why_, not _what_. Formatting is enforced by Prettier (`pnpm format`, config in [.prettierrc](../.prettierrc)) and linting by oxlint (`pnpm lint`). Example: the file-operation helpers in [useFileSystem.ts](../src/features/sorter/hooks/useFileSystem.ts) (`fileExists`, `getUniqueFileName`, `writeFileTo`, `moveFileHandle`) are pure and named for exactly what they do.
+Small, single-responsibility functions with intention-revealing names; no dead code; comments explain _why_, not _what_. Formatting is enforced by Prettier (`bun run format`, config in [.prettierrc](../.prettierrc)) and linting by oxlint (`bun run lint`). Example: the file-operation helpers in [useFileSystem.ts](../src/features/sorter/hooks/useFileSystem.ts) (`fileExists`, `getUniqueFileName`, `writeFileTo`, `moveFileHandle`) are pure and named for exactly what they do.
 
 ### YAGNI — You Aren't Gonna Need It
 
@@ -200,7 +200,7 @@ See [SECURITY.md](SECURITY.md) for the complete posture and audit results.
 
 **Statement.** Favor the smallest set of dependencies, the simplest architecture, and the least code that solves the problem. Every dependency and every abstraction must earn its place.
 
-**Why.** Every dependency is attack surface, supply-chain risk, and maintenance cost; every abstraction is something a future contributor must learn. A photo sorter does not need a router, a state-management framework per feature, or a backend database. Keeping the system small keeps it auditable — you can hold the whole thing in your head, and `pnpm audit` has less to worry about. Simplicity is a security control and a longevity strategy.
+**Why.** Every dependency is attack surface, supply-chain risk, and maintenance cost; every abstraction is something a future contributor must learn. A photo sorter does not need a router, a state-management framework per feature, or a backend database. Keeping the system small keeps it auditable — you can hold the whole thing in your head, and `bun audit` has less to worry about. Simplicity is a security control and a longevity strategy.
 
 **How it shows up in this codebase.**
 
@@ -221,7 +221,7 @@ See [SECURITY.md](SECURITY.md) for the complete posture and audit results.
 
 **How it shows up in this codebase.**
 
-- **Locked, multi-stage build.** The [`Dockerfile`](../Dockerfile) has two stages: (1) **build** on `node:24-alpine` (the only Node) using `corepack pnpm@12.8.1` and `pnpm install --frozen-lockfile` (with `pnpm-workspace.yaml` copied first so `overrides` match) → `pnpm run build` → `/app/dist`; (2) **runtime** on `nginxinc/nginx-unprivileged:stable-alpine` with the nginx config embedded as a heredoc and `dist` copied to `/usr/share/nginx/html`. The frozen pnpm lockfile makes dependency resolution reproducible.
+- **Locked, multi-stage build.** The [`Dockerfile`](../Dockerfile) has two stages: (1) **build** on `node:24-alpine` (the only Node) using bun 1.4.5 (`bun install --frozen-lockfile`, `overrides` live in `package.json`) → `bun run build` → `/app/dist`; (2) **runtime** on `nginxinc/nginx-unprivileged:stable-alpine` with the nginx config embedded as a heredoc and `dist` copied to `/usr/share/nginx/html`. The frozen `bun.lock` makes dependency resolution reproducible.
 - **Runs as non-root with a healthcheck.** The runtime stage runs as the unprivileged `nginx` user of the `nginx-unprivileged` image, `EXPOSE 8080`, and a `HEALTHCHECK` hitting `/healthz` via `wget --spider`.
 - **Container hardening in [`docker-compose.yml`](../docker-compose.yml):** `read_only` root filesystem + `tmpfs /tmp`, `security_opt: no-new-privileges:true`, `cap_drop: ALL`, resource limits (1 CPU / 128 M, 32 M reservation), a healthcheck, `json-file` log rotation (10 m × 3), `restart: unless-stopped`, and port `8080:8080`.
 - **A deliberately tiny, correct server.** The nginx config in the [`Dockerfile`](../Dockerfile) serves hashed `/assets/*` immutably and HTML/`sw.js`/manifest with `no-cache`, sets correct `application/wasm` and `.webmanifest` MIME types, allows `GET`/`HEAD` only (`405` otherwise), serves `/.well-known/security.txt`, exposes `/healthz`, does SPA fallback (unknown navigation → `index.html`; missing asset → `404`), and gzip-compresses. There are no environment variables.
@@ -241,7 +241,7 @@ See [SECURITY.md](SECURITY.md) for the complete posture and audit results.
 - **Clear module boundaries.** Controller (`hooks/useFileSystem.ts`), services (`services/*`), config registry (`config/fileFormats.ts`), store (`stores/statusStore.ts`), name-safety (`lib/safeName.ts`), and UI (`components/*`) each own one concern. Pure file helpers carry no React state.
 - **Comments explain the *why*.** The most load-bearing decisions are documented in-place: why writes are serialized (`writeChain`), why the DB is treated as untrusted, why the `libRaw` worker is patched, why `createdName` is stored for undo, why Copy is the default. These are the comments a maintainer needs.
 - **A single source of truth for formats.** New formats are added declaratively in `config/fileFormats.ts` (`PHOTO_FORMATS` with `extensions`/`mimeTypes`/`label`/`category`/`previewable`) and consumed via `isSupportedImage`, `isPreviewable`, `getFileFormatInfo` — you extend format support in one place.
-- **Lint and typecheck are part of the build.** `pnpm build` typechecks then builds; `pnpm lint` runs oxlint. These gates are non-optional in the [Definition of Done](#definition-of-done).
+- **Lint and typecheck are part of the build.** `bun run build` typechecks then builds; `bun run lint` runs oxlint. These gates are non-optional in the [Definition of Done](#definition-of-done).
 - **Consistent design tokens.** UI styling flows from OKLCH tokens in [`src/app/styles/globals.css`](../src/app/styles/globals.css) and a derived radius scale, so components stay visually coherent without one-off values.
 
 ---
@@ -253,7 +253,7 @@ These are the concrete house rules that operationalize Principle 10.
 | Area | Convention |
 | --- | --- |
 | **Language** | TypeScript everywhere. Prefer explicit domain types (`src/types`) over `any`; narrow untrusted data with type guards, not casts. |
-| **Runtime & package manager** | Node 22+, pnpm 9 (lockfile v9). Use `--frozen-lockfile` in CI/Docker. |
+| **Runtime & package manager** | Node 22.23.4+, bun 1.4.5+ (`bun.lock`). Use `--frozen-lockfile` in CI/Docker. |
 | **Modules** | One concern per module. Controller logic in hooks, side-effectful IO in `services/*`, pure helpers stay pure and stateless. |
 | **State** | App/session state in `useFileSystem`; only transient toasts in the Zustand `statusStore`. Don't scatter global state. |
 | **Comments** | Explain *why*, especially for non-obvious safety/perf decisions. Keep them accurate — a wrong comment is a bug. |
@@ -264,7 +264,7 @@ These are the concrete house rules that operationalize Principle 10.
 | **Filesystem writes** | Route DB writes through `dbService` (the `enqueue`/`writeChain`); never overwrite a user file — go through `getUniqueFileName`. |
 | **Resources** | Create object URLs deliberately and revoke them (`revokeAllUrls`, `recreatePreviewUrl`); terminate WASM workers after use. |
 | **Errors** | Wrap user-facing async in `try/catch/finally`, surface a status toast, clear loading state. Never let a single bad file abort the session. |
-| **Dependencies** | Keep the production graph minimal; build-only tools belong in `devDependencies`. Any new dependency must survive `pnpm audit`. |
+| **Dependencies** | Keep the production graph minimal; build-only tools belong in `devDependencies`. Any new dependency must survive `bun audit`. |
 
 ---
 
@@ -276,7 +276,7 @@ When a change forces a trade-off, resolve it in this order. Higher rules win.
 2. **Data safety over everything downstream (Principle 4).** Given a choice, pick the option that cannot lose or corrupt a user's file. Default to non-destructive; make destructive actions undoable; never overwrite silently.
 3. **Security by default over convenience (Principles 2, 3).** Don't relax the CSP, widen egress, skip input validation, or grant the container more privilege to make something easier. Treat all external input as hostile.
 4. **Resilience over feature completeness (Principle 5).** A feature that can take down the whole session is worse than a smaller feature that degrades gracefully. Contain failure to one file.
-5. **Simplicity over cleverness (Principle 8).** Prefer the smallest dependency footprint and the least code. A new dependency or abstraction must clearly earn its place, including its `pnpm audit` cost.
+5. **Simplicity over cleverness (Principle 8).** Prefer the smallest dependency footprint and the least code. A new dependency or abstraction must clearly earn its place, including its `bun audit` cost.
 6. **Then optimize for performance, accessibility, and DX (Principles 6, 7, 10)** — within the constraints above. These matter enormously, but never by violating a higher rule.
 
 A useful test for any proposal: *"Does this keep bytes on-device, keep the user's files safe, keep the defaults secure, and keep the failure blast-radius to one file?"* If not, redesign it until it does.
@@ -287,9 +287,9 @@ A useful test for any proposal: *"Does this keep bytes on-device, keep the user'
 
 A change is not done until all of the following hold. This is the shared checklist for any pull request.
 
-- [ ] **`pnpm audit` is clean** — "No known vulnerabilities found" for both the full tree and `--prod`. New advisories are fixed or pinned via `pnpm.overrides`, and build-only tooling stays out of production `dependencies`.
-- [ ] **Build passes** — `pnpm build` (typecheck + production build) succeeds with no type errors.
-- [ ] **Lint passes** — `pnpm lint` (oxlint, warnings denied) is clean.
+- [ ] **`bun audit` is clean** — "No known vulnerabilities found" for both the full tree and `--prod`. New advisories are fixed or pinned via `overrides`, and build-only tooling stays out of production `dependencies`.
+- [ ] **Build passes** — `bun run build` (typecheck + production build) succeeds with no type errors.
+- [ ] **Lint passes** — `bun run lint` (oxlint, warnings denied) is clean.
 - [ ] **Privacy preserved** — no new network egress of user content; `connect-src` unchanged; no telemetry/analytics added.
 - [ ] **Input still zero-trusted** — new external data (files, DB fields, names) is validated, bounded, and sanitized; no new prototype-pollution or unbounded-memory path.
 - [ ] **Security headers/CSP intact** — no weakening of the CSP or the header set; no inline script introduced; SVG/untrusted HTML still rendered inertly.

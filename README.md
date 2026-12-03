@@ -96,11 +96,11 @@ NATA is the first of three apps that share one project folder (Help > Suite work
 NATA ships an [MCP](https://modelcontextprotocol.io) server so Claude Code can sort for you: list photos, mark them,
 make sorting folders, copy or move photos, and undo. It runs on your computer only (desktop). Nothing is uploaded.
 
-1. Install dependencies once (`pnpm install`).
+1. Install dependencies once (`bun install`).
 2. Add the server to your agent. Easiest: open NATA, go to **Settings > MCP** and press the copy button in
    **Connect an AI agent**, then paste it into `.mcp.json` at the root of your workspace (Claude Code). It is always
    `npx -y <app address>/mcp` (a small launcher that fetches the latest server on each start), on the hosted app and in
-   dev alike: `pnpm build` makes the package as `dist/mcp`, and `pnpm dev` serves the same package at `/mcp`
+   dev alike: `bun run build` makes the package as `dist/mcp`, and `bun run dev` serves the same package at `/mcp`
    (e.g. `npx -y http://localhost:5173/mcp`). From a clone you can also run the server directly:
 
    ```json
@@ -111,7 +111,7 @@ make sorting folders, copy or move photos, and undo. It runs on your computer on
    }
    ```
 
-   (Node 24 runs the TypeScript file directly. `pnpm mcp` does the same from this folder.)
+   (Node 24 runs the TypeScript file directly. `bun run mcp` does the same from this folder.)
 3. Open NATA, open a project, then **Settings > MCP** and turn on **Allow Claude Code to control NATA**. The status
    turns to **Connected**. The copied config adds `NATA_MCP_PORT` when you change the port; copy it again after NATA updates.
 4. Ask Claude, for example: *"Sort every photo rated 4 or more into a folder called Picks"* or *"Separate rejected photos"*.
@@ -152,17 +152,17 @@ Playwright. Production server: nginx, configured inside the
 
 ## Getting started
 
-Requires Node 22.23.4+ and pnpm 12+.
+Requires Node 22.23.4+ and bun 1.4.5+.
 
 ```bash
-pnpm install
-pnpm dev                  # start the dev server
-pnpm build                # typecheck + production build
-pnpm preview              # preview the production build
-pnpm lint                 # oxlint (JSDoc, React rules, import boundaries; warnings fail)
-pnpm format:check         # Prettier
-pnpm typecheck            # tsc -b
-pnpm check:architecture   # module boundaries on resolved paths + import cycles
+bun install
+bun run dev                  # start the dev server
+bun run build                # typecheck + production build
+bun run preview              # preview the production build
+bun run lint                 # oxlint (JSDoc, React rules, import boundaries; warnings fail)
+bun run format:check         # Prettier
+bun run typecheck            # tsc -b
+bun run check:architecture   # module boundaries on resolved paths + import cycles
 ```
 
 ## Architecture
@@ -201,7 +201,7 @@ These rules are enforced in two places:
 
 - **oxlint** (`no-restricted-imports`, in `.oxlintrc.json`) checks alias imports and gives feedback in
   the editor. It generates one rule block per folder in `src/features`.
-- **`pnpm check:architecture`** checks the resolved paths, so relative escapes
+- **`bun run check:architecture`** checks the resolved paths, so relative escapes
   like `../other-feature/...` are caught too. It also reports import cycles and
   unresolved imports. Test files may import the internals they test.
 
@@ -249,7 +249,7 @@ routes with no registry to edit. A dev server picks this up on restart.
 
 ### Removing a feature
 
-Delete its folder, then run `pnpm typecheck && pnpm check:architecture && pnpm test`.
+Delete its folder, then run `bun run typecheck && bun run check:architecture && bun run test`.
 
 - **No dependents:** removing `sorter` needs no other change. It was verified this way,
   including the build and the remaining tests.
@@ -261,11 +261,11 @@ Delete its folder, then run `pnpm typecheck && pnpm check:architecture && pnpm t
 
 | Command | Runs |
 | --- | --- |
-| `pnpm test` | all Vitest projects (unit + integration) |
-| `pnpm test:unit` | `src/**/tests/unit-test/**/*.test.ts(x)` |
-| `pnpm test:integration` | `src/**/tests/integration-test/**/*.test.ts(x)` |
-| `pnpm test:e2e` | Playwright on a production build (`src/**/tests/e2e-test/*.spec.ts`, Chromium) |
-| `pnpm test:all` | Vitest, then Playwright |
+| `bun run test` | all Vitest projects (unit + integration) |
+| `bun run test:unit` | `src/**/tests/unit-test/**/*.test.ts(x)` |
+| `bun run test:integration` | `src/**/tests/integration-test/**/*.test.ts(x)` |
+| `bun run test:e2e` | Playwright on a production build (`src/**/tests/e2e-test/*.spec.ts`, Chromium) |
+| `bun run test:all` | Vitest, then Playwright |
 
 - **Folder picker in E2E:** Playwright can't drive the native folder picker.
   Instead, the E2E suite points `showDirectoryPicker()` at a folder in the
@@ -278,7 +278,7 @@ Delete its folder, then run `pnpm typecheck && pnpm check:architecture && pnpm t
 ## Run with Docker
 
 Deployment is a **single container** driven by `docker compose`. A two-stage
-`Dockerfile` builds the app with pnpm on `node:24-alpine` (the only place Node
+`Dockerfile` builds the app with bun on `node:24-alpine` (the only place Node
 appears), then an unprivileged `nginx` runtime serves the static output. The
 whole nginx config lives in the `Dockerfile` (the repo's only deploy files are
 `Dockerfile` and `docker-compose.yml`): strict CSP + security headers,
@@ -325,7 +325,7 @@ incompatible version is found.
 - Untrusted input is defended in depth: images are parsed header-only and
   decodes are bounded/timed-out; the project database is sanitized against
   prototype pollution; folder names are strictly validated.
-- The dependency tree is **audit-clean** (`pnpm audit` → *No known
+- The dependency tree is **audit-clean** (`bun audit` → *No known
   vulnerabilities found*), and the production image ships only three audited
   server dependencies.
 - Routing is client-side only: an unknown URL renders an inert not-found page with a link home.
