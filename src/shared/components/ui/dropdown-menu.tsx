@@ -1,18 +1,20 @@
 import * as React from "react"
-import { MoreVertical } from "lucide-react"
+import { Menu } from "@base-ui/react/menu"
+import { ChevronUp, MoreVertical } from "lucide-react"
 
 import { Button } from "@/shared/components/ui/button"
-import { placeFloating } from "@/shared/lib/floating"
+import { Kbd } from "@/shared/components/ui/kbd"
 import { cn } from "@/shared/lib/utils"
 
-// A small action menu behind an icon button. The panel is a native `popover="auto"`:
-// top layer (never clipped by a scroll container), closes on outside click and Escape,
-// and the trigger toggles it through `popoverTarget`, so a click on the open trigger
-// can't immediately reopen it. Arrow keys / Home / End move between the items.
+// A small action menu behind an icon button (design-system/components/Menu), on Base UI: it opens from
+// its trigger, closes on an outside click or Escape, and arrow keys, Home and End move between items.
+// Items that delete go last and use the danger colour.
 
-export interface DropdownMenuItem {
+interface DropdownMenuItem {
   label: string
   icon?: React.ReactNode
+  /** A key shown at the right with Kbd (the shortcut of this action). */
+  kbd?: string
   onSelect: () => void
   destructive?: boolean
 }
@@ -22,105 +24,72 @@ interface DropdownMenuProps {
   label: string
   items: DropdownMenuItem[]
   className?: string
+  /** The trigger's icon; ⋮ by default. */
+  icon?: React.ReactNode
+  /** A text trigger (a small tonal accent button with a chevron) instead of the icon button. */
+  text?: string
+  /** Where the list opens, relative to the trigger. */
+  side?: "top" | "bottom"
+  /** Your own trigger element (it receives the menu's props), e.g. an action of the phone's action bar. */
+  trigger?: React.ReactElement
+  /** The shortcut that opens the menu, shown in the icon trigger's tooltip. */
+  kbd?: string
 }
 
 /** A "more actions" (⋮) button that opens a menu of `items`. */
-function DropdownMenu({ label, items, className }: DropdownMenuProps) {
-  const id = React.useId()
-  const triggerRef = React.useRef<HTMLButtonElement>(null)
-  const menuRef = React.useRef<HTMLDivElement>(null)
-  const [open, setOpen] = React.useState(false)
-
-  React.useLayoutEffect(() => {
-    const trigger = triggerRef.current
-    const menu = menuRef.current
-    if (!open || !trigger || !menu) return
-
-    const reposition = () => {
-      const { left, top } = placeFloating(
-        trigger.getBoundingClientRect(),
-        menu.getBoundingClientRect(),
-        "bottom",
-        "end"
-      )
-      menu.style.left = `${left}px`
-      menu.style.top = `${top}px`
-    }
-    const close = () => menu.hidePopover()
-    reposition()
-    menu.querySelector<HTMLElement>('[role="menuitem"]')?.focus()
-    // A menu anchored to a row that scrolls away would float in the wrong place; just close it.
-    window.addEventListener("scroll", close, true)
-    window.addEventListener("resize", close)
-    return () => {
-      window.removeEventListener("scroll", close, true)
-      window.removeEventListener("resize", close)
-    }
-  }, [open])
-
-  const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    const entries = [...e.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"]')]
-    const index = entries.indexOf(document.activeElement as HTMLElement)
-    const target =
-      e.key === "ArrowDown"
-        ? entries[(index + 1) % entries.length]
-        : e.key === "ArrowUp"
-          ? entries[(index - 1 + entries.length) % entries.length]
-          : e.key === "Home"
-            ? entries[0]
-            : e.key === "End"
-              ? entries[entries.length - 1]
-              : undefined
-    if (!target) return
-    e.preventDefault()
-    target.focus()
-  }
-
+function DropdownMenu({ label, items, className, icon, text, side = "bottom", trigger, kbd }: DropdownMenuProps) {
+  // A menu opened from the keyboard appears without animation (design-system/components/Menu): that is
+  // a repeated, deliberate action. A keyboard-made click has `detail === 0`; a mouse or touch tap does not.
+  const [fromKeyboard, setFromKeyboard] = React.useState(false)
   return (
-    <>
-      <Button
-        ref={triggerRef}
-        type="button"
-        variant="ghost"
-        size="icon"
-        aria-label={label}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        popoverTarget={id}
-        className={className}
+    <Menu.Root
+      onOpenChange={(open, details) => {
+        if (!open) return
+        const e = details.event
+        setFromKeyboard(e instanceof KeyboardEvent || (e instanceof MouseEvent && e.detail === 0))
+      }}
+    >
+      <Menu.Trigger
+        data-slot="dropdown-menu-trigger"
+        render={
+          trigger ? (
+            trigger
+          ) : text ? (
+            <Button variant="tonal" color="accent" size="small" appendIcon={<ChevronUp />} className={className} />
+          ) : (
+            // The icon trigger is named by `label`, which is also its tooltip (design-system Button `icon`).
+            <Button variant="text" size="small" icon label={label} kbd={kbd} className={className} />
+          )
+        }
       >
-        <MoreVertical />
-      </Button>
-      <div
-        ref={menuRef}
-        id={id}
-        role="menu"
-        aria-label={label}
-        popover="auto"
-        onToggle={e => setOpen((e as unknown as ToggleEvent).newState === "open")}
-        onKeyDown={onKeyDown}
-        className="inset-auto m-0 min-w-44 overflow-visible rounded-md border border-border bg-surface-raised p-1 text-sm text-foreground shadow-e2"
-      >
-        {items.map(item => (
-          <button
-            key={item.label}
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              menuRef.current?.hidePopover()
-              item.onSelect()
-            }}
-            className={cn(
-              "flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left outline-none hover:bg-surface-hover focus-visible:bg-surface-hover pointer-coarse:py-2.5 [&_svg]:size-4 [&_svg]:shrink-0",
-              item.destructive && "text-destructive"
-            )}
+        {trigger ? undefined : (text ?? icon ?? <MoreVertical aria-hidden />)}
+      </Menu.Trigger>
+      <Menu.Portal>
+        <Menu.Positioner side={side} align="end" sideOffset={4} collisionPadding={8} className="z-(--z-popover)">
+          <Menu.Popup
+            data-slot="dropdown-menu"
+            data-keyboard={fromKeyboard || undefined}
+            className="min-w-44 origin-(--transform-origin) rounded-lg border border-border bg-surface-raised p-1 text-foreground shadow-e1 transition-[opacity,scale] duration-(--dur-base) ease-(--ease-out) outline-none data-keyboard:transition-none data-ending-style:scale-[calc(1-0.05*var(--motion))] data-ending-style:opacity-0 data-starting-style:scale-[calc(1-0.05*var(--motion))] data-starting-style:opacity-0"
           >
-            {item.icon}
-            {item.label}
-          </button>
-        ))}
-      </div>
-    </>
+            {items.map(item => (
+              <Menu.Item
+                key={item.label}
+                onClick={item.onSelect}
+                className={cn(
+                  "flex h-8 cursor-default items-center gap-2 rounded-md px-2 text-sm outline-none select-none pointer-coarse:h-11 [&_svg]:size-4 [&_svg]:shrink-0",
+                  "data-highlighted:bg-surface-hover",
+                  item.destructive && "text-destructive"
+                )}
+              >
+                {item.icon}
+                <span className="flex-1">{item.label}</span>
+                {item.kbd && <Kbd>{item.kbd}</Kbd>}
+              </Menu.Item>
+            ))}
+          </Menu.Popup>
+        </Menu.Positioner>
+      </Menu.Portal>
+    </Menu.Root>
   )
 }
 

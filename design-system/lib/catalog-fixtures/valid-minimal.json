@@ -1,0 +1,13 @@
+{
+  "app": "creative-suite",
+  "schemaVersion": 1,
+  "revision": 0,
+  "updatedAt": "2026-11-15T10:00:00.000Z",
+  "writer": {
+    "app": "nata-sort",
+    "version": "2.7.0"
+  },
+  "files": {},
+  "collections": [],
+  "ext": {}
+}

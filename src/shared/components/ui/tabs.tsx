@@ -1,141 +1,63 @@
 import * as React from "react"
+import { Tabs as BaseTabs } from "@base-ui/react/tabs"
 
 import { cn } from "@/shared/lib/utils"
 
-// WAI-ARIA tabs pattern (automatic activation): one tab in the tab order, arrow
-// keys (either axis, so a vertical list works too) / Home / End move between tabs, and only the active panel is rendered.
-
-interface TabsContextValue {
-  value: string
-  select: (value: string) => void
-  idFor: (part: "tab" | "panel", value: string) => string
-}
-
-const TabsContext = React.createContext<TabsContextValue | null>(null)
-
-const useTabs = (): TabsContextValue => {
-  const context = React.useContext(TabsContext)
-  if (!context) throw new Error("Tabs components must be used inside <Tabs>")
-  return context
-}
-
-type TabsProps = Omit<React.ComponentProps<"div">, "defaultValue" | "onChange"> & {
-  value?: string
-  defaultValue?: string
-  onValueChange?: (value: string) => void
-}
+// Tabs on Base UI (design-system/components/Tabs): one tab in the tab order, arrow keys, Home and End
+// move between tabs (either axis), and only the active panel is rendered. A 2 px `accent-strong` line
+// marks the active tab and slides to the next one (a transform, not left/width; with "Reduce motion"
+// it jumps). Pass `orientation="vertical"` for a list beside the content.
 
 /** Tab set root. Controlled with `value`/`onValueChange`, or uncontrolled with `defaultValue`. */
-function Tabs({ className, value, defaultValue = "", onValueChange, ...props }: TabsProps) {
-  const [uncontrolled, setUncontrolled] = React.useState(defaultValue)
-  const current = value ?? uncontrolled
-  const baseId = React.useId()
-
-  const context = React.useMemo<TabsContextValue>(
-    () => ({
-      value: current,
-      select: next => {
-        if (value === undefined) setUncontrolled(next)
-        onValueChange?.(next)
-      },
-      idFor: (part, v) => `${baseId}-${part}-${v}`
-    }),
-    [current, value, onValueChange, baseId]
-  )
-
+function Tabs({
+  className,
+  onValueChange,
+  ...props
+}: Omit<React.ComponentProps<typeof BaseTabs.Root>, "onValueChange"> & {
+  onValueChange?: (value: string) => void
+}) {
   return (
-    <TabsContext.Provider value={context}>
-      <div data-slot="tabs" className={cn("flex flex-col gap-2", className)} {...props} />
-    </TabsContext.Provider>
+    <BaseTabs.Root
+      data-slot="tabs"
+      className={cn("flex flex-col gap-2", className)}
+      onValueChange={value => onValueChange?.(String(value))}
+      {...props}
+    />
   )
 }
 
-/** Container for the tab buttons; handles arrow-key navigation. */
-function TabsList({ className, onKeyDown, ...props }: React.ComponentProps<"div">) {
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    onKeyDown?.(e)
-    const tabs = [...e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]:not(:disabled)')]
-    const index = tabs.indexOf(document.activeElement as HTMLButtonElement)
-    if (index === -1) return
-    const target =
-      e.key === "ArrowRight" || e.key === "ArrowDown"
-        ? tabs[(index + 1) % tabs.length]
-        : e.key === "ArrowLeft" || e.key === "ArrowUp"
-          ? tabs[(index - 1 + tabs.length) % tabs.length]
-          : e.key === "Home"
-            ? tabs[0]
-            : e.key === "End"
-              ? tabs[tabs.length - 1]
-              : undefined
-    if (!target) return
-    e.preventDefault()
-    target.focus()
-    target.click()
-  }
-
+function TabsList({ className, children, ...props }: React.ComponentProps<typeof BaseTabs.List>) {
   return (
-    <div
+    <BaseTabs.List
       data-slot="tabs-list"
-      role="tablist"
-      className={cn(
-        "inline-flex h-8 w-fit items-center justify-center rounded-md border border-border bg-surface p-0.5 text-muted-foreground pointer-coarse:h-11",
-        className
-      )}
-      onKeyDown={handleKeyDown}
+      activateOnFocus
+      className={cn("relative flex items-center gap-1 border-b border-border", className)}
       {...props}
-    />
+    >
+      {children}
+      <BaseTabs.Indicator
+        data-slot="tabs-indicator"
+        className="pointer-events-none absolute z-0 bg-accent-strong transition-transform duration-(--dur-base) ease-(--ease-in-out) [transition-duration:calc(var(--dur-base)*var(--motion))] data-[orientation=horizontal]:bottom-0 data-[orientation=horizontal]:left-0 data-[orientation=horizontal]:h-0.5 data-[orientation=horizontal]:w-(--active-tab-width) data-[orientation=horizontal]:translate-x-(--active-tab-left) data-[orientation=vertical]:top-0 data-[orientation=vertical]:right-0 data-[orientation=vertical]:h-(--active-tab-height) data-[orientation=vertical]:w-0.5 data-[orientation=vertical]:translate-y-(--active-tab-top)"
+      />
+    </BaseTabs.List>
   )
 }
 
-type TabsTriggerProps = Omit<React.ComponentProps<"button">, "value"> & { value: string }
-
-/** A tab button that activates the panel with the same `value`. */
-function TabsTrigger({ className, value, onClick, ...props }: TabsTriggerProps) {
-  const tabs = useTabs()
-  const active = tabs.value === value
-
+function TabsTrigger({ className, ...props }: React.ComponentProps<typeof BaseTabs.Tab>) {
   return (
-    <button
-      type="button"
-      role="tab"
-      id={tabs.idFor("tab", value)}
-      aria-selected={active}
-      aria-controls={tabs.idFor("panel", value)}
-      tabIndex={active ? 0 : -1}
+    <BaseTabs.Tab
       data-slot="tabs-trigger"
-      data-state={active ? "active" : "inactive"}
       className={cn(
-        "relative inline-flex h-full flex-1 items-center justify-center gap-1.5 rounded-md px-2 text-[13px] font-medium whitespace-nowrap text-muted-foreground transition-[color,background-color,scale] duration-(--dur-slow) ease-(--ease) hover:text-foreground active:scale-[.97] disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-        "data-[state=active]:bg-surface-raised data-[state=active]:text-foreground",
+        "relative z-10 inline-flex h-(--control) items-center justify-center gap-1.5 rounded-md px-3 text-sm font-medium whitespace-nowrap text-muted-foreground outline-none transition-colors duration-(--dur-fast) ease-(--ease) hover:text-foreground data-active:text-foreground pointer-coarse:h-11",
         className
       )}
-      onClick={e => {
-        onClick?.(e)
-        tabs.select(value)
-      }}
       {...props}
     />
   )
 }
 
-type TabsContentProps = React.ComponentProps<"div"> & { value: string }
-
-/** The panel for one tab; rendered only while its tab is active. */
-function TabsContent({ className, value, ...props }: TabsContentProps) {
-  const tabs = useTabs()
-  if (tabs.value !== value) return null
-
-  return (
-    <div
-      role="tabpanel"
-      id={tabs.idFor("panel", value)}
-      aria-labelledby={tabs.idFor("tab", value)}
-      tabIndex={0}
-      data-slot="tabs-content"
-      className={cn("flex-1 text-sm outline-none", className)}
-      {...props}
-    />
-  )
+function TabsContent({ className, ...props }: React.ComponentProps<typeof BaseTabs.Panel>) {
+  return <BaseTabs.Panel data-slot="tabs-content" className={cn("outline-none", className)} {...props} />
 }
 
 export { Tabs, TabsList, TabsTrigger, TabsContent }

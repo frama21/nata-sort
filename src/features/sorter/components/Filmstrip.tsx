@@ -1,8 +1,12 @@
 import { useEffect, useRef } from "react"
 import { useTranslation } from "react-i18next"
+import { useVirtualizer } from "@tanstack/react-virtual"
 
 import { Thumbnail } from "./Thumbnail"
+import type { Marks } from "../utils/catalog-marks.utils"
 import { ScrollArea } from "@/shared/components/ui/scroll-area"
+import { cn } from "@/shared/lib/utils"
+import { useMediaQuery } from "@/shared/lib/useMediaQuery"
 import type { PhotoFile, SortedMapping } from "../types/sorter.types"
 
 interface FilmstripProps {
@@ -11,15 +15,20 @@ interface FilmstripProps {
   selectedKeys: Set<string>
   sortedPhotos: SortedMapping
   rawPreviewUrls: Map<string, string>
+  catalogMarks?: ReadonlyMap<string, Marks>
   getFolderMeta: (folderId: string | undefined) => { name: string; color: string } | null
   onOpen: (index: number) => void
-  onToggleSelect: (index: number, rangeSelect: boolean) => void
+  onSelect: (index: number, mode: "toggle" | "range") => void
+  className?: string
 }
 
 /**
- * A horizontally scrollable strip of thumbnails for quick navigation and
- * selection. Keeps the current photo centred in the strip. Works the same on
- * desktop and mobile (native horizontal scroll).
+ * The strip of thumbnails under the canvas (design-system/components/Filmstrip): it is for moving between
+ * photos. A click or tap goes to that photo, and the check button of an item (NATA exception) selects it; the one being viewed has a 2 px accent
+ * outline. It is 88 px high (64 px on phones) and as wide as the canvas column (it cancels the column's 12 px
+ * padding), sits at the bottom of it with a line above only, scrolls sideways, and keeps the current photo centred.
+ * The arrow keys move between photos through the viewer's own key handling.
+ * @returns The strip.
  */
 export const Filmstrip = ({
   photos,
@@ -28,30 +37,36 @@ export const Filmstrip = ({
   sortedPhotos,
   rawPreviewUrls,
   getFolderMeta,
+  catalogMarks,
   onOpen,
-  onToggleSelect
+  onSelect,
+  className
 }: FilmstripProps) => {
   const { t } = useTranslation()
   const viewportRef = useRef<HTMLDivElement>(null)
-  const currentRef = useRef<HTMLLIElement | null>(null)
-  const mounted = useRef(false)
+  // 108 px items (72 px on phones) and an 8 px gap: only the ones near the viewport are in the DOM.
+  const item = useMediaQuery("(min-width: 640px)") ? 108 : 72
+  // oxlint-disable-next-line react/incompatible-library -- the virtualizer is read inline each render, never memoized
+  const virtualizer = useVirtualizer({
+    horizontal: true,
+    count: photos.length,
+    getScrollElement: () => viewportRef.current,
+    estimateSize: () => item,
+    getItemKey: i => photos[i].key,
+    gap: 8,
+    paddingStart: 8,
+    paddingEnd: 8,
+    overscan: 8
+  })
 
   // Centre the current photo by scrolling the strip itself; scrollIntoView would also scroll
   // the page, shifting the viewer on every step when the strip is below the fold.
+  // Stepping is a keyboard action (100+ a day): the strip jumps, it never glides.
   useEffect(() => {
-    const root = viewportRef.current
-    const el = currentRef.current
-    if (!root || !el) return
-    const left =
-      root.scrollLeft +
-      el.getBoundingClientRect().left -
-      root.getBoundingClientRect().left -
-      (root.clientWidth - el.offsetWidth) / 2
-    // Glide while stepping; jump on first show and when the user asked for reduced motion.
-    const glide = mounted.current && !matchMedia("(prefers-reduced-motion: reduce)").matches
-    mounted.current = true
-    root.scrollTo({ left, behavior: glide ? "smooth" : "auto" })
-  }, [currentIndex])
+    if (currentIndex < photos.length)
+      virtualizer.scrollToIndex(currentIndex, { align: "center", behavior: "auto" })
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- the virtualizer object changes every render
+  }, [currentIndex, item])
 
   if (photos.length === 0) return null
 
@@ -59,24 +74,43 @@ export const Filmstrip = ({
     <ScrollArea
       orientation="horizontal"
       viewportRef={viewportRef}
-      className="w-full animate-fade-in rounded-md border border-border bg-surface"
+      viewportClassName="max-[719px]:[scrollbar-width:none]"
+      className={cn(
+        "-mx-3 mt-auto h-22 w-[calc(100%+1.5rem)] touch-pan-x animate-fade-in border-t border-border bg-surface max-sm:h-16 min-[720px]:-mb-3",
+        className
+      )}
     >
-      <ul aria-label={t("filmstrip.aria")} className="flex list-none gap-2 p-2">
-        {photos.map((photo, i) => (
-          <li key={photo.key} ref={i === currentIndex ? currentRef : undefined}>
-            <Thumbnail
-              photo={photo}
-              index={i}
-              size="sm"
-              isCurrent={i === currentIndex}
-              isSelected={selectedKeys.has(photo.key)}
-              folderMeta={getFolderMeta(sortedPhotos[photo.key])}
-              rawPreviewUrl={rawPreviewUrls.get(photo.key)}
-              onOpen={onOpen}
-              onToggleSelect={onToggleSelect}
-            />
-          </li>
-        ))}
+      <ul
+        role="listbox"
+        aria-orientation="horizontal"
+        aria-label={t("filmstrip.aria")}
+        className="relative h-full list-none"
+        style={{ width: virtualizer.getTotalSize() }}
+      >
+        {virtualizer.getVirtualItems().map(row => {
+          const photo = photos[row.index]
+          return (
+            <li
+              key={row.key}
+              role="presentation"
+              className="absolute top-2 left-0"
+              style={{ transform: `translateX(${row.start}px)` }}
+            >
+              <Thumbnail
+                photo={photo}
+                index={row.index}
+                size="sm"
+                isCurrent={row.index === currentIndex}
+                isSelected={selectedKeys.has(photo.key)}
+                folderMeta={getFolderMeta(sortedPhotos[photo.key])}
+                marks={catalogMarks?.get(photo.key)}
+                rawPreviewUrl={rawPreviewUrls.get(photo.key)}
+                onOpen={onOpen}
+                onSelect={onSelect}
+              />
+            </li>
+          )
+        })}
       </ul>
     </ScrollArea>
   )

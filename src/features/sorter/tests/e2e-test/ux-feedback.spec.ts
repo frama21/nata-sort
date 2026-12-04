@@ -30,14 +30,14 @@ const open = async (page: Page, files: Seed) => {
     },
     [FOLDER, files] as const
   )
-  await page.getByRole("button", { name: "Choose Photo Folder" }).click()
+  await page.getByRole("button", { name: "Open folder" }).click()
 }
 
 const addFolder = async (page: Page, name: string) => {
-  const input = page.getByLabel("Add Folder", { exact: true })
+  const input = page.getByRole("textbox", { name: "Add folder" })
   await input.fill(name)
   await input.press("Enter")
-  await expect(page.getByLabel(`Change shortcut for folder ${name}`)).toBeVisible()
+  await expect(page.getByRole("button", { name: `Sort to ${name}` })).toBeVisible()
 }
 
 test("a folder with nothing to sort explains why, and the message can be dismissed", async ({ page }) => {
@@ -49,7 +49,7 @@ test("a folder with nothing to sort explains why, and the message can be dismiss
 
   await alert.getByRole("button", { name: "Close" }).click()
   await expect(alert).toHaveCount(0)
-  await expect(page.getByRole("button", { name: "Choose Photo Folder" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Open folder" })).toBeVisible()
 })
 
 test("a photo that cannot be decoded shows an error with a working retry, not a broken image", async ({
@@ -61,7 +61,7 @@ test("a photo that cannot be decoded shows an error with a working retry, not a 
   ])
   await expect(page.getByRole("img", { name: "a_good.png" })).toBeVisible()
 
-  await page.getByRole("button", { name: "View b_bad.png" }).click()
+  await page.getByRole("option", { name: "b_bad.png" }).click()
   await expect(page.getByText("This file could not be displayed")).toBeVisible()
   const retry = page.getByRole("button", { name: "Try again" })
   await expect(retry).toBeVisible()
@@ -85,10 +85,10 @@ test("a sort that fails keeps the photo on screen so it can be retried", async (
     await root.removeEntry("Keep", { recursive: true })
   }, FOLDER)
 
-  await page.getByRole("button", { name: "Single" }).focus()
+  await page.getByRole("radio", { name: "Single" }).focus()
   await page.keyboard.press("1")
-  // Shown in the top bar and announced through the assertive live region.
-  await expect(page.getByRole("alert").filter({ hasText: "Failed to process the file" })).toHaveCount(1)
+  // A failure is a danger toast (not an indicator state), announced through the assertive live region.
+  await expect(page.getByText("Failed to process the file")).toHaveCount(1)
   await expect(page.getByRole("img", { name: "photo_1.png" })).toBeVisible()
   await expect(page.getByRole("img", { name: "photo_2.png" })).toHaveCount(0)
 })
@@ -107,7 +107,7 @@ test("closing the tab is only blocked while a write is in flight", async ({ page
       window.dispatchEvent(event)
       return event.defaultPrevented
     })
-  await expect(page.getByRole("banner").getByRole("status")).toHaveText("Saved")
+  await expect(page.locator("footer").getByRole("status")).toHaveText("Saved")
   expect(await wouldBlockUnload()).toBe(false)
 
   // Make writes slow enough to observe the in-flight window.
@@ -118,17 +118,17 @@ test("closing the tab is only blocked while a write is in flight", async ({ page
       return original.apply(this, args)
     }
   })
-  await page.getByRole("button", { name: "Single" }).focus()
+  await page.getByRole("radio", { name: "Single" }).focus()
   await page.keyboard.press("1")
   expect(await wouldBlockUnload()).toBe(true)
 
   await expect(page.getByRole("img", { name: "photo_2.png" })).toBeVisible()
-  await expect(page.getByRole("banner").getByRole("status")).toHaveText("Saved")
+  await expect(page.locator("footer").getByRole("status")).toHaveText("Saved")
   expect(await wouldBlockUnload()).toBe(false)
 })
 
-test("under reduced motion a loading spinner pulses instead of freezing", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" })
+test("with Reduce motion on, a loading spinner pulses instead of freezing", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("nata-sort-reduce-motion", "true"))
   await page.goto("/")
   const animation = await page.evaluate(() => {
     const el = document.createElement("div")

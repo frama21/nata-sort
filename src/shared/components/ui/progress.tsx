@@ -1,35 +1,40 @@
-import * as React from "react"
-
 import { cn } from "@/shared/lib/utils"
 
-type ProgressProps = Omit<React.ComponentProps<"div">, "role"> & {
-  /** Current value from 0 to `max`; `null` means indeterminate. */
-  value?: number | null
-  max?: number
-}
+// A progress bar with a label and a tabular percentage (design-system/components/Progress). The fill is
+// the app accent and moves by `transform` only. The label and the percentage are always there, so
+// progress never depends on colour alone.
 
-/** A `role="progressbar"` bar; give it an accessible name with `aria-label`. */
-function Progress({ className, value = null, max = 100, ...props }: ProgressProps) {
-  const percent = value === null ? 0 : Math.min(Math.max((value / max) * 100, 0), 100)
+/**
+ * The bar.
+ * @param props The component props.
+ * @param props.label Names the process; also the bar's accessible name.
+ * @param props.value Percent done, 0 to 100.
+ * @param props.className Extra classes for the wrapper.
+ * @returns The labelled bar.
+ */
+function Progress({ label, value, className }: { label: string; value: number; className?: string }) {
+  const percent = Math.round(Math.min(Math.max(value, 0), 100))
 
   return (
-    <div
-      data-slot="progress"
-      role="progressbar"
-      aria-valuemin={0}
-      aria-valuemax={max}
-      aria-valuenow={value ?? undefined}
-      className={cn(
-        "relative flex h-0.5 w-full items-center overflow-x-hidden rounded-full bg-foreground/15",
-        className
-      )}
-      {...props}
-    >
+    <div data-slot="progress" className={cn("flex min-w-0 flex-col gap-1", className)}>
+      <div className="flex items-baseline justify-between gap-2 text-sm">
+        <span>{label}</span>
+        <span className="text-xs text-muted-foreground tabular-nums">{percent}%</span>
+      </div>
       <div
-        data-slot="progress-indicator"
-        className="size-full flex-1 bg-accent transition-transform duration-(--dur-slow) ease-(--ease)"
-        style={{ transform: `translateX(-${100 - percent}%)` }}
-      />
+        role="progressbar"
+        aria-label={label}
+        aria-valuenow={percent}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        className="h-1 overflow-hidden rounded-[2px] bg-surface-hover"
+      >
+        <div
+          data-slot="progress-indicator"
+          className="h-full w-full origin-left rounded-[2px] bg-accent transition-transform duration-(--dur-base) ease-linear"
+          style={{ transform: `scaleX(${percent / 100})` }}
+        />
+      </div>
     </div>
   )
 }

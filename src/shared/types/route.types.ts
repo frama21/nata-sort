@@ -11,12 +11,12 @@ export interface FeatureRoute {
   lazy: () => Promise<{ Component: ComponentType }>
   /** i18n key of the document title while the route is active. */
   title?: string
+  /**
+   * Routes with the same `screen` are one screen: moving between them keeps the page mounted (no enter
+   * animation, no scroll or focus reset). Without it, each path is its own screen.
+   */
+  screen?: string
   /** When set, the route gets a link in the main navigation. Lower `order` comes first. */
   /** `label` is an i18n key. */
   nav?: { label: string; order?: number }
-}
-
-/** Shape every `features/<name>/routes.ts` module must export. */
-export interface FeatureRoutesModule {
-  routes: FeatureRoute[]
 }

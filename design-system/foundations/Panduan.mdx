@@ -1,0 +1,9 @@
+import { Meta, Markdown } from "@storybook/addon-docs/blocks"
+import readme from "../README.md?raw"
+import { Cover } from "./Tokens.tsx"
+
+<Meta title="Mulai/Panduan" />
+
+<Cover />
+
+<Markdown>{readme.replace(/^#\s+.*\n+/, "")}</Markdown>

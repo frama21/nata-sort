@@ -5,6 +5,10 @@
 > (teal), the mark and the screens are NATA's own**.
 >
 > Related: [DESIGN.md](DESIGN.md) · [ARCHITECTURE.md](ARCHITECTURE.md) · [SECURITY.md](SECURITY.md) · [PRINCIPLES.md](PRINCIPLES.md)
+>
+> **Migration target:** the suite guide in [`design-system/`](../design-system/README.md) (shared with RONA and
+> KALA). This document describes what is implemented today; where the two differ, the guide is where NATA is
+> heading. The guide is a synced copy: do not edit it in this repo.
 
 ## 1. Principles
 
@@ -18,7 +22,7 @@
 ## 2. Tokens
 
 Defined once in [`src/app/styles/tokens.css`](../src/app/styles/tokens.css) (`.dark` on `<html>`, set before first paint by
-`public/theme-init.js`) and mapped to Tailwind in `globals.css` (`@theme inline`). Components use tokens only.
+`src/app/theme-init.ts`) and mapped to Tailwind in `globals.css` (`@theme inline`). Components use tokens only.
 
 | Token | Dark | Light | Use |
 | --- | --- | --- | --- |
@@ -36,7 +40,7 @@ Defined once in [`src/app/styles/tokens.css`](../src/app/styles/tokens.css) (`.d
 - **Shape**: radius 6 / 8 / 12 / 16; `--shadow-e1` (popover, toast), `--shadow-e2` (dialog). Panels are flat.
 - **Motion**: `--dur-fast` 120 ms, `--dur-base` 180 ms, `--dur-slow` 280 ms, `--dur-xl` 460 ms (the welcome-to-workspace transition only); `--ease: cubic-bezier(.2,0,0,1)` for state changes, `--ease-out: cubic-bezier(.16,1,.3,1)` for entrances (spring-out feel), `--ease-in: cubic-bezier(.4,0,1,1)` for exits; press scales to 0.97. Entrance keyframes (`rise`, `page-enter`, `pop-in`, `slide-in-bottom`) live in `globals.css`.
 - **Focus**: `box-shadow: 0 0 0 2px var(--focus-inner), 0 0 0 4px var(--focus-outer)` on `:focus-visible`, on every element.
-- **Contrast**: `pnpm check:contrast` recomputes the WCAG 2.2 pairs (text ≥ 4.5, UI ≥ 3) in both themes and fails on any hex/rgb/hsl/oklch literal in components. The teal keeps ≥ 4.5:1 on `surface-1`, white/dark text ≥ 4.5:1 on top of it, and ≥ 3:1 on `canvas`, and sits ~180° away from `--danger` so a primary button never reads as destructive.
+- **Contrast**: `bun run check:contrast` recomputes the WCAG 2.2 pairs (text ≥ 4.5, UI ≥ 3) in both themes and fails on any hex/rgb/hsl/oklch literal in components. The teal keeps ≥ 4.5:1 on `surface-1`, white/dark text ≥ 4.5:1 on top of it, and ≥ 3:1 on `canvas`, and sits ~180° away from `--danger` so a primary button never reads as destructive.
 
 Folder colours are Tailwind palette classes stored in the project file (schema `"2.0"`), so they are unchanged; white text on the yellow/orange ones is a known contrast debt.
 

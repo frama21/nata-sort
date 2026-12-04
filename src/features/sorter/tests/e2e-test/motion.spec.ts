@@ -26,7 +26,7 @@ const seedProject = async (page: Page) => {
 
 const openProject = async (page: Page) => {
   await seedProject(page)
-  await page.getByRole("button", { name: "Choose Photo Folder" }).click()
+  await page.getByRole("button", { name: "Open folder" }).click()
   await expect(page.getByRole("img", { name: "photo_1.png" })).toBeVisible()
 }
 
@@ -45,53 +45,93 @@ test("while the app loads, a splash with the NATA mark and a moving bar is shown
   const splash = page.locator(".boot")
   await expect(splash).toHaveAttribute("role", "status")
   await expect(splash.locator("svg.boot-mark")).toBeVisible()
-  await expect(splash.locator(".boot-bar")).toHaveCSS("animation-name", "boot-slide")
+  await expect(splash.locator(".boot-bar, .boot-track")).toHaveCount(0) // the mark alone
 
   release()
-  await expect(page.getByRole("button", { name: "Choose Photo Folder" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Open folder" })).toBeVisible()
   await expect(splash).toHaveCount(0)
-})
-
-test("under reduced motion the splash bar pulses instead of sliding", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" })
-  await page.route("**/assets/index-*.js", () => new Promise(() => {})) // never loads
-  await page.goto("/", { waitUntil: "commit" })
-  await expect(page.locator(".boot-bar")).toHaveCSS("animation-name", "boot-pulse")
 })
 
 test("a dialog fades out instead of vanishing, and focus returns to its trigger", async ({ page }) => {
   await page.goto("/")
-  const trigger = page.getByRole("button", { name: "Help & settings" })
+  const trigger = page.getByRole("button", { name: "Settings" })
   await trigger.click()
-  const dialog = page.locator("dialog[open]")
+  const dialog = page.locator('[data-slot="dialog"]')
   await expect(dialog).toBeVisible()
+  await expect(dialog).toHaveAttribute("data-modal", "true")
 
-  // Closing flips `open` at once, but the dialog stays displayed while it transitions out.
-  const display = await dialog.evaluate(async (el: HTMLDialogElement) => {
-    el.close()
-    await new Promise(resolve => requestAnimationFrame(resolve))
-    return { open: el.open, display: getComputedStyle(el).display }
+  // Closing starts at once, but the popup stays mounted while it transitions out (~180 ms). The observer is
+  // installed (and awaited) before Escape, so a slow machine can't attach it after the transition ended.
+  await page.evaluate(() => {
+    const w = window as unknown as { __sawLeaving: boolean }
+    w.__sawLeaving = false
+    new MutationObserver((_, observer) => {
+      if (document.querySelector('[data-slot="dialog"][data-ending-style]')) {
+        w.__sawLeaving = true
+        observer.disconnect()
+      }
+    }).observe(document.body, { subtree: true, childList: true, attributes: true })
   })
-  expect(display).toEqual({ open: false, display: "block" })
-  await expect(page.locator("dialog[data-slot=dialog]").first()).toBeHidden()
+  await page.keyboard.press("Escape")
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { __sawLeaving: boolean }).__sawLeaving))
+    .toBe(true)
+  await expect(dialog).toHaveCount(0)
   await expect(trigger).toBeFocused()
 })
 
-test("under reduced motion a dialog closes instantly", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" })
+test("the shortcut legend is shown under the canvas, can be hidden, and comes back from Settings", async ({
+  page
+}) => {
+  await openProject(page)
+  const legend = page.getByRole("group", { name: "Main shortcuts" })
+  await expect(legend).toBeVisible()
+  await expect(legend).toContainText("Sort into a folder")
+
+  await page.getByRole("button", { name: "Hide shortcut hints" }).click()
+  await expect(legend).toHaveCount(0)
+  // The choice is remembered in this browser.
+  expect(await page.evaluate(() => localStorage.getItem("nata-sort-shortcut-hints"))).toBe("false")
+
+  await page.getByRole("button", { name: "Settings" }).click()
+  await page.getByRole("tab", { name: "Appearance" }).click()
+  await page.getByRole("switch", { name: "Show shortcut hints" }).click()
+  await page.keyboard.press("Escape")
+  await expect(legend).toBeVisible()
+})
+
+test("the Reduce motion switch in Settings stops slides and scales and survives a reload", async ({ page }) => {
   await page.goto("/")
-  await page.getByRole("button", { name: "Help & settings" }).click()
-  const display = await page.locator("dialog[open]").evaluate(async (el: HTMLDialogElement) => {
-    el.close()
-    await new Promise(resolve => requestAnimationFrame(resolve))
-    return getComputedStyle(el).display
-  })
-  expect(display).toBe("none")
+  const html = page.locator("html")
+  await expect(html).not.toHaveAttribute("data-reduce-motion", "true")
+  expect(await html.evaluate(el => getComputedStyle(el).getPropertyValue("--motion").trim())).toBe("1")
+
+  await page.getByRole("button", { name: "Settings" }).click()
+  await page.getByRole("tab", { name: "Appearance" }).click()
+  await page.getByRole("switch", { name: "Reduce animations" }).click()
+  await expect(html).toHaveAttribute("data-reduce-motion", "true")
+  expect(await html.evaluate(el => getComputedStyle(el).getPropertyValue("--motion").trim())).toBe("0")
+
+  // theme-init.ts puts it back before the first paint.
+  await page.reload()
+  await expect(html).toHaveAttribute("data-reduce-motion", "true")
+})
+
+test("the accent colour can be switched to another suite logo colour", async ({ page }) => {
+  await page.goto("/")
+  const html = page.locator("html")
+  await expect(html).toHaveAttribute("data-accent", "nata")
+  await page.getByRole("button", { name: "Settings" }).click()
+  await page.getByRole("tab", { name: "Appearance" }).click()
+  await page.getByRole("radio", { name: "Ember" }).click()
+  await expect(html).toHaveAttribute("data-accent", "rona")
+  await page.reload()
+  await expect(html).toHaveAttribute("data-accent", "rona")
 })
 
 test("a toast slides out before it is removed", async ({ page }) => {
   await openProject(page)
-  const input = page.getByLabel("Add Folder", { exact: true })
+  const input = page.getByRole("textbox", { name: "Add folder" })
   await input.fill("Keep")
   await input.press("Enter")
 
@@ -114,11 +154,11 @@ test("a toast slides out before it is removed", async ({ page }) => {
   await expect(toast).toHaveCount(0)
 })
 
-test("stepping to a photo that is still decoding keeps the previous one on screen, then fades the new one in", async ({
+test("stepping to a photo that is still decoding keeps the previous one on screen, then swaps to the new one", async ({
   page
 }) => {
   await openProject(page)
-  // The first photo counts as "shown" once its fade-in has finished.
+  // The first photo counts as "shown" once nothing is animating on it.
   await expect
     .poll(() => page.getByRole("img", { name: "photo_1.png" }).evaluate(el => el.getAnimations().length))
     .toBe(0)
@@ -134,10 +174,10 @@ test("stepping to a photo that is still decoding keeps the previous one on scree
     ;(window as unknown as { __release: () => void }).__release = release
   })
 
-  await page.getByRole("button", { name: "Single" }).focus()
+  await page.getByRole("button", { name: "Close project" }).focus()
   await page.keyboard.press("ArrowRight")
 
-  const viewer = page.locator("section", { has: page.getByText("photo_2.png", { exact: true }) })
+  const viewer = page.locator("section", { has: page.getByRole("img", { name: "photo_2.png" }) })
   // The photo that was on screen stays, with a (delayed) loading chip, and nothing blank or skeleton in between.
   await expect(viewer.locator("img[aria-hidden=true]")).toBeVisible()
   await expect(viewer.getByText("Loading…")).toBeVisible()
@@ -152,7 +192,7 @@ test("stepping to a photo that is still decoding keeps the previous one on scree
 
 test("opening a project lifts the start screen away while the workspace slides in", async ({ page }) => {
   await seedProject(page)
-  // The overlay lives ~300 ms, too short to poll for: watch the DOM from before the click.
+  // The overlay lives ~200 ms, too short to poll for: watch the DOM from before the click.
   const seen = page.evaluate(
     () =>
       new Promise<{ inert: boolean; text: boolean; left: boolean; right: boolean }>(resolve => {
@@ -165,7 +205,7 @@ test("opening a project lifts the start screen away while the workspace slides i
             clearTimeout(timer)
             resolve({
               inert: overlay.hasAttribute("inert"),
-              text: !!overlay.textContent?.includes("Choose Photo Folder"),
+              text: !!overlay.textContent?.includes("Open folder"),
               left: true,
               right: true
             })
@@ -173,11 +213,11 @@ test("opening a project lifts the start screen away while the workspace slides i
         }).observe(document.body, { subtree: true, childList: true, attributes: true })
       })
   )
-  await page.getByRole("button", { name: "Choose Photo Folder" }).click()
+  await page.getByRole("button", { name: "Open folder" }).click()
   expect(await seen).toEqual({ inert: true, text: true, left: true, right: true })
 
   await expect(page.locator(".animate-welcome-out")).toHaveCount(0)
-  await expect(page.getByRole("button", { name: "Choose Photo Folder" })).toHaveCount(0)
+  await expect(page.getByRole("button", { name: "Open folder" })).toHaveCount(0)
 })
 
 test.describe("on a short screen", () => {
@@ -186,14 +226,14 @@ test.describe("on a short screen", () => {
   test("the side panels scroll instead of squeezing their cards", async ({ page }) => {
     await openProject(page)
     for (const name of ["One", "Two", "Three"]) {
-      const input = page.getByLabel("Add Folder", { exact: true })
+      const input = page.getByRole("textbox", { name: "Add folder" })
       await input.fill(name)
       await input.press("Enter")
-      await expect(page.getByLabel(`Change shortcut for folder ${name}`)).toBeVisible()
+      await expect(page.getByRole("button", { name: `Sort to ${name}` })).toBeVisible()
     }
 
     for (const panel of [
-      page.getByRole("navigation", { name: "Sort Folders" }),
+      page.getByRole("navigation", { name: "Sort folders" }),
       page.getByRole("complementary", { name: "Photo details" })
     ]) {
       const result = await panel.evaluate(el => ({
@@ -207,7 +247,10 @@ test.describe("on a short screen", () => {
       expect(result.squeezed).toBe(false)
     }
     // The last control of the folders panel is reachable by scrolling.
-    await page.getByRole("button", { name: "Unsorted", exact: true }).scrollIntoViewIfNeeded()
-    await expect(page.getByRole("button", { name: "Unsorted", exact: true })).toBeInViewport({ ratio: 1 })
+    const unsorted = page
+      .getByRole("navigation", { name: "Sort folders" })
+      .getByRole("button", { name: "Unsorted", exact: true })
+    await unsorted.scrollIntoViewIfNeeded()
+    await expect(unsorted).toBeInViewport({ ratio: 1 })
   })
 })

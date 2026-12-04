@@ -1,0 +1,108 @@
+{
+  "version": "2.0",
+  "folders": [
+    {
+      "id": "d2753f72-3267-4c11-a667-62b003ece956",
+      "name": "Picks",
+      "shortcut": "1",
+      "color": "bg-folder-1",
+      "createdAt": 1795965381332
+    }
+  ],
+  "sortedPhotos": {
+    "IMG_0001.jpg": "d2753f72-3267-4c11-a667-62b003ece956",
+    "IMG_0003.jpg": "d2753f72-3267-4c11-a667-62b003ece956"
+  },
+  "moveMode": "copy",
+  "currentIndex": 0,
+  "operations": [
+    {
+      "photoName": "IMG_0001.jpg",
+      "folderId": "d2753f72-3267-4c11-a667-62b003ece956",
+      "folderName": "Picks",
+      "mode": "copy",
+      "success": true,
+      "timestamp": 1795965381572
+    },
+    {
+      "photoName": "IMG_0003.jpg",
+      "folderId": "d2753f72-3267-4c11-a667-62b003ece956",
+      "folderName": "Picks",
+      "mode": "copy",
+      "success": true,
+      "timestamp": 1795965381578
+    }
+  ],
+  "metadataCache": {
+    "IMG_0006.jpg": {
+      "fileSize": 1413,
+      "megapixels": 0,
+      "dimensions": {
+        "width": 160,
+        "height": 120
+      },
+      "isVideo": false
+    },
+    "IMG_0005.jpg": {
+      "fileSize": 1420,
+      "megapixels": 0,
+      "dimensions": {
+        "width": 160,
+        "height": 120
+      },
+      "isVideo": false
+    },
+    "IMG_0004.jpg": {
+      "fileSize": 1284,
+      "megapixels": 0,
+      "dimensions": {
+        "width": 160,
+        "height": 120
+      },
+      "isVideo": false
+    },
+    "IMG_0003.jpg": {
+      "fileSize": 1293,
+      "megapixels": 0,
+      "dimensions": {
+        "width": 160,
+        "height": 120
+      },
+      "isVideo": false
+    },
+    "IMG_0002.jpg": {
+      "fileSize": 1402,
+      "megapixels": 0,
+      "dimensions": {
+        "width": 160,
+        "height": 120
+      },
+      "isVideo": false
+    },
+    "IMG_0001.jpg": {
+      "fileSize": 1330,
+      "megapixels": 0,
+      "dimensions": {
+        "width": 160,
+        "height": 120
+      },
+      "isVideo": false
+    }
+  },
+  "stats": {
+    "totalPhotos": 6,
+    "sortedCount": 2,
+    "successOperations": 2,
+    "failedOperations": 0
+  },
+  "timestamp": 1795965382070,
+  "collectionSnapshots": {
+    "d2753f72-3267-4c11-a667-62b003ece956": {
+      "name": "Picks",
+      "fileIds": [
+        "cd45b944-1f44-457c-914e-3847b299f8cc",
+        "e8a29002-2769-43c1-ad05-eb61c2d7233d"
+      ]
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "type": "result",
+  "id": "a1",
+  "ok": false,
+  "error": {
+    "code": "NO_PROJECT",
+    "message": "Open a project first"
+  }
+}

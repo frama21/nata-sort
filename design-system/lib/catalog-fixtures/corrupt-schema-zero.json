@@ -1,0 +1,68 @@
+{
+  "app": "creative-suite",
+  "schemaVersion": 0,
+  "revision": 12,
+  "updatedAt": "2026-11-15T10:00:00.000Z",
+  "writer": {
+    "app": "rona-photo",
+    "version": "2.10.0"
+  },
+  "files": {
+    "3f1c2a9e-0b6d-4c4e-9a51-1d2e3f405162": {
+      "path": "2026/IMG_0001.jpg",
+      "size": 2481920,
+      "mtime": 1763200000000,
+      "fp": "2481920:9f2c1a7e:4b88d013:c01d5e22",
+      "rating": 4,
+      "colorLabel": "green",
+      "flag": "pick",
+      "keywords": [
+        "wedding",
+        "ceremony"
+      ]
+    },
+    "7a8b9c0d-1e2f-4a3b-8c4d-5e6f70819203": {
+      "path": "2026/IMG_0002.CR3",
+      "size": 31457280,
+      "mtime": 1763200060000,
+      "fp": "31457280:0a1b2c3d:4e5f6071:8293a4b5",
+      "rating": 0,
+      "colorLabel": null,
+      "flag": null,
+      "keywords": []
+    },
+    "c0ffee00-1234-4abc-8def-0123456789ab": {
+      "path": "video/clip.mp4",
+      "size": 10485760,
+      "mtime": 1763200120000,
+      "fp": "10485760:aa11bb22:cc33dd44:ee55ff66",
+      "rating": 2,
+      "colorLabel": "purple",
+      "flag": "reject",
+      "keywords": [
+        "b-roll"
+      ],
+      "missing": true
+    }
+  },
+  "collections": [
+    {
+      "id": "col-1",
+      "name": "Pilihan klien",
+      "fileIds": [
+        "3f1c2a9e-0b6d-4c4e-9a51-1d2e3f405162",
+        "7a8b9c0d-1e2f-4a3b-8c4d-5e6f70819203"
+      ],
+      "createdAt": "2026-11-15T09:00:00.000Z"
+    }
+  ],
+  "ext": {
+    "rona-photo": {
+      "migratedFromImages": true
+    },
+    "future-tool": {
+      "anything": 1
+    }
+  },
+  "futureTopLevelKey": "dipertahankan"
+}

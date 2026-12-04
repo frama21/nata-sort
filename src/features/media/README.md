@@ -11,7 +11,7 @@ Everything about reading media files, with no UI and no routes:
 | | |
 | --- | --- |
 | **Routes** | none |
-| **Public API** | `index.ts`: `getFileFormatInfo`, `isSupportedImage`, `isPreviewable`, `extractMetadata`, `parseCaptureDate`, `format*` helpers, `decodeRawImage`, `decodeRawThumbnail`, types `FileFormatConfig`, `PhotoMetadata` |
+| **Public API** | `index.ts`: `getFileFormatInfo`, `isSupportedImage`, `extractMetadata`, `parseCaptureDate`, `format*` helpers, `decodeRawImage`, `decodeRawThumbnail`, types `FileFormatConfig`, `PhotoMetadata` |
 | **Depends on** | `exifreader`, `mediainfo.js`, `libraw-wasm` |
 | **Depended on by** | `sorter` (required) |
 

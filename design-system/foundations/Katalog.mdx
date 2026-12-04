@@ -1,0 +1,142 @@
+import { Meta } from "@storybook/addon-docs/blocks"
+
+<Meta title="Fondasi/Katalog" />
+
+# Katalog bersama
+
+Rating, label warna, penanda, kata kunci, dan koleksi disimpan satu kali di `.creative-suite.json` di root folder project. Ketiga app membaca file yang sama, jadi foto yang diberi bintang di NATA langsung berbintang di RONA dan KALA. Tipe lengkapnya ada di `lib/catalog-schema.ts` (v1).
+
+## Isi file
+
+- **Data bersama saja:** rating 0 sampai 5, `colorLabel` (merah, kuning, hijau, biru, ungu), `flag` (`pick`, `reject`, atau kosong), `keywords`, `collections`, dan identitas file. Data khusus app (edit RONA, timeline KALA, operasi NATA) tetap di DB app masing-masing.
+- **Identitas file** adalah `fileId` dengan `fp` (fingerprint: ukuran + hash tiga sampel 64 KB: awal, tengah, akhir). `path` hanya petunjuk. Dengan ini file yang dipindah atau diganti nama ketemu lagi.
+- **`revision`** naik 1 tiap tulis. Kunci tak dikenal (`ext`) dipertahankan.
+
+## Aturan tulis
+
+1. Sebelum menulis: baca ulang file, bandingkan `revision`, gabungkan perubahan sendiri, lalu tulis `revision + 1` secara atomik, dengan `.creative-suite.json.bak` dari file lama yang valid. Tanpa file lock.
+2. File rusak atau `schemaVersion` tak dikenal **tidak pernah ditimpa**: buka read-only dan pulihkan dari `.bak` atau karantina `.creative-suite.corrupt-<waktu>.json`.
+3. Semua app boleh membuat file ini bila belum ada. Tidak ada app pemilik.
+4. File yang tidak ditemukan ditandai `missing`; metadatanya tidak dihapus. Bila ada lebih dari satu kandidat dengan `fp` sama, tandai ambigu dan tanya user.
+
+## Peran tiap app
+
+| App | Baca | Tulis | Keterangan |
+| --- | --- | --- | --- |
+| NATA | ya | ya | Sortir, rating, label, penanda, filter; mencatat file yang dipindahkan lewat fingerprint; tiap folder sortir dicatat sebagai koleksi |
+| RONA | ya | ya | Migrasi sekali dari `images[]` dan koleksinya; boleh menulis XMP Rating dan Label untuk Lightroom; mencatat asal file hasil ekspor (`source`) |
+| KALA | ya | ya | Media Bin: tanda katalog di kartu aset, diubah lewat CatalogMarks dengan mouse/sentuh (tanpa pintasan katalog); filter dan urut menurut tanda; koleksi katalog (lihat, buat, ganti nama, hapus, tambah, keluarkan) |
+
+## Koleksi folder NATA
+
+Tiap folder sortir NATA dicatat sebagai satu koleksi, supaya app lain bisa menampilkan "foto di folder X". Katalog adalah sumber kebenaran: koleksi ini boleh diubah di app mana pun, dan NATA mengikutinya di disk.
+
+- **Tautan:** `id` koleksi = id folder NATA (UUID tetap), `name` = nama direktori. Anggota = file di direktori folder itu (tingkat pertama): mode Copy memakai salinannya, mode Cut memakai file yang dipindah. Path entrinya `Folder/nama.jpg`.
+- **Entri salinan:** saat entri salinan pertama kali dibuat, rating, label, penanda, dan kata kunci disalin dari entri aslinya (satu entri lain dengan `fp` sama). Setelah itu keduanya berdiri sendiri.
+- **NATA menulis** saat menyortir (masuk), urungkan (keluar), menyortir ulang ke folder lain (pindah koleksi), menambah folder (koleksi kosong), dan menghapus folder (koleksi dihapus). Folder lama tanpa koleksi dicatat sekali saat project dibuka, dari isi direktorinya.
+- **NATA membaca** saat project dibuka. NATA menyimpan salinan terakhir yang sinkron di DB-nya sendiri, lalu membandingkannya dengan katalog:
+  - nama koleksi berubah → direktori di disk di-rename;
+  - koleksi dihapus → folder dikeluarkan dari daftar folder sortir (direktori dan file tetap di disk);
+  - anggota ditambah → file disalin (Copy) atau dipindah (Cut) ke direktori folder, tanpa menimpa;
+  - anggota dikeluarkan:
+    - Cut: file dipindah kembali ke root;
+    - Copy: salinan dihapus bila aslinya (`fp` sama) ada di root, atau dipindah ke root bila tidak ada.
+- File yang ditaruh ke direktori lewat OS (tidak ada di salinan terakhir maupun di koleksi) menjadi anggota baru, bukan dianggap dikeluarkan.
+- Semua perubahan itu ditampilkan dulu di ConfirmDialog "Perubahan dari app lain". Dialog ini wajib: "Apply" menerapkan semuanya lalu project diindeks ulang; batal ("Close project", Escape) menutup project tanpa mengubah apa pun dan kembali ke halaman awal. Project tidak dipakai selama katalog dan disk belum sama.
+- App lain (RONA) yang pernah melihat sebuah koleksi di katalog dan kini tidak menemukannya wajib ikut menghapusnya, bukan menulisnya kembali.
+- **Isi milik app lain di direktori folder sortir** (subfolder, file non-media, file yang tidak dimasukkan NATA) tidak pernah dihapus NATA:
+  - menghapus folder sortir hanya menghapus file milik NATA (salinan di mode Copy, atau mengembalikan file ke root di mode Cut, seperti sekarang); direktori dihapus dari disk hanya bila setelah itu kosong; bila masih ada isi lain, direktori dibiarkan dan satu Toast info menyebutkannya ("Folder X still holds N other items, so it was kept on disk");
+  - membuat folder sortir dengan nama direktori yang sudah ada di root (bukan folder sortir NATA, mis. `media/` KALA) tidak diam-diam memakainya: Toast error "A folder named X already exists in the project", folder tidak dibuat;
+  - mengganti nama folder sortir yang berisi subfolder memindahkan seluruh isinya (rekursif) ke direktori baru, lalu menghapus direktori lama yang sudah kosong.
+
+- **MCP** (lihat Fondasi/MCP): server MCP yang menulis tanda tanpa tab menulis sebagai app-nya sendiri (`writer.app` = `nata-sort`/`rona-photo`/`kala-video`) dengan aturan tulis yang sama; lewat tab, tanda ditulis oleh app seperti dari UI.
+
+## Batas impor folder (E3-2, E3-3)
+
+- RONA mengimpor sampai 10.000 foto per project, KALA sampai 10.000 file media dengan kedalaman folder sampai 8. File di atas batas tidak diimpor; satu Toast info memberi tahu jumlahnya ("N files were not imported (limit M)"). Tidak pernah terpotong diam-diam.
+- Folder dikenali dari jenis entri (`kind === "directory"`), bukan dari titik di nama: `v1.2/` tetap ditelusuri.
+- Menyeret folder project ke halaman awal sama dengan "Buka folder": folder itu menjadi project folder (katalog dibaca, subfolder NATA ikut), bukan disalin ke penyimpanan browser. Menyeret file lepas tetap menyalinnya ke project baru di penyimpanan browser.
+
+## Asal file (E3-5)
+
+- Entri file boleh punya `source: { path, fp, app }`: file ini dibuat dari file lain oleh app `app` (id penulis, mis. `rona-photo`). `path` dan `fp` adalah milik file sumber saat file ini dibuat. Field ini aditif di schema 1; app lama mempertahankannya lewat aturan kunci tak dikenal.
+- **RONA menulisnya** saat mengekspor ke dalam folder project (tujuan "Next to the original" atau folder lain di dalam project): satu entri baru untuk file hasil ekspor (path relatif root, `fp` file hasil) dengan `source` = foto asal. Rating, label, penanda, dan kata kunci disalin dari foto asal sekali, lalu keduanya berdiri sendiri. Ekspor ke Downloads atau ke luar folder project tidak menulis katalog.
+- Ekspor ulang ke path yang sama memperbarui entri itu (`fp`, `size`, `mtime`, `source`) tanpa menimpa tanda yang sudah diubah user di file hasil.
+- `source` tidak pernah dihapus atau diubah app lain; NATA mempertahankannya saat memindah atau menyalin file. Bila file sumber hilang atau dipindah, tautan tetap disimpan dan ditampilkan sebagai teks biasa.
+- **Tampil:** baris "From" di kelompok File MetadataPanel (RONA panel info, KALA panel info aset), lihat README MetadataPanel. NATA tidak menampilkannya.
+
+## Pintasan katalog (NATA dan RONA)
+
+- **Rating:** Shift + 1 sampai 5 (tekan lagi untuk melepas), Shift + 0 mengosongkan.
+- **Label warna:** Shift + 6 merah, Shift + 7 kuning, Shift + 8 hijau, Shift + 9 biru (tekan lagi untuk melepas). Ungu lewat pilihan Label di kelompok Katalog (MetadataPanel; di NATA panel Katalog di panel kiri).
+- **Penanda:** P dipilih, X ditolak (tekan lagi untuk melepas).
+- Dicocokkan lewat `KeyboardEvent.code`, aktif saat item media dipilih, tidak saat mengetik di kolom isian.
+- **Tambahan RONA** (pintasan lama gaya Lightroom, tetap ada karena fitur tidak dihapus): angka 1 sampai 5 tanpa Shift memberi rating, 6 sampai 9 tanpa Shift memberi label, 0 memberi label ungu (hanya di Library; di Develop 0 adalah zoom fit), U melepas penanda. Shift + angka di atas tetap berlaku di RONA. NATA tidak memakainya karena angka tanpa Shift milik folder.
+- KALA tidak memakai pintasan ini (J, K, L kontrol putar, dan tombol lain milik timeline): tanda diubah lewat CatalogMarks di panel info aset Media Bin, dengan mouse atau sentuh.
+
+## Tampil di UI
+
+Rating, label, dan penanda ditampilkan oleh komponen CatalogMarks (kolom Non-primitif) pada thumbnail (grid, filmstrip, media bin) dan diubah lewat kelompok Katalog di MetadataPanel (mouse dan sentuh); NATA menaruh kelompok itu sebagai panel Katalog di panel kerja kiri, di bawah Folder sortir (lihat MetadataPanel). Pratinjau besar tidak memuat tanda. Katalog yang kosong tidak memunculkan penanda apa pun.
+
+Pintasan folder lama yang bentrok dengan pintasan katalog (P, X): saat project dibuka, pintasan folder itu dilepas (folder tetap ada) dan satu Toast info memberi tahu folder mana yang perlu pintasan baru.
+
+## Kontrak dan fixture (E2-1, E2-2)
+
+- **Skema:** `lib/catalog-schema.ts` (tipe), `lib/catalog.schema.json` (JSON Schema 2020-12 untuk alat lain), contoh lengkap `lib/catalog-fixtures/valid-full.json`.
+- **Implementasi acuan:** `lib/catalog-reference.ts`, TypeScript murni tanpa dependensi: `catalogStatus(text)` dan `mergeCatalog(base, mine, disk)`. App boleh menyalinnya atau menulis sendiri (zod di KALA); yang mengikat adalah fixture.
+- **Fixture:** `lib/catalog-fixtures/cases.json` memetakan tiap file ke hasil yang wajib sama di tiga app:
+  - `valid`: boleh dibaca dan ditulis.
+  - `readonly`: `schemaVersion` lebih baru dari yang dikenal app; baca saja, jangan pernah tulis.
+  - `corrupt`: JSON rusak atau bentuk salah; jangan timpa, buka read-only, pulihkan dari `.bak` atau karantina `.creative-suite.corrupt-<waktu>.json`.
+  - `merge`: gabung tiga arah; `mergeCatalog(base, mine, disk)` harus sama persis dengan `expected`.
+- **Aturan gabung:** perubahan saya (mine dibanding base, yang saya baca) menang per field; field yang tidak saya ubah diambil dari disk; file atau koleksi yang saya hapus tetap terhapus bila disk tidak mengubahnya; hasil `revision = disk.revision + 1`; `ext` dari disk ditimpa kunci milik saya. Kata kunci digabung per field (yang terakhir menang).
+- **Kunci tak dikenal** di tingkat atas, di `ext`, dan di versi skema lebih baru tidak membuat file rusak dan wajib dipertahankan saat tulis ulang.
+- **Cek di panduan:** `pnpm catalog` menjalankan implementasi acuan pada semua fixture. Tiap app menjalankan fixture yang sama di tes unitnya sendiri.
+
+## Fingerprint (E2-3)
+
+- `fp = "${size}:${h(awal)}:${h(tengah)}:${h(akhir)}"`. Sampel 64 KB di offset `0`, `floor((size − 64K) / 2)`, `size − 64K` (minimal 0; panjang `min(64K, size)`), jadi file di bawah 192 KB punya sampel yang tumpang tindih dan tetap deterministik. `h` = 8 hex pertama SHA-256 sampel (WebCrypto `crypto.subtle`). Contoh: file kosong `0:e3b0c442:e3b0c442:e3b0c442`.
+- Hash penuh (`fullHash`, SHA-256 hex seluruh isi) hanya untuk memecah kandidat yang `fp`-nya sama.
+- Acuan: `fingerprint()` dan `fullHash()` di `lib/catalog-reference.ts`; fixture `lib/catalog-fixtures/fingerprint-cases.json` (byte dibuat dari rumus di file itu). Tiap app wajib menghasilkan `fp` dan `fullHash` yang sama.
+
+## Mencocokkan file saat folder dibuka
+
+- Path masih ada: tetap (hapus tanda `missing`). Path hilang: cari kandidat dengan `fp` sama. Satu kandidat = path diperbarui; nol = `missing: true` (metadata dipertahankan); lebih dari satu = ambigu (dipertahankan, tidak ditebak), user ditanya.
+- Hemat: `fp` hanya dihitung untuk kandidat yang ukurannya sama dengan entri yang path-nya hilang. Katalog boleh malas: entri dibuat saat file pertama kali diberi data katalog atau dipindahkan oleh app, bukan dengan menghitung fingerprint seluruh folder saat dibuka.
+- Kumpulan kandidat mengikuti struktur project app (NATA: root dan folder sortir tingkat pertama).
+- Pertanyaan ambigu: Dialog "Which file is \{path lama\}?" berisi grup radio, satu baris per kandidat (baris 40 px, path 13 px terpotong di tengah, ukuran dan tanggal 12 px `fg-muted` sebagai dua teks terpisah berjarak 12 px, tanpa titik tengah; tanggal memakai format tanggal app). Memilih baris hanya memilih; aksi: "Decide later" (`text`), "None of these" (`outlined`, tetap `missing`), dan "Use this file" (`flat` aksen, nonaktif sampai satu baris dipilih). Satu dialog untuk semua entri ambigu, satu per satu.
+- v1: katalog `corrupt` atau `readonly` dibuka hanya baca dengan satu Toast info; tombol pulihkan dari `.bak` menyusul. Gagal menulis katalog tidak pernah menggagalkan aksi utama app (sortir, simpan).
+
+## Koleksi lintas app (E2-7)
+
+- Koleksi yang dibuat di satu app terlihat di semua app yang membuka folder yang sama: RONA dan KALA bisa membuat, mengganti nama, menghapus, menambah, dan mengeluarkan anggota; NATA menulis koleksi folder sortirnya (lihat "Koleksi folder NATA").
+- Tiap app menggabung koleksi tiga arah terhadap keadaan saat sinkron terakhir: perubahan app sendiri dikirim, perubahan app lain diambil, anggota yang filenya belum dikenal app tidak pernah dibuang. Sinkron berjalan satu per satu.
+- Anggota dicocokkan lewat `path` relatif terhadap root project (lalu `fp` bila path hilang). KALA tidak menyalin atau memindah file karena koleksi; aset yang ia salin ke `media/` adalah file lain dengan entri sendiri.
+
+## Mengikuti app lain yang sedang terbuka
+
+- App membaca ulang katalog saat project dibuka dan saat jendela kembali terlihat (`visibilitychange`). Perubahan app lain diterapkan diam-diam ke tanda dan koleksi; bila revisi baru ditulis app lain sejak baca terakhir, satu Toast info "Katalog diperbarui oleh {app}" (sekali per kembali fokus).
+- NATA tetap memakai dialog wajib "Perubahan dari app lain" untuk koleksi foldernya (perubahan di disk).
+
+## Rusak, cadangan, dan pemulihan (E2-8)
+
+- `readonly` (skema lebih baru): satu Toast info sekali per project, tanda tetap tampil tapi tidak bisa diubah. Tidak ada aksi.
+- `corrupt`: Banner danger di atas area kerja (lihat README Banner, "Katalog rusak"), bukan Toast. Aksi:
+  - **Pulihkan dari cadangan** bila `.creative-suite.json.bak` valid: file rusak dulu disalin ke `.creative-suite.corrupt-<waktu>.json` (karantina, tidak dihapus), lalu isi `.bak` ditulis sebagai katalog dan dibaca ulang.
+  - **Mulai katalog baru** bila tidak ada cadangan valid: file rusak dikarantina sama, lalu katalog kosong dibuat pada tulis berikutnya.
+  - Selama banner tampil, katalog hanya dibaca (tidak ada yang ditulis). Gagal memulihkan: Toast error, banner tetap.
+- Konflik tulis bersamaan tidak perlu ditanya: gabung per field dan per koleksi (aturan di atas). Yang ditanya hanya file ambigu (dialog "Which file is…").
+
+## Kompatibilitas versi (E2-9)
+
+- Tiap app menguji: kunci tak dikenal di tingkat atas, di entri file, dan di koleksi dipertahankan saat menulis ulang; katalog `schemaVersion` lebih baru tidak pernah ditulis (juga tidak `.bak`-nya); app versi lama yang membaca file versi baru tidak mengubahnya.
+
+## HP: pemilih folder dan OPFS (E2-10, E2-13)
+
+- Diuji 2026-11-29 di Chrome 158 Android (Galaxy Note10): `showDirectoryPicker` ada dan membuka pemilih folder sistem. Baca-tulis file, subfolder, dan file bertitik (`.creative-suite.json`) berjalan, jadi katalog bersama juga bekerja di HP lewat folder yang sama.
+- Izin tulis di HP hanya selama tab situs masih terbuka: membuka ulang project memakai layar "Lanjutkan project" (izin diminta lagi lewat klik).
+- `FileSystemHandle.move()` ada tetapi gagal (`InvalidStateError`) di folder HP: app wajib menangkap kegagalan itu dan memakai salin-lalu-hapus (pindah file) atau buat-folder-baru-lalu-pindah-isi (ganti nama folder).
+- Fitur dideteksi dengan `"showDirectoryPicker" in window`, bukan dengan jenis pointer atau lebar layar.
+- **iOS Safari** (WebKit) tidak punya `showDirectoryPicker`: tidak ada katalog bersama antar app di iPhone/iPad. RONA dan KALA bekerja dengan project OPFS (katalog per app); NATA tidak bisa dipakai dan menampilkan pesan browser tidak didukung. Diuji lewat Playwright WebKit profil iPhone (bukan perangkat nyata).
+- Contoh folder project lengkap untuk tes ada di `lib/suite-fixture/` (lihat README-nya).
+- Project di penyimpanan browser (OPFS, RONA dan KALA "Proyek baru"): katalog disimpan di root folder project OPFS dengan aturan yang sama, tetapi hanya terlihat oleh app itu (OPFS per origin). Berbagi antar app hanya lewat folder.

@@ -41,6 +41,23 @@ the [File System Access API](https://developer.mozilla.org/en-US/docs/Web/API/Fi
 - **Auto-persisted project state** — folders, sort mappings, mode, and the
   recent operation log are saved to `.nata-sort-db.json` inside the chosen
   folder and restored on the next visit.
+- **Shared catalog** — ratings, labels and flags live in `.creative-suite.json`, which RONA and KALA read
+  too. Each sort folder is a collection there (its members are the files in the folder), so RONA shows
+  "photos in folder X". When another app renamed, deleted or changed such a collection, NATA shows the
+  changes on open and applies them to the folders on disk once confirmed (closing the dialog closes the
+  project); a copy is deleted only when its identical original is at the root. NATA follows the other
+  apps while it is open: when the window comes back it reads the catalog again, updates the marks and
+  shows "Catalog updated by RONA". A damaged catalog shows a banner with one action, "Restore from
+  backup" (a valid `.creative-suite.json.bak`) or "Start a new catalog"; the damaged file is first copied
+  to `.creative-suite.corrupt-<time>.json`, never deleted. A catalog from a newer version is only read,
+  and keys NATA does not know are kept when it writes.
+- **Filter bar** — above the grid and the filmstrip: minimum rating, colour labels (several), flag and
+  Unsorted, with "12 of 240" and Reset. Filters only narrow the view: arrows, folder shortcuts, `U` and
+  the selection follow the photos in view, and a photo you just marked stays until you move on. The
+  filter is kept per project on this device, not in the catalog.
+- **Phones** — folders open with the system folder picker (Chrome on Android); a handle whose `move()`
+  fails falls back to copy-then-delete. NATA has no browser-storage (OPFS) project mode, so the shared
+  catalog lives in the folder you pick.
 - **Filename-collision safe** — copies/moves never silently overwrite; a
   `_1`, `_2`, … suffix is added when a name already exists.
 - **Installable PWA** — install to your desktop/home screen and keep working
@@ -59,31 +76,93 @@ the [File System Access API](https://developer.mozilla.org/en-US/docs/Web/API/Fi
 | `U`            | Jump to next unsorted photo |
 | `Ctrl/Cmd + Z` | Undo last action            |
 | `Ctrl/Cmd + A` | Select all (grid view)      |
+| `Shift + 1`–`5` / `Shift + 0` | Rate 1–5 (again clears) / clear rating |
+| `Shift + 6`–`9` | Color label red, yellow, green, blue (purple in the info panel menu) |
+| `P` / `X`      | Mark picked / rejected (again clears) |
 
 (Shortcuts are ignored while typing in a text field.)
+
+## Suite workflow
+
+NATA is the first of three apps that share one project folder (Help > Suite workflow shows this in the app). Ratings, labels, flags and collections travel with the folder.
+
+1. **NATA, Sort** (you are here): open the shoot folder and sort photos and videos into folders; rate, label and flag them.
+2. **RONA, Edit**: open the same folder; every photo and NATA's folders are already there. Edit and export next to the originals.
+3. **KALA, Video**: open the same folder; folders become bins with their marks. Build the timeline and export.
+4. **Claude Code (optional)**: let Claude sort, edit and export through Settings > MCP on a computer.
+
+## Using with Claude Code
+
+NATA ships an [MCP](https://modelcontextprotocol.io) server so Claude Code can sort for you: list photos, mark them,
+make sorting folders, copy or move photos, and undo. It runs on your computer only (desktop). Nothing is uploaded.
+
+1. Install dependencies once (`bun install`).
+2. Add the server to your agent. Easiest: open NATA, go to **Settings > MCP** and press the copy button in
+   **Connect an AI agent**, then paste it into `.mcp.json` at the root of your workspace (Claude Code). It is always
+   `npx -y <app address>/mcp` (a small launcher that fetches the latest server on each start), on the hosted app and in
+   dev alike: `bun run build` makes the package as `dist/mcp`, and `bun run dev` serves the same package at `/mcp`
+   (e.g. `npx -y http://localhost:5173/mcp`). From a clone you can also run the server directly:
+
+   ```json
+   {
+     "mcpServers": {
+       "nata": { "command": "node", "args": ["nata-sort/mcp/server.ts"] }
+     }
+   }
+   ```
+
+   (Node 24 runs the TypeScript file directly. `bun run mcp` does the same from this folder.)
+3. Open NATA, open a project, then **Settings > MCP** and turn on **Allow Claude Code to control NATA**. The status
+   turns to **Connected**. The copied config adds `NATA_MCP_PORT` when you change the port; copy it again after NATA updates.
+4. Ask Claude, for example: *"Sort every photo rated 4 or more into a folder called Picks"* or *"Separate rejected photos"*.
+
+What it does through the open tab is the same as the buttons and shortcuts: the screen updates and **Undo** works. It
+asks you to confirm (a prompt in Claude Code) before it moves photos (Cut), deletes a sort folder, or sorts more than 20
+photos at once. Copy of up to 20 photos, marks and new folders need no confirmation. If your client cannot ask, those
+actions are refused. Every call is logged in `.nata-sort-mcp-log.jsonl` in the project folder (the last 1,000 lines).
+
+Without a tab open, `list_folders`, `list_photos` and `set_marks` also work on a project folder on disk
+(`project_path`); marks are written to the shared catalog `.creative-suite.json` with the same rules as the app.
+Sorting always needs the tab.
+
+| Setting | Default | Notes |
+| --- | --- | --- |
+| Port | `41174` | The server reads `NATA_MCP_PORT`; set the same number in Settings > MCP. |
+| Allowed origins | the NATA domain and `http://localhost:5174` | `NATA_MCP_ORIGINS` (comma separated) adds more. |
+| Call timeout | 120 s | `MCP_CALL_TIMEOUT_MS`; long calls report progress and keep going. |
+
+Tools: `get_status`, `list_folders`, `list_photos`, `set_marks`, `plan_sort`, `sort_photos`, `set_move_mode`,
+`create_folder`, `delete_folder`, `undo`; resource `nata://project`; prompts "Sort by rating" and "Separate rejected
+photos". Details and the security model: [docs/SECURITY.md](docs/SECURITY.md).
+
+When the project database `.nata-sort-db.json` is changed by something else (another program, a text editor), NATA
+reloads the project in place when the window comes back and says so; if it has unsaved changes it asks you instead
+(**Reload** or **Keep mine**).
 
 ## Tech stack
 
 React 19 · TypeScript (strict) · Vite · React Router · Tailwind CSS v4 · Zustand · i18next ·
-ExifReader · mediainfo.js · libraw-wasm · vite-plugin-pwa. UI primitives are
-in-house components in `src/shared/components/ui` (native `<dialog>`, ARIA tabs,
-…), with no Radix or shadcn dependency. Tests: Vitest + React Testing Library +
+ExifReader · mediainfo.js · libraw-wasm · vite-plugin-pwa. UI primitives live in
+`src/shared/components/ui`: Dialog, Tooltip, Menu, Checkbox and Switch are built on
+[Base UI](https://base-ui.com) (`@base-ui/react`), styled to the suite guide in
+[`design-system/`](design-system/README.md); the rest are small in-house components, with no Radix or
+shadcn dependency. Tests: Vitest + React Testing Library +
 Playwright. Production server: nginx, configured inside the
 [`Dockerfile`](Dockerfile) (see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)).
 
 ## Getting started
 
-Requires Node 22.23.4+ and pnpm 12+.
+Requires Node 22.23.4+ and bun 1.4.5+.
 
 ```bash
-pnpm install
-pnpm dev                  # start the dev server
-pnpm build                # typecheck + production build
-pnpm preview              # preview the production build
-pnpm lint                 # ESLint (incl. JSDoc warnings and import boundaries)
-pnpm format:check         # Prettier
-pnpm typecheck            # tsc -b
-pnpm check:architecture   # module boundaries on resolved paths + import cycles
+bun install
+bun run dev                  # start the dev server
+bun run build                # typecheck + production build
+bun run preview              # preview the production build
+bun run lint                 # oxlint (JSDoc, React rules, import boundaries; warnings fail)
+bun run format:check         # Prettier
+bun run typecheck            # tsc -b
+bun run check:architecture   # module boundaries on resolved paths + import cycles
 ```
 
 ## Architecture
@@ -99,6 +178,7 @@ src/
 │   └── media/  # format registry, metadata extraction, RAW decoding (no routes, public API in index.ts)
 ├── shared/     # business-agnostic building blocks: UI primitives, i18n, status toasts, cn(), route types
 └── test/       # global test setup and test doubles (in-memory File System Access handles)
+design-system/  # suite guide copied by the sync script; reference only, never imported (see Documentation)
 ```
 
 Each feature uses only the folders it needs (`components/`, `hooks/`, `pages/`,
@@ -119,9 +199,9 @@ Each feature uses only the folders it needs (`components/`, `hooks/`, `pages/`,
 
 These rules are enforced in two places:
 
-- **ESLint** (`no-restricted-imports`) checks alias imports and gives feedback in
+- **oxlint** (`no-restricted-imports`, in `.oxlintrc.json`) checks alias imports and gives feedback in
   the editor. It generates one rule block per folder in `src/features`.
-- **`pnpm check:architecture`** checks the resolved paths, so relative escapes
+- **`bun run check:architecture`** checks the resolved paths, so relative escapes
   like `../other-feature/...` are caught too. It also reports import cycles and
   unresolved imports. Test files may import the internals they test.
 
@@ -148,6 +228,11 @@ export const routes: FeatureRoute[] = [
   its own error boundary, so a crash or a failed chunk download stays inside
   that route.
 - **Not found:** unknown URLs show a not-found page.
+- **One screen, several URLs:** routes with the same `screen` stay mounted while the URL moves between
+  them (no enter animation, scroll or focus reset). The sorter uses it for `/` and `/project/:projectId`:
+  an open project lives at its own URL (its id in the recent list), a refresh reopens it (or asks for
+  folder access with one click when the browser dropped it), Back asks before closing it, and an unknown
+  id or a bare `/project` goes to `/`.
 - **Not supported yet:** nested routes, per-route layouts, and auth guards. Add
   them to `FeatureRoute` when a feature needs them.
 
@@ -164,7 +249,7 @@ routes with no registry to edit. A dev server picks this up on restart.
 
 ### Removing a feature
 
-Delete its folder, then run `pnpm typecheck && pnpm check:architecture && pnpm test`.
+Delete its folder, then run `bun run typecheck && bun run check:architecture && bun run test`.
 
 - **No dependents:** removing `sorter` needs no other change. It was verified this way,
   including the build and the remaining tests.
@@ -176,11 +261,11 @@ Delete its folder, then run `pnpm typecheck && pnpm check:architecture && pnpm t
 
 | Command | Runs |
 | --- | --- |
-| `pnpm test` | all Vitest projects (unit + integration) |
-| `pnpm test:unit` | `src/**/tests/unit-test/**/*.test.ts(x)` |
-| `pnpm test:integration` | `src/**/tests/integration-test/**/*.test.ts(x)` |
-| `pnpm test:e2e` | Playwright on a production build (`src/**/tests/e2e-test/*.spec.ts`, Chromium) |
-| `pnpm test:all` | Vitest, then Playwright |
+| `bun run test` | all Vitest projects (unit + integration) |
+| `bun run test:unit` | `src/**/tests/unit-test/**/*.test.ts(x)` |
+| `bun run test:integration` | `src/**/tests/integration-test/**/*.test.ts(x)` |
+| `bun run test:e2e` | Playwright on a production build (`src/**/tests/e2e-test/*.spec.ts`, Chromium) |
+| `bun run test:all` | Vitest, then Playwright |
 
 - **Folder picker in E2E:** Playwright can't drive the native folder picker.
   Instead, the E2E suite points `showDirectoryPicker()` at a folder in the
@@ -193,7 +278,7 @@ Delete its folder, then run `pnpm typecheck && pnpm check:architecture && pnpm t
 ## Run with Docker
 
 Deployment is a **single container** driven by `docker compose`. A two-stage
-`Dockerfile` builds the app with pnpm on `node:24-alpine` (the only place Node
+`Dockerfile` builds the app with bun on `oven/bun:1.4.5-alpine` (no Node
 appears), then an unprivileged `nginx` runtime serves the static output. The
 whole nginx config lives in the `Dockerfile` (the repo's only deploy files are
 `Dockerfile` and `docker-compose.yml`): strict CSP + security headers,
@@ -240,7 +325,7 @@ incompatible version is found.
 - Untrusted input is defended in depth: images are parsed header-only and
   decodes are bounded/timed-out; the project database is sanitized against
   prototype pollution; folder names are strictly validated.
-- The dependency tree is **audit-clean** (`pnpm audit` → *No known
+- The dependency tree is **audit-clean** (`bun audit` → *No known
   vulnerabilities found*), and the production image ships only three audited
   server dependencies.
 - Routing is client-side only: an unknown URL renders an inert not-found page with a link home.
@@ -266,6 +351,19 @@ Detailed project documentation lives in [`docs/`](docs/):
 | [DEPLOYMENT.md](docs/DEPLOYMENT.md) | Deployment guide — Docker Compose, the server, and Firebase Hosting. |
 | [SECURITY.md](docs/SECURITY.md) | Security policy, threat model, and audit report. |
 | [brand/](docs/brand/README.md) | Logo kit (SVG/PNG), colours, and usage rules. |
+
+### Suite design system guide
+
+[`design-system/`](design-system/README.md) is the shared guide for NATA, RONA, and KALA: spec, tokens,
+component guidance and previews, logos, and the `.creative-suite.json` contract. It is a reference, not app
+code: nothing in `src/` imports it, and it is excluded from oxlint, Prettier, Tailwind's class scan, Vite's
+dependency scan, and the Docker build context. It is included in the graphify knowledge graph, so the design
+language is searchable alongside the code.
+
+Do not edit it here. It is a copy of the single source at the root of the creative-suite workspace and is
+updated with `node design-system/scripts/sync.ts --only nata-sort`, run from the workspace root
+(`--check` reports drift if the copy was edited by hand). NATA's own components follow the guide but live in
+`src/`.
 
 ## Changelog
 

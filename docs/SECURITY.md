@@ -2,7 +2,7 @@
 
 How NATA is secured, the results of a full security audit, and how to report a vulnerability.
 
-Version 2.0.1 · Last updated 2026-07-14 · Status: Living document
+Version 2.8.1 · Last updated 2026-12-03 · Status: Living document
 
 > **Guiding principles.** This document and the codebase follow six code principles — **Clean Code**, **YAGNI**, **DRY**, **KISS**, **Semantic** naming/HTML, and **A11y** (accessibility). The security posture favors the smallest attack surface and least privilege (KISS/YAGNI), one canonical header definition mirrored across deployment targets (DRY), and clear, auditable controls (Clean Code). Full definitions: **[PRINCIPLES.md](PRINCIPLES.md)**.
 
@@ -10,8 +10,8 @@ Version 2.0.1 · Last updated 2026-07-14 · Status: Living document
 
 ## 1. TL;DR
 
-- **NATA has no backend.** Every file is opened, decoded, and sorted **locally in the browser** via the [File System Access API](https://developer.mozilla.org/en-US/docs/Web/API/File_System_API). Nothing is uploaded; there is no telemetry and no network egress (enforced by `connect-src 'self'`).
-- **Dependency tree is clean.** After this audit `pnpm audit` reports **"No known vulnerabilities found"** for both the full tree and the production (`--prod`) tree. The production container ships no Node and no npm packages: only nginx plus the static build.
+- **NATA has no backend.** Every file is opened, decoded, and sorted **locally in the browser** via the [File System Access API](https://developer.mozilla.org/en-US/docs/Web/API/File_System_API). Nothing is uploaded; there is no telemetry and no network egress (enforced by `connect-src 'self'`, plus one opt-in loopback WebSocket for Claude Code, below).
+- **Dependency tree is clean.** After this audit `bun audit` reports **"No known vulnerabilities found"** for both the full tree and the production (`--prod`) tree. The production container ships no Node and no npm packages: only nginx plus the static build.
 - **Deployment is hardened.** A single container runs an unprivileged nginx (config embedded in the `Dockerfile`) as a **non-root** user with a **read-only** root filesystem, **all Linux capabilities dropped**, and `no-new-privileges`.
 - **World-class HTTP headers**, including a strict Content-Security-Policy, cross-origin isolation (COOP + COEP + CORP), HSTS, and a deny-by-default Permissions-Policy.
 
@@ -78,7 +78,7 @@ default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none';
 form-action 'self'; img-src 'self' blob: data:; media-src 'self' blob:;
 font-src 'self' data:; style-src 'self' 'unsafe-inline';
 script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:;
-connect-src 'self' blob: data:; manifest-src 'self'; upgrade-insecure-requests
+connect-src 'self' blob: data: ws://127.0.0.1:41174 ws://localhost:41174; manifest-src 'self'; upgrade-insecure-requests
 ```
 
 | Directive | Value | Why |
@@ -88,7 +88,7 @@ connect-src 'self' blob: data:; manifest-src 'self'; upgrade-insecure-requests
 | `style-src` | `'self' 'unsafe-inline'` | Required by Tailwind v4 / runtime-injected styles (e.g. the viewer's inline transforms). See [accepted risks](#8-accepted-risks--known-limitations). |
 | `img-src` / `media-src` | `'self' blob: data:` / `'self' blob:` | Previews are locally generated `blob:`/`data:` URLs. |
 | `worker-src` | `'self' blob:` | libraw-wasm and mediainfo spawn Web Workers. |
-| `connect-src` | `'self' blob: data:` | **No remote hosts** — the app never phones home. |
+| `connect-src` | `'self' blob: data: ws://127.0.0.1:41174 ws://localhost:41174` | **No remote hosts** — the app never phones home. The two `ws://` entries are the optional Claude Code bridge to the MCP server on this computer (see below); the app opens no connection unless the user turns it on in Settings. |
 | `object-src` | `'none'` | No plugins/embeds. |
 | `base-uri` | `'self'` | Blocks `<base>` tag hijacking. |
 | `frame-ancestors` | `'none'` | Anti-clickjacking (belt-and-suspenders with `X-Frame-Options`). |
@@ -154,19 +154,19 @@ All responses carry the full header set (verified live):
 | --- | --- | --- | --- |
 | 1 | **High** + Moderate | `exifreader` DoS via crafted ICC `mluc` tag ([GHSA-h64w-w9pr-82m4](https://github.com/advisories/GHSA-h64w-w9pr-82m4)) and unbounded metadata decompression ([GHSA-rr89-w3h9-m66j](https://github.com/advisories/GHSA-rr89-w3h9-m66j)). ExifReader parses **untrusted user images**, so this was the most material finding. | Bump `exifreader` `^4.38.1 → ^4.41.0` (patched ≥ 4.39.0). |
 | 2 | Supply-chain | The `shadcn` **CLI** was listed under `dependencies`, pulling a large server-side tree (`hono`, `qs`, `js-yaml`, `@babel/core`, `@modelcontextprotocol/sdk`) into the **production** dependency graph. None of it ships in the browser bundle. | Move `shadcn` to `devDependencies` (still needed at build time for the `shadcn/tailwind.css` import in `globals.css`). |
-| 3 | Moderate/Low | Remaining **dev/build-only** transitive advisories (`hono`, `qs`, `js-yaml`, `@babel/core`, `vite` dev-server `fs.deny` bypass, `launch-editor`, `brace-expansion`). | Pin patched versions via `pnpm.overrides` and bump `vite` to `^8.1.4`. |
+| 3 | Moderate/Low | Remaining **dev/build-only** transitive advisories (`hono`, `qs`, `js-yaml`, `@babel/core`, `vite` dev-server `fs.deny` bypass, `launch-editor`, `brace-expansion`, and from `vite-plugin-pwa` 2 → `workbox-build`: `glob` < 14.0.2 and `minimatch` < 11.0.1). | Pin patched versions via `pnpm.overrides` and bump `vite` to `^8.1.4`. |
 | 4 | Hardening | Prototype-pollution / unbounded-memory risk when reading `.nata-sort-db.json`. | `sanitizeState`/`safeRecord` (see §4.4). |
 | 5 | Hardening | Folder-name input only blocked a few characters. | `validateFolderName` (see §4.4). |
 | 6 | Hardening | nginx image shipped the whole toolchain and ran as root. | Minimal non-root nginx runtime + hardened compose (see §6). |
 
-> **Production vs. development:** the only reason any advisory ever appeared in the tree is the `shadcn` CLI, which is a **build-time-only** dev dependency. It is never installed into the production image and never reaches a browser. The `pnpm.overrides` in [`package.json`](../package.json) keep even the dev tree green.
+> **Production vs. development:** the only reason any advisory ever appeared in the tree is the `shadcn` CLI, which is a **build-time-only** dev dependency. It is never installed into the production image and never reaches a browser. The `overrides` in [`package.json`](../package.json) keep even the dev tree green.
 
 ### Reproduce
 
 ```bash
-pnpm install
-pnpm audit             # full tree  → No known vulnerabilities found
-pnpm audit --prod      # prod only  → No known vulnerabilities found
+bun install
+bun audit             # full tree  → No known vulnerabilities found
+bun audit --prod      # prod only  → No known vulnerabilities found
 ```
 
 ---
@@ -177,7 +177,7 @@ The app deploys as **one container** via `docker compose` — no separate revers
 
 **Image (`Dockerfile`)**
 
-- Two stages: (1) build the SPA with pnpm 12.8.1 on `node:24-alpine` (the only Node in the image chain, thrown away); (2) `nginxinc/nginx-unprivileged:stable-alpine` containing **only** the nginx config and the static `dist`.
+- Two stages: (1) build the SPA on `oven/bun:1.4.5-alpine` (bun only, no Node anywhere in the image chain, thrown away); (2) `nginxinc/nginx-unprivileged:stable-alpine` containing **only** the nginx config and the static `dist`.
 - Runs as the unprivileged `nginx` user (no root), listening on `8080`.
 - No build toolchain and no frontend dependencies in the final image.
 - `HEALTHCHECK` uses BusyBox `wget --spider` against `/healthz`.
@@ -203,9 +203,9 @@ HSTS is always sent but only honoured by browsers over HTTPS. For a public deplo
 
 ## 7. Verification checklist
 
-- [x] `pnpm audit` and `pnpm audit --prod` → **clean**.
-- [x] `pnpm build` (typecheck + bundle) → **passes**.
-- [x] `pnpm lint` → **clean**.
+- [x] `bun audit` and `bun audit --prod` → **clean**.
+- [x] `bun run build` (typecheck + bundle) → **passes**.
+- [x] `bun run lint` → **clean**.
 - [x] Live header check on `/`, `/assets/*`, `/manifest.webmanifest`, `/.well-known/security.txt` → CSP + all headers present; WASM served as `application/wasm`; immutable vs `no-cache` correct.
 - [x] `POST /` → `405`; missing `/assets/x.js` → `404`; unknown route → SPA shell.
 - [x] `SIGTERM` → graceful shutdown.
@@ -225,16 +225,20 @@ curl -sSD - http://localhost:8080/ -o /dev/null
 - **HSTS requires HTTPS** — the container speaks HTTP; the header is inert unless TLS is terminated in front of it (see §6).
 - **`MediaInfoModule.wasm` is not emitted at build time** — Vite cannot statically resolve mediainfo's runtime `new URL(...)`, so **video metadata degrades gracefully** (the extractor catches the failure and returns default metadata). This is a functional note, not a security issue: nothing is fetched cross-origin, and CSP would block it if it were.
 - **Browser support** — the app requires the File System Access API (Chromium-based browsers only).
+- **A local process takes the bridge port first (Low on a one-user computer, Medium on a shared one).** The bridge port (default 41174) is unprivileged, so any local process can bind it before the MCP server does, and the tab (when the user has turned Claude Code on) would then accept its calls. Not High: the process runs on the user's own machine, the tab does no more than the tools allow (sort, folder add/delete, marks, undo) inside the one folder the user granted, never overwrites, and the caller needs to know the call shapes. On a one-user computer such a process can already read and delete the same files directly. On a shared computer another user could use the tab to act on a folder they cannot reach: use a private machine or leave Claude Code off. A pairing code would close it but needs a UX decision; not done.
+- **A local process can pretend to be the tab.** `Origin` stops web pages, not local programs (they can set any header). A fake tab could only answer Claude Code with false data; it receives no more than the calls Claude Code sends. Low.
+- **No-tab mode reads any folder Claude Code names (`project_path`).** By design (the MCP server runs with the user's rights and Claude Code already has file tools). It only lists image names and reads the project database and catalog; writes are limited to the catalog and the audit log. Low.
+- **`project_path` that ends with the open project's folder name is sent to the tab.** `usesTab` compares the last path segment only, so another folder with the same name is served by the open project. Low (an integrity mix-up, not a bypass of the tab's own checks).
 
 ---
 
 ## 9. Hardening recommendations for operators
 
-- Pin the image by digest and run `pnpm audit` / `docker scout` (or Trivy) in CI on every build.
+- Pin the image by digest and run `bun audit` / `docker scout` (or Trivy) in CI on every build.
 - Serve only over HTTPS; consider submitting the domain to the [HSTS preload list](https://hstspreload.org/).
 - Keep the container updated (`docker compose pull && up -d --build`) so dependency patches ship.
 - Do not add cross-origin `<script>`/`connect` sources to the CSP; the app is designed to need none.
-- If you fork, keep `shadcn` in `devDependencies` and retain the `pnpm.overrides`.
+- If you fork, keep `shadcn` in `devDependencies` and retain the `overrides`.
 
 ---
 
@@ -242,3 +246,23 @@ curl -sSD - http://localhost:8080/ -o /dev/null
 
 - **2026-07-14** — Full audit for v2.0.1: patched `exifreader`; removed `shadcn` from production deps; pinned dev-tree advisories to a clean `pnpm audit`; added DB sanitization and folder-name validation; replaced the nginx deployment with a hardened non-root Node/helmet single-container setup; added `security.txt` and this policy.
 - **2026-10-24** — Deployment moved from the Node/helmet server to an unprivileged nginx configured in the `Dockerfile`; `server/` removed (no npm packages in the runtime image). Header set unchanged; Node 24 only in the build stage.
+
+- **2026-11-29** — Audit for v2.8.0 (folder access, MCP bridge, headers, untrusted input, secrets, dependencies).
+  - Fixed, Medium: the MCP server did not handle a `ws` `error` event, so a malformed or oversize frame from a client could throw out of the process and stop the server. Both the accepted and the refused socket now handle it.
+  - Fixed, Low: no message size limit on the bridge. The server now refuses tab messages over 2 MiB (`maxPayload`, close code 1009; `ws` defaults to 100 MiB) and the tab ignores server messages over 2 MiB.
+  - Fixed, Low: folder names read from `.nata-sort-db.json` were typed but not checked. A folder with an empty, over-255-character, `.`/`..` name or one with a path separator or control character is dropped on load.
+  - Checked, no finding: folder access is requested only from a user gesture (picker or "Resume project"), recent-project handles are re-validated and never stored in the project DB; every copy/move/restore goes through `getUniqueFileName` (only `.nata-sort-db.json`, the catalog and the audit log are rewritten on purpose); folder names are validated before `getDirectoryHandle({ create: true })`, MCP photo names are looked up among the open photos and never used as paths; the bridge accepts only configured `Origin`s on `127.0.0.1`, one tab; the audit log holds names and counts, never contents; the CSP and the 14 headers in `firebase.json` and the `Dockerfile` are identical; no secrets or `.env` files in the repository; `bun audit` reports no known vulnerabilities.
+  - Accepted (see §8): a local process taking the bridge port first (Low to Medium), a fake tab, `project_path` reach, the basename match. Not High, so no pairing-code UX was started.
+
+## Claude Code bridge (MCP)
+
+Optional and **off by default** (Settings > MCP). When on, the tab opens one WebSocket to `ws://127.0.0.1:<port>` (default 41174), where the MCP server (`node mcp/server.ts`, started by Claude Code) listens. Nothing leaves the computer.
+
+- The server listens on `127.0.0.1` only and refuses any WebSocket handshake whose `Origin` is not NATA's (production domain and the dev port; `NATA_MCP_ORIGINS` adds more for tests). Only one tab is accepted at a time.
+- Messages from the server are untrusted input to the tab: they are validated (`parseServerMessage`), and every tool parameter is validated again before it reaches the app's own actions. Calls run one at a time and are refused with `BUSY` while a dialog is open.
+- Destructive actions (Cut, deleting a sort folder, sorting more than 20 photos) need the user's confirmation through MCP elicitation, asked by the server before it sends the call. A client that cannot ask, or a declined prompt, means `DENIED`; no parameter skips it. Undo and "never overwrite a file" still apply.
+- Every call is appended to `.nata-sort-mcp-log.jsonl` in the project folder (last 1,000 lines; no file contents).
+- Without a tab the server can only read a project folder on disk and write rating, label and flag to the shared catalog, with the catalog's write rules (re-read, three-way merge, `revision + 1`, `.bak`, atomic rename, validated).
+- Messages from the tab are limited to 2 MiB (`maxPayload`), and so are messages the tab accepts from the server.
+- Known limit: the tab trusts whoever answers on the configured loopback port. A hostile local process that binds the port first could send calls to the tab; it still cannot do more than the tools allow, and destructive tools are not confirmed by the tab itself.
+- **The MCP launcher runs code from the app's origin on every start (accepted).** The config copied from Settings > MCP is `npx -y <origin>/mcp`. The package's `bin` is a small launcher that downloads `/mcp` (https only, or http on this computer) at each start, takes `server.mjs` out of it, saves it in `~/.cache/creative-suite-mcp/nata-mcp/` and runs it with the user's rights; if the download fails it runs the last saved copy. Whoever controls that origin (or its TLS) can therefore run code on the user's computer. Accepted: the same origin already serves the app, the user chooses to paste the config, and a pinned copy would never get fixes. Anyone who wants no automatic update can run `node mcp/server.ts` from a clone instead.

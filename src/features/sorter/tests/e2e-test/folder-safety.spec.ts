@@ -22,15 +22,16 @@ test.beforeEach(async ({ page }) => {
       await writable.close()
     }
   }, FOLDER)
-  await page.getByRole("button", { name: "Choose Photo Folder" }).click()
+  await page.getByRole("button", { name: "Open folder" }).click()
   await expect(page.getByRole("img", { name: "photo_1.png" })).toBeVisible()
 })
 
 const addFolder = async (page: Page, name: string) => {
-  const input = page.getByLabel("Add Folder", { exact: true })
+  const input = page.getByRole("textbox", { name: "Add folder" })
   await input.fill(name)
   await input.press("Enter")
-  await expect(page.getByLabel(`Change shortcut for folder ${name}`)).toBeVisible()
+  // On a phone the one-tap bar has the same name; either one proves the folder exists.
+  await expect(page.getByRole("button", { name: `Sort to ${name}` }).first()).toBeVisible()
 }
 
 /** Files inside the sort folder `name`, read from disk. */
@@ -51,15 +52,15 @@ const filesIn = (page: Page, name: string) =>
   )
 
 for (const [mode, verb] of [
-  ["Copy", "Copy"],
-  ["Cut", "Move"]
+  ["Copy", "Copied"],
+  ["Cut", "Moved"]
 ] as const) {
   test(`${mode}: a shortcut that fires twice before the first sort finishes sorts the photo once`, async ({
     page
   }) => {
     await addFolder(page, "Keep")
-    await page.getByRole("tab", { name: mode }).click()
-    await page.getByRole("button", { name: "Single" }).focus()
+    await page.getByRole("radio", { name: mode }).click()
+    await page.getByRole("radio", { name: "Single" }).focus()
 
     // Two keydowns in the same tick, like key auto-repeat or a double-click on "Sort".
     await page.evaluate(() => {
@@ -69,19 +70,19 @@ for (const [mode, verb] of [
     })
     await expect(page.getByRole("img", { name: "photo_2.png" })).toBeVisible()
     // No spurious failure in the top bar, and exactly one entry in the log.
-    await expect(page.getByRole("banner").getByRole("status")).toHaveText("Saved")
+    await expect(page.locator("footer").getByRole("status")).toHaveText("Saved")
     await expect(
       page
         .locator("aside")
         .getByRole("listitem")
-        .filter({ hasText: `${verb} → Keep` })
+        .filter({ hasText: `${verb} to Keep` })
     ).toHaveCount(1)
     expect(await filesIn(page, "Keep")).toEqual(["photo_1.png"])
   })
 }
 
 test("a rejected folder name stays in the field with an inline error", async ({ page }) => {
-  const input = page.getByLabel("Add Folder", { exact: true })
+  const input = page.getByRole("textbox", { name: "Add folder" })
   await input.fill("a/b")
   await input.press("Enter")
 
@@ -96,33 +97,40 @@ test("a rejected folder name stays in the field with an inline error", async ({ 
 
 test("deleting a folder asks first; cancel keeps it and its files", async ({ page }) => {
   await addFolder(page, "Keep")
-  await page.getByRole("button", { name: "Single" }).focus()
+  await page.getByRole("radio", { name: "Single" }).focus()
   await page.keyboard.press("1")
   await expect.poll(() => filesIn(page, "Keep")).toEqual(["photo_1.png"])
 
-  const trigger = page.getByRole("button", { name: "Delete folder Keep" })
-  await trigger.click()
+  const trigger = page.getByRole("button", { name: "Actions for Keep" })
+  const askToDelete = async () => {
+    await trigger.click()
+    await page.getByRole("menuitem", { name: "Delete" }).click()
+  }
+  await askToDelete()
   const dialog = page.getByRole("dialog", { name: /Delete folder/ })
   await expect(dialog).toBeVisible()
   await dialog.getByRole("button", { name: "Keep folder" }).click()
 
   await expect(dialog).toBeHidden()
-  await expect(trigger).toBeFocused() // focus returns to where the user was
+  await expect(trigger).toBeFocused() // focus returns to the menu button it came from
   expect(await filesIn(page, "Keep")).toEqual(["photo_1.png"])
 
-  await trigger.click()
+  await askToDelete()
   await dialog.getByRole("button", { name: "Delete folder", exact: true }).click()
   await expect.poll(() => filesIn(page, "Keep")).toBeNull()
-  await expect(page.getByLabel("Change shortcut for folder Keep")).toHaveCount(0)
+  await expect(page.getByRole("button", { name: "Sort to Keep" })).toHaveCount(0)
 })
 
-test("on a tablet, Escape cancels the delete confirmation but keeps the folders sheet open", async ({ page }) => {
-  await page.setViewportSize({ width: 820, height: 1180 })
-  await page.getByRole("button", { name: "Folders" }).click()
+test("on a narrow screen (under 720 px), Escape cancels the delete confirmation but keeps the folders sheet open", async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 600, height: 900 })
+  await page.getByRole("button", { name: "Sort", exact: true }).click()
   await addFolder(page, "Keep")
 
-  const trigger = page.getByRole("button", { name: "Delete folder Keep" })
+  const trigger = page.getByRole("button", { name: "Actions for Keep" })
   await trigger.click()
+  await page.getByRole("menuitem", { name: "Delete" }).click()
   await expect(page.getByRole("dialog", { name: /Delete folder/ })).toBeVisible()
   await page.keyboard.press("Escape")
 
@@ -131,8 +139,108 @@ test("on a tablet, Escape cancels the delete confirmation but keeps the folders 
   await expect(trigger).toBeFocused()
 })
 
-test("on a tablet with no folder, the action bar leads to the folders sheet", async ({ page }) => {
-  await page.setViewportSize({ width: 820, height: 1180 })
-  await page.getByRole("button", { name: "Add a folder to start sorting" }).click()
-  await expect(page.getByLabel("Add Folder", { exact: true })).toBeVisible()
+test("on a narrow screen the action bar's Sort toggles the folders sheet, which sits flush on the bar", async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 600, height: 900 })
+  const sort = page.getByRole("button", { name: "Sort", exact: true })
+  await sort.click()
+  await expect(page.getByRole("textbox", { name: "Add folder" })).toBeVisible()
+
+  // Flush on the action bar, with no drop shadow over it.
+  const sheet = page.locator('[data-side="dock"]')
+  // Polled: the sheet slides in, so it settles after the open transition.
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const dock = document.querySelector('[data-side="dock"]')!.getBoundingClientRect()
+        const bar = document.querySelector('[data-slot="action-bar"]')!.getBoundingClientRect()
+        return Math.round(bar.top - dock.bottom)
+      })
+    )
+    .toBe(0)
+  await expect(sheet).toHaveCSS("box-shadow", "none")
+
+  // The bar stays usable while the sheet is open, and Sort closes it again.
+  await page.getByRole("button", { name: "Next", exact: true }).click()
+  await expect(page.getByText(/^Photo 2\//).first()).toBeVisible()
+  await sort.click()
+  await expect(page.getByRole("textbox", { name: "Add folder" })).toBeHidden()
+})
+
+/** Puts `exports/out.png` and `notes.txt` into the directory `name`, creating it, the way another app would. */
+const putOtherContent = (page: Page, name: string) =>
+  page.evaluate(
+    async ([folder, name]) => {
+      const dir = await (
+        await (await navigator.storage.getDirectory()).getDirectoryHandle(folder)
+      ).getDirectoryHandle(name, {
+        create: true
+      })
+      const sub = await dir.getDirectoryHandle("exports", { create: true })
+      for (const [d, n] of [
+        [sub, "out.png"],
+        [dir, "notes.txt"]
+      ] as const) {
+        const w = await (await d.getFileHandle(n, { create: true })).createWritable()
+        await w.write("x")
+        await w.close()
+      }
+    },
+    [FOLDER, name] as const
+  )
+
+test("deleting a sort folder keeps the directory and what other apps put in it", async ({ page }) => {
+  await addFolder(page, "Keep")
+  await page.getByRole("radio", { name: "Single" }).focus()
+  await page.keyboard.press("1")
+  await expect.poll(() => filesIn(page, "Keep")).toEqual(["photo_1.png"])
+  await putOtherContent(page, "Keep")
+
+  await page.getByRole("button", { name: "Actions for Keep" }).click()
+  await page.getByRole("menuitem", { name: "Delete" }).click()
+  await page
+    .getByRole("dialog", { name: /Delete folder/ })
+    .getByRole("button", { name: "Delete folder", exact: true })
+    .click()
+
+  await expect(page.getByText('Folder "Keep" still holds 2 other items, so it was kept on disk')).toBeVisible()
+  await expect(page.getByRole("button", { name: "Sort to Keep" })).toHaveCount(0)
+  expect(await filesIn(page, "Keep")).toEqual(["exports", "notes.txt"]) // the copy is gone, the rest stays
+})
+
+test("Cut: deleting a sort folder moves the photos back to the project folder", async ({ page }) => {
+  await addFolder(page, "Keep")
+  await page.getByRole("radio", { name: "Cut" }).click()
+  await page.getByRole("radio", { name: "Single" }).focus()
+  await page.keyboard.press("1")
+  await expect.poll(() => filesIn(page, "Keep")).toEqual(["photo_1.png"])
+
+  await page.getByRole("button", { name: "Actions for Keep" }).click()
+  await page.getByRole("menuitem", { name: "Delete" }).click()
+  await page
+    .getByRole("dialog", { name: /Delete folder/ })
+    .getByRole("button", { name: "Delete folder", exact: true })
+    .click()
+
+  await expect.poll(() => filesIn(page, "Keep")).toBeNull()
+  const rootFiles = await page.evaluate(async folder => {
+    const dir = await (await navigator.storage.getDirectory()).getDirectoryHandle(folder)
+    const names: string[] = []
+    for await (const [n, h] of dir as unknown as AsyncIterable<[string, FileSystemHandle]>)
+      if (h.kind === "file") names.push(n)
+    return names.filter(n => n.endsWith(".png")).sort()
+  }, FOLDER)
+  expect(rootFiles).toEqual(["photo_1.png", "photo_2.png", "photo_3.png"])
+})
+
+test("a sort folder is never created over a directory that is already in the project", async ({ page }) => {
+  await putOtherContent(page, "media")
+  const input = page.getByRole("textbox", { name: "Add folder" })
+  await input.fill("media")
+  await input.press("Enter")
+
+  await expect(page.getByText('A folder named "media" already exists in the project').first()).toBeVisible()
+  await expect(page.getByRole("button", { name: "Sort to media" })).toHaveCount(0)
+  expect(await filesIn(page, "media")).toEqual(["exports", "notes.txt"])
 })

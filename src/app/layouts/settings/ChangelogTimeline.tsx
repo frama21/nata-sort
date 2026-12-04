@@ -14,7 +14,7 @@ const ESTIMATE: Record<ChangelogRow["kind"], number> = { release: 44, note: 48, 
 
 const SECTION_TONE: Record<string, string> = {
   added: "text-success",
-  changed: "text-accent",
+  changed: "text-accent-strong",
   fixed: "text-warning",
   security: "text-destructive"
 }
@@ -26,7 +26,7 @@ function renderInline(text: string): ReactNode {
   return text.split(INLINE).map((part, i) => {
     if (part.startsWith("`")) {
       return (
-        <code key={i} className="rounded bg-surface-hover px-1 py-0.5 font-mono text-[11px] text-foreground">
+        <code key={i} className="rounded-xs bg-surface-hover px-1 py-0.5 font-mono text-xs text-foreground">
           {part.slice(1, -1)}
         </code>
       )
@@ -81,7 +81,7 @@ const TimelineRow = ({ row }: { row: ChangelogRow }) => {
     return (
       <h4
         className={cn(
-          "pt-1 pb-1 text-[11px] font-semibold tracking-wide uppercase",
+          "pt-1 pb-1 text-xs font-semibold",
           SECTION_TONE[row.title.toLowerCase()] ?? "text-muted-foreground"
         )}
       >
@@ -102,7 +102,7 @@ const TimelineRow = ({ row }: { row: ChangelogRow }) => {
 export const ChangelogTimeline = () => {
   const { t } = useTranslation()
   const scrollRef = useRef<HTMLDivElement>(null)
-  // eslint-disable-next-line react-hooks/incompatible-library -- the virtualizer is read inline each render, never memoized
+  // oxlint-disable-next-line react/incompatible-library -- the virtualizer is read inline each render, never memoized
   const virtualizer = useVirtualizer({
     count: ROWS.length,
     getScrollElement: () => scrollRef.current,
@@ -116,7 +116,7 @@ export const ChangelogTimeline = () => {
       role="region"
       tabIndex={0}
       aria-label={t("changelog.aria")}
-      className="h-full overflow-y-auto rounded-md pr-2"
+      className="h-full overflow-y-auto overscroll-contain rounded-md pr-2 [scrollbar-width:thin] [scrollbar-color:var(--border-strong)_transparent]"
     >
       <div className="relative w-full" style={{ height: virtualizer.getTotalSize() }}>
         {virtualizer.getVirtualItems().map(item => (

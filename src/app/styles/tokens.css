@@ -1,8 +1,9 @@
 /*
  * NATA design tokens ("Calm Light"). Neutrals, semantic colours, shape, motion and
- * focus follow docs/UI-Design.md; the accent is NATA's own teal. Components never
- * carry colour literals: they read these tokens (guarded by `pnpm check:contrast`).
- * Dark is the default theme (`.dark` on <html>); light is the `:root` default here.
+ * focus follow the suite guide (design-system/); the default accent is NATA's own teal. Components never
+ * carry colour literals: they read these tokens (guarded by `bun run check:contrast`).
+ * Dark is the default theme (`data-theme="dark"` on <html>, set by src/app/theme-init.ts); the `:root`
+ * block holds the light values.
  */
 @layer base {
   :root {
@@ -18,41 +19,98 @@
     --border-strong: #8c8c8c;
     --fg: #1d1d1d;
     --fg-muted: #5a5a5a;
-    --fg-subtle: #6b6b6b;
+    --fg-subtle: #646464;
 
     /* Brand: logo colours only (never text). */
     --brand-ink: #111111;
     --brand-accent: #14b8a6;
     --brand-paper: #f4f4f5;
+    --frame: var(--brand-ink);
 
-    --accent: #0a6a6d;
-    --accent-fg: #ffffff;
-    --accent-soft: color-mix(in oklab, var(--accent) 14%, var(--surface-1));
+    /* Accent per app (the same values in design-system/tokens.css): the logo colour, the darker fill that
+       carries white text, a text/line variant that passes 4.5:1, and a soft background. */
+    --rona-accent: #e5533d;
+    --rona-fill: #cb4936;
+    --on-rona-fill: #ffffff;
+    --rona-accent-strong: #bd4635;
+    --rona-accent-soft: #f7dfdc;
+    --nata-accent: #14b8a6;
+    --nata-fill: #0e8376;
+    --on-nata-fill: #ffffff;
+    --nata-accent-strong: #137a6f;
+    --nata-accent-soft: #d5efed;
+    --kala-accent: #3b82f6;
+    --kala-fill: #3472d8;
+    --on-kala-fill: #ffffff;
+    --kala-accent-strong: #336bc8;
+    --kala-accent-soft: #dbe7f9;
+
     --success: #1b7a4b;
     --warning: #8a5a00;
     --danger: #c2302a;
-    --danger-fg: #ffffff;
+    --danger-fill: #c62a3a; /* delete buttons: white text on this */
+    --on-danger-fill: #ffffff;
+    /* Catalogue labels (dots only, never text). */
+    --label-red: #d3302a;
+    --label-yellow: #a87800;
+    --label-green: #1b7a4b;
+    --label-blue: #1d63e0;
+    --label-purple: #7a3fd0;
     --focus-outer: #111111;
     --focus-inner: #ffffff;
+    --scrim: rgb(17 17 17 / 0.4);
 
+    /* Sort-folder colours: their own palette, apart from the catalogue labels and the accents. */
+    --folder-1: #b3345f;
+    --folder-2: #8d6420;
+    --folder-3: #66721a;
+    --folder-4: #1a6f7e;
+    --folder-5: #2f5fb0;
+    --folder-6: #5148b5;
+    --folder-7: #8d3a98;
+    --folder-8: #5d6672;
+    /* Text on a folder-coloured chip (grid thumbnail, viewer badge): at least 4.5:1 on every folder colour. */
+    --on-folder: #ffffff;
+    /* Control heights: small (toolbars, dense rows), regular (buttons, inputs, tabs) and large. Touch
+       screens raise every control to at least 44 px. */
+    --control-sm: 32px;
+    --control: 40px;
+    --control-lg: 48px;
+    --control-touch: 44px;
+    /* Accent as text on a surface, soft background or hover (4.6:1 in both themes). */
+    --accent-text: color-mix(in srgb, var(--accent-strong) 75%, var(--fg));
+    --mark-piece: 10px; /* the selection mark in the corner of a selected item */
+
+    /* Layers: sticky bars, side panels, sheets, dialogs, popovers, toasts. */
+    --z-base: 0;
+    --z-sticky: 10;
+    --z-panel: 20;
+    --z-sheet: 30;
+    --z-dialog: 40;
+    --z-popover: 50;
+    --z-toast: 60;
+
+    --radius-xs: 4px;
     --radius-sm: 6px;
     --radius-md: 8px;
     --radius-lg: 12px;
     --radius-xl: 16px;
-    --shadow-e1: 0 4px 16px rgb(0 0 0 / 0.12);
-    --shadow-e2: 0 12px 32px rgb(0 0 0 / 0.18);
+    --shadow-e1: 0 4px 16px rgb(17 17 17 / 0.12);
+    --shadow-e2: 0 12px 32px rgb(17 17 17 / 0.18);
+    /* Motion (design-system/README.md, "Gerak"). UI stays under 300 ms and there is no ease-in. */
     --dur-fast: 120ms;
     --dur-base: 180ms;
     --dur-slow: 280ms;
-    --dur-xl: 460ms;
-    --ease: cubic-bezier(0.2, 0, 0, 1);
-    /* Entrances decelerate smoothly (spring-out feel); exits accelerate away. */
-    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-    --ease-in: cubic-bezier(0.4, 0, 1, 1);
+    /* "Kurangi animasi" sets this to 0: slides and scales (which multiply by it) stop, fades stay. */
+    --motion: 1;
+    --ease: cubic-bezier(0.2, 0, 0, 1); /* colour changes only */
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1); /* entering and leaving */
+    --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1); /* moving on screen */
+    --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1); /* sheets */
     --font-sans: "Inter Variable", Inter, system-ui, "Segoe UI", Roboto, sans-serif;
   }
 
-  :root.dark {
+  :root[data-theme="dark"] {
     color-scheme: dark;
     --bg: #1c1c1c;
     --surface-1: #232323;
@@ -67,26 +125,66 @@
     --fg-muted: #a8a8a8;
     --fg-subtle: #939393;
 
-    --accent: #4fd1c5;
-    --accent-fg: #06201f;
-    --accent-soft: color-mix(in oklab, var(--accent) 20%, var(--surface-1));
+    --frame: var(--brand-paper);
+    --rona-accent-strong: #e9705e;
+    --rona-accent-soft: #422b27;
+    --nata-accent-strong: #14b8a6;
+    --nata-accent-soft: #213b38;
+    --kala-accent-strong: #5694f7;
+    --kala-accent-soft: #273245;
+
     --success: #4cc38a;
     --warning: #e5b04a;
     --danger: #ff7a72;
-    --danger-fg: #1c1c1c;
+    --label-red: #ff6b63;
+    --label-yellow: #f2c94c;
+    --label-green: #4cc38a;
+    --label-blue: #6ea8ff;
+    --label-purple: #b48cff;
     --focus-outer: #ffffff;
-    --focus-inner: #0b0b0b;
+    --focus-inner: #111111;
+    --scrim: rgb(0 0 0 / 0.6);
+    --folder-1: #e98aa7;
+    --folder-2: #d4b07a;
+    --folder-3: #b3bf6b;
+    --folder-4: #62b9c9;
+    --folder-5: #7fa6e8;
+    --folder-6: #9a93e6;
+    --folder-7: #cf8ad6;
+    --folder-8: #a9b0ba;
+    --on-folder: #111111;
 
     --shadow-e1: 0 4px 16px rgb(0 0 0 / 0.28);
     --shadow-e2: 0 12px 32px rgb(0 0 0 / 0.4);
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    :root {
-      --dur-fast: 0.01ms;
-      --dur-base: 0.01ms;
-      --dur-slow: 0.01ms;
-      --dur-xl: 0.01ms;
-    }
+  /* The accent in use: the app's own by default (NATA teal), or the one chosen in Settings
+     (data-accent on <html>, set by src/app/theme-init.ts). */
+  :root,
+  :root[data-accent="nata"] {
+    --accent: var(--nata-accent);
+    --accent-fill: var(--nata-fill);
+    --on-accent: var(--on-nata-fill);
+    --accent-strong: var(--nata-accent-strong);
+    --accent-soft: var(--nata-accent-soft);
+  }
+  :root[data-accent="rona"] {
+    --accent: var(--rona-accent);
+    --accent-fill: var(--rona-fill);
+    --on-accent: var(--on-rona-fill);
+    --accent-strong: var(--rona-accent-strong);
+    --accent-soft: var(--rona-accent-soft);
+  }
+  :root[data-accent="kala"] {
+    --accent: var(--kala-accent);
+    --accent-fill: var(--kala-fill);
+    --on-accent: var(--on-kala-fill);
+    --accent-strong: var(--kala-accent-strong);
+    --accent-soft: var(--kala-accent-soft);
+  }
+
+  /* "Kurangi animasi" is an app setting (Settings > Appearance), not the OS one. */
+  :root[data-reduce-motion="true"] {
+    --motion: 0;
   }
 }

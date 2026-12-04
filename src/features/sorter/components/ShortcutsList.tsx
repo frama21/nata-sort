@@ -1,83 +1,76 @@
-import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 
-import { Kbd, KbdGroup } from "@/shared/components/ui/kbd"
+import { ShortcutHelp, type ShortcutGroup } from "@/shared/components/ui/shortcut-help"
 
-interface Shortcut {
-  keys: ReactNode
-  labelKey: string
-}
-
-const ClickHint = () => {
-  const { t } = useTranslation()
-  return <span className="text-xs text-muted-foreground">{t("shortcuts.click")}</span>
-}
-
-const SHORTCUTS: Shortcut[] = [
-  {
-    keys: (
-      <>
-        <Kbd>1</Kbd>
-        <span className="text-muted-foreground">…</span>
-        <Kbd>9</Kbd>
-      </>
-    ),
-    labelKey: "shortcuts.sortToFolder"
-  },
-  {
-    keys: (
-      <>
-        <Kbd>←</Kbd>
-        <Kbd>→</Kbd>
-      </>
-    ),
-    labelKey: "shortcuts.navPhotos"
-  },
-  { keys: <Kbd>Space</Kbd>, labelKey: "shortcuts.nextPhoto" },
-  { keys: <Kbd>U</Kbd>, labelKey: "shortcuts.jumpUnsorted" },
-  {
-    keys: (
-      <KbdGroup>
-        <Kbd>Ctrl</Kbd>
-        <Kbd>Z</Kbd>
-      </KbdGroup>
-    ),
-    labelKey: "shortcuts.undo"
-  },
-  {
-    keys: (
-      <KbdGroup>
-        <Kbd>Ctrl</Kbd>
-        <Kbd>A</Kbd>
-      </KbdGroup>
-    ),
-    labelKey: "shortcuts.selectAll"
-  },
-  {
-    keys: (
-      <span className="flex items-center gap-1">
-        <Kbd>Shift</Kbd>
-        <ClickHint />
-      </span>
-    ),
-    labelKey: "shortcuts.rangeSelect"
-  }
-]
-
-/** The keyboard shortcuts, one row per action, rendered with the Kbd component. */
+/**
+ * The grouped shortcut guide (design-system/components/ShortcutHelp), shown in Settings > Shortcuts and
+ * opened with `?`. It lists only shortcuts that work in NATA.
+ * @returns The guide.
+ */
 export const ShortcutsList = () => {
   const { t } = useTranslation()
+  const space = t("shortcutHelp.keySpace")
+  const groups: ShortcutGroup[] = [
+    {
+      title: t("shortcutHelp.groupSort"),
+      items: [
+        {
+          keys: ["1"],
+          to: ["9"],
+          label: t("shortcuts.sortToFolder"),
+          description: t("shortcuts.sortToFolderHint")
+        },
+        { keys: ["Mod", "Z"], label: t("shortcuts.undo") },
+        { keys: ["U"], label: t("shortcuts.jumpUnsorted") }
+      ]
+    },
+    {
+      title: t("shortcutHelp.groupCatalog"),
+      items: [
+        {
+          keys: ["Shift", "1"],
+          to: ["5"],
+          label: t("shortcuts.rating"),
+          description: t("shortcuts.ratingHint")
+        },
+        { keys: ["Shift", "0"], label: t("shortcuts.ratingClear") },
+        {
+          keys: ["Shift", "6"],
+          to: ["9"],
+          label: t("shortcuts.label"),
+          description: t("shortcuts.labelHint")
+        },
+        { keys: ["P"], label: t("shortcuts.pick") },
+        { keys: ["X"], label: t("shortcuts.reject") }
+      ]
+    },
+    {
+      title: t("shortcutHelp.groupNavigate"),
+      items: [
+        { keys: ["←"], or: ["→"], label: t("shortcuts.navPhotos") },
+        { keys: [space], label: t("shortcuts.nextPhoto") }
+      ]
+    },
+    {
+      title: t("shortcutHelp.groupSelect"),
+      items: [
+        { keys: ["Mod", "A"], label: t("shortcuts.selectAll") },
+        { keys: ["Shift", t("shortcutHelp.keyClick")], label: t("shortcuts.rangeSelect") },
+        { keys: ["Esc"], label: t("shortcuts.clearSelection") }
+      ]
+    },
+    {
+      title: t("shortcutHelp.groupGeneral"),
+      items: [
+        { keys: ["?"], label: t("shortcuts.openGuide") },
+        { keys: ["Mod", ","], label: t("shortcuts.openSettings") }
+      ]
+    }
+  ]
 
   return (
     <div className="grid gap-4">
-      <div className="grid gap-2.5">
-        {SHORTCUTS.map(s => (
-          <div key={s.labelKey} className="flex items-center justify-between gap-4">
-            <span className="text-sm">{t(s.labelKey)}</span>
-            <span className="flex shrink-0 items-center gap-1">{s.keys}</span>
-          </div>
-        ))}
-      </div>
+      <ShortcutHelp groups={groups} />
       <p className="text-xs text-muted-foreground">{t("shortcuts.footer")}</p>
     </div>
   )

@@ -1,0 +1,15 @@
+{
+  "version": "2.0",
+  "folders": [
+    { "id": "f1", "name": "Pilihan", "shortcut": "1", "color": "#e5484d", "createdAt": 1767225600000 },
+    { "id": "f2", "name": "Cadangan", "shortcut": null, "color": "#3e63dd", "createdAt": 1767225700000 }
+  ],
+  "sortedPhotos": { "IMG_0001.jpg": "f1", "IMG_0002.jpg": "f2", "IMG_0003.jpg": "f1" },
+  "moveMode": "copy",
+  "currentIndex": 3,
+  "operations": [{ "id": "op1", "photoKey": "IMG_0001.jpg", "folderId": "f1", "status": "success" }],
+  "metadataCache": { "IMG_0001.jpg": { "iso": 100 } },
+  "stats": { "totalPhotos": 10, "sortedCount": 3, "successOperations": 3, "failedOperations": 0 },
+  "timestamp": 1767226000000,
+  "kunciBaru": true
+}

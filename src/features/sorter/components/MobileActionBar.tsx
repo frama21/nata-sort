@@ -1,107 +1,195 @@
 import { useTranslation } from "react-i18next"
-import { ChevronLeft, ChevronRight, Scissors, Copy, FolderPlus } from "lucide-react"
+import {
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  FolderOpen,
+  FolderPlus,
+  Image as ImageIcon,
+  LayoutGrid,
+  Scissors,
+  X
+} from "lucide-react"
 
 import { Button } from "@/shared/components/ui/button"
-import { WithTooltip } from "@/shared/components/ui/tooltip"
+import { ActionBar, ActionBarItem } from "@/shared/components/ui/action-bar"
+import { DropdownMenu } from "@/shared/components/ui/dropdown-menu"
+import type { ViewMode } from "@/shared/stores/view-mode.store"
 import { cn } from "@/shared/lib/utils"
-import type { SortFolder, MoveMode } from "../types/sorter.types"
+import { FolderDot } from "./FolderDot"
+import type { MoveMode, SortFolder } from "../types/sorter.types"
+
+/**
+ * One-tap sort on a phone (design-system/components/ActionBar, "Sortir satu ketuk (NATA HP)"): a flat row of
+ * tonal buttons above the ActionBar, one per folder (colour dot, name, Copy or Move icon), scrolling sideways.
+ * Without folders it says so and offers to add one.
+ * @returns The row.
+ */
+const OneTapSort = ({
+  folders,
+  moveMode,
+  onSortTo,
+  onOpenFolders,
+  animation
+}: {
+  folders: SortFolder[]
+  moveMode: MoveMode
+  onSortTo: (folderId: string) => void
+  onOpenFolders: () => void
+  animation: string
+}) => {
+  const { t } = useTranslation()
+  return (
+    <div
+      data-slot="one-tap-sort"
+      className={cn(
+        "fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-(--z-panel) flex touch-pan-x snap-x snap-mandatory scroll-px-3 items-center gap-2 overflow-x-auto overscroll-x-contain border-t border-border bg-surface px-3 py-1.5 [scrollbar-width:none] min-[720px]:hidden",
+        animation
+      )}
+    >
+      {folders.length === 0 ? (
+        <>
+          <p className="min-w-0 flex-1 text-[13px] leading-[18px] text-muted-foreground">
+            {t("mobile.addFolder")}
+          </p>
+          <Button variant="text" size="small" onClick={onOpenFolders}>
+            <FolderPlus />
+            {t("folder.addAria")}
+          </Button>
+        </>
+      ) : (
+        folders.map(folder => (
+          <Button
+            key={folder.id}
+            variant="tonal"
+            className="h-11 shrink-0 snap-start gap-2 px-3 text-sm"
+            aria-label={t("mobile.sortToAria", { name: folder.name })}
+            onClick={() => onSortTo(folder.id)}
+          >
+            <FolderDot color={folder.color} className="size-2.5" />
+            <span className="max-w-32 truncate">{folder.name}</span>
+            {moveMode === "cut" ? <Scissors className="size-4" /> : <Copy className="size-4" />}
+          </Button>
+        ))
+      )}
+    </div>
+  )
+}
 
 interface MobileActionBarProps {
   folders: SortFolder[]
   moveMode: MoveMode
+  viewMode: ViewMode
   currentIndex: number
-  onAssign: (photoIndex: number, folderId: string) => Promise<void>
-  onNavigate: (direction: "next" | "prev") => void
-  /** Opens the folders sheet, where the first folder is created. */
-  onOpenFolders: () => void
   totalPhotos: number
-  /** The project is closing: slide the bar away. */
+  selectedCount: number
+  onNavigate: (direction: "next" | "prev") => void
+  /** Opens the folders sheet, where each folder has its Sort button and the first folder is created. */
+  onOpenFolders: () => void
+  onToggleView: () => void
+  onAssignFolder: (folderId: string) => void
+  /** One-tap sort: the photo being viewed, or the whole selection when something is selected. */
+  onSortTo: (folderId: string) => void
+  onClearSelection: () => void
+  /** The project is closing: fade the bar away. */
   leaving?: boolean
 }
 
+/**
+ * The phone's bottom action bar (design-system/components/ActionBar). Normally: Previous, Sort (the main
+ * action, it opens the folders sheet), the Single/Grid switch, then Next. With photos selected in the grid it
+ * becomes "N selected" with the folder action and Cancel.
+ * @returns The bar.
+ */
 export const MobileActionBar = ({
   folders,
   moveMode,
+  viewMode,
   currentIndex,
-  onAssign,
+  totalPhotos,
+  selectedCount,
   onNavigate,
   onOpenFolders,
-  totalPhotos,
+  onToggleView,
+  onAssignFolder,
+  onSortTo,
+  onClearSelection,
   leaving = false
 }: MobileActionBarProps) => {
   const { t } = useTranslation()
-  const isEmptyFolder = folders.length === 0
+  const animation = leaving ? "animate-fade-out" : "animate-slide-in-bottom"
+
+  const oneTap = (
+    <OneTapSort
+      folders={folders}
+      moveMode={moveMode}
+      onSortTo={onSortTo}
+      onOpenFolders={onOpenFolders}
+      animation={animation}
+    />
+  )
+
+  if (selectedCount > 0) {
+    const verb = moveMode === "cut" ? t("batch.verbMove") : t("batch.verbCopy")
+    return (
+      <>
+        {oneTap}
+        <ActionBar
+          label={t("batch.toolbarAria", { count: selectedCount })}
+          className={cn("grid-cols-3", animation)}
+        >
+          <span className="grid place-items-center text-sm font-medium tabular-nums">
+            {t("editor.selectedCount", { count: selectedCount })}
+          </span>
+          {folders.length > 0 ? (
+            <DropdownMenu
+              side="top"
+              label={t("batch.toFolder", { verb })}
+              trigger={
+                <ActionBarItem
+                  primary
+                  icon={moveMode === "cut" ? <Scissors /> : <Copy />}
+                  label={t("batch.toFolder", { verb })}
+                />
+              }
+              items={folders.map(folder => ({
+                label: folder.name,
+                icon: <FolderDot color={folder.color} />,
+                onSelect: () => onAssignFolder(folder.id)
+              }))}
+            />
+          ) : (
+            <ActionBarItem primary icon={<FolderOpen />} label={t("mobile.sort")} onClick={onOpenFolders} />
+          )}
+          <ActionBarItem icon={<X />} label={t("batch.cancel")} onClick={onClearSelection} />
+        </ActionBar>
+      </>
+    )
+  }
 
   return (
-    <div
-      className={cn(
-        "fixed inset-x-0 bottom-0 z-50 h-18 border-t border-border bg-surface p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden",
-        leaving ? "animate-slide-out-bottom" : "animate-slide-in-bottom"
-      )}
-    >
-      <div className="flex h-full items-center justify-between gap-2">
-        <div className="flex flex-row items-center gap-2">
-          <WithTooltip label={t("viewer.prevPhoto")}>
-            <Button
-              onClick={() => onNavigate("prev")}
-              disabled={currentIndex === 0}
-              variant="outline"
-              size="icon-lg"
-              aria-label={t("viewer.prevPhoto")}
-            >
-              <ChevronLeft />
-            </Button>
-          </WithTooltip>
-        </div>
-
-        {isEmptyFolder && (
-          <Button
-            variant="secondary"
-            className="h-full min-w-0 flex-1 leading-tight whitespace-normal"
-            onClick={onOpenFolders}
-          >
-            <FolderPlus />
-            {t("mobile.addFolder")}
-          </Button>
-        )}
-
-        {!isEmptyFolder && (
-          <div className="flex-1 flex gap-1 overflow-x-auto scrollbar-none">
-            {folders.map(folder => (
-              <Button
-                key={folder.id}
-                onClick={() => onAssign(currentIndex, folder.id)}
-                aria-label={t("mobile.sortToAria", { name: folder.name })}
-                className={`h-full min-w-[60px] flex-1 text-xs font-medium text-white ${folder.color}`}
-                size="lg"
-              >
-                <span className="flex flex-col items-center">
-                  {moveMode === "cut" ? (
-                    <Scissors className="size-3 opacity-75" />
-                  ) : (
-                    <Copy className="size-3 opacity-75" />
-                  )}
-                  <span className="block truncate w-full text-center">{folder.name}</span>
-                </span>
-              </Button>
-            ))}
-          </div>
-        )}
-
-        <div className="flex flex-row items-center gap-2">
-          <WithTooltip label={t("viewer.nextPhoto")}>
-            <Button
-              onClick={() => onNavigate("next")}
-              disabled={currentIndex === totalPhotos - 1}
-              variant="outline"
-              size="icon-lg"
-              aria-label={t("viewer.nextPhoto")}
-            >
-              <ChevronRight />
-            </Button>
-          </WithTooltip>
-        </div>
-      </div>
-    </div>
+    <>
+      {oneTap}
+      <ActionBar label={t("mobile.actionsAria")} className={animation}>
+        <ActionBarItem
+          icon={<ChevronLeft />}
+          label={t("mobile.prev")}
+          disabled={currentIndex === 0}
+          onClick={() => onNavigate("prev")}
+        />
+        <ActionBarItem primary icon={<FolderOpen />} label={t("mobile.sort")} onClick={onOpenFolders} />
+        <ActionBarItem
+          icon={viewMode === "grid" ? <ImageIcon /> : <LayoutGrid />}
+          label={viewMode === "grid" ? t("editor.single") : t("editor.grid")}
+          onClick={onToggleView}
+        />
+        <ActionBarItem
+          icon={<ChevronRight />}
+          label={t("mobile.next")}
+          disabled={currentIndex === totalPhotos - 1}
+          onClick={() => onNavigate("next")}
+        />
+      </ActionBar>
+    </>
   )
 }

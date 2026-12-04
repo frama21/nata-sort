@@ -1,0 +1,1 @@
+{ "version": "1.0.0", "schemaVersion": 9, "name": "Masa depan", "settings": { "mode": "directory" }, "images": [{ "relativePath": "z.jpg", "rating": 4, "flag": "pick" }], "tabelBaru": [] }

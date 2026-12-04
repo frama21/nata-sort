@@ -1,14 +1,16 @@
 import { useTranslation } from "react-i18next"
 import { Link, NavLink, useLocation } from "react-router"
-import { FolderX } from "lucide-react"
+import { Image as ImageIcon, LayoutGrid, X } from "lucide-react"
 
-import { NataMark, NataWordmark } from "@/shared/components/brand/NataMark"
+import { NataMark } from "@/shared/components/brand/NataMark"
 import { ActivityIndicator } from "@/shared/components/feedback/ActivityIndicator"
 import { Button } from "@/shared/components/ui/button"
+import { SegmentedControl } from "@/shared/components/ui/segmented-control"
 import { isBusy } from "@/shared/lib/activity"
 import { useActivity } from "@/shared/lib/useActivity"
 import { cn } from "@/shared/lib/utils"
 import { useProjectStore } from "@/shared/stores/project.store"
+import { useViewMode } from "@/shared/stores/view-mode.store"
 import type { FeatureRoute } from "@/shared/types/route.types"
 import { appConfig } from "../config"
 import { SettingsDialog } from "./settings/SettingsDialog"
@@ -20,50 +22,80 @@ interface NavbarProps {
 
 /**
  * Top bar: mark + name, main views in the centre, then Close project (while one is open) and the
- * Settings/help button, with the file-activity indicator beside them. On the start screen it shrinks to just the help button, with no
- * background or border, because the page already shows the logo.
+ * Settings/help button, with the file-activity indicator beside them. On the start screen it shrinks to the two icon buttons (help, settings), with no
+ * background or border (design-system Launcher).
  */
 export const Navbar = ({ navRoutes }: NavbarProps) => {
   const { t } = useTranslation()
   const closeProject = useProjectStore(s => s.close)
-  const projectOpen = useProjectStore(s => s.name !== null)
+  const projectName = useProjectStore(s => s.name)
+  const projectOpen = projectName !== null
+  const viewMode = useViewMode(s => s.viewMode)
+  const setViewMode = useViewMode(s => s.setViewMode)
   const { pathname } = useLocation()
   const activity = useActivity()
-  // The start screen is the sorter route ("/") with no project open.
-  const minimal = !projectOpen && pathname === "/"
-  // Phones: while the activity indicator has a message, the wordmark steps aside to give it room.
-  const messageShown = activity.message !== null
-  const links = [...navRoutes].sort((a, b) => (a.nav?.order ?? 0) - (b.nav?.order ?? 0))
+  // The start screen is the sorter route ("/") with no project open; a project URL that is still reopening
+  // (or waiting for the resume click) looks the same.
+  const minimal = !projectOpen && (pathname === "/" || pathname.startsWith("/project/"))
+  const links = navRoutes.toSorted((a, b) => (a.nav?.order ?? 0) - (b.nav?.order ?? 0))
 
   return (
     <header
       className={cn(
-        "z-50 shrink-0 border-b pt-[env(safe-area-inset-top)]",
+        "z-(--z-sticky) shrink-0 border-b pt-[env(safe-area-inset-top)]",
         minimal ? "border-transparent bg-transparent" : "border-border bg-surface"
       )}
     >
-      <div className="grid h-12 grid-cols-[auto_1fr_auto] items-center gap-2 px-3 md:px-4">
+      <div className={cn("relative flex h-12 items-center gap-3 px-3", !minimal && "min-[720px]:px-4")}>
+        {/* Left: the logo, then the open project's name (design-system/components/TopBar). */}
         {minimal ? (
           <h1 className="sr-only">{appConfig.name}</h1>
         ) : (
-          <Link to="/" className="flex w-fit items-center gap-2 rounded-md">
-            <NataMark className="size-6 text-brand-ink dark:text-brand-paper" />
-            <h1
-              className={cn(
-                "flex overflow-hidden transition-[max-width,opacity,translate] duration-(--dur-slow) ease-(--ease) max-md:max-w-24",
-                messageShown && "max-md:-translate-y-3 max-md:max-w-0 max-md:opacity-0"
-              )}
-            >
-              <NataWordmark className="h-3.5 w-auto text-brand-ink dark:text-brand-paper" />
-              <span className="sr-only">{appConfig.name}</span>
-            </h1>
-          </Link>
+          <>
+            <Link to="/" className="flex shrink-0 rounded-md" aria-label={appConfig.name}>
+              <NataMark className="size-6 text-brand-ink dark:text-brand-paper" />
+            </Link>
+            <h1 className="sr-only">{appConfig.name}</h1>
+            {projectName && <span className="min-w-0 truncate text-sm font-medium">{projectName}</span>}
+          </>
         )}
 
-        {links.length > 1 && !minimal ? (
+        {/* Centre: the app's one tool, in the space between the project name and the right group (it never
+            overlaps either) and hidden on phones (the phone action bar has it). */}
+        {projectOpen && (
+          <div className="mx-auto hidden items-center px-4 min-[720px]:flex">
+            <SegmentedControl
+              blurOnPointer
+              label={t("editor.viewMode")}
+              value={viewMode}
+              onValueChange={setViewMode}
+              options={[
+                {
+                  value: "single",
+                  label: (
+                    <>
+                      <ImageIcon aria-hidden className="size-4" />
+                      {t("editor.single")}
+                    </>
+                  )
+                },
+                {
+                  value: "grid",
+                  label: (
+                    <>
+                      <LayoutGrid aria-hidden className="size-4" />
+                      {t("editor.grid")}
+                    </>
+                  )
+                }
+              ]}
+            />
+          </div>
+        )}
+        {!projectOpen && links.length > 1 && !minimal && (
           <nav
             aria-label={t("nav.primary")}
-            className="flex items-center rounded-md border border-border bg-surface p-0.5"
+            className="absolute left-1/2 flex -translate-x-1/2 items-center rounded-md border border-border bg-surface p-0.5"
           >
             {links.map(r => (
               <NavLink
@@ -72,7 +104,7 @@ export const Navbar = ({ navRoutes }: NavbarProps) => {
                 end
                 className={({ isActive }) =>
                   cn(
-                    "rounded-md px-3 py-1 text-[13px] font-medium text-muted-foreground transition-[color,background-color,scale] duration-(--dur-base) ease-(--ease) hover:text-foreground active:scale-[.97] pointer-coarse:py-2.5",
+                    "rounded-md px-3 py-1 text-[13px] font-medium text-muted-foreground transition-[color,background-color] duration-(--dur-fast) ease-(--ease) hover:text-foreground pointer-coarse:py-2.5",
                     isActive && "bg-surface-raised text-foreground"
                   )
                 }
@@ -81,16 +113,19 @@ export const Navbar = ({ navRoutes }: NavbarProps) => {
               </NavLink>
             ))}
           </nav>
-        ) : (
-          <span />
         )}
 
-        <div className="col-start-3 flex min-w-0 items-center justify-end gap-1">
-          {/* Open project: always. Start screen: only while something is happening (e.g. reading a folder). */}
-          {(projectOpen || isBusy(activity)) && <ActivityIndicator activity={activity} />}
+        {/* Right: the activity indicator (below the desktop breakpoint), Close project, Help, Settings. */}
+        <div
+          className={cn("ml-auto flex min-w-0 items-center justify-end gap-1", projectOpen && "min-[720px]:ml-0")}
+        >
+          {(projectOpen || isBusy(activity)) && (
+            <div className={cn("flex min-w-0", projectOpen && "min-[720px]:hidden")}>
+              <ActivityIndicator activity={activity} />
+            </div>
+          )}
           {closeProject && (
-            <Button variant="ghost" onClick={closeProject}>
-              <FolderX />
+            <Button variant="text" size="small" prependIcon={<X />} onClick={closeProject}>
               <span className="max-sm:sr-only">{t("project.close")}</span>
             </Button>
           )}

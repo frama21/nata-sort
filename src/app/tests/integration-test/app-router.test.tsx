@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react"
+import { render, screen, waitFor } from "@testing-library/react"
 import { createMemoryRouter, RouterProvider } from "react-router"
 import { describe, expect, it, vi } from "vitest"
 
@@ -25,8 +25,10 @@ const renderAt = (path: string, routes: FeatureRoute[]) => {
 describe("app router", () => {
   it("lazy-loads the feature page for the current path and sets the title", async () => {
     renderAt("/help", [pageRoute("/", "Home"), pageRoute("/help", "Help page", { title: "Bantuan" })])
-    expect(await screen.findByRole("heading", { name: "Help page" })).toBeInTheDocument()
-    expect(document.title).toBe("Bantuan — NATA")
+    // The first render also loads the layout modules, which is slow on a busy machine: wait generously,
+    // and wait for the title too (it is set by an effect after the page appears).
+    expect(await screen.findByRole("heading", { name: "Help page" }, { timeout: 8000 })).toBeInTheDocument()
+    await waitFor(() => expect(document.title).toBe("Bantuan — NATA"))
   })
 
   it("lists routes that ask for navigation, in order", async () => {
@@ -39,15 +41,17 @@ describe("app router", () => {
     expect([...nav.querySelectorAll("a")].map(a => a.textContent)).toEqual(["Sortir", "Bantuan"])
   })
 
-  it("keeps the top bar minimal on the start screen: no navigation, only the settings button", async () => {
+  it("keeps the top bar minimal on the start screen: no navigation, only the help and settings buttons", async () => {
     renderAt("/", [
       pageRoute("/", "Home", { nav: { label: "Sortir", order: 0 } }),
       pageRoute("/help", "Help", { nav: { label: "Bantuan", order: 10 } })
     ])
     expect(await screen.findByRole("heading", { name: "Home" })).toBeInTheDocument()
     expect(screen.queryByRole("navigation", { name: "Main navigation" })).not.toBeInTheDocument()
+    // No logo link (design-system Launcher): just the two icon buttons.
     expect(screen.queryByRole("link", { name: "NATA" })).not.toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Help & settings" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Shortcuts and help" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Settings" })).toBeInTheDocument()
   })
 
   it("shows the not-found page for an unknown path", async () => {

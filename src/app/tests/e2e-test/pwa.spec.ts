@@ -44,7 +44,7 @@ test("once installed, the app opens offline at / and at a nested address", async
   await installedPage(page)
   await context.setOffline(true)
   await page.goto("/")
-  await expect(page.getByRole("button", { name: "Choose Photo Folder" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Open folder" })).toBeVisible()
   // The worker answers a nested address with the app shell, which shows its own not-found page.
   await page.goto("/some/nested/route")
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible()
@@ -54,7 +54,7 @@ test("Settings explains how to install, and offers the button only when the brow
   page
 }) => {
   await page.goto("/")
-  await page.getByRole("button", { name: "Help & settings" }).click()
+  await page.getByRole("button", { name: "Settings" }).click()
   await page.getByRole("tab", { name: "About" }).click()
   await expect(page.getByText("Use your browser's install option")).toBeVisible()
   await expect(page.getByRole("button", { name: "Install app" })).toHaveCount(0)

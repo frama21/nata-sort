@@ -3,14 +3,7 @@ import { Link, isRouteErrorResponse, useRouteError } from "react-router"
 import { AlertTriangleIcon, MapPinOff } from "lucide-react"
 
 import { Button, buttonVariants } from "@/shared/components/ui/button"
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle
-} from "@/shared/components/ui/empty"
+import { EmptyState } from "@/shared/components/ui/empty-state"
 import { BootSplash } from "@/shared/components/brand/BootSplash"
 
 /** Shown while the first route module loads; continues the splash from `index.html`. */
@@ -20,22 +13,18 @@ export const RouteLoading = BootSplash
 export const NotFoundPage = () => {
   const { t } = useTranslation()
   return (
-    <Empty className="h-[70dvh]">
-      <EmptyHeader>
-        <EmptyMedia variant="icon" className="w-16 h-16 border-2">
-          <MapPinOff className="size-10" />
-        </EmptyMedia>
-        <EmptyTitle>
-          <h2>{t("route.notFound.title")}</h2>
-        </EmptyTitle>
-        <EmptyDescription>{t("route.notFound.description")}</EmptyDescription>
-      </EmptyHeader>
-      <EmptyContent className="flex-row justify-center">
-        <Link to="/" className={buttonVariants()}>
+    <EmptyState
+      className="h-[70dvh]"
+      icon={<MapPinOff />}
+      title={t("route.notFound.title")}
+      action={
+        <Link to="/" className={buttonVariants({ variant: "flat", color: "accent" })}>
           {t("route.backHome")}
         </Link>
-      </EmptyContent>
-    </Empty>
+      }
+    >
+      {t("route.notFound.description")}
+    </EmptyState>
   )
 }
 
@@ -55,22 +44,18 @@ export const RouteErrorBoundary = () => {
       : t("route.error.fallback")
 
   return (
-    <Empty className="h-[70dvh]" role="alert">
-      <EmptyHeader>
-        <EmptyMedia variant="icon" className="w-16 h-16 border-2">
-          <AlertTriangleIcon className="size-10 text-destructive" />
-        </EmptyMedia>
-        <EmptyTitle>
-          <h2>{t("route.error.title")}</h2>
-        </EmptyTitle>
-        <EmptyDescription>{message}</EmptyDescription>
-      </EmptyHeader>
-      <EmptyContent className="flex-row justify-center gap-2">
-        <Button onClick={() => location.reload()}>{t("route.reload")}</Button>
-        <Link to="/" className={buttonVariants({ variant: "outline" })}>
-          {t("route.backHome")}
-        </Link>
-      </EmptyContent>
-    </Empty>
+    <EmptyState
+      role="alert"
+      className="h-[70dvh]"
+      icon={<AlertTriangleIcon className="text-destructive" />}
+      title={t("route.error.title")}
+      action={
+        <Button variant="flat" color="accent" onClick={() => location.reload()}>
+          {t("route.reload")}
+        </Button>
+      }
+    >
+      {message}
+    </EmptyState>
   )
 }

@@ -1,27 +1,41 @@
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { CheckCircle2, Image as ImageIcon, LayoutGrid, CheckCheck, FolderOpen, Info } from "lucide-react"
 
+import { SearchX } from "lucide-react"
+
+import { Banner } from "@/shared/components/ui/banner"
 import { Button } from "@/shared/components/ui/button"
-import { Alert, AlertTitle } from "@/shared/components/ui/alert"
+import { EmptyState } from "@/shared/components/ui/empty-state"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/shared/components/ui/dialog"
+import { isInsideModal } from "@/shared/lib/modal"
 import { cn } from "@/shared/lib/utils"
+import { useProjectStore } from "@/shared/stores/project.store"
+import { useViewMode } from "@/shared/stores/view-mode.store"
 import { useMediaQuery } from "@/shared/lib/useMediaQuery"
 
 import { ContentViewer } from "./ContentViewer"
+import { FilterBar } from "./FilterBar"
+import { photoUrl } from "../utils/photo-url.utils"
 import { Filmstrip } from "./Filmstrip"
 import { GridView } from "./GridView"
 import { BatchActionBar } from "./BatchActionBar"
 import { FolderManager } from "./FolderManager"
 import { ProgressBar } from "./ProgressBar"
+import { CatalogAmbiguityDialog } from "./CatalogAmbiguityDialog"
+import { CatalogDamageBanner } from "./CatalogDamageBanner"
+import { ExternalChangeBanner } from "./ExternalChangeBanner"
+import { CollectionSyncDialog } from "./CollectionSyncDialog"
 import { MobileActionBar } from "./MobileActionBar"
+import { ShortcutHelp } from "./ShortcutHelp"
 import { OperationLog } from "./OperationLog"
 import { MetadataPanel } from "./MetadataPanel"
+import { CatalogPanel } from "./CatalogPanel"
 import { Stats } from "./Stats"
 import { StatusBar } from "./StatusBar"
 
 import type { FileSystemHook } from "../hooks/useFileSystem"
-import type { ViewMode } from "../types/sorter.types"
+import { NO_FILTER, stepVisible } from "../utils/catalog-filter.utils"
+import { NO_MARKS, catalogShortcut } from "../utils/catalog-marks.utils"
 
 interface EditorViewProps {
   fs: FileSystemHook
@@ -39,12 +53,38 @@ interface EditorViewProps {
  */
 export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
   const { t } = useTranslation()
-  const [viewMode, setViewMode] = useState<ViewMode>("single")
-  // Below 1024 px the side panels move into sheets; each renders in one place only.
-  const isDesktop = useMediaQuery("(min-width: 1024px)")
-  const [sheet, setSheet] = useState<"folders" | "info" | null>(null)
+  // The Single/Grid switch is in the top bar on wide screens (a store both read); the buttons below
+  // are the phone and tablet version of it.
+  const viewMode = useViewMode(s => s.viewMode)
+  const setViewMode = useViewMode(s => s.setViewMode)
+  useEffect(
+    () => () => {
+      useViewMode.getState().setViewMode("single")
+      useViewMode.getState().setDetailsOpen(false)
+    },
+    []
+  )
+  // Phones: the details sheet opens from the top bar (design-system TopBar, Info on a phone).
+  const detailsOpen = useViewMode(s => s.detailsOpen)
+  const setDetailsOpen = useViewMode(s => s.setDetailsOpen)
+  // The layout follows the width (design-system/components/AppShell), not the pointer: from 1080 px a left
+  // panel, the canvas and a right panel; from 720 px the left panel and the canvas, with the right panel
+  // floating in from the right when its toolbar button is pressed; below 720 px the phone layout, where the
+  // panels are sheets. Each panel renders in one place only.
+  const isWide = useMediaQuery("(min-width: 1080px)")
+  const isMid = useMediaQuery("(min-width: 720px)")
+  const [sheet, setSheet] = useState<"folders" | null>(null)
+  // Below 1080 px the details open from the help menu: a floating right panel from 720 px, a sheet below.
+  const floatingInfo = detailsOpen && isMid && !isWide
+  useEffect(() => {
+    if (!floatingInfo) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !isInsideModal(e.target as HTMLElement | null)) setDetailsOpen(false)
+    }
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [floatingInfo, setDetailsOpen])
 
-  const stats = fs.getOperationStats()
   const baseCurrentPhoto = fs.getCurrentPhoto()
   const totalPhotos = fs.photos.length
   const selectedCount = fs.selectedKeys.size
@@ -66,17 +106,43 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
   const currentRawPreview =
     currentPhoto && currentPhoto.format.category === "raw" ? fs.rawPreviewUrls.get(currentPhoto.key) || null : null
 
-  // Images are worth decoding ahead; video is not, and RAW has no URL until it is decoded.
-  const previewUrlAt = (index: number) => {
-    const p = fs.photos[index]
-    return p && p.format.category !== "video" ? p.url : null
-  }
+  // The filter only narrows the view: the viewer, the grid and the strip show (and count) the photos in view.
+  const { visible } = fs
+  const inView = visible.map(i => fs.photos[i])
+  const viewPos = visible.indexOf(fs.currentIndex) // -1 when the current photo is out of view
+  const noMatch = totalPhotos > 0 && visible.length === 0
+  const resetFilter = () => fs.setFilter(NO_FILTER)
+  const filterBar = (
+    <FilterBar
+      filter={fs.filter}
+      onChange={fs.setFilter}
+      shown={visible.length}
+      total={totalPhotos}
+      className="mt-auto"
+    />
+  )
+  const noMatchState = (
+    <EmptyState
+      icon={<SearchX />}
+      title={t("filter.emptyTitle")}
+      action={<Button onClick={resetFilter}>{t("filter.emptyReset")}</Button>}
+      className="min-h-48 flex-1"
+    >
+      {t("filter.emptyBody")}
+    </EmptyState>
+  )
 
-  const onToggleSelect = (index: number, rangeSelect: boolean) =>
-    rangeSelect ? fs.selectRangeTo(index) : fs.toggleSelect(index)
+  // Images are worth decoding ahead; video is not, and RAW has no URL until it is decoded.
+  const previewUrlAt = (index: number | null) => {
+    const p = index === null ? undefined : fs.photos[index]
+    return p && p.format.category !== "video" ? photoUrl(p) : null
+  }
 
   // With a multi-selection active, sorting (folder button or shortcut) applies to
   // the WHOLE selection; otherwise it sorts just the given (current) photo.
+  const onSelect = (index: number, mode: "toggle" | "range") =>
+    mode === "range" ? fs.selectRangeTo(index) : fs.toggleSelect(index)
+
   const assignToFolder = (index: number, folderId: string) =>
     fs.selectedKeys.size > 0 ? fs.batchAssignToFolder(folderId) : fs.assignPhotoToFolder(index, folderId)
 
@@ -87,7 +153,7 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.defaultPrevented) return
       const t = e.target as HTMLElement | null
-      if (t?.closest("dialog[open]")) return
+      if (isInsideModal(t)) return
       if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return
       if ((e.ctrlKey || e.metaKey) && (e.key === "a" || e.key === "A")) {
         e.preventDefault()
@@ -100,171 +166,188 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
     return () => window.removeEventListener("keydown", onKeyDown)
   }, [viewMode, toggleSelectAll, clearSelection])
 
+  // Catalog shortcuts (rating, label, flag) work in the viewer, the grid and the filmstrip, never while typing.
+  const { applyCatalogAction } = fs
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const action = catalogShortcut(e)
+      if (action) applyCatalogAction(action)
+    }
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [applyCatalogAction])
+
+  // How many photos each folder holds, for the folder rows.
+  const folderCounts: Record<string, number> = {}
+  for (const folderId of Object.values(fs.sortedPhotos)) folderCounts[folderId] = (folderCounts[folderId] ?? 0) + 1
+
   const foldersPanel = (
-    <FolderManager
-      folders={fs.folders}
-      moveMode={fs.moveMode}
-      onAdd={fs.addFolder}
-      onRemove={fs.removeFolder}
-      onSetShortcut={fs.setFolderShortcut}
-      onAssign={assignToFolder}
-      onMoveModeChange={fs.setMoveMode}
-      currentIndex={fs.currentIndex}
-      canUndo={fs.canUndo}
-      onUndo={fs.undoLastOperation}
-      onJumpUnsorted={fs.jumpToNextUnsorted}
-    />
+    <>
+      <FolderManager
+        folders={fs.folders}
+        moveMode={fs.moveMode}
+        onAdd={fs.addFolder}
+        onRemove={fs.removeFolder}
+        onSetShortcut={fs.setFolderShortcut}
+        onSetColor={fs.setFolderColor}
+        counts={folderCounts}
+        onAssign={assignToFolder}
+        onMoveModeChange={fs.setMoveMode}
+        currentIndex={fs.currentIndex}
+        canUndo={fs.canUndo}
+        onUndo={fs.undoLastOperation}
+        onJumpUnsorted={fs.jumpToNextUnsorted}
+      />
+      {/* NATA gives marks while sorting, so the catalog sits under the folders (design-system MetadataPanel). */}
+      {currentPhoto && (
+        <CatalogPanel
+          marks={fs.catalogMarks.get(currentPhoto.key) ?? NO_MARKS}
+          writable={fs.catalogWritable}
+          onAction={fs.applyCatalogAction}
+        />
+      )}
+    </>
   )
 
   const infoPanel = (
     <>
       <MetadataPanel photo={currentPhoto} />
       <OperationLog operations={fs.operations} />
-      <Stats totalPhotos={totalPhotos} sortedCount={sortedCount} stats={stats} />
+      <Stats totalPhotos={totalPhotos} sortedCount={sortedCount} stats={fs.getOperationStats()} />
     </>
   )
 
   return (
-    <div inert={closing} className="flex min-h-full flex-col lg:h-full lg:min-h-0">
-      <div className="flex flex-1 flex-col lg:min-h-0 lg:flex-row">
-        {isDesktop && (
+    <div
+      inert={closing}
+      className={cn(
+        "flex min-h-full flex-col min-[720px]:h-full min-[720px]:min-h-0",
+        closing && "animate-fade-out"
+      )}
+    >
+      <CatalogDamageBanner
+        damage={fs.catalogDamage}
+        onRecover={fs.recoverCatalog}
+        onDismiss={fs.dismissCatalogDamage}
+      />
+      <ExternalChangeBanner show={fs.externalChange} onReload={fs.reloadExternal} onKeep={fs.keepMine} />
+      <div className="relative flex flex-1 flex-col min-[720px]:min-h-0 min-[720px]:flex-row">
+        {isMid && (
           <nav
             aria-label={t("folder.title")}
-            // Children keep their height (`*:shrink-0`): on a short screen the panel scrolls instead of squeezing its cards.
+            // Flat panel (design-system PanelSection): its sections keep their height and the panel scrolls.
             className={cn(
-              "flex w-72 shrink-0 flex-col gap-3 overflow-y-auto border-r border-border bg-surface p-3 *:shrink-0",
-              closing ? "animate-slide-out-left" : "animate-slide-in-left"
+              "flex w-60 shrink-0 flex-col overscroll-contain overflow-y-auto border-r border-border bg-surface animate-slide-in-left"
             )}
           >
             {foldersPanel}
           </nav>
         )}
 
-        {/* Canvas: view toggle + selection controls, progress, viewer / grid, filmstrip */}
+        {/* Canvas: selection controls, progress, viewer / grid, filmstrip */}
         <div
           className={cn(
-            "flex min-w-0 flex-1 flex-col gap-3 bg-canvas p-3 pb-24 lg:min-h-0 lg:overflow-y-auto lg:pb-3",
-            closing ? "animate-sink" : "animate-rise-lg [animation-delay:45ms]"
+            "flex min-w-0 flex-1 flex-col gap-3 bg-canvas p-3 pb-[calc(7rem+env(safe-area-inset-bottom))] min-[720px]:min-h-0 min-[720px]:overflow-y-auto min-[720px]:overscroll-contain min-[720px]:pb-3 animate-rise"
           )}
         >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1" role="group" aria-label={t("editor.viewMode")}>
-              <Button
-                variant="outline"
-                className={viewMode === "single" ? "bg-accent-soft hover:bg-accent-soft" : undefined}
-                size="sm"
-                aria-pressed={viewMode === "single"}
-                onClick={() => setViewMode("single")}
-              >
-                <ImageIcon />
-                {t("editor.single")}
-              </Button>
-              <Button
-                variant="outline"
-                className={viewMode === "grid" ? "bg-accent-soft hover:bg-accent-soft" : undefined}
-                size="sm"
-                aria-pressed={viewMode === "grid"}
-                onClick={() => setViewMode("grid")}
-              >
-                <LayoutGrid />
-                {t("editor.grid")}
-              </Button>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              {selectedCount > 0 && (
-                <span className="text-xs text-muted-foreground tabular-nums">
-                  {t("editor.selectedCount", { count: selectedCount })}
-                </span>
-              )}
-              <Button variant="outline" size="sm" onClick={fs.selectAllUnsorted} disabled={unsortedCount === 0}>
-                <CheckCheck />
-                {t("editor.selectUnsorted")}
-              </Button>
-              {selectedCount > 0 && (
-                <Button variant="ghost" size="sm" onClick={fs.clearSelection}>
-                  {t("common.clear")}
-                </Button>
-              )}
-              {!isDesktop && (
-                <>
-                  <Button variant="outline" size="sm" onClick={() => setSheet("folders")}>
-                    <FolderOpen />
-                    {t("editor.openFolders")}
-                  </Button>
-                  <Button variant="outline" size="sm" onClick={() => setSheet("info")}>
-                    <Info />
-                    {t("editor.openInfo")}
-                  </Button>
-                </>
-              )}
-            </div>
-          </div>
-
           <ProgressBar current={fs.currentIndex} total={totalPhotos} sorted={sortedCount} />
-          {allSorted && (
-            <Alert variant="success">
-              <CheckCircle2 />
-              <AlertTitle>{t("editor.allSorted", { count: totalPhotos })}</AlertTitle>
-            </Alert>
-          )}
+          {allSorted && <Banner tone="success" title={t("editor.allSorted", { count: totalPhotos })} />}
 
           {viewMode === "single" ? (
-            <>
+            noMatch ? (
+              noMatchState
+            ) : (
               <ContentViewer
                 photo={currentPhoto}
-                currentIndex={fs.currentIndex}
-                totalPhotos={totalPhotos}
+                currentIndex={Math.max(viewPos, 0)}
+                totalPhotos={visible.length}
                 currentFolder={fs.getCurrentFolder()}
                 rawPreviewUrl={currentRawPreview}
                 rawFailed={currentPhoto ? fs.rawFailedKeys.has(currentPhoto.key) : false}
-                prevUrl={previewUrlAt(fs.currentIndex - 1)}
-                nextUrl={previewUrlAt(fs.currentIndex + 1)}
+                prevUrl={previewUrlAt(stepVisible(visible, fs.currentIndex, -1))}
+                nextUrl={previewUrlAt(stepVisible(visible, fs.currentIndex, 1))}
                 onNavigate={fs.navigatePhoto}
                 onJumpUnsorted={fs.jumpToNextUnsorted}
                 onUndo={fs.undoLastOperation}
                 onPreviewError={fs.recreatePreviewUrl}
                 onRetryRaw={fs.retryRawDecode}
-                onAssign={(index, shortcut) => {
+                onAssign={(_, shortcut) => {
                   const key = shortcut.toLowerCase()
                   const folder = fs.folders.find(f => f.shortcut?.toLowerCase() === key)
-                  if (folder) assignToFolder(index, folder.id)
+                  if (folder) assignToFolder(fs.currentIndex, folder.id)
                 }}
               />
-              <Filmstrip
-                photos={fs.photos}
-                currentIndex={fs.currentIndex}
-                selectedKeys={fs.selectedKeys}
-                sortedPhotos={fs.sortedPhotos}
-                rawPreviewUrls={fs.rawThumbUrls}
-                getFolderMeta={fs.getFolderMeta}
-                onOpen={fs.goToIndex}
-                onToggleSelect={onToggleSelect}
-              />
-            </>
+            )
           ) : (
-            <GridView
-              photos={fs.photos}
-              currentIndex={fs.currentIndex}
-              selectedKeys={fs.selectedKeys}
+            // The grid and its selection bar share one box: the bar overlays the bottom of the grid and stays put
+            // while the grid scrolls (design-system SelectionBar), with no band of its own under the grid.
+            <>
+              <FilterBar
+                filter={fs.filter}
+                onChange={fs.setFilter}
+                shown={visible.length}
+                total={totalPhotos}
+                className="-my-1"
+              />
+              <div className="relative flex min-h-0 flex-col min-[720px]:flex-1">
+                {noMatch ? (
+                  noMatchState
+                ) : (
+                  <GridView
+                    photos={inView}
+                    currentIndex={viewPos}
+                    selectedKeys={fs.selectedKeys}
+                    sortedPhotos={fs.sortedPhotos}
+                    rawPreviewUrls={fs.rawThumbUrls}
+                    getFolderMeta={fs.getFolderMeta}
+                    catalogMarks={fs.catalogMarks}
+                    onOpen={index => {
+                      fs.goToIndex(visible[index])
+                      setViewMode("single")
+                    }}
+                    onSelect={(index, mode) => onSelect(visible[index], mode)}
+                  />
+                )}
+                {isMid && (
+                  <BatchActionBar
+                    count={selectedCount}
+                    folders={fs.folders}
+                    moveMode={fs.moveMode}
+                    onAssignFolder={fs.batchAssignToFolder}
+                    onClear={fs.clearSelection}
+                  />
+                )}
+              </div>
+            </>
+          )}
+          <ShortcutHelp />
+          {/* The strip sits at the bottom of the canvas column, as wide as the column (design-system Filmstrip). */}
+          {viewMode === "single" && filterBar}
+          {viewMode === "single" && (
+            <Filmstrip
+              className="mt-0"
+              photos={inView}
+              currentIndex={viewPos}
               sortedPhotos={fs.sortedPhotos}
               rawPreviewUrls={fs.rawThumbUrls}
               getFolderMeta={fs.getFolderMeta}
-              onOpen={index => {
-                fs.goToIndex(index)
-                setViewMode("single")
-              }}
-              onToggleSelect={onToggleSelect}
+              catalogMarks={fs.catalogMarks}
+              onOpen={index => fs.goToIndex(visible[index])}
+              selectedKeys={fs.selectedKeys}
+              onSelect={(index, mode) => onSelect(visible[index], mode)}
             />
           )}
         </div>
 
-        {isDesktop && (
+        {(isWide || floatingInfo) && (
           <aside
             aria-label={t("editor.infoPanel")}
             className={cn(
-              "flex w-80 shrink-0 flex-col gap-3 overflow-y-auto border-l border-border bg-surface p-3 *:shrink-0",
-              closing ? "animate-slide-out-right" : "animate-slide-in-right [animation-delay:90ms]"
+              "flex w-70 shrink-0 flex-col overscroll-contain overflow-y-auto border-l border-border bg-surface",
+              // Between 720 and 1079 px it floats over the canvas from the right: no scrim, Escape or the help menu closes it.
+              floatingInfo
+                ? "absolute inset-y-0 right-0 z-(--z-panel) shadow-e1 animate-slide-in-right"
+                : "animate-slide-in-right"
             )}
           >
             {infoPanel}
@@ -279,18 +362,28 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
 
       <StatusBar total={totalPhotos} unsorted={unsortedCount} selected={selectedCount} />
 
-      {!isDesktop && (
+      {!isMid && (
         <>
-          <Dialog open={sheet === "folders"} onOpenChange={open => !open && setSheet(null)}>
-            <DialogContent side="left" className="h-full content-start gap-3 overflow-y-auto p-3 pt-18">
+          {/* The folder panel docks flush on the action bar (56 px + safe area, which the bar pads) and is
+              not modal: the photo stays visible, the bar's buttons work (Sort toggles the panel) and the
+              sort keys keep working while it is open (shortcuts only stop for data-modal="true"). */}
+          <Dialog modal={false} open={sheet === "folders"} onOpenChange={open => !open && setSheet(null)}>
+            <DialogContent
+              side="dock"
+              dialogClassName="bottom-[calc(3.5rem+env(safe-area-inset-bottom))] pb-0"
+              className="h-full content-start gap-0 overflow-y-auto overscroll-contain p-0"
+            >
               <DialogHeader className="sr-only">
                 <DialogTitle>{t("folder.title")}</DialogTitle>
               </DialogHeader>
               {foldersPanel}
             </DialogContent>
           </Dialog>
-          <Dialog open={sheet === "info"} onOpenChange={open => !open && setSheet(null)}>
-            <DialogContent side="bottom" className="max-h-[85dvh] content-start gap-3 overflow-y-auto p-3 pt-18">
+          <Dialog open={detailsOpen} onOpenChange={setDetailsOpen}>
+            <DialogContent
+              side="bottom"
+              className="max-h-[85dvh] content-start gap-0 overflow-y-auto overscroll-contain p-0"
+            >
               <DialogHeader className="sr-only">
                 <DialogTitle>{t("editor.infoPanel")}</DialogTitle>
               </DialogHeader>
@@ -300,26 +393,35 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
         </>
       )}
 
-      {/* Mobile Action Bar — hidden while multi-selecting (batch bar takes over) */}
-      {viewMode === "single" && selectedCount === 0 && (
-        <MobileActionBar
-          folders={fs.folders}
-          moveMode={fs.moveMode}
-          currentIndex={fs.currentIndex}
-          onAssign={fs.assignPhotoToFolder}
-          onNavigate={fs.navigatePhoto}
-          onOpenFolders={() => setSheet("folders")}
-          totalPhotos={totalPhotos}
-          leaving={closing}
-        />
-      )}
-
-      <BatchActionBar
-        count={selectedCount}
+      {/* The phone's action bar (under 720 px); the selection bar replaces it there while photos are selected. */}
+      <MobileActionBar
         folders={fs.folders}
         moveMode={fs.moveMode}
+        viewMode={viewMode}
+        currentIndex={Math.max(viewPos, 0)}
+        totalPhotos={visible.length}
+        selectedCount={viewMode === "grid" ? selectedCount : 0}
+        onNavigate={fs.navigatePhoto}
+        onOpenFolders={() => setSheet(s => (s === "folders" ? null : "folders"))}
+        onToggleView={() => setViewMode(viewMode === "grid" ? "single" : "grid")}
         onAssignFolder={fs.batchAssignToFolder}
-        onClear={fs.clearSelection}
+        onSortTo={folderId => assignToFolder(fs.currentIndex, folderId)}
+        onClearSelection={fs.clearSelection}
+        leaving={closing}
+      />
+
+      <CatalogAmbiguityDialog
+        ambiguities={fs.catalogAmbiguities}
+        onResolve={(id, path) => void fs.resolveCatalogAmbiguity(id, path)}
+        onLater={fs.deferCatalogAmbiguities}
+      />
+      {/* After the ambiguities: which file an entry is decides where the collections' files are. */}
+      <CollectionSyncDialog
+        plan={fs.catalogAmbiguities.length === 0 && !closing ? fs.collectionPlan : null}
+        folders={fs.folders}
+        mode={fs.moveMode}
+        onApply={() => void fs.applyCollectionChanges()}
+        onClose={() => useProjectStore.getState().close?.()}
       />
     </div>
   )

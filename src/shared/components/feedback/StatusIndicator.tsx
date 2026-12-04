@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { CheckCircle2, XIcon, XCircle } from "lucide-react"
+import { CheckCircle2, Info, XIcon, XCircle } from "lucide-react"
 
+import { Button } from "@/shared/components/ui/button"
 import { Spinner } from "@/shared/components/ui/spinner"
+import { useMediaQuery } from "@/shared/lib/useMediaQuery"
 import { isActivityStatus, useStatusStore, type StatusItem } from "@/shared/stores/status.store"
 
 /** How long a success toast stays; errors stay until dismissed, loading until cleared. */
@@ -19,7 +21,7 @@ const Toast = ({ status }: { status: StatusItem }) => {
   const [leaving, setLeaving] = useState(false)
 
   useEffect(() => {
-    if (status.type !== "success" || paused || leaving) return
+    if ((status.type !== "success" && status.type !== "info") || paused || leaving) return
     const timer = setTimeout(() => setLeaving(true), SUCCESS_MS)
     return () => clearTimeout(timer)
   }, [status.type, paused, leaving])
@@ -42,30 +44,34 @@ const Toast = ({ status }: { status: StatusItem }) => {
       <span aria-hidden className="grid shrink-0 place-items-center">
         {status.type === "loading" && <Spinner aria-hidden role="presentation" />}
         {status.type === "success" && <CheckCircle2 className="size-4 text-success" />}
+        {status.type === "info" && <Info className="size-4 text-muted-foreground" />}
         {status.type === "error" && <XCircle className="size-4 text-destructive" />}
       </span>
       <span className="min-w-0 flex-1 break-words">{status.message}</span>
       {status.type !== "loading" && (
-        <button
-          type="button"
+        <Button
+          variant="text"
+          size="small"
+          icon
+          label={t("common.close")}
           onClick={() => setLeaving(true)}
-          aria-label={t("common.close")}
-          className="-my-1 -mr-1 grid size-6 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground pointer-coarse:size-11"
+          className="-my-1 -mr-1 size-6 shrink-0 pointer-coarse:size-11"
         >
-          <XIcon className="size-4" />
-        </button>
+          <XIcon />
+        </Button>
       )}
     </div>
   )
 }
 
 /**
- * Toast region: bottom-right on desktop, top-centre under the top bar on phones. Two
+ * Toast region: bottom-right on desktop, bottom-centre above the action bar on phones. Two
  * always-mounted live regions (polite for progress and success, assertive for errors)
  * so announcements are reliable; it never takes focus.
  */
 export const StatusIndicator = () => {
   const statuses = useStatusStore(s => s.statuses)
+  const phone = useMediaQuery("(max-width: 767px)") // bottom centre on a phone, bottom right otherwise
   // File activity (sorting, saving, reading) lives in the top bar's ActivityIndicator instead.
   const toasts = statuses.filter(s => !isActivityStatus(s))
   const errors = toasts.filter(s => s.type === "error")
@@ -80,7 +86,11 @@ export const StatusIndicator = () => {
   )
 
   return (
-    <div className="pointer-events-none fixed inset-x-3 top-14 z-70 flex flex-col gap-2 md:inset-x-auto md:top-auto md:right-4 md:bottom-24 md:w-96 lg:bottom-10">
+    <div
+      data-slot="toast-region"
+      data-position={phone ? "bottom-center" : "bottom-right"}
+      className="pointer-events-none fixed inset-x-3 z-(--z-toast) flex flex-col gap-2 md:inset-x-auto md:right-4 md:bottom-24 md:w-96 lg:bottom-10"
+    >
       {region(errors, "assertive")}
       {region(others, "polite")}
     </div>

@@ -1,0 +1,105 @@
+import { Meta } from "@storybook/addon-docs/blocks"
+
+<Meta title="Fondasi/MCP" />
+
+# MCP: Claude Code mengendalikan app
+
+Claude Code (dan klien MCP lain) bisa menyortir di NATA, mengatur tanda dan preset lalu mengekspor di RONA, dan menyusun timeline lalu mengekspor di KALA. Tiap app punya server MCP sendiri di `<repo>/mcp/` (di luar `src`, tidak masuk bundle app), dijalankan `node mcp/server.ts`. Build produksi juga menyajikan server itu di route `/mcp` (tarball npm), jadi user cukup menyalin konfigurasi dari Settings > MCP (`npx -y https://<app>/mcp`) tanpa repo. Desktop saja. Kontrak pesan: `lib/mcp-bridge.ts`, fixture `lib/mcp-bridge-fixtures/` (`pnpm mcp-bridge`).
+
+## Arsitektur
+
+```
+Claude Code ──stdio──► <repo>/mcp/server.ts (Node, @modelcontextprotocol/sdk)
+                          ├─ tab tersambung ─► WebSocket 127.0.0.1:<port> ◄── tab app (bridge, opt-in)
+                          └─ tanpa tab ──────► baca folder project di disk + tulis tanda katalog
+```
+
+- **Bridge ke tab yang terbuka.** Aksi dijalankan oleh app yang sedang terbuka lewat kode yang sama dengan UI: layar langsung berubah, undo app berlaku, file ditulis lewat izin folder yang sudah diberikan user. Server tidak pernah memegang izin folder browser.
+- **Tanpa tab:** tool baca menerima `project_path` (path folder di disk) dan membaca file project langsung. Satu-satunya tulisan tanpa tab adalah rating, label, flag (dan keyword di RONA) ke `.creative-suite.json`, dengan aturan tulis katalog (baca ulang, merge tiga arah, `revision + 1`, `.bak`, `writer.app` = app itu, semua entri divalidasi). Sortir, edit, timeline, dan ekspor menjawab `NO_TAB` dengan pesan "Open {App}, open the project, and turn on Settings > MCP".
+- **Port bawaan** (`MCP_BRIDGE_PORTS`): RONA 41173, NATA 41174, KALA 41175. Server membaca env `RONA_MCP_PORT` / `NATA_MCP_PORT` / `KALA_MCP_PORT`; tab memakai port di Settings.
+
+## Keamanan
+
+- Server hanya listen di `127.0.0.1`. Header `Origin` WebSocket wajib ada di `MCP_BRIDGE_ORIGINS` app itu (domain produksi dan port dev app itu); env `<APP>_MCP_ORIGINS` (dipisah koma) menambah origin untuk tes. Origin lain ditolak saat handshake.
+- Satu tab pada satu waktu. Tab kedua ditutup dengan kode 4001 dan alasan "Another {App} tab is connected"; tab itu menampilkan status "Another tab is connected".
+- Bridge **mati secara bawaan**, dinyalakan per app di Settings > MCP, disimpan per origin. Saat mati, app tidak membuka koneksi apa pun.
+- Pesan dari luar proses tidak tepercaya: `parseTabMessage` / `parseServerMessage` (tidak pernah melempar), parameter tool divalidasi lagi di tab sebelum memanggil store; path tidak boleh keluar dari folder project (`..`, path absolut).
+- CSP produksi menambah hanya `ws://127.0.0.1:<port>` dan `ws://localhost:<port>` milik app itu ke `connect-src`, jadi build produksi hanya tersambung di port bawaan; port lain hanya untuk dev.
+- Bridge tidak bergantung pada jenis pointer: tab tersambung bila switch menyala. Switch hanya ada di Settings desktop, jadi HP tidak pernah menyalakannya. Tidak ada data yang keluar dari perangkat. Chrome dapat meminta izin "Local Network Access" sekali saat situs produksi pertama kali tersambung ke localhost.
+
+## Protokol
+
+1. Tab tersambung lalu mengirim `hello {protocol, app, version, project}`; kirim lagi setiap project dibuka atau ditutup.
+2. Server mengirim `call {id, method, params}`; `method` = nama tool tanpa awalan.
+3. Tab menjawab `result {id, ok: true, data}` atau `result {id, ok: false, error: {code, message}}`. Aksi panjang mengirim `progress {id, progress 0..1, message}` yang mengatur ulang batas waktu (`MCP_CALL_TIMEOUT_MS`, 120 detik).
+4. Kode error: `NO_TAB` (tidak ada tab), `NO_PROJECT` (tab tanpa project), `NOT_FOUND` (foto/folder/clip tidak ada), `INVALID` (parameter salah), `BUSY` (app sedang mengerjakan aksi lain, mis. dialog terbuka, ekspor berjalan), `DENIED` (konfirmasi ditolak), `FAILED` (lainnya).
+5. Satu call pada satu waktu per tab; call berikutnya menunggu. Tab mencatat log audit **sebelum** mengirim `result`, jadi log sudah lengkap saat Claude menerima hasil.
+6. Server boleh mengirim `call` `ping` sebagai call pertama; tab menjawab `{pong: true}`. Tab baru menampilkan "Connected" setelah tersambung dan tidak ditutup server (tab kedua ditutup 4001).
+7. `BUSY` hanya untuk aksi yang mengubah saat app mengerjakan hal lain (ekspor berjalan, dialog impor/ekspor/preset terbuka). Dialog Settings tidak dihitung (bridge dinyalakan dari sana); tool baca tidak pernah `BUSY`.
+
+## Konfirmasi dan dry-run
+
+- Setiap tool yang mengubah punya pratinjau: `plan_*` atau parameter `dry_run: true` yang mengembalikan ringkasan tanpa mengubah apa pun.
+- **Aksi destruktif** wajib konfirmasi dari manusia lewat **elicitation** MCP sebelum server mengirim call: pindah/Cut, hapus folder sortir, hapus clip, timpa file ekspor yang sudah ada, reset edit. NATA juga meminta konfirmasi untuk sortir lebih dari 20 foto. Pesan konfirmasi menyebut jumlah dan tujuan ("Move 12 photos to Good?").
+- Klien yang tidak mendukung elicitation, atau membatalkannya (mis. `claude -p`): aksi destruktif ditolak dengan `DENIED`. Tidak ada jalan pintas lewat parameter.
+- Aksi non-destruktif (Copy ≤ 20 foto, tanda, preset, ekspor ke nama baru, tambah clip) berjalan tanpa konfirmasi dan bisa di-undo.
+
+## Log audit
+
+- Tab menambahkan satu baris JSON per call ke `.<app>-mcp-log.jsonl` di root folder project: `{at, tool, params (ringkas, tanpa isi file), ok, summary | error}`. Dipangkas ke 1.000 baris terakhir. Server juga mencatat ke stderr.
+- Tulisan tanpa tab (tanda katalog) dicatat server ke file yang sama di folder `project_path`.
+
+## Tool
+
+Nama `snake_case`, kata kerja dulu, tanpa awalan app (klien menambah `mcp__<server>__`). Semua tool baca menerima `project_path` saat tanpa tab. Hasil berupa JSON ringkas; daftar panjang dibatasi `limit` (bawaan 200) dengan `offset`.
+
+| App | Tool | Tanpa tab | Konfirmasi |
+| --- | --- | --- | --- |
+| semua | `get_status` (tab tersambung, project, versi) | ya | |
+| NATA | `list_folders`, `list_photos` (filter: belum disortir, folder, rating minimal, label, flag) | ya | |
+| NATA | `set_marks` (rating, label, flag untuk beberapa foto) | ya | |
+| NATA | `plan_sort`, `sort_photos` (Copy/Cut ke folder), `set_move_mode` | | Cut, atau > 20 foto |
+| NATA | `create_folder`, `delete_folder`, `undo` | | hapus folder |
+| RONA | `list_photos` (tanda, EXIF ringkas, ada edit), `get_photo`, `set_marks` (+ keyword) | ya | |
+| RONA | `list_presets`, `apply_preset`, `set_adjustments` (nilai di-clamp), `undo` | | |
+| RONA | `reset_edits` | | ya |
+| RONA | `export_photos` (format, kualitas, sisi panjang; ke samping aslinya atau folder di dalam project; mencatat `source`) | | bila menimpa |
+| KALA | `list_media`, `get_timeline`, `set_marks` | ya | |
+| KALA | `add_to_timeline` (aset berurutan, durasi gambar), `trim_clip`, `move_clip`, `add_text`, `undo` | | |
+| KALA | `delete_clip` | | ya |
+| KALA | `export_video` (preset resolusi dan fps, ke `exports/` project) | | bila menimpa |
+
+- **`get_status`** selalu memuat `tab_connected` (boolean), lalu project dan versi bila ada.
+- **Ekspor RONA** `next_to_original` memberi nama `<nama>-edit.<ext>` di samping aslinya, jadi file asli tidak pernah tertimpa; tujuan `folder` memakai nama asli. Apa pun yang akan menimpa file yang sudah ada meminta konfirmasi.
+- **Ekspor KALA** selalu memilih nama file yang belum ada di `exports/`, jadi tidak pernah menimpa dan tidak perlu konfirmasi.
+- **NATA** `set_move_mode` ke Cut juga meminta konfirmasi (Copy tidak).
+- **Resources:** `<app>://project` (ringkasan project terbuka atau terakhir dibaca).
+- **Prompts** (nama `snake_case`, judul untuk tampilan): NATA `sort_by_rating` "Sort by rating", `separate_rejected_photos` "Separate rejected photos"; RONA `cull_and_export_picks` "Cull and export picks"; KALA `rough_cut_from_picks` "Rough cut from picks".
+- **Tanpa tab:** tool baca dengan `project_path` bekerja pada folder mana pun yang berisi media, juga folder yang belum pernah dibuka di app itu (daftar dari pemindaian folder dengan aturan impor app, tanda dari katalog). Bila DB app ada, data DB dipakai.
+
+## DB berubah dari luar
+
+Berlaku dengan atau tanpa MCP (MCP tanpa tab, app lain, editor teks). Saat jendela kembali aktif (`visibilitychange` ke visible), app membandingkan `lastModified` DB-nya sendiri (NATA `.nata-sort-db.json`, RONA `.rona-db.json`, KALA `.kala-video-db.json`) dengan waktu tulis/baca terakhirnya:
+- Tanpa perubahan lokal yang belum tersimpan: muat ulang project di tempat (layar dan pilihan tetap bila masih ada), lalu Toast info "Project updated outside {App}".
+- Ada perubahan lokal yang belum tersimpan: Banner warning (lihat README Banner, "Diubah dari luar"). App tidak menyimpan otomatis selama banner tampil.
+- Katalog tetap mengikuti aturan "Mengikuti app lain" di Fondasi/Katalog.
+
+## Settings
+
+Bagian "MCP" di SettingsDialog (lihat README SettingsDialog), termasuk "Connect an AI agent" dengan konfigurasi yang bisa disalin. Tidak tampil di perangkat tanpa pointer halus (HP).
+
+## Mendaftarkan di Claude Code
+
+`.mcp.json` di root workspace:
+
+```json
+{
+  "mcpServers": {
+    "nata": { "command": "node", "args": ["nata-sort/mcp/server.ts"] },
+    "rona": { "command": "node", "args": ["rona-photo/mcp/server.ts"] },
+    "kala": { "command": "node", "args": ["kala-video/mcp/server.ts"] }
+  }
+}
+```
+
+Lalu: buka app, buka project, Settings > MCP > nyalakan. Contoh prompt: "Sort every photo rated 4 or more into a folder called Picks", "Apply the Warm preset to the picks and export them as JPEG next to the originals", "Make a rough cut from the exported photos, 3 seconds each, and export 1080p".

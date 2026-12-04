@@ -1,0 +1,17 @@
+# PanelSection
+
+Bagian di panel samping kiri atau kanan layar kerja (Folder sortir, Info foto, Log terbaru, Statistik, Media bin, Inspector). Sama di tiga app.
+
+## Aturan
+- **Panel datar.** Panel samping berlatar `surface-1`; bagian-bagiannya tidak dibungkus kartu (tanpa kotak bergaris di dalam panel). Antarbagian dipisah garis 1 px `border` penuh selebar panel.
+- Kepala: ikon 16 px `fg-muted`, judul 14 px berat 500 `fg`, keterangan opsional 12 px `fg-muted` di bawah judul, isi kanan opsional (Badge hitungan, persen tabular 12 px, atau satu Button `text` `small` ikon). Tinggi kepala minimal 40 px.
+- Padding bagian 12 px atas-bawah, 16 px samping; jarak kepala ke isi 8 px; isi memakai komponen DS (Input, SegmentedControl, MetadataPanel, Progress, daftar Menu item).
+- Lebar panel: kiri 240 px, kanan 280 px di desktop; di HP panel menjadi sheet bawah menempel (README Dialog).
+- Kosong: satu kalimat `fg-muted` 13 px rata tengah di isi bagian, tanpa ilustrasi.
+
+## Isi umum
+- **Statistik**: Progress (label + persen) lalu `KeyValue` (Total, Tersortir, Sisa) dengan angka tabular. Tanpa ubin angka bergaris dan tanpa baris status tambahan.
+- **Log terbaru**: daftar maks 3 baris, tiap baris ikon 16 `fg-muted` + kalimat 13 px ("12 foto dipindahkan ke Ceremony") + waktu 12 px `fg-muted` di kanan; baris dipisah garis `border`. Kosong: satu kalimat rata tengah.
+- **Daftar folder/aset**: baris Menu item (ikon, nama, Kbd atau hitungan di kanan), terpilih `surface-3`.
+- **Folder sortir NATA**: baris 40 px, kiri ke kanan: kotak warna 14 px rasio 1:1 dengan sudut 3 px (`folder-1` sampai `folder-8`, urut saat dibuat), nama 14 px (elipsis, mendapat sisa lebar), hitungan 12 px tabular `fg-muted`, Kbd pintasan, lalu tombol menu ⋮ (Button `text` `small`, ikon `more`) berisi Ganti pintasan, Ganti warna, Hapus; Kbd pintasan juga bisa diklik untuk merekam tombol baru (petunjuk "Klik lencana untuk mengatur pintasan" saat folder belum berpintasan) (danger, terakhir, lewat ConfirmDialog). Tanpa Ganti nama (nama = nama folder di disk). "Ganti warna" membuka popover kecil yang menempel di tombol ⋮ (bukan Dialog): 8 lingkaran 20 px palet folder dalam grid 4 x 2, jarak 8 px, terpilih bercentang dan bercincin seperti lingkaran aksen di Pengaturan, panah memindah pilihan, Escape menutup. Tidak ada tombol lain di baris; klik baris = sortir foto aktif ke folder itu. Panel 240 px harus memuat nama minimal 12 karakter.
+- Tombol aksi di bawah daftar (Urungkan, Belum disortir) berdampingan sama lebar, Button `outlined` `small`.

@@ -16,7 +16,7 @@ The architecture is shaped by a handful of non-negotiable principles.
 
 | Principle | How it is realized |
 | --- | --- |
-| **Local-first, zero egress** | No backend API, no telemetry, no analytics, no network calls after the initial asset load. `connect-src` in the CSP is restricted to `'self' blob: data:`. Files are read from and written to the user's chosen directory via native handles. |
+| **Local-first, zero egress** | No backend API, no telemetry, no analytics, no network calls after the initial asset load. `connect-src` in the CSP is restricted to `'self' blob: data:` plus the loopback WebSocket of the opt-in Claude Code bridge (`ws://127.0.0.1:41174`, `ws://localhost:41174`). Files are read from and written to the user's chosen directory via native handles. |
 | **The browser is the runtime** | Heavy work (RAW demosaicing, video probing, EXIF parsing) is done in-page with WASM. Cross-origin isolation (COOP+COEP+CORP) is enabled so `SharedArrayBuffer` is available to the WASM workers. |
 | **Single source of truth per concern** | Durable project state lives in one JSON file inside the opened folder; live application state lives in one controller hook; transient UI toasts live in one Zustand store. |
 | **Fail safe, never destructive** | Copy is the default mode; collisions never overwrite (a `_1`, `_2`, … suffix is appended); every sort is undoable; a corrupt/incompatible database is reset with a visible warning rather than trusted. |
@@ -499,9 +499,9 @@ The build is **Vite 8 (rolldown)** with three plugins plus a small inline one ([
 - `injectRegister: false` — registration lives in `pwa.store.ts` using the native `navigator.serviceWorker` API (no `workbox-window` dependency, and **no inline `<script>`**, keeping the strict CSP intact). That store is the single owner of PWA state (waiting update, install event, installed flag); the offline-ready message goes through the existing toast store, which de-duplicates.
 - Install: the `beforeinstallprompt` event is kept and used by the **Install app** button in Settings → About; browsers without it get a generic hint. The app never shows an install prompt on its own (the event is not `preventDefault`ed, so Chrome may show its own dismissible hint).
 - Workbox precaches `js,css,html,wasm,svg,png,ico,woff2` with `maximumFileSizeToCacheInBytes = 4 MB` to cover the ~1.3 MB libraw WASM, `cleanupOutdatedCaches`, and `navigateFallback: /index.html` (denied for `/assets/*` and file-like paths, so a missing asset 404s). `public/screenshots/` is excluded from the precache. There is no runtime caching: the app makes no network requests for data.
-- Manifest: `display: standalone`, theme/background `#1C1C1C`, 192 & 512 + maskable icons, two screenshots (wide, narrow), `launch_handler: navigate-existing`, English name "NATA — Local Photo & Video Sorter". Screenshots are regenerated with `node scripts/capture-screenshots.mjs` against a running production build.
+- Manifest: `display: standalone`, theme/background `#1C1C1C`, 192 & 512 + maskable icons, two screenshots (wide, narrow), `launch_handler: navigate-existing`, English name "NATA — Local Photo & Video Sorter". Screenshots are regenerated with `node scripts/capture-screenshots.ts` against a running production build.
 
-**Dependency hygiene** ([package.json](../package.json)): the browser bundle depends only on runtime libraries (React, exifreader ≥ 4.41.0, libraw-wasm, mediainfo.js, i18next/react-i18next, react-router, zustand, lucide, small lodash utilities). Build tools are in `devDependencies`, and `pnpm.overrides` pin patched versions of dev/build-only transitive deps so `pnpm audit` is clean for both the full tree and `--prod`. See [SECURITY.md](SECURITY.md) for the audit findings.
+**Dependency hygiene** ([package.json](../package.json)): the browser bundle depends only on runtime libraries (React, exifreader ≥ 4.41.0, libraw-wasm, mediainfo.js, i18next/react-i18next, react-router, zustand, lucide, small lodash utilities). Build tools are in `devDependencies`, and `overrides` pin patched versions of dev/build-only transitive deps so `bun audit` is clean for both the full tree and `--prod`. See [SECURITY.md](SECURITY.md) for the audit findings.
 
 Dev-time cross-origin isolation is provided by Vite's dev server headers (`COOP: same-origin`, `COEP: require-corp`), matching production.
 
@@ -515,8 +515,8 @@ The app deploys as a **single container** via `docker compose`. The runtime is a
 
 ```mermaid
 flowchart LR
-    subgraph s1["Stage 1 · build (node:24-alpine)"]
-        b1["corepack pnpm@12.8.1"] --> b2["pnpm install --frozen-lockfile"] --> b3["pnpm run build → /app/dist"]
+    subgraph s1["Stage 1 · build (oven/bun:1.4.5-alpine)"]
+        b2["bun install --frozen-lockfile"] --> b3["bun run --bun build → /app/dist"]
     end
     subgraph s2["Stage 2 · runtime (nginxinc/nginx-unprivileged:stable-alpine)"]
         r1["/etc/nginx/conf.d/default.conf<br/>(heredoc in Dockerfile)"]
@@ -589,7 +589,7 @@ For **public HTTPS**, terminate TLS at the platform edge (Cloudflare, a load bal
 | `src/shared/i18n/` | i18next setup (`index.ts`, module-level `t()`), one JSON table per language under `language/` (`en`, `id`); all user-facing strings go here |
 | `src/app/styles/globals.css` | OKLCH design tokens (light `:root` / dark `.dark`), radius scale |
 | [`vite.config.ts`](../vite.config.ts) | Vite + React + Tailwind + PWA config, `@`→`src` alias, dev COOP/COEP |
-| [`Dockerfile`](../Dockerfile) | Two-stage build (node:24-alpine → unprivileged nginx) with the nginx config embedded |
+| [`Dockerfile`](../Dockerfile) | Two-stage build (oven/bun:1.4.5-alpine → unprivileged nginx) with the nginx config embedded |
 | [`docker-compose.yml`](../docker-compose.yml) | Single-container deployment + hardening |
 
 ---

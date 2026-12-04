@@ -504,7 +504,7 @@ in the `Dockerfile` config (verified live).
 | NFR-S3 | Full header set: HSTS (`max-age=63072000; includeSubDomains; preload`), `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, restrictive `Permissions-Policy`. |
 | NFR-S4 | DB load path hardened against prototype pollution and unbounded memory (`sanitizeState`/`safeRecord`, null-prototype objects, bounded collection sizes). |
 | NFR-S5 | Folder-name validation (`validateFolderName`) as defense-in-depth over the API's own path-segment rejection. |
-| NFR-S6 | Dependencies audited: `pnpm audit` reports no known vulnerabilities for both the full tree and `--prod`; SVGs rendered via `<img src=blob:>`; React auto-escaping throughout. |
+| NFR-S6 | Dependencies audited: `bun audit` reports no known vulnerabilities for both the full tree and `--prod`; SVGs rendered via `<img src=blob:>`; React auto-escaping throughout. |
 
 ### 7.3 Performance
 
@@ -602,7 +602,7 @@ success; instrumentation is deliberately external.
 
 | KPI | Definition | Target |
 | --- | --- | --- |
-| Known vulnerabilities | `pnpm audit` (full and `--prod`). | **0** ("No known vulnerabilities found"). |
+| Known vulnerabilities | `bun audit` (full and `--prod`). | **0** ("No known vulnerabilities found"). |
 | Header/CSP conformance | Live headers match [SECURITY.md](SECURITY.md). | 100%. |
 | Network egress of user data | Bytes of user media sent off-device. | **0**. |
 
@@ -725,7 +725,7 @@ telemetry, local-first** (G1, N1, N6).
 | Library | mediainfo.js | Video metadata. | Its WASM isn't emitted at build; video metadata degrades gracefully. |
 | Framework | React 19, Vite 8 (rolldown), Tailwind v4, shadcn/Radix, Zustand | App shell & UI. | Major upgrades may require rework. |
 | Runtime | nginx (`nginx-unprivileged:stable-alpine`) | Static server & headers. | Header/CSP regressions would weaken posture. |
-| Build/tooling | Node 24 (build stage only), pnpm 12 (lockfile v9), vite-plugin-pwa (Workbox) | Build & PWA. | Toolchain drift; keep lockfile audited. |
+| Build/tooling | bun 1.4.5+ (build stage `oven/bun:1.4.5-alpine`, no Node) (`bun.lock`), vite-plugin-pwa (Workbox) | Build & PWA. | Toolchain drift; keep lockfile audited. |
 
 ### 10.3 Risks & mitigations
 

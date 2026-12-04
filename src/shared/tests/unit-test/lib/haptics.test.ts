@@ -2,12 +2,15 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { haptic } from "@/shared/lib/haptics"
 
-const setReducedMotion = (reduce: boolean) =>
-  vi.stubGlobal("matchMedia", (query: string) => ({ matches: reduce && query.includes("reduce") }))
+// "Reduce motion" is an app setting: data-reduce-motion on <html> (set by ThemeProvider / theme-init.ts).
+const setReducedMotion = (reduce: boolean) => {
+  if (reduce) document.documentElement.setAttribute("data-reduce-motion", "true")
+  else document.documentElement.removeAttribute("data-reduce-motion")
+}
 
 describe("haptic", () => {
   afterEach(() => {
-    vi.unstubAllGlobals()
+    setReducedMotion(false)
     Reflect.deleteProperty(navigator, "vibrate")
   })
 
@@ -26,7 +29,7 @@ describe("haptic", () => {
     expect(vibrate).toHaveBeenNthCalledWith(2, [30, 40, 30])
   })
 
-  it("stays silent when the user prefers reduced motion", () => {
+  it("stays silent when Reduce motion is on in Settings", () => {
     setReducedMotion(true)
     const vibrate = vi.fn()
     Object.defineProperty(navigator, "vibrate", { value: vibrate, configurable: true })

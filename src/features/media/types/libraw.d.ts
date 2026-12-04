@@ -91,7 +91,7 @@ declare module "libraw-wasm" {
     format: "jpeg" | "bitmap" | "unknown"
   }
 
-  declare class LibRaw {
+  class LibRaw {
     open(data: Uint8Array, options?: LibRawOptions): Promise<void>
     metadata(fullOutput?: boolean): Promise<Metadata>
     imageData(): Promise<RawImageData>

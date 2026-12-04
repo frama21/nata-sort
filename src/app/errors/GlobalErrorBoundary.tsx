@@ -1,14 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from "react"
 
 import { Button } from "@/shared/components/ui/button"
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle
-} from "@/shared/components/ui/empty"
+import { EmptyState } from "@/shared/components/ui/empty-state"
 import { AlertTriangleIcon } from "lucide-react"
 import { t } from "@/shared/i18n"
 
@@ -41,22 +34,22 @@ export class GlobalErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoun
   override render() {
     if (this.state.error) {
       return (
-        <div className="min-h-screen flex items-center justify-center p-6">
-          <Empty>
-            <EmptyHeader>
-              <EmptyMedia variant="icon" className="w-16 h-16 border-2">
-                <AlertTriangleIcon className="size-10 text-destructive" />
-              </EmptyMedia>
-              <EmptyTitle>{t("error.title")}</EmptyTitle>
-              <EmptyDescription>{this.state.error.message || t("error.description")}</EmptyDescription>
-            </EmptyHeader>
-            <EmptyContent className="flex-row justify-center gap-2">
-              <Button onClick={this.handleReset}>{t("error.retry")}</Button>
-              <Button variant="outline" onClick={() => location.reload()}>
-                {t("error.reload")}
-              </Button>
-            </EmptyContent>
-          </Empty>
+        <div className="min-h-svh flex items-center justify-center p-6">
+          <EmptyState
+            role="alert"
+            icon={<AlertTriangleIcon className="text-destructive" />}
+            title={t("error.title")}
+            action={
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <Button variant="flat" color="accent" onClick={this.handleReset}>
+                  {t("error.retry")}
+                </Button>
+                <Button onClick={() => location.reload()}>{t("error.reload")}</Button>
+              </div>
+            }
+          >
+            {this.state.error.message || t("error.description")}
+          </EmptyState>
         </div>
       )
     }

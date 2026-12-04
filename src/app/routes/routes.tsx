@@ -27,7 +27,7 @@ export const createAppRoutes = (featureRoutes: FeatureRoute[]): RouteObject[] =>
               throw error
             }
           })),
-        handle: { title: r.title },
+        handle: { title: r.title, screen: r.screen },
         errorElement: <RouteErrorBoundary />
       })),
       { path: "*", element: <NotFoundPage />, handle: { title: "route.notFound.title" } }

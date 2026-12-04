@@ -1,0 +1,131 @@
+{
+  "schemaVersion": 5,
+  "app": {
+    "name": "kala-video",
+    "version": "0.1.0"
+  },
+  "project": {
+    "id": "aef81eea-ab7f-4335-87a7-bce63d997baa",
+    "name": "suite-fixture",
+    "createdAt": "2026-11-29T15:17:47.602Z",
+    "updatedAt": "2026-11-29T15:17:49.465Z",
+    "canvas": {
+      "aspect": "16:9",
+      "width": 1920,
+      "height": 1080,
+      "fps": 30
+    }
+  },
+  "assets": [
+    {
+      "id": "cbbd7afa-79e9-47d5-8b2b-c39409e0c0f1",
+      "name": "IMG_0001-edit.jpg",
+      "path": "IMG_0001-edit.jpg",
+      "size": 1470,
+      "lastModified": 1795965460327,
+      "kind": "image",
+      "width": 160,
+      "height": 120
+    },
+    {
+      "id": "dffe8fef-3af4-450a-8371-fa33e9bca849",
+      "name": "IMG_0001.jpg",
+      "path": "IMG_0001.jpg",
+      "size": 1330,
+      "lastModified": 1795965460324,
+      "kind": "image",
+      "width": 160,
+      "height": 120
+    },
+    {
+      "id": "7d897d08-b3a8-43ad-942f-93593251d065",
+      "name": "IMG_0002.jpg",
+      "path": "IMG_0002.jpg",
+      "size": 1402,
+      "lastModified": 1795965460322,
+      "kind": "image",
+      "width": 160,
+      "height": 120
+    },
+    {
+      "id": "1be28db7-f526-416e-a531-d8e4c2ab5d00",
+      "name": "IMG_0003.jpg",
+      "path": "IMG_0003.jpg",
+      "size": 1293,
+      "lastModified": 1795965460319,
+      "kind": "image",
+      "width": 160,
+      "height": 120
+    },
+    {
+      "id": "f2de77d0-1f00-437d-ab7b-2cd720e184ad",
+      "name": "IMG_0004.jpg",
+      "path": "IMG_0004.jpg",
+      "size": 1284,
+      "lastModified": 1795965460317,
+      "kind": "image",
+      "width": 160,
+      "height": 120
+    },
+    {
+      "id": "dac302db-401c-4ed6-b0ee-a1000f854ab1",
+      "name": "IMG_0005.jpg",
+      "path": "IMG_0005.jpg",
+      "size": 1420,
+      "lastModified": 1795965460314,
+      "kind": "image",
+      "width": 160,
+      "height": 120
+    },
+    {
+      "id": "cc1257c8-fee6-473d-bf05-bf93faf097cd",
+      "name": "IMG_0006.jpg",
+      "path": "IMG_0006.jpg",
+      "size": 1413,
+      "lastModified": 1795965460311,
+      "kind": "image",
+      "width": 160,
+      "height": 120
+    },
+    {
+      "id": "832479fd-1e28-48bb-baba-301a4e8a5dbe",
+      "name": "IMG_0001.jpg",
+      "path": "Picks/IMG_0001.jpg",
+      "size": 1330,
+      "lastModified": 1795965460309,
+      "folderId": "edb2e00a-4b68-4697-af8b-cdd9640286e9",
+      "kind": "image",
+      "width": 160,
+      "height": 120
+    },
+    {
+      "id": "a42ae50a-ae72-4167-976e-430d8bbaaf27",
+      "name": "IMG_0003.jpg",
+      "path": "Picks/IMG_0003.jpg",
+      "size": 1293,
+      "lastModified": 1795965460306,
+      "folderId": "edb2e00a-4b68-4697-af8b-cdd9640286e9",
+      "kind": "image",
+      "width": 160,
+      "height": 120
+    }
+  ],
+  "folders": [
+    {
+      "id": "edb2e00a-4b68-4697-af8b-cdd9640286e9",
+      "name": "Picks"
+    }
+  ],
+  "timeline": {
+    "tracks": []
+  },
+  "export": {
+    "resolution": 720,
+    "fps": 30,
+    "bitrateMbps": 10
+  },
+  "ui": {
+    "playheadUs": 0,
+    "zoom": 1
+  }
+}

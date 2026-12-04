@@ -1,0 +1,74 @@
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, it } from "vitest"
+
+import type { PhotoFile } from "../../../types/sorter.types"
+import {
+  NO_FILTER,
+  isFiltering,
+  loadFilter,
+  matchesFilter,
+  saveFilter,
+  stepVisible,
+  visibleIndices,
+  type CatalogFilter
+} from "../../../utils/catalog-filter.utils"
+import { NO_MARKS, type Marks } from "../../../utils/catalog-marks.utils"
+
+const photos = ["a", "b", "c", "d"].map(k => ({ key: k, name: k }) as PhotoFile)
+const marks = new Map<string, Marks>([
+  ["a", { rating: 5, colorLabel: "red", flag: "pick" }],
+  ["b", { rating: 2, colorLabel: "green", flag: "reject" }],
+  ["c", { rating: 3, colorLabel: null, flag: null }]
+])
+const f = (patch: Partial<CatalogFilter>): CatalogFilter => ({ ...NO_FILTER, ...patch })
+
+describe("catalog filter", () => {
+  it("no chip on means everything shows", () => {
+    expect(isFiltering(NO_FILTER)).toBe(false)
+    expect(visibleIndices(photos, NO_FILTER, marks, {})).toEqual([0, 1, 2, 3])
+  })
+
+  it("rating is a minimum, labels are any-of, flag has none, unsorted skips sorted photos", () => {
+    expect(visibleIndices(photos, f({ rating: 3 }), marks, {})).toEqual([0, 2])
+    expect(visibleIndices(photos, f({ labels: ["red", "green"] }), marks, {})).toEqual([0, 1])
+    expect(visibleIndices(photos, f({ flag: "pick" }), marks, {})).toEqual([0])
+    expect(visibleIndices(photos, f({ flag: "none" }), marks, {})).toEqual([2, 3])
+    expect(visibleIndices(photos, f({ unsorted: true }), marks, { a: "x", c: "x" })).toEqual([1, 3])
+    expect(visibleIndices(photos, f({ rating: 3, flag: "pick" }), marks, {})).toEqual([0])
+    expect(matchesFilter(f({ labels: ["red"] }), NO_MARKS, false)).toBe(false)
+  })
+
+  it("a pinned photo stays although it no longer matches", () => {
+    expect(visibleIndices(photos, f({ flag: "pick" }), marks, {}, new Set(["b"]))).toEqual([0, 1])
+  })
+
+  it("steps over hidden photos, from a photo that is itself hidden", () => {
+    expect(stepVisible([0, 2], 0, 1)).toBe(2)
+    expect(stepVisible([0, 2], 1, 1)).toBe(2)
+    expect(stepVisible([0, 2], 1, -1)).toBe(0)
+    expect(stepVisible([0, 2], 2, 1)).toBeNull()
+    expect(stepVisible([], 0, -1)).toBeNull()
+  })
+})
+
+describe("saved filter", () => {
+  beforeEach(() => localStorage.clear())
+
+  it("is kept per project and gone when no chip is on", () => {
+    saveFilter("p1", f({ rating: 4, labels: ["blue"], unsorted: true }))
+    expect(loadFilter("p1")).toEqual(f({ rating: 4, labels: ["blue"], unsorted: true }))
+    expect(loadFilter("p2")).toEqual(NO_FILTER)
+    saveFilter("p1", NO_FILTER)
+    expect(localStorage.length).toBe(0)
+  })
+
+  it("ignores damaged data", () => {
+    localStorage.setItem(
+      "nata.filter.p1",
+      JSON.stringify({ rating: 99, labels: ["x", "red"], flag: "zzz", unsorted: 1 })
+    )
+    expect(loadFilter("p1")).toEqual(f({ labels: ["red"] }))
+    localStorage.setItem("nata.filter.p1", "{bad")
+    expect(loadFilter("p1")).toEqual(NO_FILTER)
+  })
+})

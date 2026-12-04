@@ -94,10 +94,10 @@ flowchart LR
 | Carousel | `embla-carousel-react` | `^8.6.0` | Viewer interactions |
 | Utilities | `lodash.debounce`, `lodash.isempty` | `^4.0.8` / `^4.4.0` | Debounce, emptiness check |
 | **Server** | nginx (`nginxinc/nginx-unprivileged:stable-alpine`) | image tag | Static HTTP server, security headers, gzip |
-| Build | Node.js | `24` (`node:24-alpine`, build stage only) | Build |
-| Package manager | pnpm | `12.8.1` (lockfile v9) | Frontend deps |
+| Build | bun | `1.4.5` (`oven/bun:1.4.5-alpine`, build stage only; no Node) | Build |
+| Package manager | bun | `1.4.5`+ (`bun.lock`) | Frontend deps |
 
-Build orchestration is a two-step `pnpm run build` → `tsc -b && vite build`. See [§13 Build pipeline](#13-build-pipeline).
+Build orchestration is a two-step `bun run build` → `tsc -b && vite build`. See [§13 Build pipeline](#13-build-pipeline).
 
 ---
 
@@ -678,7 +678,7 @@ The design principle throughout: **serialize the one shared mutable resource** (
 
 | Stage | Base image | What it does |
 |---|---|---|
-| **1. build** | `node:24-alpine` | `corepack prepare pnpm@12.8.1`, copy `package.json` + `pnpm-lock.yaml` + `pnpm-workspace.yaml` (so `overrides` match the lockfile), `pnpm install --frozen-lockfile` (with a cache mount), `pnpm run build` → `/app/dist`. The only Node in the file. |
+| **1. build** | `oven/bun:1.4.5-alpine` | copy `package.json` + `bun.lock`, `bun install --frozen-lockfile` (with a cache mount), `bun run --bun build` → `/app/dist`. No Node in the file. |
 | **2. runtime** | `nginxinc/nginx-unprivileged:stable-alpine` | Writes `/etc/nginx/conf.d/default.conf` from a heredoc, copies `dist` to `/usr/share/nginx/html`; runs non-root; `EXPOSE 8080`; `HEALTHCHECK` runs `wget -q --spider http://127.0.0.1:8080/healthz`. |
 
 The frontend toolchain and dependencies never reach the runtime image — only the compiled static output ships.
@@ -752,7 +752,7 @@ flowchart LR
   dist --> img["Docker runtime → ./public"]
 ```
 
-- `pnpm run build` = `tsc -b && vite build`. Type errors fail the build.
+- `bun run build` = `tsc -b && vite build`. Type errors fail the build.
 - **PWA**: `registerType: "prompt"` with `injectRegister: false` — `src/shared/stores/pwa.store.ts` registers `/sw.js` with the native `navigator.serviceWorker` API after page load (no inline `<script>`, no `workbox-window`). A new SW waits (no `skipWaiting`/`clientsClaim`) until the user presses **Reload** in `UpdateBanner`. Workbox precaches `**/*.{js,css,html,wasm,svg,png,ico,woff2}` (not `screenshots/**`) with `maximumFileSizeToCacheInBytes: 4 MB` (to cover the ~1.3 MB libraw WASM), `cleanupOutdatedCaches`, and `navigateFallback: /index.html` (denied for `/assets/*` and file-like paths).
 - **Manifest**: standalone display, theme/background `#1C1C1C`, 192 & 512 + maskable icons, two screenshots, `launch_handler: navigate-existing`, English name `"NATA — Local Photo & Video Sorter"`, `lang: "en"`.
 - **Entry** (`main.tsx`): `registerPwa()` then `StrictMode → ErrorBoundary → ThemeProvider (defaultTheme dark, storageKey "nata-sort-theme") → App`.
@@ -765,9 +765,9 @@ NATA is a browser app whose core capability (`showDirectoryPicker`) requires a r
 
 **Static / build gates**
 
-- `pnpm run build` (`tsc -b && vite build`) — type-checking is the first gate; the CI/image build fails on any type error.
-- `pnpm run lint` — ESLint (with `eslint-plugin-react-hooks` and `typescript-eslint`) enforces hook rules and TS correctness.
-- `pnpm audit` (full tree and `--prod`) — must report **"No known vulnerabilities found"**; enforced by `pnpm.overrides` for transitive dev/build advisories. See [SECURITY.md](SECURITY.md).
+- `bun run build` (`tsc -b && vite build`) — type-checking is the first gate; the CI/image build fails on any type error.
+- `bun run lint` — oxlint (React, TypeScript and JSDoc rules, plus the project rule `nata/require-jsdoc` in `oxlint/plugin.ts`) enforces hook rules and TS correctness.
+- `bun audit` (full tree and `--prod`) — must report **"No known vulnerabilities found"**; enforced by `overrides` for transitive dev/build advisories. See [SECURITY.md](SECURITY.md).
 
 **Functional verification (manual, Chromium)**
 

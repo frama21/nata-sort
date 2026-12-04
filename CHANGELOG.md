@@ -2,6 +2,63 @@
 
 All notable changes to this project are documented in this file.
 
+## [2.8.1] - 2026-12-04
+
+### Changed
+
+- **Package manager: pnpm → bun 1.4.5+.** `bun.lock` replaces `pnpm-lock.yaml`; the `overrides` and the exifreader build permission (`trustedDependencies`) moved from `pnpm-workspace.yaml` into `package.json`. Commands are `bun install` and `bun run <script>` (`bun run test`, not `bun test`). The Docker build stage is `oven/bun:1.4.5-alpine` only (no Node image): `bun run --bun build` runs the scripts, tsc and vite on bun, and the MCP package is packed with `bun pm pack`.
+- The build splits React, React Router and i18next into their own chunks (`build.rolldownOptions.output.codeSplitting`), so the entry chunk drops from 646 kB to 269 kB, the "chunks larger than 500 kB" warning is gone, and those libraries stay cached across releases.
+
+### Fixed
+
+- `docker build` works again: `.dockerignore` left out all of `design-system/`, but the build imports its `lib/` (the MCP bridge contract and the dev route).
+
+### Security
+
+- `cross-spawn` (via `@modelcontextprotocol/sdk`) is pinned to `>=7.1.0` through `overrides` for GHSA-ghv9-86vm-4v8m, so `bun audit` is clean again.
+
+## [2.8.0] - 2026-11-29
+
+The suite release: NATA now follows the shared design system, shares one catalog with RONA and KALA, and can be driven by Claude Code.
+
+### Added
+
+- **Shared catalog (`.creative-suite.json`).** Rating (Shift + 1 to 5), colour label (Shift + 6 to 9) and flag are stored in the project folder and shared with RONA and KALA. Metadata follows the file when it is cut, undone or renamed outside NATA (fingerprint match, `missing` entries kept, ambiguities asked). Writes re-read, merge, bump `revision` and keep a `.bak`; a damaged catalog has a banner with "Restore from backup" or a new start; keys NATA does not know and newer schemas are preserved. A `source` field links an export to its original. A unit contract test opens the suite's shared fixture folder (`design-system/lib/suite-fixture`).
+- **Folder collections.** Each sort folder is a collection in the catalog, so RONA and KALA see the same folders. When another app renamed, deleted or changed one, NATA asks on open and applies it to the disk without overwriting anything.
+- **Project databases of the other apps** can be read (`readProjectDb`), read only.
+- **Filter bar** (rating, labels, flag, unsorted, count, Reset) over the grid and the filmstrip; compact catalog chips on thumbnails.
+- **Claude Code (MCP).** An MCP server (`node mcp/server.ts`) with tools to list, mark, plan and sort photos, manage folders, set the mode and undo. It talks to the open tab over a loopback WebSocket (off by default, Settings > MCP, desktop only; only NATA origins, one tab). Without a tab it can read a project folder and write marks to the catalog. Cut, deleting a folder and sorting more than 20 photos need confirmation; every call is logged in `.nata-sort-mcp-log.jsonl`.
+- **Help > Suite workflow**: a dialog with the four steps of the suite (Sort, Edit, Video, Claude Code) and "You are here" on NATA (English and Indonesian).
+- Project URLs (`/project/<id>`) with a "Resume project" screen, an external-change check of `.nata-sort-db.json` when the window returns, info toasts, tooltips with shortcuts on every icon-only control, a loading line on the splash.
+- Large folders: the grid and the filmstrip are virtualized.
+- WebKit (iPhone 14) smoke test: NATA says the browser is not supported without errors, and Settings, Help and About still work.
+
+### Changed
+
+- **Settings > Claude Code is now Settings > MCP** and speaks of "AI agent" everywhere (switch, status, toasts, Suite workflow step 4), since any agent that supports MCP can connect, with a "Connect an AI agent" section: three steps and an MCP config you can copy (adds `NATA_MCP_PORT` when the port is not the default). The Suite workflow step 4 points to it.
+- `pnpm build` also packs the MCP server as the file `dist/mcp` (an npm tarball: one bundled file, no install, served with `Cache-Control: no-cache`; its `bin` is the suite's launcher, which re-downloads the server on each start so npx never keeps an old copy), so the copied config runs `npx -y <app address>/mcp`. The dev server serves the same package at `/mcp` (packed on each request), so Settings > MCP points only at `<app address>/mcp` in dev too, with no path into the repo.
+- **Design system.** NATA follows the shared guide (`design-system/`): tokens, TopBar, Launcher, SettingsDialog, ShortcutHelp, ConfirmDialog, MediaThumbnail, CanvasToolbar, ActionBar, SelectionBar, flat panels, phone sheets, Base UI primitives, one button component, calmer motion and plainer wording.
+- **Tooling.** oxlint replaces ESLint (with custom `nata/*` rules), the project is TypeScript only, every dependency is on its latest release (TypeScript 7), and the MCP server packages are dev dependencies.
+- Below 1080 px the details open from the Help menu; the catalog controls sit in their own panel section; the phone action bar reads Previous, Sort, Grid, Next.
+
+### Fixed
+
+- The MCP tab no longer overflows the dialog on the right.
+- A rating followed at once by a sort could leave the copy with rating 0 in the catalog. Marks, move tracking and folder-collection writes now run one after the other in the order the user did them (they used to queue only at the final write, after fingerprinting).
+- Opening a folder asks for read-write access in the picker (`id: "nata-project"`). On Chrome Android the picker granted read-only access, so the shared catalog could not be written ("Could not update the shared catalog").
+- Other apps' content in a sort folder is never destroyed: deleting a folder removes only NATA's files and keeps the directory when anything else is in it; adding a folder named like an existing directory is refused.
+- Cut on Chrome for Android falls back to copy-then-delete when `move()` throws.
+- An unreadable `.nata-sort-db.json` is copied aside instead of being replaced; a newer database is never overwritten.
+- Phone layout, sheets, hover loupe and input-method (IME) folder names, among smaller fixes.
+
+### Security
+
+- The MCP bridge refuses messages over 2 MiB and no longer stops on a socket error; folder names read from the database are bounded and checked. Audit of 2026-11-29 and accepted risks: `docs/SECURITY.md`.
+
+### Removed
+
+- Dead code (unused carousel dependency, Checkbox, `KbdGroup`), the NATA / RONA / KALA switch in the top bar, the second Single / Grid switch, and the phone tool row above the progress bars.
+
 ## [2.7.0] - 2026-10-24
 
 ### Added
@@ -74,6 +131,7 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
+- Phone single view: the photo fills the space left under its header and sits in the middle at any screen height (it used to hug the top on tall phones). The one-tap folder row above the action bar is a swipe carousel that snaps to each button, however many folders there are.
 - **The project state file is now hidden: `.nata-sort-db.json`** (was `nata-sort-db.json`), so it
   no longer clutters the folder in a file manager. Projects saved under the old name
   (`nata-sort-db.json`, `nata-photo-db.json`, `photo-sorter-db.json`) are still read and re-saved
@@ -138,6 +196,7 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
+- Phone single view: the photo fills the space left under its header and sits in the middle at any screen height (it used to hug the top on tall phones). The one-tap folder row above the action bar is a swipe carousel that snaps to each button, however many folders there are.
 - **Next and previous photos are decoded ahead of time.** While you look at a photo, the viewer
   warms the decode of its neighbours, so stepping with the arrow keys or Space shows the next image
   without the loading skeleton. Video and RAW are skipped.
@@ -267,6 +326,7 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
+- Phone single view: the photo fills the space left under its header and sits in the middle at any screen height (it used to hug the top on tall phones). The one-tap folder row above the action bar is a swipe carousel that snaps to each button, however many folders there are.
 - **Project restructured to Feature-Sliced Design** — `src/{app,pages,features,shared}`
   with a one-way dependency rule and a public-API `index.ts` barrel per slice, for
   readability, scalability, and easy handover. See
@@ -304,6 +364,7 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
+- Phone single view: the photo fills the space left under its header and sits in the middle at any screen height (it used to hug the top on tall phones). The one-tap folder row above the action bar is a swipe carousel that snaps to each button, however many folders there are.
 - The filmstrip and grid now scroll inside a shadcn `ScrollArea`.
 
 ## [2.1.0] - 2026-07-14
@@ -329,6 +390,7 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
+- Phone single view: the photo fills the space left under its header and sits in the middle at any screen height (it used to hug the top on tall phones). The one-tap folder row above the action bar is a swipe carousel that snaps to each button, however many folders there are.
 - **Deployment no longer uses nginx.** The app is served by a single hardened
   `node:22-alpine` container running an Express + helmet static server
   (`server/index.js`) as a non-root user: strict CSP, cross-origin isolation,
@@ -397,6 +459,7 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
+- Phone single view: the photo fills the space left under its header and sits in the middle at any screen height (it used to hug the top on tall phones). The one-tap folder row above the action bar is a swipe carousel that snaps to each button, however many folders there are.
 - Patch the libraw-wasm worker (reject on error) + 20s timeout + terminate the
   worker after each decode.
 - Fall back to libraw `thumbnailData()` for RAW without an embedded JPEG.
@@ -423,6 +486,7 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
+- Phone single view: the photo fills the space left under its header and sits in the middle at any screen height (it used to hug the top on tall phones). The one-tap folder row above the action bar is a swipe carousel that snaps to each button, however many folders there are.
 - Sort mappings keyed by file name instead of array index.
 - Operation log is now fully serializable; database writes are atomic.
 - RAW preview uses the largest embedded JPEG (libraw fallback).
@@ -448,6 +512,7 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
+- Phone single view: the photo fills the space left under its header and sits in the middle at any screen height (it used to hug the top on tall phones). The one-tap folder row above the action bar is a swipe carousel that snaps to each button, however many folders there are.
 - Migrated to shadcn/Radix components and a Zustand status store.
 
 ### Fixed

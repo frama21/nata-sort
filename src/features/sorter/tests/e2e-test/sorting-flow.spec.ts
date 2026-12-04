@@ -28,21 +28,21 @@ test.beforeEach(async ({ page }) => {
     }
   }, FOLDER)
 
-  await page.getByRole("button", { name: "Choose Photo Folder" }).click()
+  await page.getByRole("button", { name: "Open folder" }).click()
   await expect(page.getByRole("img", { name: "photo_1.png" })).toBeVisible()
-  await page.getByLabel("Add Folder", { exact: true }).fill("Keep")
-  await page.getByLabel("Add Folder", { exact: true }).press("Enter")
-  await expect(page.getByLabel("Change shortcut for folder Keep")).toHaveText("1")
-  await page.getByRole("button", { name: "Single" }).focus()
+  await page.getByRole("textbox", { name: "Add folder" }).fill("Keep")
+  await page.getByRole("textbox", { name: "Add folder" }).press("Enter")
+  await expect(page.getByRole("button", { name: "Change shortcut for folder Keep" })).toContainText("1")
+  await page.getByRole("radio", { name: "Single" }).focus()
 })
 
-/** Sorted file tree of the test folder (DB file excluded): files first, then folders. */
+/** Sorted file tree of the test folder (the DB file and the shared catalog excluded): files first, then folders. */
 const tree = (page: Page) =>
   page.evaluate(async folder => {
     const list = async (dir: FileSystemDirectoryHandle): Promise<unknown[]> => {
       const out: unknown[] = []
       for await (const [name, handle] of dir as unknown as AsyncIterable<[string, FileSystemHandle]>) {
-        if (name === ".nata-sort-db.json") continue
+        if (name === ".nata-sort-db.json" || name.startsWith(".creative-suite.json")) continue
         out.push(handle.kind === "directory" ? { [name]: await list(handle as FileSystemDirectoryHandle) } : name)
       }
       return out.sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)))
@@ -50,15 +50,14 @@ const tree = (page: Page) =>
     return list(await (await navigator.storage.getDirectory()).getDirectoryHandle(folder))
   }, FOLDER)
 
-test("sorting reports in the top bar status, not in a toast or the footer", async ({ page }) => {
-  const status = page.getByRole("banner").getByRole("status")
+test("sorting reports in the status bar, not in a toast", async ({ page }) => {
+  const status = page.locator("footer").getByRole("status")
   await expect(status).toHaveText("Saved")
 
   await page.keyboard.press("1")
   await expect(status).toHaveText("photo_1.png done")
-  // Only the top bar's live region carries it: no toast, and the footer has no save state.
+  // Only the status bar's live region carries it: no toast.
   await expect(page.getByRole("status").filter({ hasText: "photo_1.png done" })).toHaveCount(1)
-  await expect(page.locator("footer")).not.toContainText("Saved")
   // It settles back to idle.
   await expect(status).toHaveText("Saved")
 })
@@ -72,8 +71,8 @@ test("copy keeps the original; a shortcut sorts and advances", async ({ page }) 
 })
 
 test("cut moves the file and undo moves it back", async ({ page }) => {
-  await page.getByRole("tab", { name: "Cut" }).click()
-  await page.getByRole("button", { name: "Single" }).focus()
+  await page.getByRole("radio", { name: "Cut" }).click()
+  await page.getByRole("radio", { name: "Single" }).focus()
 
   await page.keyboard.press("1")
   await expect.poll(() => tree(page)).toEqual(["photo_2.png", "photo_3.png", { Keep: ["photo_1.png"] }])
@@ -83,15 +82,15 @@ test("cut moves the file and undo moves it back", async ({ page }) => {
   await expect(page.getByRole("img", { name: "photo_1.png" })).toBeVisible()
 })
 
-test("arrow keys in the mode tabs switch tabs without changing the photo", async ({ page }) => {
-  await page.getByRole("tab", { name: "Copy" }).focus()
+test("arrow keys in the move mode control switch the mode without changing the photo", async ({ page }) => {
+  await page.getByRole("radio", { name: "Copy" }).focus()
   await page.keyboard.press("ArrowRight")
-  await expect(page.getByRole("tab", { name: "Cut" })).toHaveAttribute("aria-selected", "true")
+  await expect(page.getByRole("radio", { name: "Cut" })).toBeChecked()
   await expect(page.getByRole("img", { name: "photo_1.png" })).toBeVisible()
 })
 
 test("shortcuts are ignored while the shortcuts dialog is open", async ({ page }) => {
-  const trigger = page.getByRole("button", { name: "Help & settings" })
+  const trigger = page.getByRole("button", { name: "Settings" })
   await trigger.click()
   const dialog = page.getByRole("dialog", { name: "Settings" })
   await expect(dialog).toBeVisible()
@@ -107,29 +106,39 @@ test("shortcuts are ignored while the shortcuts dialog is open", async ({ page }
   await expect(trigger).toBeFocused()
 })
 
-test("the settings dialog opens on Shortcuts and has Appearance, About and Changelog tabs", async ({ page }) => {
-  await page.getByRole("button", { name: "Help & settings" }).click()
+test("Settings opens on About, remembers the last tab, and Help opens the shortcut guide", async ({ page }) => {
+  await page.getByRole("button", { name: "Settings" }).click()
   const dialog = page.getByRole("dialog", { name: "Settings" })
-  await expect(dialog.getByRole("tab", { name: "Shortcuts" })).toHaveAttribute("aria-selected", "true")
-  await expect(dialog.getByText("Undo the last action")).toBeVisible()
-  await dialog.getByRole("tab", { name: "About" }).click()
+  await expect(dialog.getByRole("tab", { name: "About" })).toHaveAttribute("aria-selected", "true")
   await expect(dialog.getByRole("heading", { name: "Privacy" })).toBeVisible()
   await expect(dialog.getByText(/\.nata-sort-db\.json/)).toBeVisible()
   await expect(dialog.getByText(/^\d+\.\d+\.\d+$/)).toBeVisible() // app version
   await expect(dialog.getByText("Keep")).toHaveCount(0)
   await expect(dialog.getByText("e2e-photos")).toBeVisible() // the open project
 
+  await dialog.getByRole("tab", { name: "Shortcuts" }).click()
+  await expect(dialog.getByText("Undo the last action")).toBeVisible()
+
   await dialog.getByRole("tab", { name: "Changelog" }).click()
   const timeline = dialog.getByRole("region", { name: "Changelog" })
-  await expect(timeline.getByRole("heading", { name: /^v\d+\.\d+\.\d+$/ }).first()).toBeVisible()
+  await expect(timeline.getByRole("heading", { name: /^(v\d+\.\d+\.\d+|Unreleased)$/ }).first()).toBeVisible()
   // Virtualized: the oldest release is not mounted until scrolled to.
   await expect(timeline.getByRole("heading", { name: "v1.1.0" })).toHaveCount(0)
   await timeline.evaluate(el => el.scrollTo({ top: el.scrollHeight }))
   await expect(timeline.getByRole("heading", { name: "v1.1.0" })).toBeVisible()
 
-  // Reopening always lands on Shortcuts, not on the tab that was open last.
+  // Settings reopens on the tab used last; Help > Keyboard shortcuts opens the guide.
   await page.keyboard.press("Escape")
   await expect(dialog).toBeHidden()
-  await page.getByRole("button", { name: "Help & settings" }).click()
+  await page.getByRole("button", { name: "Settings" }).click()
+  await expect(dialog.getByRole("tab", { name: "Changelog" })).toHaveAttribute("aria-selected", "true")
+  await page.keyboard.press("Escape")
+  await expect(dialog).toBeHidden()
+  await page.getByRole("button", { name: "Shortcuts and help" }).click()
+  await page.getByRole("menuitem", { name: "Keyboard shortcuts" }).click()
   await expect(dialog.getByRole("tab", { name: "Shortcuts" })).toHaveAttribute("aria-selected", "true")
+  await page.keyboard.press("Escape")
+  await page.getByRole("button", { name: "Shortcuts and help" }).click()
+  await page.getByRole("menuitem", { name: "About NATA" }).click()
+  await expect(dialog.getByRole("tab", { name: "About" })).toHaveAttribute("aria-selected", "true")
 })

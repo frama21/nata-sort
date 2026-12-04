@@ -1,8 +1,18 @@
 @import "tailwindcss";
+/* The suite guide (design-system/) has its own preview pages; keep their classes out of NATA's CSS. */
+@source not "../../../design-system";
 @import "@fontsource-variable/inter";
 @import "./tokens.css";
 
-@custom-variant dark (&:where(.dark, .dark *));
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+/* Hover styles only where there is a real hover: a tap on a phone must not leave one stuck. */
+@custom-variant hover {
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      @slot;
+    }
+  }
+}
 @custom-variant data-checked (&:where([data-state="checked"], [data-checked]:not([data-checked="false"])));
 
 @theme inline {
@@ -13,20 +23,36 @@
   --color-surface-raised: var(--surface-2);
   --color-surface-hover: var(--surface-3);
   --color-canvas: var(--canvas);
+  --color-scrim: var(--scrim);
+  --color-folder-1: var(--folder-1);
+  --color-folder-2: var(--folder-2);
+  --color-folder-3: var(--folder-3);
+  --color-folder-4: var(--folder-4);
+  --color-folder-5: var(--folder-5);
+  --color-folder-6: var(--folder-6);
+  --color-folder-7: var(--folder-7);
+  --color-folder-8: var(--folder-8);
+  --color-on-folder: var(--on-folder);
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
   --color-muted-foreground: var(--fg-muted);
   --color-subtle: var(--fg-subtle);
+  /* --accent is the logo colour (progress, marks); the fill carries white text; -strong is for text and lines. */
   --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-fg);
+  --color-accent-fill: var(--accent-fill);
+  --color-on-accent: var(--on-accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-text: var(--accent-text);
   --color-accent-soft: var(--accent-soft);
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-destructive: var(--danger);
-  --color-destructive-foreground: var(--danger-fg);
+  --color-danger-fill: var(--danger-fill);
+  --color-on-danger-fill: var(--on-danger-fill);
   --color-brand-ink: var(--brand-ink);
   --color-brand-accent: var(--brand-accent);
   --color-brand-paper: var(--brand-paper);
+  --radius-xs: var(--radius-xs);
   --radius-sm: var(--radius-sm);
   --radius-md: var(--radius-md);
   --radius-lg: var(--radius-lg);
@@ -39,36 +65,64 @@
   --color-card-foreground: var(--fg);
   --color-popover: var(--surface-2);
   --color-popover-foreground: var(--fg);
-  --color-primary: var(--accent);
-  --color-primary-foreground: var(--accent-fg);
+  --color-primary: var(--accent-strong);
+  --color-primary-foreground: var(--on-accent);
   --color-secondary: var(--surface-3);
   --color-secondary-foreground: var(--fg);
   --color-muted: var(--surface-3);
   --color-input: var(--border-strong);
-  --color-ring: var(--accent);
+  --color-ring: var(--accent-strong);
 
+  /* Motion vocabulary (design-system/README.md, "Gerak"). Slides and scales multiply by --motion, so
+     "Kurangi animasi" leaves only the fades. Entrances ease out; there is no ease-in. */
   --animate-rise: rise var(--dur-slow) var(--ease-out) backwards;
-  --animate-page-enter: page-enter var(--dur-slow) var(--ease-out) backwards;
+  --animate-page-enter: fade-in var(--dur-fast) var(--ease-out) backwards;
   --animate-fade-in: fade-in var(--dur-base) var(--ease-out) backwards;
-  --animate-pop-in: pop-in var(--dur-slow) var(--ease-out) backwards;
+  --animate-fade-out: fade-out 200ms var(--ease-out) forwards;
   --animate-slide-in-bottom: slide-in-bottom var(--dur-slow) var(--ease-out) backwards;
-  /* Welcome to workspace: the side panels glide in from their edges, the welcome screen lifts away. */
-  --animate-slide-in-left: slide-in-left var(--dur-xl) var(--ease-out) backwards;
-  --animate-slide-in-right: slide-in-right var(--dur-xl) var(--ease-out) backwards;
-  --animate-rise-lg: rise-lg var(--dur-xl) var(--ease-out) backwards;
-  --animate-welcome-out: welcome-out var(--dur-slow) var(--ease-in) forwards;
-  /* Closing a project: the mirror image of opening one. */
-  --animate-slide-out-left: slide-out-left var(--dur-slow) var(--ease-in) forwards;
-  --animate-slide-out-right: slide-out-right var(--dur-slow) var(--ease-in) forwards;
-  --animate-sink: sink var(--dur-slow) var(--ease-in) forwards;
-  --animate-slide-out-bottom: slide-out-bottom var(--dur-slow) var(--ease-in) forwards;
-  --animate-toast-out: toast-out var(--dur-base) var(--ease-in) forwards;
+  /* Opening a project: the side panels come in from their edges, the canvas rises. */
+  --animate-slide-in-left: slide-in-left var(--dur-slow) var(--ease-out) backwards;
+  --animate-slide-in-right: slide-in-right var(--dur-slow) var(--ease-out) backwards;
+  /* The start screen leaves with a fade and a slight shrink. */
+  --animate-welcome-out: welcome-out 200ms var(--ease-out) forwards;
+  --animate-toast-out: toast-out var(--dur-base) var(--ease-out) forwards;
   --animate-shimmer: shimmer 1.5s linear infinite;
 }
 
 @layer base {
   html {
     -webkit-font-smoothing: antialiased;
+    /* Mobile baseline: no grey flash on tap (every control has its own :active), no font inflation
+       in landscape, and no pull-to-refresh or rubber band behind the app. */
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    overscroll-behavior: none;
+  }
+  /* Controls tap at once (no double-tap-zoom wait), and holding a finger on one does not select its
+     label or open the long-press callout. Text that is content stays selectable. */
+  /* Icons use the suite's 1.75 stroke (lucide defaults to 2). */
+  .lucide {
+    stroke-width: 1.75;
+  }
+  button,
+  a,
+  summary,
+  [role="button"],
+  [role="tab"],
+  [role="switch"],
+  [role="radio"],
+  [role="menuitem"] {
+    touch-action: manipulation;
+  }
+  button,
+  [role="button"],
+  [role="tab"],
+  [role="switch"],
+  [role="radio"],
+  [role="menuitem"] {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
   }
   body {
     background: var(--bg);
@@ -143,143 +197,164 @@
     animation: var(--animate-page-enter);
   }
 
-  /* Hero: blocks rise one after another, 80 ms apart. */
-  .stagger > * {
-    animation: var(--animate-rise);
+  /* Start screen ("Launcher"): each block rises 8 px and fades in over 360 ms, 60 ms apart (--i is its
+     index). Only this screen and the workspace panels animate in. */
+  .enter {
+    animation: rise 360ms var(--ease-out) calc(var(--i, 0) * 60ms) backwards;
   }
-  .stagger > *:nth-child(2) {
-    animation-delay: 80ms;
+
+  /* The teal piece of the logo on the corner of the "Open folder" target; it drops in last (420 ms,
+     starting 240 ms in). */
+  .launcher-drop::after {
+    content: "";
+    position: absolute;
+    top: -10px;
+    right: -8px;
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: var(--accent);
+    box-shadow: 0 0 0 6px var(--bg);
+    animation: cut-in 420ms var(--ease-out) 240ms backwards;
   }
-  .stagger > *:nth-child(3) {
-    animation-delay: 160ms;
-  }
-  .stagger > *:nth-child(4) {
-    animation-delay: 240ms;
-  }
-  .stagger > *:nth-child(5) {
-    animation-delay: 320ms;
+  @container (min-width: 800px) {
+    .launcher-drop::after {
+      top: -14px;
+      right: -14px;
+      width: 56px;
+      height: 56px;
+      border-radius: 14px;
+      box-shadow: 0 0 0 8px var(--bg);
+    }
   }
 }
 
-/* Dialogs, drawers and sheets (native <dialog>): they animate in AND out. `@starting-style` gives the
-   entry its start state; `display`/`overlay` with `allow-discrete` keep the element and its backdrop
-   on screen while the exit transition runs (Chromium 117+; elsewhere the close is just instant). */
-dialog[data-slot="dialog"] {
-  --dialog-offset: scale(0.96);
+/* Dialogs, drawers and sheets (Base UI Dialog): they animate in AND out. Base UI sets
+   `data-starting-style` on mount and `data-ending-style` while closing, and keeps the popup mounted
+   until the exit has finished. Dialogs grow from the centre; sheets come in from their edge. Offsets
+   multiply by --motion, so with "Kurangi animasi" only the fade is left. */
+[data-slot="dialog"] {
+  --dialog-offset: scale(calc(1 - 0.04 * var(--motion)));
+  --dialog-ease: var(--ease-out);
+  transition:
+    opacity var(--dur-slow) var(--ease-out),
+    transform var(--dur-slow) var(--dialog-ease);
+}
+[data-slot="dialog"][data-side="left"] {
+  --dialog-offset: translateX(calc(-100% * var(--motion)));
+  --dialog-ease: var(--ease-sheet);
+}
+[data-slot="dialog"][data-side="bottom"],
+[data-slot="dialog"][data-side="dock"] {
+  --dialog-offset: translateY(calc(100% * var(--motion)));
+  --dialog-ease: var(--ease-sheet);
+}
+[data-slot="dialog"][data-starting-style],
+[data-slot="dialog"][data-ending-style] {
   opacity: 0;
   transform: var(--dialog-offset);
-  transition:
-    opacity var(--dur-base) var(--ease-in),
-    transform var(--dur-base) var(--ease-in),
-    overlay var(--dur-base) allow-discrete,
-    display var(--dur-base) allow-discrete;
 }
-dialog[data-slot="dialog"][data-side="left"] {
-  --dialog-offset: translateX(-16px);
+[data-slot="dialog"][data-ending-style] {
+  transition-duration: var(--dur-base);
 }
-dialog[data-slot="dialog"][data-side="bottom"] {
-  --dialog-offset: translateY(16px);
+[data-slot="dialog-backdrop"] {
+  transition: opacity var(--dur-slow) var(--ease-out);
 }
-dialog[data-slot="dialog"][open] {
-  opacity: 1;
-  transform: none; /* a lingering transform would trap `position: fixed` descendants */
-  transition-duration: var(--dur-slow);
-  transition-timing-function: var(--ease-out);
-}
-dialog[data-slot="dialog"]::backdrop {
+[data-slot="dialog-backdrop"][data-starting-style],
+[data-slot="dialog-backdrop"][data-ending-style] {
   opacity: 0;
-  transition:
-    opacity var(--dur-base) var(--ease-in),
-    overlay var(--dur-base) allow-discrete,
-    display var(--dur-base) allow-discrete;
 }
-dialog[data-slot="dialog"][open]::backdrop {
-  opacity: 1;
-  transition-duration: var(--dur-slow);
-  transition-timing-function: var(--ease-out);
+[data-slot="dialog-backdrop"][data-ending-style] {
+  transition-duration: var(--dur-base);
 }
-@starting-style {
-  dialog[data-slot="dialog"][open] {
-    opacity: 0;
-    transform: var(--dialog-offset);
+/* On a phone a centred dialog is a bottom sheet: it rises from the bottom edge. */
+@media (max-width: 639px) {
+  [data-slot="dialog"][data-side="center"] {
+    --dialog-offset: translateY(calc(100% * var(--motion)));
+    --dialog-ease: var(--ease-sheet);
   }
-  dialog[data-slot="dialog"][open]::backdrop {
-    opacity: 0;
+}
+
+/* Button colours (see ui/button.tsx): the variants read these --b-* properties. Neutral is the text colour
+   at 16% over the surface (8% for the soft tone); accent and danger use the suite fills. */
+[data-color="neutral"] {
+  --b-fill: color-mix(in srgb, var(--fg) 16%, var(--surface-1));
+  --b-on: var(--fg);
+  --b-text: var(--fg);
+  --b-soft: color-mix(in srgb, var(--fg) 8%, var(--surface-1));
+  --b-line: var(--border-strong);
+}
+[data-color="accent"] {
+  --b-fill: var(--accent-fill);
+  --b-on: var(--on-accent);
+  --b-text: var(--accent-text);
+  --b-soft: var(--accent-soft);
+  --b-line: var(--accent);
+}
+[data-color="danger"] {
+  --b-fill: var(--danger-fill);
+  --b-on: var(--on-danger-fill);
+  --b-text: var(--danger);
+  --b-soft: color-mix(in srgb, var(--danger) 14%, var(--surface-1));
+  --b-line: var(--danger);
+}
+
+/* Toasts on a phone sit at the bottom centre, above the action bar (4.5 rem) and, when the folder panel
+   is docked, above that too (its height is 40dvh, or 35dvh on a short screen). They never cover the top
+   bar or the toolbar. */
+@media (max-width: 767px) {
+  [data-slot="toast-region"] {
+    bottom: calc(4.5rem + env(safe-area-inset-bottom) + 0.5rem);
+  }
+  body:has([data-slot="dialog"][data-side="dock"]) [data-slot="toast-region"] {
+    bottom: calc(4.5rem + env(safe-area-inset-bottom) + 40dvh + 0.5rem);
+  }
+}
+@media (max-width: 767px) and (max-height: 759px) {
+  body:has([data-slot="dialog"][data-side="dock"]) [data-slot="toast-region"] {
+    bottom: calc(4.5rem + env(safe-area-inset-bottom) + 35dvh + 0.5rem);
+  }
+}
+/* With the on-screen keyboard open the viewport is tiny, and a toast stacked above the action bar and the
+   dock would land on the toolbar. It drops to the bottom edge instead (it is brief). */
+@media (max-width: 767px) and (max-height: 500px) {
+  [data-slot="toast-region"],
+  body:has([data-slot="dialog"][data-side="dock"]) [data-slot="toast-region"] {
+    bottom: calc(0.5rem + env(safe-area-inset-bottom));
   }
 }
 
 /* Only opacity and transform animate. `backwards` fill keeps no transform after the end
-   (a lingering transform would trap `position: fixed` descendants). */
+   (a lingering transform would trap `position: fixed` descendants). Every offset multiplies by
+   --motion, so with "Kurangi animasi" on only the fade remains. */
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(14px);
-  }
-}
-@keyframes page-enter {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.97);
-  }
-}
-@keyframes pop-in {
-  from {
-    opacity: 0;
-    transform: scale(0.96);
+    transform: translateY(calc(8px * var(--motion)));
   }
 }
 @keyframes slide-in-left {
   from {
     opacity: 0;
-    transform: translateX(-40px);
+    transform: translateX(calc(-8px * var(--motion)));
   }
 }
 @keyframes slide-in-right {
   from {
     opacity: 0;
-    transform: translateX(40px);
-  }
-}
-@keyframes slide-out-left {
-  to {
-    opacity: 0;
-    transform: translateX(-40px);
-  }
-}
-@keyframes slide-out-right {
-  to {
-    opacity: 0;
-    transform: translateX(40px);
-  }
-}
-@keyframes sink {
-  to {
-    opacity: 0;
-    transform: translateY(20px) scale(0.985);
-  }
-}
-@keyframes slide-out-bottom {
-  to {
-    opacity: 0;
-    transform: translateY(100%);
-  }
-}
-@keyframes rise-lg {
-  from {
-    opacity: 0;
-    transform: translateY(24px) scale(0.985);
-  }
-}
-@keyframes welcome-out {
-  to {
-    opacity: 0;
-    transform: translateY(-16px) scale(0.97);
+    transform: translateX(calc(8px * var(--motion)));
   }
 }
 @keyframes slide-in-bottom {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(calc(8px * var(--motion)));
+  }
+}
+@keyframes welcome-out {
+  to {
+    opacity: 0;
+    transform: scale(calc(1 - 0.02 * var(--motion)));
   }
 }
 @keyframes fade-in {
@@ -287,10 +362,21 @@ dialog[data-slot="dialog"][open]::backdrop {
     opacity: 0;
   }
 }
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
 @keyframes toast-out {
   to {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(calc(6px * var(--motion)));
+  }
+}
+@keyframes cut-in {
+  from {
+    opacity: 0;
+    transform: translate(calc(20px * var(--motion)), calc(-20px * var(--motion)));
   }
 }
 @keyframes shimmer {
@@ -299,27 +385,39 @@ dialog[data-slot="dialog"][open]::backdrop {
   }
 }
 
-/* Reduced motion (OS setting): the duration tokens are zeroed in tokens.css; this also
-   stops the looping shimmer. */
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.001ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.001ms !important;
-    scroll-behavior: auto !important;
+/* "Kurangi animasi" (app setting, data-reduce-motion on <html>): movement is already zeroed by
+   --motion above; the looping shimmer stops, and a frozen spinner would read as a hang, so it
+   pulses instead. */
+:root[data-reduce-motion="true"] {
+  .skeleton::after {
+    animation: none;
   }
-
-  /* A frozen spinner reads as a hang. Swap the rotation for a gentle opacity pulse so
-     "working" stays visible without movement. */
   .animate-spin {
-    animation: spinner-pulse 1.5s ease-in-out infinite !important;
+    animation: spinner-pulse 1.5s ease-in-out infinite;
   }
+}
+@keyframes spinner-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
 
-  @keyframes spinner-pulse {
-    50% {
-      opacity: 0.35;
-    }
+/* The suite's two-tone focus ring on a control that draws its own outline: outside (`focus-ring`) or, for
+   rows that touch their neighbours, inside (`focus-ring-inset`). Keyboard focus only. */
+@utility focus-ring {
+  &:focus-visible {
+    outline: none;
+    box-shadow:
+      0 0 0 2px var(--focus-inner),
+      0 0 0 4px var(--focus-outer);
+  }
+}
+
+@utility focus-ring-inset {
+  &:focus-visible {
+    outline: none;
+    box-shadow:
+      inset 0 0 0 2px var(--focus-inner),
+      inset 0 0 0 4px var(--focus-outer);
   }
 }

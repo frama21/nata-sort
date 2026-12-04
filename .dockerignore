@@ -4,6 +4,9 @@
 node_modules
 dist
 docs
+# The build imports only the shared contracts in design-system/lib (vite.config.ts, src, mcp).
+design-system/*
+!design-system/lib
 *.log
 .DS_Store
 **/.DS_Store

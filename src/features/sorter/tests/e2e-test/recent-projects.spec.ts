@@ -34,11 +34,11 @@ test.beforeEach(async ({ page }) => {
 })
 
 test("closing a project lists it under recent projects, which can reopen or remove it", async ({ page }) => {
-  await page.getByRole("button", { name: "Choose Photo Folder" }).click()
+  await page.getByRole("button", { name: "Open folder" }).click()
   await expect(page.getByRole("img", { name: "photo_1.png" })).toBeVisible()
-  await page.getByLabel("Add Folder", { exact: true }).fill("Keep")
-  await page.getByLabel("Add Folder", { exact: true }).press("Enter")
-  await expect(page.getByLabel("Change shortcut for folder Keep")).toHaveText("1")
+  await page.getByRole("textbox", { name: "Add folder" }).fill("Keep")
+  await page.getByRole("textbox", { name: "Add folder" }).press("Enter")
+  await expect(page.getByRole("button", { name: "Change shortcut for folder Keep" })).toContainText("1")
 
   await page.getByRole("button", { name: "Close project" }).click()
   await expect(page.getByRole("heading", { name: "NATA", level: 1 })).toBeAttached()
@@ -51,7 +51,7 @@ test("closing a project lists it under recent projects, which can reopen or remo
 
   await row.click()
   await expect(page.getByRole("img", { name: "photo_1.png" })).toBeVisible()
-  await expect(page.getByLabel("Change shortcut for folder Keep")).toHaveText("1") // progress restored
+  await expect(page.getByRole("button", { name: "Change shortcut for folder Keep" })).toContainText("1") // progress restored
 
   await page.getByRole("button", { name: "Close project" }).click()
   await recent.getByRole("button", { name: `Actions for ${FOLDER}` }).click()

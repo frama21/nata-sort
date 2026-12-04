@@ -1,6 +1,5 @@
 import { useTranslation } from "react-i18next"
 
-import { Field, FieldLabel } from "@/shared/components/ui/field"
 import { Progress } from "@/shared/components/ui/progress"
 
 interface ProgressBarProps {
@@ -9,27 +8,27 @@ interface ProgressBarProps {
   sorted: number
 }
 
+/**
+ * The two bars above the canvas: where you are in the folder and how much is sorted, each with its label and
+ * percentage (design-system/components/Progress).
+ * @returns The bars.
+ */
 export const ProgressBar = ({ current, total, sorted }: ProgressBarProps) => {
   const { t } = useTranslation()
   const safeTotal = Math.max(total, 1)
-  const progress = ((current + 1) / safeTotal) * 100
-  const sortedProgress = (sorted / safeTotal) * 100
 
   return (
-    <div className="flex flex-row w-full gap-5">
-      <Field className="w-full">
-        <FieldLabel htmlFor="progress-photo">
-          <span>{t("progress.photo", { current: Math.min(current + 1, total), total })}</span>
-        </FieldLabel>
-        <Progress value={Math.min(progress, 100)} id="progress-photo" aria-label={t("progress.photoAria")} />
-      </Field>
-
-      <Field className="w-full">
-        <FieldLabel htmlFor="progress-sort">
-          <span className="ml-auto">{t("progress.sorted", { count: sorted })}</span>
-        </FieldLabel>
-        <Progress value={Math.min(sortedProgress, 100)} id="progress-sort" aria-label={t("progress.sortAria")} />
-      </Field>
+    <div className="flex w-full flex-row gap-5">
+      <Progress
+        className="w-full"
+        label={t("progress.photo", { current: Math.min(current + 1, total), total })}
+        value={((current + 1) / safeTotal) * 100}
+      />
+      <Progress
+        className="w-full"
+        label={t("progress.sorted", { count: sorted })}
+        value={(sorted / safeTotal) * 100}
+      />
     </div>
   )
 }

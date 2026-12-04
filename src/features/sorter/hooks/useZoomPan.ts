@@ -3,6 +3,8 @@ import { useCallback, useEffect, useRef, useState } from "react"
 const MIN_SCALE = 1
 const MAX_SCALE = 5
 const SWIPE_THRESHOLD = 50
+/** A quick flick counts even when it is short (px per ms). */
+const SWIPE_VELOCITY = 0.11
 
 const clampScale = (s: number) => Math.min(MAX_SCALE, Math.max(MIN_SCALE, s))
 const touchDistance = (a: React.Touch, b: React.Touch) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)
@@ -18,7 +20,8 @@ interface UseZoomPanOptions {
  * Encapsulates image zoom + pan for a viewer element:
  * - mouse wheel to zoom (native, non-passive so it can prevent page scroll),
  * - drag / one-finger pan when zoomed, two-finger pinch to zoom,
- * - one-finger horizontal swipe (only when NOT zoomed) to navigate,
+ * - one-finger horizontal swipe (only when NOT zoomed) to navigate: the photo follows the finger, and
+ *   lets go to the next or previous one past 50 px or a quick flick, else snaps back,
  * - double-click / double-tap to toggle 1x <-> 2x.
  * Attach `bindContainer` as the element's `ref` (a callback ref — it wires the
  * non-passive wheel listener), spread `handlers`, apply `transform`, and put
@@ -28,6 +31,9 @@ interface UseZoomPanOptions {
 export const useZoomPan = ({ resetKey, onSwipeLeft, onSwipeRight }: UseZoomPanOptions) => {
   const [scale, setScale] = useState(1)
   const [offset, setOffset] = useState({ x: 0, y: 0 })
+  // How far a one-finger swipe has pulled the photo sideways, and whether the finger is still down.
+  const [swipeX, setSwipeX] = useState(0)
+  const [swiping, setSwiping] = useState(false)
 
   // Mirror of `scale` for stable event handlers to read the latest value.
   const scaleRef = useRef(1)
@@ -56,6 +62,8 @@ export const useZoomPan = ({ resetKey, onSwipeLeft, onSwipeRight }: UseZoomPanOp
     setLastKey(resetKey)
     setScale(1)
     setOffset({ x: 0, y: 0 })
+    setSwipeX(0)
+    setSwiping(false)
   }
 
   // Wheel zoom, wired via a callback ref so the listener can be non-passive
@@ -107,7 +115,8 @@ export const useZoomPan = ({ resetKey, onSwipeLeft, onSwipeRight }: UseZoomPanOp
     startY: 0,
     startDist: 0,
     startScale: 1,
-    startOffset: { x: 0, y: 0 }
+    startOffset: { x: 0, y: 0 },
+    startTime: 0
   })
 
   const onTouchStart = useCallback(
@@ -120,7 +129,8 @@ export const useZoomPan = ({ resetKey, onSwipeLeft, onSwipeRight }: UseZoomPanOp
           startY: 0,
           startDist: touchDistance(t[0], t[1]),
           startScale: scale,
-          startOffset: { ...offset }
+          startOffset: { ...offset },
+          startTime: 0
         }
       } else if (t.length === 1) {
         touchRef.current = {
@@ -129,7 +139,8 @@ export const useZoomPan = ({ resetKey, onSwipeLeft, onSwipeRight }: UseZoomPanOp
           startY: t[0].clientY,
           startDist: 0,
           startScale: scale,
-          startOffset: { ...offset }
+          startOffset: { ...offset },
+          startTime: e.timeStamp
         }
       }
     },
@@ -147,6 +158,13 @@ export const useZoomPan = ({ resetKey, onSwipeLeft, onSwipeRight }: UseZoomPanOp
           x: st.startOffset.x + (t[0].clientX - st.startX),
           y: st.startOffset.y + (t[0].clientY - st.startY)
         })
+      } else if (st.mode === "swipe" && t.length === 1) {
+        const dx = t[0].clientX - st.startX
+        // Follow the finger only for a mostly horizontal move; a vertical scroll leaves the photo alone.
+        if (Math.abs(dx) > Math.abs(t[0].clientY - st.startY)) {
+          setSwiping(true)
+          setSwipeX(dx)
+        }
       }
     },
     [applyScale]
@@ -157,8 +175,13 @@ export const useZoomPan = ({ resetKey, onSwipeLeft, onSwipeRight }: UseZoomPanOp
       const st = touchRef.current
       if (st.mode === "swipe") {
         const dx = (e.changedTouches[0]?.clientX ?? st.startX) - st.startX
-        if (dx <= -SWIPE_THRESHOLD) onSwipeLeft()
-        else if (dx >= SWIPE_THRESHOLD) onSwipeRight()
+        const quick = Math.abs(dx) / Math.max(1, e.timeStamp - st.startTime) > SWIPE_VELOCITY
+        const far = Math.abs(dx) >= SWIPE_THRESHOLD
+        // Letting go: the photo settles (snaps back), or a new photo takes its place (reset by the key).
+        setSwiping(false)
+        if ((far || (quick && Math.abs(dx) > 12)) && dx < 0) onSwipeLeft()
+        else if ((far || (quick && Math.abs(dx) > 12)) && dx > 0) onSwipeRight()
+        else setSwipeX(0)
       }
       touchRef.current.mode = "none"
     },
@@ -169,7 +192,9 @@ export const useZoomPan = ({ resetKey, onSwipeLeft, onSwipeRight }: UseZoomPanOp
     bindContainer,
     scale,
     isZoomed: scale > 1,
-    transform: `translate(${offset.x}px, ${offset.y}px) scale(${scale})`,
+    transform: `translate(${offset.x + swipeX}px, ${offset.y}px) scale(${scale})`,
+    // Follows the finger with no easing; only the snap-back after a short swipe is eased.
+    transition: swiping || swipeX === 0 ? "none" : "transform var(--dur-base) var(--ease-out)",
     // Free vertical page scroll when not zoomed; take full control when zoomed.
     touchAction: scale > 1 ? "none" : "pan-y",
     reset,

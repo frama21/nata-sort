@@ -24,11 +24,10 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true,
 
-    "baseUrl": ".",
     "paths": {
-      "@/*": ["src/*"],
-      "@assets/*": ["assets/*"],
-      "@public/*": ["public/*"]
+      "@/*": ["./src/*"],
+      "@assets/*": ["./assets/*"],
+      "@public/*": ["./public/*"]
     }
   },
   "include": ["src"]

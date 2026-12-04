@@ -1,0 +1,1 @@
+{ "version": "1.0.0", "id": "a", "name": "Lama", "createdAt": "2025-05-01T00:00:00.000Z", "updatedAt": "2025-05-01T00:00:00.000Z", "settings": { "mode": "directory", "previewResolution": 1600, "writeSidecars": true }, "images": [{ "id": "i1", "relativePath": "a.jpg", "rating": 2 }], "collections": [], "smartCollections": [], "presets": [], "exportPresets": [] }

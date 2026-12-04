@@ -25,7 +25,7 @@ Both targets apply the identical header set documented in [SECURITY.md](SECURITY
 
 ## 2. Prerequisites
 
-- **Build (outside Docker only):** Node 24 and pnpm 12 (`corepack enable && corepack prepare pnpm@12.8.1 --activate`). The Docker build needs neither.
+- **Build (outside Docker only):** Node 24 and bun 1.4.5+ (`packageManager` in `package.json`). The Docker build needs neither.
 - **Docker target:** Docker Engine + Compose v2.
 - **Firebase target:** the Firebase CLI (`npm i -g firebase-tools`) and access to the Firebase project in [`.firebaserc`](../.firebaserc).
 
@@ -43,7 +43,7 @@ docker compose down             # stop & remove
 
 A two-stage [`Dockerfile`](../Dockerfile):
 
-1. **build** (`node:24-alpine`) — the only Node in the image chain. `pnpm install --frozen-lockfile` (with `pnpm-workspace.yaml` copied first so `overrides` match the lockfile) then `pnpm build` → `dist/`.
+1. **build** (`oven/bun:1.4.5-alpine`) — no Node in the image chain. `bun install --frozen-lockfile` (with `package.json` + `bun.lock` copied first) then `bun run --bun build` → `dist/` (`--bun` runs the `node …` scripts, tsc and vite on bun). Of `design-system/`, only `lib/` is in the build context (`.dockerignore`).
 2. **runtime** (`nginxinc/nginx-unprivileged:stable-alpine`) — the nginx config is a heredoc in the `Dockerfile` (the repo's only deploy files are `Dockerfile` and `docker-compose.yml`); `dist/` is copied to `/usr/share/nginx/html`. Runs non-root on `:8080`. No Node, no toolchain, no frontend deps.
 
 The nginx config is described in §5.
@@ -88,7 +88,7 @@ Behavior:
 
 - Sets the strict CSP + full security-header set (`add_header ... always`, declared once at server level) and enables cross-origin isolation (COOP + COEP + CORP). HSTS is always sent; browsers only honour it over HTTPS.
 - Accepts **`GET`/`HEAD` only** (`405` otherwise); no cookies, no upstream calls.
-- Serves hashed `/assets/*` with `immutable` caching; everything else (HTML, `sw.js`, `manifest.webmanifest`) with `no-cache`. `Cache-Control` comes from a map and omits `always`, so 404s are never `immutable`.
+- Serves hashed `/assets/*` with `immutable` caching; everything else (HTML, `sw.js`, `manifest.webmanifest`, and the MCP server package `/mcp`, a file made by `bun run build`) with `no-cache`. `Cache-Control` comes from a map and omits `always`, so 404s are never `immutable`.
 - Emits correct `application/wasm` and `application/manifest+json` MIME types.
 - Serves `/.well-known/security.txt`; exposes `/healthz`.
 - SPA fallback: unknown *navigation* paths → `index.html`; missing *assets* (under `/assets/` or with a file extension) → real `404`.
@@ -109,7 +109,7 @@ docker compose up -d --build   # → http://localhost:8080
 [`firebase.json`](../firebase.json) mirrors the container's security headers (CSP, COOP/COEP/CORP, HSTS, Referrer-Policy, X-Frame-Options, Permissions-Policy, …), sets immutable caching for `/assets/**`, `no-cache` for `index.html` / `sw.js` / `manifest.webmanifest`, and rewrites unknown paths to `/index.html`. Because Firebase serves over HTTPS, **HSTS is actually effective there**.
 
 ```bash
-pnpm build                 # produce dist/
+bun run build                 # produce dist/
 firebase deploy --only hosting
 ```
 
@@ -152,7 +152,7 @@ See [SECURITY.md](SECURITY.md) §7 for the full verification checklist.
 | `SharedArrayBuffer is not defined` | Cross-origin isolation missing — ensure COOP `same-origin` + COEP `require-corp` reach the browser (both targets set them; a proxy must not strip them). |
 | HSTS not applied | HSTS is only honoured over HTTPS; terminate TLS in front of the container. |
 | Video metadata blank | Known functional limitation: `MediaInfoModule.wasm` is not emitted at build time, so video metadata degrades gracefully. Not a security issue — see [SECURITY.md](SECURITY.md) §8. |
-| Static asset returns `index.html` | Should not happen — nginx returns `404` for missing assets. Verify you built with `pnpm build` and the asset exists in `dist/`. |
+| Static asset returns `index.html` | Should not happen — nginx returns `404` for missing assets. Verify you built with `bun run build` and the asset exists in `dist/`. |
 
 ---
 

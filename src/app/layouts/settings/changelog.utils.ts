@@ -1,4 +1,4 @@
-export interface ReleaseSection {
+interface ReleaseSection {
   title: string
   items: string[]
 }

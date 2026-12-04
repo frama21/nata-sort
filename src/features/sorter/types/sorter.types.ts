@@ -2,7 +2,11 @@ import type { FileFormatConfig, PhotoMetadata } from "@/features/media"
 
 declare global {
   interface Window {
-    showDirectoryPicker(): Promise<FileSystemDirectoryHandle>
+    showDirectoryPicker(options?: { id?: string; mode?: "read" | "readwrite" }): Promise<FileSystemDirectoryHandle>
+  }
+  // A dropped file or folder as a File System Access handle (Chromium); not part of lib.dom.
+  interface DataTransferItem {
+    getAsFileSystemHandle?: () => Promise<FileSystemHandle | null>
   }
   // File System Access permission API (Chromium); not part of lib.dom.
   interface FileSystemHandle {
@@ -18,7 +22,6 @@ export interface PhotoFile {
   name: string
   handle: FileSystemFileHandle
   file: File
-  url: string | null
   size: number
   format: FileFormatConfig
   /** May be a lightweight placeholder until metadata is lazily extracted. */
@@ -44,7 +47,6 @@ export type MoveMode = "cut" | "copy"
 export type NavigationDirection = "next" | "prev"
 
 /** Main content layout: the single-photo viewer or the thumbnail grid. */
-export type ViewMode = "single" | "grid"
 
 /**
  * A fully serializable record of a sort action. Intentionally holds NO

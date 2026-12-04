@@ -35,7 +35,7 @@ test.beforeEach(async ({ page }) => {
     },
     [FOLDER, COUNT] as const
   )
-  await page.getByRole("button", { name: "Choose Photo Folder" }).click()
+  await page.getByRole("button", { name: "Open folder" }).click()
   await expect(page.getByRole("img", { name: "photo_001.png" })).toBeVisible()
 })
 
@@ -50,14 +50,18 @@ test("the neighbouring photos are decoded ahead of time", async ({ page }) => {
 })
 
 test("returning to the grid centres it on the current photo", async ({ page }) => {
-  await page.getByRole("button", { name: "Grid" }).click()
-  await page.getByRole("button", { name: "View photo_070.png" }).scrollIntoViewIfNeeded()
-  await page.getByRole("button", { name: "View photo_070.png" }).click()
+  await page.getByRole("radio", { name: "Grid" }).click()
+  const thumb = page.getByRole("button", { name: "photo_070.png", exact: true })
+  // The grid is virtualized: scroll its own viewport until the row is mounted.
+  await page
+    .locator('[data-slot="scroll-area-viewport"]')
+    .first()
+    .evaluate(el => el.scrollTo(0, el.scrollHeight))
+  await thumb.click() // a click opens the photo
   await expect(page.getByRole("img", { name: "photo_070.png" })).toBeVisible()
 
-  await page.getByRole("button", { name: "Grid" }).click()
-  const current = page.getByRole("button", { name: "View photo_070.png" })
-  await expect(current).toBeInViewport({ ratio: 1 })
+  await page.getByRole("radio", { name: "Grid" }).click()
+  await expect(thumb).toBeInViewport({ ratio: 1 })
 })
 
 test.describe("on a short screen", () => {
@@ -68,7 +72,7 @@ test.describe("on a short screen", () => {
     const main = page.locator("main")
     expect(await main.evaluate(el => el.scrollHeight > el.clientHeight)).toBe(true)
 
-    await page.getByRole("button", { name: "Next photo" }).last().focus()
+    await page.getByRole("button", { name: "Next", exact: true }).focus()
     for (let i = 0; i < 15; i++) await page.keyboard.press("ArrowRight")
     await expect(page.getByRole("img", { name: "photo_016.png" })).toBeVisible()
 
@@ -77,7 +81,7 @@ test.describe("on a short screen", () => {
     // The strip glides to the current photo, so wait for it to settle.
     await expect
       .poll(() =>
-        page.getByRole("button", { name: "View photo_016.png" }).evaluate(el => {
+        page.getByRole("option", { name: "photo_016.png" }).evaluate(el => {
           const strip = el.closest('[data-slot="scroll-area-viewport"]')!.getBoundingClientRect()
           const thumb = el.getBoundingClientRect()
           return thumb.left >= strip.left - 1 && thumb.right <= strip.right + 1
@@ -86,4 +90,69 @@ test.describe("on a short screen", () => {
       .toBe(true)
     expect(await main.evaluate(el => el.scrollTop)).toBe(0)
   })
+})
+
+test("the hover loupe magnifies the spot under the cursor, also with empty bands beside the photo", async ({
+  page
+}) => {
+  const img = page.getByRole("img", { name: "photo_001.png" })
+  const box = await img.evaluate((el: HTMLImageElement) => {
+    const r = el.getBoundingClientRect()
+    const s = Math.min(r.width / el.naturalWidth, r.height / el.naturalHeight)
+    const w = el.naturalWidth * s
+    const h = el.naturalHeight * s
+    return {
+      left: r.left + (r.width - w) / 2,
+      top: r.top + (r.height - h) / 2,
+      w,
+      h,
+      bands: r.width - w + r.height - h
+    }
+  })
+  expect(box.bands).toBeGreaterThan(10) // the 4:3 photo is letterboxed in the wide viewer
+  await page.mouse.move(box.left + box.w * 0.25, box.top + box.h * 0.3)
+  const loupe = page.locator('[aria-hidden="true"][style*="background-image"]')
+  await expect(loupe).toBeVisible()
+  const shown = await loupe.evaluate(el => {
+    const st = getComputedStyle(el)
+    const half = el.getBoundingClientRect().width / 2
+    const [bw, bh] = st.backgroundSize.split(" ").map(parseFloat)
+    const [bx, by] = st.backgroundPosition.split(" ").map(parseFloat)
+    return { fx: (half - bx) / bw, fy: (half - by) / bh, ratio: bw / bh }
+  })
+  expect(shown.fx).toBeCloseTo(0.25, 2)
+  expect(shown.fy).toBeCloseTo(0.3, 2)
+  expect(shown.ratio).toBeCloseTo(box.w / box.h, 2) // not stretched
+  // Over an empty band there is nothing to magnify.
+  await page.mouse.move(box.left - 4, box.top + box.h / 2)
+  await expect(loupe).toBeHidden()
+})
+
+test("on a phone the photo sits in the middle of the space between its header and the filter bar over the filmstrip, at any height", async ({
+  page
+}) => {
+  for (const height of [600, 1000]) {
+    await page.setViewportSize({ width: 390, height })
+    // Polled: the layout settles after the resize.
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const img = document.querySelector('main img[alt="photo_001.png"]')!.getBoundingClientRect()
+          const head = document.querySelector('main span[title="photo_001.png"]')!.getBoundingClientRect()
+          // The filter bar sits right above the filmstrip, so the photo is centred above it.
+          const strip = document.querySelector('[role="toolbar"][aria-label="Filter"]')!.getBoundingClientRect()
+          return Math.abs(img.top - head.bottom - (strip.top - img.bottom)) <= 24
+        })
+      )
+      .toBe(true)
+  }
+})
+
+test("icon-only controls name themselves in a tooltip, with their shortcut", async ({ page }) => {
+  await page.getByRole("radio", { name: "3 stars" }).hover()
+  await expect(page.locator('[data-slot="tooltip"]')).toHaveText("3 starsShift 3")
+  await page.getByRole("radio", { name: "Red" }).hover()
+  await expect(page.locator('[data-slot="tooltip"]')).toHaveText("RedShift 6")
+  await page.getByRole("button", { name: "Settings" }).hover()
+  await expect(page.locator('[data-slot="tooltip"]')).toHaveText(/^Settings(Ctrl|⌘) ,$/)
 })

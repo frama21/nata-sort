@@ -1,6 +1,6 @@
 import { create } from "zustand"
 
-export type StatusType = "idle" | "loading" | "success" | "error"
+export type StatusType = "idle" | "loading" | "success" | "info" | "error"
 
 /** How long a success message stays before it clears itself. */
 export const SUCCESS_MS = 3000
@@ -13,13 +13,14 @@ export interface StatusItem {
 }
 
 /**
- * Messages about file activity (sorting, undo, saving, reading a project) show in the top bar's
- * activity indicator; everything else is a toast.
+ * Messages about file activity (sorting, undo, saving, reading a project) show in the activity
+ * indicator (status bar, or top bar on narrow screens); everything else is a toast, and so is every
+ * failure (design-system/components/StatusBar: failures use a danger Toast).
  * @param status A status item.
  * @returns True if it belongs to the activity indicator.
  */
-export const isActivityStatus = (status: Pick<StatusItem, "icon">) =>
-  status.icon === "file" || status.icon === "db"
+export const isActivityStatus = (status: Pick<StatusItem, "icon" | "type">) =>
+  (status.icon === "file" || status.icon === "db") && status.type !== "error"
 
 interface StatusState {
   statuses: StatusItem[]
@@ -40,13 +41,7 @@ export const useStatusStore = create<StatusState>((set, get) => ({
       // A duplicate is shown once: the repeat replaces the earlier copy (and restarts its timer).
       statuses: [
         { ...status, id },
-        ...state.statuses.filter(
-          s =>
-            !(s.type === status.type && s.message === status.message) &&
-            // Starting new activity clears an earlier failed state. A success does not: "database
-            // rebuilt" arrives right after "database corrupt" and must not hide it.
-            !(activity && status.type === "loading" && isActivityStatus(s) && s.type === "error")
-        )
+        ...state.statuses.filter(s => !(s.type === status.type && s.message === status.message))
       ].slice(0, 3)
     }))
     // Toasts expire in their component (paused on hover); activity messages have no component to do it.
