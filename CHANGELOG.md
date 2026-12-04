@@ -6,8 +6,12 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
-- **Package manager: pnpm → bun 1.4.5+.** `bun.lock` replaces `pnpm-lock.yaml`; the `overrides` and the exifreader build permission (`trustedDependencies`) moved from `pnpm-workspace.yaml` into `package.json`. Commands are `bun install` and `bun run <script>` (`bun run test`, not `bun test`). The Docker build stage copies bun from `oven/bun:1.4.5-alpine`; Node still runs the build scripts.
+- **Package manager: pnpm → bun 1.4.5+.** `bun.lock` replaces `pnpm-lock.yaml`; the `overrides` and the exifreader build permission (`trustedDependencies`) moved from `pnpm-workspace.yaml` into `package.json`. Commands are `bun install` and `bun run <script>` (`bun run test`, not `bun test`). The Docker build stage is `oven/bun:1.4.5-alpine` only (no Node image): `bun run --bun build` runs the scripts, tsc and vite on bun, and the MCP package is packed with `bun pm pack`.
 - The build splits React, React Router and i18next into their own chunks (`build.rolldownOptions.output.codeSplitting`), so the entry chunk drops from 646 kB to 269 kB, the "chunks larger than 500 kB" warning is gone, and those libraries stay cached across releases.
+
+### Fixed
+
+- `docker build` works again: `.dockerignore` left out all of `design-system/`, but the build imports its `lib/` (the MCP bridge contract and the dev route).
 
 ### Security
 

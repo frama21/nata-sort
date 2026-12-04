@@ -652,7 +652,7 @@ Cross-origin isolation (COOP+COEP+CORP) dibutuhkan agar worker WASM dapat memaka
 
 ### 13.2 Dockerfile (2 tahap)
 
-1. **build** — `node:24-alpine` (satu-satunya Node), bun `1.4.5` dari `oven/bun:1.4.5-alpine`, salin `package.json` + `bun.lock`, `bun install --frozen-lockfile`, `bun run build`.
+1. **build** — `oven/bun:1.4.5-alpine` (tanpa Node), salin `package.json` + `bun.lock`, `bun install --frozen-lockfile`, `bun run --bun build`. Dari `design-system/` hanya `lib/` yang masuk konteks build.
 2. **runtime** — `nginxinc/nginx-unprivileged:stable-alpine`; konfigurasi nginx lengkap ditulis lewat heredoc ke `/etc/nginx/conf.d/default.conf`; `dist` disalin ke `/usr/share/nginx/html`; berjalan non-root; `EXPOSE 8080`; `HEALTHCHECK` tiap 30 s (timeout 5 s, start 10 s, 3 retry) menjalankan `wget -q --spider http://127.0.0.1:8080/healthz`.
 
 Repo hanya berisi `Dockerfile` dan `docker-compose.yml` untuk deployment; folder `server/` sudah dihapus.

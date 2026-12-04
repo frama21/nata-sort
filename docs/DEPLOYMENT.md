@@ -43,7 +43,7 @@ docker compose down             # stop & remove
 
 A two-stage [`Dockerfile`](../Dockerfile):
 
-1. **build** (`node:24-alpine`) — the only Node in the image chain. `bun install --frozen-lockfile` (with `package.json` + `bun.lock` copied first) then `bun run build` → `dist/`.
+1. **build** (`oven/bun:1.4.5-alpine`) — no Node in the image chain. `bun install --frozen-lockfile` (with `package.json` + `bun.lock` copied first) then `bun run --bun build` → `dist/` (`--bun` runs the `node …` scripts, tsc and vite on bun). Of `design-system/`, only `lib/` is in the build context (`.dockerignore`).
 2. **runtime** (`nginxinc/nginx-unprivileged:stable-alpine`) — the nginx config is a heredoc in the `Dockerfile` (the repo's only deploy files are `Dockerfile` and `docker-compose.yml`); `dist/` is copied to `/usr/share/nginx/html`. Runs non-root on `:8080`. No Node, no toolchain, no frontend deps.
 
 The nginx config is described in §5.

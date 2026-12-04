@@ -278,7 +278,7 @@ Delete its folder, then run `bun run typecheck && bun run check:architecture && 
 ## Run with Docker
 
 Deployment is a **single container** driven by `docker compose`. A two-stage
-`Dockerfile` builds the app with bun on `node:24-alpine` (the only place Node
+`Dockerfile` builds the app with bun on `oven/bun:1.4.5-alpine` (no Node
 appears), then an unprivileged `nginx` runtime serves the static output. The
 whole nginx config lives in the `Dockerfile` (the repo's only deploy files are
 `Dockerfile` and `docker-compose.yml`): strict CSP + security headers,

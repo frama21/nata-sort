@@ -42,10 +42,11 @@ writeFileSync(
     2
   )
 )
-const packed = execFileSync("npm", ["pack", "--silent", "--pack-destination", outDir, pkgDir], {
+const packed = execFileSync("bun", ["pm", "pack", "--quiet", "--destination", outDir], {
+  cwd: pkgDir,
   encoding: "utf8"
-}).trim()
-renameSync(`${outDir}/${packed}`, `${root}dist/mcp`) // a file named `mcp`, served at /mcp
+}).trim() // the tarball's full path
+renameSync(packed, `${root}dist/mcp`) // a file named `mcp`, served at /mcp
 rmSync(pkgDir, { recursive: true, force: true })
 rmSync(outDir, { recursive: true, force: true })
 console.log(`dist/mcp (nata-mcp ${version})`)

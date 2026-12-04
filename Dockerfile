@@ -3,8 +3,9 @@
 # ============================================================
 # NATA — production image
 #
-# Two stages, Node appears exactly once:
-#   1. build   — node:24-alpine + bun compile the SPA (thrown away).
+# Two stages, no Node anywhere:
+#   1. build   — oven/bun:1.4.5-alpine compiles the SPA (thrown away).
+#                `--bun` runs every script and tool (`node …`, tsc, vite) on bun.
 #   2. runtime — unprivileged nginx serving the static build. The whole nginx
 #                config (security headers, caching, SPA fallback) lives below.
 # ============================================================
@@ -12,12 +13,9 @@
 # ------------------------------------------------------------
 # Stage 1 — Build the static site with bun
 # ------------------------------------------------------------
-FROM node:24-alpine AS build
+FROM oven/bun:1.4.5-alpine AS build
 
 WORKDIR /app
-
-# bun installs; Node runs the build scripts (`node scripts/*.ts`). Both are musl builds.
-COPY --from=oven/bun:1.4.5-alpine /usr/local/bin/bun /usr/local/bin/bun
 
 # Install dependencies first so this layer is cached unless the lockfile changes.
 COPY package.json bun.lock ./
@@ -26,7 +24,7 @@ RUN --mount=type=cache,id=bun-cache,target=/root/.bun/install/cache \
 
 # Build the production bundle (tsc -b && vite build → /app/dist).
 COPY . .
-RUN bun run build
+RUN bun run --bun build
 
 # ------------------------------------------------------------
 # Stage 2 — nginx (non-root, listens on 8080) + built assets only

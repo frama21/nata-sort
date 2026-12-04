@@ -94,7 +94,7 @@ flowchart LR
 | Carousel | `embla-carousel-react` | `^8.6.0` | Viewer interactions |
 | Utilities | `lodash.debounce`, `lodash.isempty` | `^4.0.8` / `^4.4.0` | Debounce, emptiness check |
 | **Server** | nginx (`nginxinc/nginx-unprivileged:stable-alpine`) | image tag | Static HTTP server, security headers, gzip |
-| Build | Node.js | `24` (`node:24-alpine`, build stage only) | Build |
+| Build | bun | `1.4.5` (`oven/bun:1.4.5-alpine`, build stage only; no Node) | Build |
 | Package manager | bun | `1.4.5`+ (`bun.lock`) | Frontend deps |
 
 Build orchestration is a two-step `bun run build` → `tsc -b && vite build`. See [§13 Build pipeline](#13-build-pipeline).
@@ -678,7 +678,7 @@ The design principle throughout: **serialize the one shared mutable resource** (
 
 | Stage | Base image | What it does |
 |---|---|---|
-| **1. build** | `node:24-alpine` | copy `bun` from `oven/bun:1.4.5-alpine`, copy `package.json` + `bun.lock`, `bun install --frozen-lockfile` (with a cache mount), `bun run build` → `/app/dist`. The only Node in the file. |
+| **1. build** | `oven/bun:1.4.5-alpine` | copy `package.json` + `bun.lock`, `bun install --frozen-lockfile` (with a cache mount), `bun run --bun build` → `/app/dist`. No Node in the file. |
 | **2. runtime** | `nginxinc/nginx-unprivileged:stable-alpine` | Writes `/etc/nginx/conf.d/default.conf` from a heredoc, copies `dist` to `/usr/share/nginx/html`; runs non-root; `EXPOSE 8080`; `HEALTHCHECK` runs `wget -q --spider http://127.0.0.1:8080/healthz`. |
 
 The frontend toolchain and dependencies never reach the runtime image — only the compiled static output ships.

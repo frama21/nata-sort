@@ -515,8 +515,8 @@ The app deploys as a **single container** via `docker compose`. The runtime is a
 
 ```mermaid
 flowchart LR
-    subgraph s1["Stage 1 · build (node:24-alpine)"]
-        b1["bun 1.4.5 (from oven/bun)"] --> b2["bun install --frozen-lockfile"] --> b3["bun run build → /app/dist"]
+    subgraph s1["Stage 1 · build (oven/bun:1.4.5-alpine)"]
+        b2["bun install --frozen-lockfile"] --> b3["bun run --bun build → /app/dist"]
     end
     subgraph s2["Stage 2 · runtime (nginxinc/nginx-unprivileged:stable-alpine)"]
         r1["/etc/nginx/conf.d/default.conf<br/>(heredoc in Dockerfile)"]
@@ -589,7 +589,7 @@ For **public HTTPS**, terminate TLS at the platform edge (Cloudflare, a load bal
 | `src/shared/i18n/` | i18next setup (`index.ts`, module-level `t()`), one JSON table per language under `language/` (`en`, `id`); all user-facing strings go here |
 | `src/app/styles/globals.css` | OKLCH design tokens (light `:root` / dark `.dark`), radius scale |
 | [`vite.config.ts`](../vite.config.ts) | Vite + React + Tailwind + PWA config, `@`→`src` alias, dev COOP/COEP |
-| [`Dockerfile`](../Dockerfile) | Two-stage build (node:24-alpine → unprivileged nginx) with the nginx config embedded |
+| [`Dockerfile`](../Dockerfile) | Two-stage build (oven/bun:1.4.5-alpine → unprivileged nginx) with the nginx config embedded |
 | [`docker-compose.yml`](../docker-compose.yml) | Single-container deployment + hardening |
 
 ---

@@ -725,7 +725,7 @@ telemetry, local-first** (G1, N1, N6).
 | Library | mediainfo.js | Video metadata. | Its WASM isn't emitted at build; video metadata degrades gracefully. |
 | Framework | React 19, Vite 8 (rolldown), Tailwind v4, shadcn/Radix, Zustand | App shell & UI. | Major upgrades may require rework. |
 | Runtime | nginx (`nginx-unprivileged:stable-alpine`) | Static server & headers. | Header/CSP regressions would weaken posture. |
-| Build/tooling | Node 24 (build stage only), bun 1.4.5+ (`bun.lock`), vite-plugin-pwa (Workbox) | Build & PWA. | Toolchain drift; keep lockfile audited. |
+| Build/tooling | bun 1.4.5+ (build stage `oven/bun:1.4.5-alpine`, no Node) (`bun.lock`), vite-plugin-pwa (Workbox) | Build & PWA. | Toolchain drift; keep lockfile audited. |
 
 ### 10.3 Risks & mitigations
 

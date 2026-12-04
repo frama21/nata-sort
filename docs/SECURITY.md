@@ -177,7 +177,7 @@ The app deploys as **one container** via `docker compose` — no separate revers
 
 **Image (`Dockerfile`)**
 
-- Two stages: (1) build the SPA with bun 1.4.5 on `node:24-alpine` (the only Node in the image chain, thrown away); (2) `nginxinc/nginx-unprivileged:stable-alpine` containing **only** the nginx config and the static `dist`.
+- Two stages: (1) build the SPA on `oven/bun:1.4.5-alpine` (bun only, no Node anywhere in the image chain, thrown away); (2) `nginxinc/nginx-unprivileged:stable-alpine` containing **only** the nginx config and the static `dist`.
 - Runs as the unprivileged `nginx` user (no root), listening on `8080`.
 - No build toolchain and no frontend dependencies in the final image.
 - `HEALTHCHECK` uses BusyBox `wget --spider` against `/healthz`.
