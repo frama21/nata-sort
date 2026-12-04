@@ -4,7 +4,7 @@
 
 |                    |                                                                                                                                  |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| **Versi produk**   | 2.8.0 (rilis 2026-11-29)                                                                                                      |
+| **Versi produk**   | 2.8.1 (rilis 2026-12-04)                                                                                                      |
 | **Snapshot kode**  | Branch `chore/app`, 2026-10-24                                                                                                   |
 | **Sumber utama**   | Kode di `src/`, `package.json`, `vite.config.ts`, `Dockerfile`, `docker-compose.yml`, `firebase.json`                 |
 | **Sumber sekunder**| `README.md`, `CHANGELOG.md`, `docs/*.md` (berlabel v2.0.1, sebagian usang — lihat [Bagian 21](#21-ketidakkonsistenan-dokumen-vs-kode)) |

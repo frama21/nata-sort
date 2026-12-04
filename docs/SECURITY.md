@@ -2,7 +2,7 @@
 
 How NATA is secured, the results of a full security audit, and how to report a vulnerability.
 
-Version 2.8.0 · Last updated 2026-11-29 · Status: Living document
+Version 2.8.1 · Last updated 2026-12-03 · Status: Living document
 
 > **Guiding principles.** This document and the codebase follow six code principles — **Clean Code**, **YAGNI**, **DRY**, **KISS**, **Semantic** naming/HTML, and **A11y** (accessibility). The security posture favors the smallest attack surface and least privilege (KISS/YAGNI), one canonical header definition mirrored across deployment targets (DRY), and clear, auditable controls (Clean Code). Full definitions: **[PRINCIPLES.md](PRINCIPLES.md)**.
 
