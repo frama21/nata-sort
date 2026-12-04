@@ -127,6 +127,24 @@ export default defineConfig(() => ({
       }
     })
   ],
+  build: {
+    rolldownOptions: {
+      output: {
+        // The entry chunk was 646 kB. The big libraries get their own chunks, which stay cached across
+        // app releases. No group for @base-ui: it would pull its lazy-only parts (Settings) into the first load.
+        codeSplitting: {
+          groups: [
+            { name: "react", test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
+            { name: "router", test: /node_modules[\\/]react-router[\\/]/ },
+            {
+              name: "i18n",
+              test: /node_modules[\\/](i18next|react-i18next|i18next-browser-languagedetector)[\\/]/
+            }
+          ]
+        }
+      }
+    }
+  },
   optimizeDeps: {
     // Only crawl the app entry; other *.html (design-system previews, graphify-out) are not the app.
     entries: ["index.html"],
