@@ -10,15 +10,18 @@ the [File System Access API](https://developer.mozilla.org/en-US/docs/Web/API/Fi
 
 ## Features
 
-- **Open a local folder** and scan top-level images & videos — nothing leaves
-  your machine.
+- **Open a local folder** (button or drag-and-drop) and scan top-level images &
+  videos — nothing leaves your machine. Recent projects are listed on the start
+  screen, and an open project has its own URL (`/project/<id>`), so a refresh
+  reopens it.
 - **Chronological order** — files are sorted by capture date/time (EXIF / video
   metadata), falling back to the file's modified date.
 - **Sort with shortcuts** — keys `1`–`9` assign the current file to a folder.
   Click a folder's badge and press any key to rebind it (arrows, `Space`, `U`,
   `Esc`, and keys used by another folder are refused).
-- **English & Indonesian UI** — a navbar toggle switches language; the choice is
-  remembered on the device. Strings live in a `locales/{en,id}.json` next to the code that uses them.
+- **English & Indonesian UI** — pick the language in **Settings > Appearance**;
+  the choice is remembered on the device. Strings live in a `locales/{en,id}.json`
+  next to the code that uses them.
 - **Copy or Cut mode** — duplicate into the target folder, or move it there.
 - **Filmstrip & grid view** — a thumbnail strip under the viewer and a
   toggleable responsive grid (with RAW previews), both showing sort status.
@@ -40,7 +43,7 @@ the [File System Access API](https://developer.mozilla.org/en-US/docs/Web/API/Fi
   is extracted lazily on demand and cached.
 - **Auto-persisted project state** — folders, sort mappings, mode, and the
   recent operation log are saved to `.nata-sort-db.json` inside the chosen
-  folder and restored on the next visit.
+  folder and restored on the next visit (see [How state is stored](#how-state-is-stored)).
 - **Shared catalog** — ratings, labels and flags live in `.creative-suite.json`, which RONA and KALA read
   too. Each sort folder is a collection there (its members are the files in the folder), so RONA shows
   "photos in folder X". When another app renamed, deleted or changed such a collection, NATA shows the
@@ -63,63 +66,120 @@ the [File System Access API](https://developer.mozilla.org/en-US/docs/Web/API/Fi
 - **Installable PWA** — install to your desktop/home screen and keep working
   offline thanks to a precaching service worker. New versions wait until you
   press **Reload**, so an open project is never swapped out from under you.
-- **Responsive** — desktop sidebar layout and a mobile action bar with swipe
-  navigation. Light/dark themes.
+- **Responsive** — three panels (folders, viewer, details) from 1080 px, the
+  details panel floating in from the right between 720 and 1079 px, and a phone
+  layout with a sort sheet and swipe navigation below 720 px.
+- **Settings** — the gear opens About, Appearance (light/dark theme, language,
+  accent colour, reduce animations), Shortcuts, MCP (computers only) and
+  Changelog.
 
 ## Keyboard shortcuts
 
-| Key            | Action                      |
-| -------------- | --------------------------- |
-| `1`–`9`        | Sort into folder 1–9        |
-| `←` / `→`      | Previous / next photo       |
-| `Space`        | Next photo                  |
-| `U`            | Jump to next unsorted photo |
-| `Ctrl/Cmd + Z` | Undo last action            |
-| `Ctrl/Cmd + A` | Select all (grid view)      |
+| Key | Action |
+| --- | --- |
+| `1`–`9` | Sort into folder 1–9 (the default keys; click a folder's badge to rebind) |
+| `Ctrl/Cmd + Z` | Undo last action |
+| `U` | Jump to next unsorted photo |
 | `Shift + 1`–`5` / `Shift + 0` | Rate 1–5 (again clears) / clear rating |
-| `Shift + 6`–`9` | Color label red, yellow, green, blue (purple in the info panel menu) |
-| `P` / `X`      | Mark picked / rejected (again clears) |
+| `Shift + 6`–`9` | Colour label red, yellow, green, blue (purple in the info panel menu) |
+| `P` / `X` | Mark picked / rejected (again clears) |
+| `←` / `→` | Previous / next photo |
+| `Space` | Next photo |
+| `Ctrl/Cmd + A` | Select all (grid view) |
+| `Shift + Click` | Select a range (grid view) |
+| `Esc` | Clear the selection; close the floating details panel |
+| `?` | Open the shortcut guide |
+| `Ctrl/Cmd + ,` | Open Settings |
 
-(Shortcuts are ignored while typing in a text field.)
+(Shortcuts are ignored while typing in a text field. The same list is in
+**Settings > Shortcuts**.)
 
 ## Suite workflow
 
-NATA is the first of three apps that share one project folder (Help > Suite workflow shows this in the app). Ratings, labels, flags and collections travel with the folder.
+NATA is the first of three apps that share one project folder (the help menu **? > Suite workflow** shows this in the app). Ratings, labels, flags and collections travel with the folder.
 
 1. **NATA, Sort** (you are here): open the shoot folder and sort photos and videos into folders; rate, label and flag them.
 2. **RONA, Edit**: open the same folder; every photo and NATA's folders are already there. Edit and export next to the originals.
 3. **KALA, Video**: open the same folder; folders become bins with their marks. Build the timeline and export.
-4. **Claude Code (optional)**: let Claude sort, edit and export through Settings > MCP on a computer.
+4. **AI agent (optional)**: let an AI agent sort, edit and export through Settings > MCP on a computer.
 
-## Using with Claude Code
+## Using with an AI agent (MCP)
 
-NATA ships an [MCP](https://modelcontextprotocol.io) server so Claude Code can sort for you: list photos, mark them,
-make sorting folders, copy or move photos, and undo. It runs on your computer only (desktop). Nothing is uploaded.
+NATA ships an [MCP](https://modelcontextprotocol.io) server, so any AI agent that supports MCP can sort for you: list
+photos, mark them, make sorting folders, copy or move photos, and undo. It runs on your computer only, and the **Settings > MCP** tab appears only on a computer (a mouse or trackpad). Nothing is uploaded.
+It needs Node 24 on that computer.
 
-1. Install dependencies once (`bun install`).
-2. Add the server to your agent. Easiest: open NATA, go to **Settings > MCP** and press the copy button in
-   **Connect an AI agent**, then paste it into `.mcp.json` at the root of your workspace (Claude Code). It is always
-   `npx -y <app address>/mcp` (a small launcher that fetches the latest server on each start), on the hosted app and in
-   dev alike: `bun run build` makes the package as `dist/mcp`, and `bun run dev` serves the same package at `/mcp`
-   (e.g. `npx -y http://localhost:5173/mcp`). From a clone you can also run the server directly:
+1. Open NATA, go to **Settings > MCP** and press **Copy config** under **Connect an AI agent**, then paste it into
+   your agent's MCP config. The config is generated from the app's own address and runs
+   `npx -y <app address>/mcp`, a small launcher that fetches the latest server on each start, so nothing needs
+   installing. This `mcpServers` form works as is in most agents (for example Claude Code in `.mcp.json`, Claude
+   Desktop, Cursor, Windsurf and Gemini CLI):
 
    ```json
    {
      "mcpServers": {
-       "nata": { "command": "node", "args": ["nata-sort/mcp/server.ts"] }
+       "nata": { "command": "npx", "args": ["-y", "https://<app address>/mcp"] }
      }
    }
    ```
 
-   (Node 24 runs the TypeScript file directly. `bun run mcp` does the same from this folder.)
-3. Open NATA, open a project, then **Settings > MCP** and turn on **Allow Claude Code to control NATA**. The status
-   turns to **Connected**. The copied config adds `NATA_MCP_PORT` when you change the port; copy it again after NATA updates.
-4. Ask Claude, for example: *"Sort every photo rated 4 or more into a folder called Picks"* or *"Separate rejected photos"*.
+   Some agents use another format. Settings > MCP shows them too, under the config:
+
+   <details>
+   <summary>VS Code (<code>.vscode/mcp.json</code>)</summary>
+
+   ```json
+   {
+     "servers": {
+       "nata": { "type": "stdio", "command": "npx", "args": ["-y", "https://<app address>/mcp"] }
+     }
+   }
+   ```
+
+   </details>
+
+   <details>
+   <summary>Codex CLI (<code>~/.codex/config.toml</code>)</summary>
+
+   ```toml
+   [mcp_servers.nata]
+   command = "npx"
+   args = ["-y", "https://<app address>/mcp"]
+   ```
+
+   </details>
+
+   When you change the port in Settings > MCP, the copied config adds `NATA_MCP_PORT` (`"env": { "NATA_MCP_PORT":
+   "…" }` in JSON, `env = { NATA_MCP_PORT = "…" }` in TOML); copy it again after changing the port.
+2. Turn on **Allow AI agents to control NATA** and open a project. The status goes from **Waiting for an AI agent**
+   to **Connected** (**Another tab is connected** means another NATA tab already holds the connection).
+3. Ask the agent, for example: *"Sort every photo rated 4 or more into a folder called Picks"* or *"Separate rejected
+   photos"*.
+
+<details>
+<summary>In development, or from a clone without the launcher</summary>
+
+`bun run build` makes the package as `dist/mcp` and `bun run dev` serves it at `/mcp` too (for example
+`npx -y http://localhost:5174/mcp`; run the dev server on port 5174, see [Getting started](#getting-started)). From a
+clone you can also run the server directly, after `bun install` (shown in the `mcpServers` form; use your agent's
+format):
+
+```json
+{
+  "mcpServers": {
+    "nata": { "command": "node", "args": ["nata-sort/mcp/server.ts"] }
+  }
+}
+```
+
+Node 24 runs the TypeScript file directly. `bun run mcp` does the same from this folder.
+
+</details>
 
 What it does through the open tab is the same as the buttons and shortcuts: the screen updates and **Undo** works. It
-asks you to confirm (a prompt in Claude Code) before it moves photos (Cut), deletes a sort folder, or sorts more than 20
-photos at once. Copy of up to 20 photos, marks and new folders need no confirmation. If your client cannot ask, those
-actions are refused. Every call is logged in `.nata-sort-mcp-log.jsonl` in the project folder (the last 1,000 lines).
+asks you to confirm (a prompt in your agent) before it moves photos (Cut), deletes a sort folder, or sorts more than 20
+photos at once. Copy of up to 20 photos, marks and new folders need no confirmation. If your agent cannot ask (it does
+not support MCP elicitation), those actions are refused; everything else still works. Every call is logged in `.nata-sort-mcp-log.jsonl` in the project folder (the last 1,000 lines).
 
 Without a tab open, `list_folders`, `list_photos` and `set_marks` also work on a project folder on disk
 (`project_path`); marks are written to the shared catalog `.creative-suite.json` with the same rules as the app.
@@ -128,7 +188,7 @@ Sorting always needs the tab.
 | Setting | Default | Notes |
 | --- | --- | --- |
 | Port | `41174` | The server reads `NATA_MCP_PORT`; set the same number in Settings > MCP. |
-| Allowed origins | the NATA domain and `http://localhost:5174` | `NATA_MCP_ORIGINS` (comma separated) adds more. |
+| Allowed origins | `https://nata.frama.my.id`, `http://localhost:5174`, `http://127.0.0.1:5174` | `NATA_MCP_ORIGINS` (comma separated) adds more. |
 | Call timeout | 120 s | `MCP_CALL_TIMEOUT_MS`; long calls report progress and keep going. |
 
 Tools: `get_status`, `list_folders`, `list_photos`, `set_marks`, `plan_sort`, `sort_photos`, `set_move_mode`,
@@ -156,14 +216,20 @@ Requires Node 22.23.4+ and bun 1.4.5+.
 
 ```bash
 bun install
-bun run dev                  # start the dev server
-bun run build                # typecheck + production build
+bun run dev --port 5174      # start the dev server (5174 is NATA's port in the suite and the MCP origin)
+bun run build                # typecheck + production build + MCP package (dist/mcp)
 bun run preview              # preview the production build
+bun run check                # lint + typecheck + architecture + contrast + tokens
 bun run lint                 # oxlint (JSDoc, React rules, import boundaries; warnings fail)
 bun run format:check         # Prettier
 bun run typecheck            # tsc -b
 bun run check:architecture   # module boundaries on resolved paths + import cycles
+bun run test                 # Vitest (see Testing)
+bun run mcp                  # run the MCP server from source
 ```
+
+Use `bun run test`, not `bun test`: the second is bun's own test runner, not Vitest.
+How to propose a change: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Architecture
 
@@ -176,9 +242,13 @@ src/
 ├── features/
 │   ├── sorter/ # the sorting workspace (route "/"): controller hook, components, project DB
 │   └── media/  # format registry, metadata extraction, RAW decoding (no routes, public API in index.ts)
-├── shared/     # business-agnostic building blocks: UI primitives, status toasts, cn(), route types
+├── shared/     # business-agnostic building blocks: UI primitives, small Zustand stores, the shared
+│               # catalog (.creative-suite.json), read-only RONA/KALA DB readers, cn(), route types
 └── test/       # global test setup and test doubles (in-memory File System Access handles)
-design-system/  # suite guide copied by the sync script; reference only, never imported (see Documentation)
+mcp/            # the MCP server (Node) and its tests; packaged into dist/mcp by the build
+oxlint/         # custom oxlint rules (plugin.ts)
+scripts/        # build and check scripts (architecture, contrast, tokens, MCP package)
+design-system/  # suite guide copied by the sync script; reference only (see Documentation)
 ```
 
 Each feature uses only the folders it needs (`components/`, `hooks/`, `pages/`,
@@ -215,8 +285,8 @@ export const routes: FeatureRoute[] = [
   {
     path: "/about",
     lazy: () => import("./pages/AboutPage").then(m => ({ Component: m.AboutPage })),
-    title: "Tentang", // document title
-    nav: { label: "Tentang", order: 10 } // optional link in the main navigation
+    title: "about.title", // i18n key of the document title
+    nav: { label: "nav.about", order: 10 } // optional link in the main navigation (i18n key)
   }
 ]
 ```
@@ -261,10 +331,11 @@ Delete its folder, then run `bun run typecheck && bun run check:architecture && 
 
 | Command | Runs |
 | --- | --- |
-| `bun run test` | all Vitest projects (unit + integration) |
+| `bun run test` | all Vitest projects (unit + integration + mcp) |
 | `bun run test:unit` | `src/**/tests/unit-test/**/*.test.ts(x)` |
 | `bun run test:integration` | `src/**/tests/integration-test/**/*.test.ts(x)` |
-| `bun run test:e2e` | Playwright on a production build (`src/**/tests/e2e-test/*.spec.ts`, Chromium) |
+| `bun run test:mcp` | `mcp/tests/**/*.test.ts` (the MCP server) |
+| `bun run test:e2e` | Playwright on a production build (`src/**/tests/e2e-test/*.spec.ts`, Chromium; `*.webkit.spec.ts` on WebKit iPhone 14) |
 | `bun run test:all` | Vitest, then Playwright |
 
 - **Folder picker in E2E:** Playwright can't drive the native folder picker.
@@ -307,17 +378,27 @@ docker run -d -p 8080:8080 nata-sort
 
 ## How state is stored
 
-A single JSON file, `.nata-sort-db.json`, is written to the folder you open.
-It contains the sort folders, the per-file sort mapping (keyed by file name),
-the move mode, the recent operation log, and a metadata cache. Deleting this
-file resets the project; the app recreates it on the next open. The database
-carries a schema version and is reset (with a visible warning) if an
-incompatible version is found.
+Two files are written to the folder you open:
+
+- **`.nata-sort-db.json`** (NATA only): the sort folders, the per-file sort
+  mapping (keyed by file name), the move mode, the recent operation log, and a
+  metadata cache. Deleting it resets the project; the app recreates it on the
+  next open. A file it cannot read is first copied aside to
+  `.nata-sort-db.unreadable-<time>.json`, then a fresh database is started. A
+  database from a newer version is left untouched and not saved over. Older
+  file names (`nata-sort-db.json`, `nata-photo-db.json`, `photo-sorter-db.json`)
+  are still read.
+- **`.creative-suite.json`** (shared with RONA and KALA): ratings, colour
+  labels, flags and collections, with a `.creative-suite.json.bak` backup.
+
+The recent-projects list stays in the browser (IndexedDB) on this device.
 
 ## Security
 
 - All files are processed **locally** in the browser; nothing is uploaded and
-  there is no network egress (`connect-src 'self'`).
+  there is no network egress. `connect-src` allows only `'self'`, `blob:`,
+  `data:`, and the local MCP bridge on `ws://127.0.0.1:41174` /
+  `ws://localhost:41174` (used only when you turn it on in Settings > MCP).
 - A strict **Content-Security-Policy** and a full set of security headers
   (`COOP`/`COEP`/`CORP` cross-origin isolation, `HSTS`, `X-Frame-Options`,
   `Referrer-Policy`, `Permissions-Policy`, …) are set by the nginx config in the
@@ -326,8 +407,8 @@ incompatible version is found.
   decodes are bounded/timed-out; the project database is sanitized against
   prototype pollution; folder names are strictly validated.
 - The dependency tree is **audit-clean** (`bun audit` → *No known
-  vulnerabilities found*), and the production image ships only three audited
-  server dependencies.
+  vulnerabilities found*), and the production image contains no npm packages
+  (nginx and static files only).
 - Routing is client-side only: an unknown URL renders an inert not-found page with a link home.
 
 A full security policy, threat model, and audit report is in
@@ -337,7 +418,10 @@ A full security policy, threat model, and audit report is in
 
 ## Documentation
 
-Detailed project documentation lives in [`docs/`](docs/):
+Detailed project documentation lives in [`docs/`](docs/). At the root:
+[CONTRIBUTING.md](CONTRIBUTING.md) (how to contribute), [CHANGELOG.md](CHANGELOG.md) (release
+history), and [PRODUCT_KNOWLEDGE.md](PRODUCT_KNOWLEDGE.md) (a full product and code reference, in
+Indonesian).
 
 | Document | Purpose |
 | --- | --- |
@@ -348,7 +432,7 @@ Detailed project documentation lives in [`docs/`](docs/):
 | [TDD.md](docs/TDD.md) | Technical design — module internals, DB schema, sequence diagrams, limits. |
 | [UI-Design.md](docs/UI-Design.md) | UI/UX — design tokens, layout, components, theming, accessibility. |
 | [PRINCIPLES.md](docs/PRINCIPLES.md) | Engineering & product principles (Clean Code · YAGNI · DRY · KISS · Semantic · A11y). |
-| [DEPLOYMENT.md](docs/DEPLOYMENT.md) | Deployment guide — Docker Compose, the server, and Firebase Hosting. |
+| [DEPLOYMENT.md](docs/DEPLOYMENT.md) | Deployment guide — Docker Compose, nginx, and Firebase Hosting. |
 | [SECURITY.md](docs/SECURITY.md) | Security policy, threat model, and audit report. |
 | [brand/](docs/brand/README.md) | Logo kit (SVG/PNG), colours, and usage rules. |
 
@@ -368,3 +452,11 @@ updated with `node design-system/scripts/sync.ts --only nata-sort`, run from the
 ## Changelog
 
 See [CHANGELOG.md](CHANGELOG.md) for the release history.
+
+## License
+
+Copyright 2026 Fajar Ramdani A. Licensed under the [Apache License 2.0](LICENSE).
+
+The names NATA, RONA and KALA and their logos are not covered by the license. Third-party components and their
+licenses are listed in [NOTICE](NOTICE); every build also writes the full list of bundled packages to
+`THIRD-PARTY-LICENSES.md` (served at `/THIRD-PARTY-LICENSES.md`, and included in the MCP package).

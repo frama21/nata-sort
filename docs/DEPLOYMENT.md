@@ -2,7 +2,7 @@
 
 How to build, run, and host NATA. Two first-class targets are supported — a **single hardened Docker container** and **Firebase Hosting** — and both ship the **same** strict security headers.
 
-Version 2.0.1 · Last updated 2026-07-14 · Status: Living document
+Version 2.8.3 · Last audited against the code 2026-12-13 · Status: Living document
 
 > **Guiding principles.** This guide and the codebase follow six code principles — **Clean Code**, **YAGNI**, **DRY**, **KISS**, **Semantic** naming/HTML, and **A11y**. In deployment they show up as a deliberately minimal, single-purpose runtime (KISS/YAGNI), one canonical security-header definition mirrored across targets (DRY), and readable, self-documenting config. Full definitions: **[PRINCIPLES.md](PRINCIPLES.md)**.
 
@@ -25,7 +25,7 @@ Both targets apply the identical header set documented in [SECURITY.md](SECURITY
 
 ## 2. Prerequisites
 
-- **Build (outside Docker only):** Node 24 and bun 1.4.5+ (`packageManager` in `package.json`). The Docker build needs neither.
+- **Build (outside Docker only):** Node 22.23.4+ and bun 1.4.5+ (`engines` and `packageManager` in `package.json`). The Docker build needs neither.
 - **Docker target:** Docker Engine + Compose v2.
 - **Firebase target:** the Firebase CLI (`npm i -g firebase-tools`) and access to the Firebase project in [`.firebaserc`](../.firebaserc).
 

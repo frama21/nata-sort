@@ -58,6 +58,19 @@ const classicScript = (url: string, source: string): Plugin => {
   }
 }
 
+/**
+ * Ships the project's own LICENSE and NOTICE next to the built app (Apache 2.0, section 4); the bundled packages'
+ * licenses go to THIRD-PARTY-LICENSES.md through `build.license`.
+ * @returns The plugin.
+ */
+const licenseFiles = (): Plugin => ({
+  name: "license-files",
+  async generateBundle() {
+    for (const fileName of ["LICENSE", "NOTICE"])
+      this.emitFile({ type: "asset", fileName, source: await readFile(fileName, "utf8") })
+  }
+})
+
 export default defineConfig(() => ({
   plugins: [
     // Dev: /mcp serves the same package as production, so Settings > MCP only ever points at <origin>/mcp.
@@ -66,6 +79,7 @@ export default defineConfig(() => ({
     tailwindcss(),
     preloadSorterPage(),
     classicScript("/theme-init.js", "src/app/theme-init.ts"),
+    licenseFiles(),
     VitePWA({
       // A new service worker waits until the user accepts it in the update banner, so an open
       // page never runs against a half-swapped set of chunks. No skipWaiting/clientsClaim.
@@ -128,6 +142,7 @@ export default defineConfig(() => ({
     })
   ],
   build: {
+    license: { fileName: "THIRD-PARTY-LICENSES.md" },
     rolldownOptions: {
       output: {
         // The entry chunk was 646 kB. The big libraries get their own chunks, which stay cached across

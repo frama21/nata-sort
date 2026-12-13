@@ -59,7 +59,7 @@ Landmarks: `banner`, `navigation`, `main`, `complementary`; a skip link comes fi
 
 ## 4. Components (`src/shared/components/ui/`)
 
-Button (`default` = the one primary action, `secondary`, `ghost`, `outline`, `destructive`, `link`; `loading`), Input, Tabs (segmented), Badge, Card, Dialog (`side="center" | "left" | "bottom"`, native `<dialog>`), Tooltip, Progress, Alert (`success`, `destructive`), Kbd, Empty, Skeleton (shimmer after 150 ms). Controls are 32 px with a mouse and 44 px on touch via `pointer-coarse:`.
+Button (`default` = the one primary action, `secondary`, `ghost`, `outline`, `destructive`, `link`; `loading`), Input, Select, Tabs, SegmentedControl, Badge, Banner, Dialog (`side="center" | "left" | "bottom" | "dock"`, built on Base UI), DropdownMenu, Tooltip, Switch, Progress, Kbd, EmptyState, Spinner. Dialog, Tooltip, Menu, Checkbox and Switch are Base UI (`@base-ui/react`); the rest are small in-house components. Controls are 32 px with a mouse and 44 px on touch via `pointer-coarse:`.
 Activity indicator (`ActivityIndicator`, top bar left of Close project): spinner while reading or saving, green check when saved, red cross when failed, next to the message ("Moving x…", "x done", idle "Saved"). Desktop always shows the message; phones keep the icon and show the message only while there is one (a success clears after 3 s), and the top bar wordmark slides up and fades out meanwhile to make room (it returns when the message clears). A failure stays until clicked or until the next operation starts. Sort, undo, save and project-reading messages (status icon `file`/`db`) use it instead of toasts.
 
 Toasts (`StatusIndicator`, everything else: folder validation, folder created/deleted, shortcut changes, recents): bottom-right (top-centre on phones), two live regions (polite, assertive for errors), never take focus, pause on hover/focus, errors stay until dismissed, a duplicate is shown once.
@@ -82,7 +82,7 @@ Kit, colours and usage rules: [`docs/brand/`](brand/README.md).
 
 Two-tone focus ring everywhere; colour never carries meaning alone (state = icon/dot + word); targets ≥ 24 px (44 px on touch); every drag has a non-drag alternative;
 `prefers-reduced-motion` zeroes the duration tokens and stops loops (loading spinners become a slow opacity pulse so "working" stays visible); `<html lang>` follows the UI language; the viewport allows zoom.
-Not yet built (from the RONA brief): an in-app "Reduce motion" switch and an accent picker — NATA has no settings dialog.
+The Settings dialog (Appearance tab) has the theme, language, "Reduce animations" and an accent picker (NATA, RONA or KALA colour; the table above lists NATA's default teal).
 
 ## 7. Voice
 

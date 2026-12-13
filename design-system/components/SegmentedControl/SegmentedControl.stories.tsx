@@ -52,3 +52,14 @@ export const FourOptions: Story = {
     options: [{ value: "16:9", label: "16:9" }, { value: "9:16", label: "9:16" }, { value: "1:1", label: "1:1" }, { value: "4:5", label: "4:5" }]
   }
 }
+
+/** Lebar penuh di panel sempit (mis. Flag di panel Info RONA, 240 px): opsi sama lebar, label panjang memakai elipsis. */
+export const Fill: Story = {
+  name: "Lebar penuh",
+  args: {
+    label: "Tanda",
+    fill: true,
+    options: [{ value: "none", label: "Tidak ada" }, { value: "pick", label: "Dipilih" }, { value: "reject", label: "Ditolak" }]
+  },
+  render: (args) => <div style={{ width: 208 }}><SegmentedControl {...args} /></div>
+}

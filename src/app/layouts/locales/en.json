@@ -58,6 +58,7 @@
   "settings.mcpStep2": "Turn on the switch above and open a project here.",
   "settings.mcpStep3": "Ask the agent, for example: “Sort every photo rated 4 or more into a folder called Picks”",
   "settings.mcpCopy": "Copy config",
+  "settings.mcpOtherFormats": "This works as is in agents that use the <code>mcpServers</code> format, such as Claude Code, Claude Desktop, Cursor, Windsurf and Gemini CLI. Some agents use another format:",
   "toast.mcpCopied": "Config copied",
   "settings.aboutDatabase": "Database format",
   "settings.reduceMotion": "Reduce animations",

@@ -1,0 +1,117 @@
+# Contributing to NATA
+
+Thanks for helping. NATA is a local-first photo and video sorter: it works on the user's own files, in the
+browser, and never uploads them. Most rules below come from that.
+
+Read the [README](README.md) first for the features, architecture and commands. For more depth see
+[docs/PRINCIPLES.md](docs/PRINCIPLES.md) (engineering rules and the Definition of Done) and
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Set up
+
+Requires Node 22.23.4+ and bun 1.4.5+, and a Chromium-based browser (Chrome, Edge, Opera) to run the app.
+
+```bash
+bun install
+bun run dev --port 5174   # http://localhost:5174
+```
+
+bun is the package manager. Run scripts with `bun run <script>`. `bun test` is bun's own runner and does not
+run the Vitest suite; use `bun run test`.
+
+## Branches and commits
+
+- Work on a branch from `develop` and open the pull request against `develop`. `main` gets releases.
+- Commit messages follow [Conventional Commits](https://www.conventionalcommits.org): `type(scope): summary`,
+  for example `fix(catalog): keep unknown keys when writing` or `docs: sync docs with the code`. Types used here:
+  `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `build`, `chore`.
+- Keep one change per pull request, and say in its description what you tested and how.
+
+## Rules for code
+
+These are not style preferences. A change that breaks one is not merged.
+
+- **Privacy first.** No uploads, telemetry, analytics or new network requests. Do not weaken the
+  Content-Security-Policy or add a `connect-src` for user content.
+- **Never overwrite user files.** Name new files with `getUniqueFileName`. Copy is the default mode, and
+  destructive actions stay undoable.
+- **Project database writes** go through `enqueue` / `writeChain` in
+  `src/features/sorter/services/project-db.service.ts`. The shared catalog `.creative-suite.json` is written only
+  through `src/features/sorter/services/catalog.service.ts`. The operation log and the database never hold file
+  handles or `File` objects.
+- **Input is hostile.** Validate and bound files, database fields and folder names. No `dangerouslySetInnerHTML`
+  on untrusted data. SVG is shown only through `<img>`.
+- **Layout.** Code is organised by feature: `app → features → shared`, imports in one direction only, and another
+  feature only through its `index.ts`. `bun run check:architecture` enforces this. See the README section
+  "Architecture" for adding or removing a feature.
+- **UI text.** No hard-coded strings. Add each key to both `locales/en.json` and `locales/id.json` in the folder
+  that uses it (a key used by several layers goes in the lowest one), and render it with `t()`. `src/app/i18n`
+  registers every `locales/` folder by itself.
+- **UI look.** Components follow the suite guide in [`design-system/`](design-system/README.md). That folder is a
+  synced copy: do not edit it here. If a component or pattern you need is missing from the guide, raise it so it
+  is added to the guide first, then build it in `src/`. Restyling must not remove an existing feature.
+- **File formats** are added only in `src/features/media/config/file-formats.ts`.
+- **Resources.** Revoke blob URLs and terminate WASM workers when done. Wrap user-facing async work in
+  `try/catch/finally` and tell the user (a toast or the status indicator) when it fails.
+- **Dependencies.** Keep production dependencies few. Build tools go in `devDependencies`. Pin vulnerable
+  transitive packages in `overrides` in `package.json`. A new dependency must pass `bun audit`.
+- **Ask before changing** the CSP and security headers (the nginx config in the `Dockerfile` and
+  `firebase.json`), the libraw worker patch and its 20 s timeout, or the database schema version `"2.0"`.
+  Bumping the schema version resets every user's project.
+- **Lint** is oxlint (`.oxlintrc.json`, warnings fail). Every function declaration needs a JSDoc block (lint enforces it), and exported
+  arrow functions and components get one too, as in the rest of the code. A rule
+  oxlint lacks is written as a custom rule in `oxlint/plugin.ts` with a test in
+  `src/shared/tests/unit-test/lint`. Do not add ESLint.
+- **Language.** Code, comments, README, CHANGELOG and this file are in English.
+
+## Tests
+
+Tests live next to the feature they cover: `tests/unit-test/`, `tests/integration-test/` and
+`tests/e2e-test/` inside the feature folder. The MCP server's tests are in `mcp/tests/`.
+
+| Command | Runs |
+| --- | --- |
+| `bun run test` | All Vitest projects (unit, integration, mcp) |
+| `bun run test:unit`, `test:integration`, `test:mcp` | One Vitest project |
+| `bun run test:e2e` | Playwright on a production build (Chromium; `*.webkit.spec.ts` on WebKit iPhone 14) |
+
+A bug fix comes with a test that fails without the fix. A new feature comes with unit tests for its logic and,
+when it changes a user flow, an end-to-end test. Unit and integration tests use the in-memory file system in
+`src/test/global-mocks/file-system.ts`; Playwright tests use real handles in the browser's private file system.
+
+UI changes are also checked by hand in the browser at a desktop width (about 1280 px) and a phone width (about
+390 px), in both English and Indonesian.
+
+## Before you open a pull request
+
+Every item must pass:
+
+- [ ] `bun run check` (lint, typecheck, architecture, contrast, tokens)
+- [ ] `bun run format:check`
+- [ ] `bun run test`, plus `bun run test:e2e` when a user flow changed
+- [ ] `bun run build`
+- [ ] `bun audit` reports no known vulnerabilities
+- [ ] New UI text exists in both `en.json` and `id.json`
+- [ ] Docs updated where the change touches them: `README.md`, `docs/ARCHITECTURE.md`, `docs/SECURITY.md`,
+      `docs/DEPLOYMENT.md`, a feature's `README.md`
+- [ ] A line under `## [Unreleased]` in [CHANGELOG.md](CHANGELOG.md) (create the section if it is missing), in
+      the group that fits: Added, Changed, Fixed, Removed, Security
+
+## Releases
+
+Versions follow [Semantic Versioning](https://semver.org). A release sets `version` in `package.json`, turns
+`[Unreleased]` into `[x.y.z] - YYYY-MM-DD` in the changelog, and updates the version in the headers of
+`docs/SECURITY.md` and `PRODUCT_KNOWLEDGE.md`.
+
+## License
+
+NATA is licensed under the [Apache License 2.0](LICENSE). By sending a contribution you agree that it is licensed
+under the same terms (section 5 of the license). A new production dependency must have a license compatible with
+Apache 2.0 (MIT, ISC, BSD, Apache 2.0, MPL 2.0 used unmodified); when its license needs more than the
+generated `THIRD-PARTY-LICENSES.md` (for example LGPL code or a font), add it to [NOTICE](NOTICE).
+
+## Security issues
+
+Do not open a public issue for a vulnerability. Report it privately through
+[GitHub security advisories](https://github.com/frama21/nata-sort/security/advisories/new). The policy and threat
+model are in [docs/SECURITY.md](docs/SECURITY.md).

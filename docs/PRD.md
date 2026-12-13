@@ -2,7 +2,7 @@
 
 A product-level specification for NATA, a 100% client-side, keyboard-driven photo & video sorter that runs entirely in the browser and never uploads a byte.
 
-Version 2.0.1 · Last updated 2026-07-14 · Status: Living document
+Version 2.0.1 · Last updated 2026-12-13 · Status: Living document
 
 > **Guiding principles.** This product and its codebase follow six code principles — **Clean Code**, **YAGNI**, **DRY**, **KISS**, **Semantic** naming/HTML, and **A11y** (accessibility). The requirements deliberately prioritize a small, focused, accessible product with no feature bloat (YAGNI/A11y). Full definitions: **[PRINCIPLES.md](PRINCIPLES.md)**.
 
@@ -57,9 +57,9 @@ user's own file handles.
 | **Installable & offline** | A PWA with a precaching service worker: install it, then keep sorting with no network. |
 | **Hardened by default** | Strict Content-Security-Policy, cross-origin isolation, and a defense-in-depth server and container (see [SECURITY.md](SECURITY.md)). |
 
-### Current state (v2.0.1)
+### Current state (2.8.3; first written at v2.0.1)
 
-The product is a **single-view application** (no router) that is
+The product was a **single-view application** (no router; since 2.3.0 a thin React Router with `/` and `/project/:projectId?`, and since 2.8.0 a shared catalog, grid view, and an MCP server; current release 2.8.3) that is
 feature-complete for its core triage workflow. Version 2.0 introduced
 chronological ordering, undo, PWA/offline support, lazy cached metadata, and
 collision-safe file operations; version 2.0.1 hardened the RAW-preview pipeline
@@ -134,7 +134,7 @@ NATA exists to remove that trade-off.
 | N1 | **Cloud sync / accounts / sharing.** | Directly contradicts G1 (privacy/local-first). |
 | N2 | **Photo editing / RAW development / retouching.** | The product triages and files; it does not edit pixels. |
 | N3 | **Recursive/library-wide indexing.** | The workflow deliberately scans only the **top level** of the opened folder to keep the mental model and performance simple. |
-| N4 | **A full DAM: ratings, tags, keywords, catalogs, search.** | Out of the "file into piles" scope; may be revisited (see §11). |
+| N4 | **A full DAM: ratings, tags, keywords, catalogs, search.** | Out of the "file into piles" scope; may be revisited (see §11). (Since 2.8.0: lightweight rating, colour label, and pick/reject flag marks exist in the shared catalog `.creative-suite.json`, with a filter bar; keywords, tags, and search remain out of scope.) |
 | N5 | **Cross-browser parity with Firefox/Safari.** | The File System Access API is Chromium-only; a fallback would fundamentally change the architecture. |
 | N6 | **Server-side media processing.** | There is no backend that touches user files; the server ships only static assets. |
 | N7 | **Multi-user collaboration / permissions.** | Single-user, single-device tool by design. |
@@ -452,7 +452,7 @@ desirable future enhancements; **Won't** = explicitly excluded for now.
 | FR-S3 | Jump to next unsorted (`U`) and "all sorted" completion state. | US-3.5 | Shipped |
 | FR-S4 | Installable PWA with offline precache (incl. libraw WASM). | US-5.2 | Shipped |
 | FR-S5 | Recent operation log (≤ 50, serializable) and stats. | US-5.1 | Shipped |
-| FR-S6 | Responsive desktop (12-col) & mobile (bottom action bar + swipe) layouts. | US-3.6 | Shipped |
+| FR-S6 | Responsive desktop (multi-panel; originally a 12-col grid) & mobile (bottom action bar + swipe) layouts. | US-3.6 | Shipped |
 | FR-S7 | Light/dark theme with system option (default dark). | — | Shipped |
 | FR-S8 | Graceful degradation of video metadata when its WASM isn't emitted. | US-2.3 | Shipped (known limitation) |
 | FR-S9 | Automatic image-preview retry on load failure. | US-2.2 | Shipped |
@@ -462,10 +462,10 @@ desirable future enhancements; **Won't** = explicitly excluded for now.
 | ID | Requirement | Notes |
 | --- | --- | --- |
 | FR-C1 | Redo (forward of undo) in addition to undo. | Natural complement to FR-M10. |
-| FR-C2 | Configurable/extended shortcuts beyond `1`–`9` (e.g. more than 9 folders). | Currently capped by the 9 number keys. |
-| FR-C3 | Bulk/multi-select filing. | Speed enhancement for repetitive runs. |
+| FR-C2 | Configurable/extended shortcuts beyond `1`–`9` (e.g. more than 9 folders). | Originally capped by the 9 number keys. (Since 2.3.0: folder sort-shortcuts are customizable.) |
+| FR-C3 | Bulk/multi-select filing. | Speed enhancement for repetitive runs. (Since 2.1.0: grid view with multi-select and batch sort.) |
 | FR-C4 | HEIC decode support if/when a viable in-browser decoder is available. | Currently non-previewable. |
-| FR-C5 | Ratings/flags or lightweight tags. | Would broaden beyond pure filing (see N4). |
+| FR-C5 | Ratings/flags or lightweight tags. | Would broaden beyond pure filing (see N4). (Since 2.8.0: ratings, colour labels, and flags shipped via the shared catalog; tags did not.) |
 | FR-C6 | Optional recursive scan mode. | Would relax N3 behind a toggle. |
 | FR-C7 | Export/import of the project database or a sort report. | Portability/audit. |
 
@@ -560,7 +560,7 @@ Grounded in [DEPLOYMENT.md](DEPLOYMENT.md).
 | ID | Requirement |
 | --- | --- |
 | NFR-D1 | The app deploys as a **single container** via `docker compose` — **no separate reverse proxy** in the stack; the only deploy files are `Dockerfile` and `docker-compose.yml`. |
-| NFR-D2 | The runtime is unprivileged nginx (`nginxinc/nginx-unprivileged:stable-alpine`) with its config embedded in the `Dockerfile`, running non-root, `EXPOSE 8080`, with a `/healthz` healthcheck. Node (24-alpine) exists only in the build stage. |
+| NFR-D2 | The runtime is unprivileged nginx (`nginxinc/nginx-unprivileged:stable-alpine`) with its config embedded in the `Dockerfile`, running non-root, `EXPOSE 8080`, with a `/healthz` healthcheck. The build stage is `oven/bun:1.4.5-alpine` (no Node image). |
 | NFR-D3 | Container hardening: read-only root FS + tmpfs `/tmp`, `no-new-privileges`, `cap_drop ALL`, CPU/memory limits (1 CPU / 128 MB), log rotation, `restart: unless-stopped`. |
 | NFR-D4 | For public HTTPS, TLS is terminated at the platform edge and forwarded to the container; HSTS is always sent and honoured by browsers over HTTPS. |
 
@@ -626,7 +626,7 @@ initial baseline.
 timeline
     title NATA release history
     1.0.0 (initial) : Client-side sorting via File System Access API : Image preview : Copy/Cut into folders : Number-key shortcuts
-    1.1.0 (2025-05) : Video preview + video metadata (mediainfo.js) : Migrated to shadcn/Radix : Zustand status store : DB not reset on reload
+    1.1.0 (2025-05) : Video preview + video metadata (mediainfo.js) : Migrated to shadcn/Radix (later replaced by in-house primitives and Base UI) : Zustand status store : DB not reset on reload
     2.0.0 (2026-06-14) : Chronological ordering : Undo + jump-to-unsorted + all-sorted : Installable PWA / offline : Lazy cached metadata : Collision-safe writes : CSP + security headers : Docker : Error boundary : DB schema 2.0 (breaking)
     2.0.1 (2026-06-14) : RAW worker-hang fix (20s timeout + terminate) : Truncated Sony ARW preview fix : thumbnailData() fallback : bounded preview re-encode : libraw-wasm ^1.4.0
 ```
@@ -720,10 +720,10 @@ telemetry, local-first** (G1, N1, N6).
 | Type | Dependency | Role | Risk if it changes |
 | --- | --- | --- | --- |
 | Platform API | File System Access API | The entire local-file capability. | Removal/regression would break the core; no fallback (N5). |
-| Library | `libraw-wasm` (^1.4.0) | RAW full-decode fallback. | Upstream bugs (already patched for worker hang); ~1.3MB WASM size. |
-| Library | ExifReader (^4.41.0) | Image EXIF parsing of untrusted files. | Security-sensitive; kept ≥ patched (4.39.0). |
+| Library | `libraw-wasm` (^1.6.0) | RAW full-decode fallback. | Upstream bugs (already patched for worker hang); ~1.3MB WASM size. |
+| Library | ExifReader (^4.56.0) | Image EXIF parsing of untrusted files. | Security-sensitive; kept ≥ patched (4.39.0); `bun audit` clean. |
 | Library | mediainfo.js | Video metadata. | Its WASM isn't emitted at build; video metadata degrades gracefully. |
-| Framework | React 19, Vite 8 (rolldown), Tailwind v4, shadcn/Radix, Zustand | App shell & UI. | Major upgrades may require rework. |
+| Framework | React 19.3, React Router 8, Vite 8 (rolldown), Tailwind v4, Base UI (`@base-ui/react`) primitives with in-house components, Zustand, i18next | App shell & UI. | Major upgrades may require rework. |
 | Runtime | nginx (`nginx-unprivileged:stable-alpine`) | Static server & headers. | Header/CSP regressions would weaken posture. |
 | Build/tooling | bun 1.4.5+ (build stage `oven/bun:1.4.5-alpine`, no Node) (`bun.lock`), vite-plugin-pwa (Workbox) | Build & PWA. | Toolchain drift; keep lockfile audited. |
 
@@ -767,7 +767,7 @@ telemetry, local-first** (G1, N1, N6).
 - **Optional recursive scan** behind an explicit toggle.
 - **Export/import** of the project database and a human-readable sort report.
 - **Additional accessibility** enhancements (screen-reader flows, high-contrast
-  themes) and localization beyond the current Indonesian UI.
+  themes) and localization beyond the current English and Indonesian UI.
 
 Everything above remains subordinate to the invariant pillars: **no uploads, no
 telemetry, local-first, hardened by default**.
@@ -800,7 +800,7 @@ telemetry, local-first, hardened by default**.
 ### 12.3 Key source references
 
 - Controller / app state: [src/features/sorter/hooks/useFileSystem.ts](../src/features/sorter/hooks/useFileSystem.ts)
-- Single view: [src/app/App.tsx](../src/app/App.tsx) · Entry: [src/app/main.tsx](../src/app/main.tsx)
+- App shell and routes: [src/app/App.tsx](../src/app/App.tsx) · Entry: [src/app/main.tsx](../src/app/main.tsx)
 - Persistence: [src/features/sorter/services/project-db.service.ts](../src/features/sorter/services/project-db.service.ts)
 - Metadata: [src/features/media/services/metadata.service.ts](../src/features/media/services/metadata.service.ts)
 - RAW decode: [src/features/media/services/raw-decoder.service.ts](../src/features/media/services/raw-decoder.service.ts)

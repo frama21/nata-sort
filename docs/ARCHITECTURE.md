@@ -2,7 +2,7 @@
 
 The end-to-end design of **NATA** — a 100% client-side photo & video sorter that runs entirely in a Chromium browser, backed by a single hardened static-file container for delivery.
 
-Version 2.0.1 · Last updated 2026-07-14 · Status: Living document
+Version 2.8.3 · Last audited against the code 2026-12-13 · Status: Living document
 
 > **Guiding principles.** This document and the codebase follow six code principles — **Clean Code**, **YAGNI**, **DRY**, **KISS**, **Semantic** naming/HTML, and **A11y** (accessibility). The architecture embodies them as a single-view, backend-free design (YAGNI/KISS), one controller hook plus one status store with no duplicated state (DRY), and clear module boundaries with meaningful names (Clean Code/Semantic). Full definitions: **[PRINCIPLES.md](PRINCIPLES.md)**.
 
@@ -16,14 +16,14 @@ The architecture is shaped by a handful of non-negotiable principles.
 
 | Principle | How it is realized |
 | --- | --- |
-| **Local-first, zero egress** | No backend API, no telemetry, no analytics, no network calls after the initial asset load. `connect-src` in the CSP is restricted to `'self' blob: data:` plus the loopback WebSocket of the opt-in Claude Code bridge (`ws://127.0.0.1:41174`, `ws://localhost:41174`). Files are read from and written to the user's chosen directory via native handles. |
+| **Local-first, zero egress** | No backend API, no telemetry, no analytics, no network calls after the initial asset load. `connect-src` in the CSP is restricted to `'self' blob: data:` plus the loopback WebSocket of the opt-in AI-agent (MCP) bridge (`ws://127.0.0.1:41174`, `ws://localhost:41174`). Files are read from and written to the user's chosen directory via native handles. |
 | **The browser is the runtime** | Heavy work (RAW demosaicing, video probing, EXIF parsing) is done in-page with WASM. Cross-origin isolation (COOP+COEP+CORP) is enabled so `SharedArrayBuffer` is available to the WASM workers. |
 | **Single source of truth per concern** | Durable project state lives in one JSON file inside the opened folder; live application state lives in one controller hook; transient UI toasts live in one Zustand store. |
 | **Fail safe, never destructive** | Copy is the default mode; collisions never overwrite (a `_1`, `_2`, … suffix is appended); every sort is undoable; a corrupt/incompatible database is reset with a visible warning rather than trusted. |
-| **Minimal, hardened delivery** | One container, one Node process, GET/HEAD only, strict CSP, non-root user, read-only root filesystem. See [SECURITY.md](SECURITY.md) and [§13](#13-deployment-architecture). |
+| **Minimal, hardened delivery** | One container, one nginx process, GET/HEAD only, strict CSP, non-root user, read-only root filesystem. See [SECURITY.md](SECURITY.md) and [§13](#13-deployment-architecture). |
 | **Chromium-only, by necessity** | The File System Access API is unavailable in Firefox/Safari, so the app requires a Chromium-based browser (Chrome/Edge/Opera) and detects/handles its absence gracefully. |
 
-The codebase is deliberately **thin and layered**: a presentational React tree at the top, one controller hook that owns all orchestration in the middle, and a set of stateless services (persistence, metadata, RAW decoding) at the bottom. There is no router, no global client-state framework beyond a small toast store, and no server-side application logic.
+The codebase is deliberately **thin and layered**: a presentational React tree at the top, one controller hook that owns all orchestration in the middle, and a set of stateless services (persistence, metadata, RAW decoding) at the bottom. Routing is a small React Router setup (the sorter page lives at `/` and `/project/:projectId`), there is no global client-state framework beyond a small toast store, and no server-side application logic.
 
 ---
 
@@ -76,26 +76,26 @@ graph TB
 
 ## 3. Module & component map
 
-The `src` tree is organized by responsibility: an entry point, a single view, a controller hook, stateless services, pure config/lib helpers, a small store, and shared types.
+The `src` tree is organized by responsibility: an entry point, an app shell with discovered routes, the sorter page and its controller hook, stateless services, pure config/lib helpers, small Zustand stores, and shared types.
 
 ```mermaid
 graph TD
     main["main.tsx<br/>bootstrap + SW register"]
-    App["App.tsx<br/>single view / composition"]
-    hook["hooks/useFileSystem.ts<br/>CONTROLLER (~860 LOC)"]
+    App["App.tsx + SorterPage<br/>router, providers, view composition"]
+    hook["hooks/useFileSystem.ts<br/>CONTROLLER (~1,970 LOC)"]
 
     subgraph services["services/ (stateless)"]
-        db["dbService.ts<br/>persistence"]
-        exif["exifService.ts<br/>metadata + date parsing"]
-        raw["rawDecoder.ts<br/>RAW preview pipeline"]
+        db["project-db.service.ts<br/>persistence"]
+        exif["metadata.service.ts<br/>metadata + date parsing"]
+        raw["raw-decoder.service.ts<br/>RAW preview pipeline"]
     end
 
     subgraph libcfg["config / lib / stores / types"]
-        fmt["config/fileFormats.ts<br/>format registry"]
-        safe["lib/safeName.ts<br/>folder-name validation"]
+        fmt["media/config/file-formats.ts<br/>format registry"]
+        safe["utils/folder-name.utils.ts<br/>folder-name validation"]
         utils["lib/utils.ts<br/>cn()"]
-        store["stores/statusStore.ts<br/>Zustand toasts"]
-        types["types/index.ts<br/>domain types"]
+        store["shared/stores/*.store.ts<br/>small Zustand stores"]
+        types["features/*/types<br/>domain types"]
     end
 
     subgraph ui["components/"]
@@ -131,7 +131,7 @@ graph TD
     class hook ctrl;
 ```
 
-**Reading the graph.** `App.tsx` calls exactly one hook — `useFileSystem()` — and passes slices of the returned state and callbacks down to presentational components as props. The hook is the only module that touches the services; the components never call `dbService`/`exifService`/`rawDecoder` directly. The `statusStore` is the one exception to the top-down data flow: it is a side channel that both the hook and `dbService` write to (via the `addStatus`/`clearStatus` helpers), and `StatusIndicator` reads from.
+**Reading the graph.** `SorterPage` (the route's page; `App.tsx` only mounts the providers and the router) calls exactly one hook — `useFileSystem()` — and passes slices of the returned state and callbacks down to presentational components as props. The hook is the only module that touches the services; the components never call `project-db.service.ts`/`exifService`/`rawDecoder` directly. The `statusStore` is the one exception to the top-down data flow: it is a side channel that both the hook and `project-db.service.ts` write to (via the `addStatus`/`clearStatus` helpers), and `StatusIndicator` reads from.
 
 ---
 
@@ -143,9 +143,9 @@ graph TD
 graph TD
     root["createRoot(#root)"]
     strict["React.StrictMode"]
-    eb["ErrorBoundary"]
+    eb["GlobalErrorBoundary"]
     tp["ThemeProvider<br/>defaultTheme=dark · storageKey=nata-sort-theme"]
-    app["App"]
+    app["App (RouterProvider → SorterPage)"]
 
     root --> strict --> eb --> tp --> app
 
@@ -161,9 +161,9 @@ graph TD
 ```
 
 - **`StrictMode`** double-invokes effects in development; the controller's effects are written to tolerate this (idempotent decode/metadata queues guarded by `Set` refs, and blob-URL revocation on cleanup).
-- **`ErrorBoundary`** catches render-time exceptions and shows a recoverable error UI instead of a blank page.
+- **`GlobalErrorBoundary`** catches render-time exceptions and shows a recoverable error UI instead of a blank page.
 - **`ThemeProvider`** manages the light/dark/system theme (default dark, persisted under `localStorage["nata-sort-theme"]`), toggling the `.dark` class that drives the OKLCH design tokens in `globals.css`.
-- **`App`** renders one of two macro-states: the **empty state** (a single "Choose Photo Folder" call to action) when `photos.length === 0`, or the **workspace** (12-column desktop grid / stacked mobile layout with the fixed bottom `MobileActionBar`) once a folder is loaded.
+- **`SorterPage`** renders one of two macro-states: the **empty state** (a single "Choose Photo Folder" call to action) when `photos.length === 0`, or the **workspace** (12-column desktop grid / stacked mobile layout with the fixed bottom `MobileActionBar`) once a folder is loaded.
 
 ---
 
@@ -178,14 +178,14 @@ NATA keeps three distinct kinds of state, each in exactly one place. Understandi
 | **Live application state** | [`useFileSystem`](../src/features/sorter/hooks/useFileSystem.ts) hook (React state + refs) | The mounted session | `photos`, `currentIndex`, `folders`, `sortedPhotos`, `moveMode`, `operations`, `undoStack`, `rawPreviewUrls`, `metadataByKey` |
 | **Open-project flag (top bar)** | [`useProjectStore`](../src/shared/stores/project.store.ts) (Zustand): project name + `close` callback, set by `SorterPage` while a project is open | While a project is open | Lets the navbar show "Close project" without owning the session |
 | **Recent projects** | [`recent-projects.service.ts`](../src/features/sorter/services/recent-projects.service.ts) (IndexedDB, directory handles) | Across reloads, per browser profile | Start-screen list; separate from the project DB |
-| **Transient UI feedback** | [`statusStore`](../src/shared/stores/status.store.ts) (Zustand) | Seconds (auto-expires) | Toasts (icon `folder`) and, for file activity (icon `file`/`db`), the top bar `ActivityIndicator`; `save.store` counts in-flight user-visible project writes ("Saving…") and `shared/lib/activity.ts` derives the phase (failed > loading > saving > saved) |
-| **Durable project state** | `.nata-sort-db.json` (on disk, via [`dbService`](../src/features/sorter/services/project-db.service.ts)) | Across reloads/sessions | Folders, per-file sort mapping, mode, `currentIndex`, operation log, metadata cache, stats |
+| **Transient UI feedback** | [`status.store.ts`](../src/shared/stores/status.store.ts) (Zustand) | Seconds (auto-expires) | Toasts (icon `folder`) and, for file activity (icon `file`/`db`), the top bar `ActivityIndicator`; `save.store` counts in-flight user-visible project writes ("Saving…") and `shared/lib/activity.ts` derives the phase (failed > loading > saving > saved) |
+| **Durable project state** | `.nata-sort-db.json` (on disk, via [`project-db.service.ts`](../src/features/sorter/services/project-db.service.ts)) | Across reloads/sessions | Folders, per-file sort mapping, mode, `currentIndex`, operation log, metadata cache, stats |
 
-The `useFileSystem` hook is the **controller** in an MVC-ish sense: `App` and its children are the view, the services are the model/IO layer, and the hook wires them together and owns all mutable session state. It is `~860` lines and is the single most important module to read: [src/features/sorter/hooks/useFileSystem.ts](../src/features/sorter/hooks/useFileSystem.ts).
+The `useFileSystem` hook is the **controller** in an MVC-ish sense: `SorterPage` and its children are the view, the services are the model/IO layer, and the hook wires them together and owns all mutable session state. It is `~1,970` lines and is the single most important module to read: [src/features/sorter/hooks/useFileSystem.ts](../src/features/sorter/hooks/useFileSystem.ts).
 
-### 5.2 Why Zustand only for toasts
+### 5.2 Why Zustand only for small UI state
 
-The status store is intentionally tiny. It exists so that **non-React code** (the services, and async handlers inside the hook) can push a toast without prop-drilling a setter. It exposes plain function helpers — `addStatus`, `removeStatus`, `clearStatus` — that call `useStatusStore.getState()` under the hood, so `dbService.ts` can report "Database rusak, dibuat ulang" without importing React. The store keeps at most **3** toasts, auto-expires `success`/`error` after **3s**, and `clearStatus()` drops only the sticky `loading` toasts. Everything else — the actual sorting model — lives in the hook, not in Zustand, because it is tightly coupled to file handles and effects that belong to the component lifecycle.
+The Zustand stores in `src/shared/stores` (status, save, project, view mode, PWA, MCP, settings dialog, shortcut hints) stay small. The status store is the oldest of them. It exists so that **non-React code** (the services, and async handlers inside the hook) can push a toast without prop-drilling a setter. It exposes plain function helpers — `addStatus`, `removeStatus`, `clearStatus` — that call `useStatusStore.getState()` under the hood, so `project-db.service.ts` can report a failed save (`toast.dbSaveFailed`) without importing React. Activity successes clear after `SUCCESS_MS` (3 s); failures stay as dismissible toasts. Everything else — the actual sorting model — lives in the hook, not in Zustand, because it is tightly coupled to file handles and effects that belong to the component lifecycle.
 
 ### 5.3 React state vs refs inside the controller
 
@@ -216,8 +216,8 @@ sequenceDiagram
     participant A as App
     participant H as useFileSystem
     participant FS as File System Access API
-    participant DB as dbService
-    participant EX as exifService
+    participant DB as project-db.service
+    participant EX as metadata.service
 
     U->>A: click "Choose Photo Folder"
     A->>H: loadDirectory()
@@ -253,7 +253,7 @@ sequenceDiagram
     participant A as App
     participant H as useFileSystem
     participant FS as File System Access API
-    participant DB as dbService
+    participant DB as project-db.service
 
     U->>CV: press key "1".."9" (or tap folder button)
     CV->>A: onAssign(currentIndex, shortcut)
@@ -294,7 +294,7 @@ sequenceDiagram
     Note over Q: a rejected task does not break the chain
 ```
 
-Every mutation is a **read-modify-write of the same JSON file**. Running them concurrently would interleave reads and writes and silently drop updates (very easy to trigger by holding a shortcut key). `dbService` funnels *all* writes through a single `writeChain` promise so they execute strictly one at a time — see [§10](#10-persistence-architecture).
+Every mutation is a **read-modify-write of the same JSON file**. Running them concurrently would interleave reads and writes and silently drop updates (very easy to trigger by holding a shortcut key). `project-db.service.ts` funnels *all* writes through a single `writeChain` promise so they execute strictly one at a time — see [§10](#10-persistence-architecture).
 
 ---
 
@@ -302,11 +302,11 @@ Every mutation is a **read-modify-write of the same JSON file**. Running them co
 
 The services are **stateless, framework-free modules** (no React) that the controller calls. Each owns one concern.
 
-### 7.1 `dbService.ts` — persistence
+### 7.1 `project-db.service.ts` — persistence
 
 [src/features/sorter/services/project-db.service.ts](../src/features/sorter/services/project-db.service.ts). Owns `.nata-sort-db.json` (schema `DB_VERSION = "2.0"`, `MAX_OPERATIONS = 50`). Public surface: `initProjectDatabase`, `updateDatabaseAfterOperation`, `updateDatabaseFolders`, `updateDatabaseMode`, `updateDatabaseMetadata`, `loadProjectState`. All writes go through `enqueue()`/`writeChain`. The load path validates shape + version, then runs `sanitizeState()` which strips prototype-pollution keys (`__proto__`/`constructor`/`prototype`) via `safeRecord()` into `Object.create(null)` maps, bounds every collection (`MAX_SORTED_ENTRIES`/`MAX_METADATA_ENTRIES` = 100 000, `MAX_FOLDERS` = 1 000, operations sliced to 50), and coerces `moveMode`/`currentIndex` to safe defaults. A missing, corrupt, or version-mismatched file returns `null` (reset) with a visible warning — it never throws.
 
-### 7.2 `exifService.ts` — metadata & chronology
+### 7.2 `metadata.service.ts` — metadata & chronology
 
 [src/features/media/services/metadata.service.ts](../src/features/media/services/metadata.service.ts). `extractMetadata(file)` dispatches on category:
 
@@ -315,15 +315,15 @@ The services are **stateless, framework-free modules** (no React) that the contr
 
 It also exports `parseCaptureDate` (the chronological sort key) and the display formatters (`formatFileSize`, `formatDate`, `formatTimestamp`, `formatDuration`, `formatBitrate`). `parseFlexibleDate` normalizes the many date shapes EXIF and mediainfo emit (`"2023:01:02 13:04:05"`, ISO 8601, `"UTC …"`).
 
-### 7.3 `rawDecoder.ts` — RAW preview
+### 7.3 `raw-decoder.service.ts` — RAW preview
 
 [src/features/media/services/raw-decoder.service.ts](../src/features/media/services/raw-decoder.service.ts). `decodeRawImage(file)` returns an object URL or `null`. Full detail in [§12](#12-previewdecoding-pipeline).
 
 ### 7.4 Supporting config & lib (not services, but IO-adjacent)
 
-- [config/fileFormats.ts](../src/features/media/config/file-formats.ts) — the format registry (`PHOTO_FORMATS`) with `extensions`, `mimeTypes`, `label`, `category` (`standard | raw | vector | video | other`), and `previewable`; plus `isSupportedImage`, `isPreviewable`, `getFileFormatInfo`. HEIC/HEIF is marked **non-previewable** because Chromium cannot decode it in `<img>`.
-- [lib/safeName.ts](../src/features/sorter/utils/folder-name.utils.ts) — `validateFolderName()` rejects path separators, Windows-reserved punctuation, ASCII control chars, `"."`/`".."`, reserved device names (`CON`/`PRN`/`AUX`/`NUL`/`COM1-9`/`LPT1-9`), trailing dot/space, and names > 200 chars. Defense-in-depth on top of the File System Access API's own path-segment rejection.
-- [lib/utils.ts](../src/shared/lib/utils.ts) — `cn()` (clsx + tailwind-merge).
+- [media/config/file-formats.ts](../src/features/media/config/file-formats.ts) — the format registry (`PHOTO_FORMATS`) with `extensions`, `mimeTypes`, `label`, `category` (`standard | raw | vector | video | other`), and `previewable`; plus `isSupportedImage`, `isPreviewable`, `getFileFormatInfo`. HEIC/HEIF is marked **non-previewable** because Chromium cannot decode it in `<img>`.
+- [utils/folder-name.utils.ts](../src/features/sorter/utils/folder-name.utils.ts) — `validateFolderName()` rejects path separators, Windows-reserved punctuation, ASCII control chars, `"."`/`".."`, reserved device names (`CON`/`PRN`/`AUX`/`NUL`/`COM1-9`/`LPT1-9`), trailing dot/space, and names > 200 chars. Defense-in-depth on top of the File System Access API's own path-segment rejection.
+- [shared/lib/utils.ts](../src/shared/lib/utils.ts) — `cn()` (clsx + tailwind-merge).
 
 ---
 
@@ -427,12 +427,12 @@ classDiagram
 
 ## 11. Component & UI layer (view)
 
-`App.tsx` is the only view module; everything else under `components/` is presentational and prop-driven.
+`SorterPage` is the only view module that owns the controller; everything else under `components/` is presentational and prop-driven.
 
 - **Layout**: a flat 48 px `Navbar` (mark + "NATA", main views — hidden while there is only one —, close project, and one help/settings button that opens the Settings dialog: Shortcuts, Appearance (theme, language), About, Changelog) over a full-height `main`; the toast region (`StatusIndicator`) floats bottom-right. On `lg` (≥ 1024 px) `EditorView` is three panels plus a 28 px `StatusBar`: a 248 px folders panel (`FolderManager`), the canvas (view toggle, `ContentViewer` / `GridView`, `Filmstrip`) and a 320 px details panel (`MetadataPanel`, `OperationLog`, `Stats`); each panel scrolls on its own. Below `lg` it is one column, the two panels open as sheets (`DialogContent side="left" | "bottom"`, rendered once via `useMediaQuery`), and a fixed 72 px `MobileActionBar` shows prev/next plus one colored button per folder. See [UI-Design.md](UI-Design.md).
 - **Keyboard & touch** (in `ContentViewer`): `←/→` navigate, `Space` = next, `1`–`9` assign to the matching folder, `U` = jump to next unsorted, `Ctrl/Cmd+Z` = undo. Shortcuts are **ignored while typing** in an `input`/`textarea`/`contentEditable`. Mobile swipe uses a 50 px threshold.
-- **States**: empty (pick-folder), loading (spinner + progress text), viewer (image / video / RAW-decoding / preview-unavailable), all-sorted (green alert), error (`Alert` / `ErrorBoundary`). Transient feedback is via the status-store toasts.
-- **Design tokens**: `src/app/styles/globals.css` in OKLCH, light on `:root`, dark on `.dark`, radius scale derived from `--radius: 0.625rem`. UI primitives are in-house components (native `<dialog>`, ARIA tabs, popover tooltip; no Radix/shadcn) with lucide icons. All user-facing text goes through i18next (English + Indonesian): strings live in `locales/{en,id}.json` next to the code that uses them, and `src/app/i18n` loads and registers them.
+- **States**: empty (pick-folder), loading (spinner + progress text), viewer (image / video / RAW-decoding / preview-unavailable), all-sorted (green alert), error (`Banner` / `GlobalErrorBoundary`). Transient feedback is via the status-store toasts.
+- **Design tokens**: `src/app/styles/globals.css` in OKLCH, light on `:root`, dark on `.dark`, radius scale derived from `--radius: 0.625rem`. UI primitives are in-house components (Dialog, Tooltip, Menu, Checkbox and Switch are built on Base UI `@base-ui/react`; the rest are small in-house components; no Radix/shadcn) with lucide icons. All user-facing text goes through i18next (English + Indonesian): strings live in `locales/{en,id}.json` next to the code that uses them, and `src/app/i18n` loads and registers them.
 - **Accessibility**: aria-labels on nav/folder buttons, labelled radio groups for theme and language in Settings, full keyboard operation, and a focus-visible ring (`outline-ring/50`).
 
 The UI copy is **Indonesian** (`lang="id"`); the code, comments, README, and this document are English.
@@ -443,7 +443,7 @@ The UI copy is **Indonesian** (`lang="id"`); the code, comments, README, and thi
 
 Previewing is where most of the client-side compute lives. Standard raster formats and SVG render directly via `<img src=blob:>`; video renders in a `<video>` element. Two categories need real decoding work: **RAW** stills and **video metadata**.
 
-### 12.1 RAW preview (`rawDecoder.ts`)
+### 12.1 RAW preview (`raw-decoder.service.ts`)
 
 RAW files are not previewable in `<img>`, so the controller decodes them on demand when a RAW becomes the current photo. The strategy is **quality-first but reliability-biased**:
 
@@ -573,8 +573,8 @@ For **public HTTPS**, terminate TLS at the platform edge (Cloudflare, a load bal
 
 | Path | Role |
 | --- | --- |
-| [`src/app/main.tsx`](../src/app/main.tsx) | Bootstrap: path normalization, SW registration, mount `StrictMode → ErrorBoundary → ThemeProvider → App` |
-| [`src/app/App.tsx`](../src/app/App.tsx) | The single view; composes all components, derives sorted/unsorted counts and "all sorted" |
+| [`src/app/main.tsx`](../src/app/main.tsx) | Bootstrap: i18n init, SW registration, mount `StrictMode → App` (`App` = `AppProviders` (`GlobalErrorBoundary → ThemeProvider → TooltipProvider`) around the React Router `RouterProvider`) |
+| [`src/app/App.tsx`](../src/app/App.tsx) | Providers and the router; the sorting view is `src/features/sorter/pages/SorterPage.tsx` (composes `EditorView` and the start screen) |
 | [`src/features/sorter/hooks/useFileSystem.ts`](../src/features/sorter/hooks/useFileSystem.ts) | **Controller**: owns all session state, orchestrates loading, sorting, undo, decode, persistence |
 | [`src/features/sorter/services/project-db.service.ts`](../src/features/sorter/services/project-db.service.ts) | `.nata-sort-db.json` read-modify-write via the single-writer chain; load-time sanitization |
 | [`src/features/media/services/metadata.service.ts`](../src/features/media/services/metadata.service.ts) | Image EXIF + video mediainfo extraction; capture-date parsing; display formatters |
@@ -585,7 +585,7 @@ For **public HTTPS**, terminate TLS at the platform edge (Cloudflare, a load bal
 | [`src/shared/lib/utils.ts`](../src/shared/lib/utils.ts) | `cn()` (clsx + tailwind-merge) |
 | [`src/features/sorter/types/sorter.types.ts`](../src/features/sorter/types/sorter.types.ts) | Domain types (`PhotoFile`, `PhotoMetadata`, `SortFolder`, `SortedMapping`, `SortOperation`, `ProjectState`) |
 | `src/features/sorter/components/` | Presentational components — `ContentViewer`, `FolderManager`, `MetadataPanel`, `OperationLog`, `Stats`, `ProgressBar`, `StatusIndicator`, `MobileActionBar`, `app/Navbar`, theme/error components |
-| `src/shared/components/ui/` | In-house primitives (alert, badge, button, card, dialog, empty, field, input, item, kbd, label, panel-header, progress, scroll-area, separator, spinner, tabs, tooltip) |
+| `src/shared/components/ui/` | In-house primitives (action-bar, badge, banner, button, canvas-toolbar, catalog-marks, confirm-dialog, dialog, dropdown-menu, empty-state, input, kbd, panel-section, progress, scroll-area, segmented-control, select, selection-bar, shortcut-help, spinner, swatch-picker, switch, tabs, tooltip, …; Dialog, Tooltip, Menu, Checkbox and Switch use Base UI) |
 | `src/app/i18n/`, `src/app/config/i18n.config.ts` | i18next setup: options in the config, and the orchestrator that globs every `src/**/locales/<lang>.json` (file name = language) and registers it. Non-React code imports `t` from `i18next` |
 | `**/locales/{en,id}.json` | Flat, dot-namespaced strings, one folder per segment that uses them (e.g. `features/sorter/components/locales`); a key shared by several layers lives in the lowest one |
 | `src/app/styles/globals.css` | OKLCH design tokens (light `:root` / dark `.dark`), radius scale |

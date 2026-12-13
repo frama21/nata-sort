@@ -2,12 +2,13 @@ import { Copy } from "lucide-react"
 import { useState, type ReactNode } from "react"
 import { Trans, useTranslation } from "react-i18next"
 
+import { AccordionSection } from "@/shared/components/ui/accordion"
 import { Button } from "@/shared/components/ui/button"
 import { Input } from "@/shared/components/ui/input"
 import { Spinner } from "@/shared/components/ui/spinner"
 import { Switch } from "@/shared/components/ui/switch"
 import { isMcpPort, useMcpStore, type McpStatus } from "@/shared/stores/mcp.store"
-import { currentMcpContext, mcpConfigSnippet } from "./mcp-config"
+import { currentMcpContext, MCP_CONFIG_FORMATS, mcpConfigSnippet } from "./mcp-config"
 import { addStatus } from "@/shared/stores/status.store"
 
 const Row = ({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) => (
@@ -73,11 +74,14 @@ const PortField = () => {
 
 const CODE = <code className="font-mono text-xs" />
 
-/** "Connect an AI agent" (design-system/components/SettingsDialog): hint, three steps, copyable config. */
-const ConnectAgent = () => {
+/**
+ * A config to paste, with its copy button in the top right corner.
+ * @param props The component props.
+ * @param props.snippet The config text.
+ * @returns The block.
+ */
+const ConfigBlock = ({ snippet }: { snippet: string }) => {
   const { t } = useTranslation()
-  const port = useMcpStore(s => s.port)
-  const snippet = mcpConfigSnippet(port, currentMcpContext())
   const copy = () => {
     void navigator.clipboard
       .writeText(snippet)
@@ -85,29 +89,55 @@ const ConnectAgent = () => {
       .catch(() => undefined)
   }
   return (
+    <div className="relative min-w-0">
+      <pre
+        dir="ltr"
+        className="max-w-full overflow-x-auto rounded-md border border-border bg-surface-raised p-3 font-mono text-xs whitespace-pre text-foreground"
+      >
+        {snippet}
+      </pre>
+      <Button
+        variant="text"
+        size="small"
+        icon
+        label={t("settings.mcpCopy")}
+        className="absolute top-1.5 right-1.5"
+        onClick={copy}
+      >
+        <Copy />
+      </Button>
+    </div>
+  )
+}
+
+/**
+ * "Connect an AI agent" (design-system/components/SettingsDialog): hint, three steps, the copyable config in the
+ * `mcpServers` format and, folded below it, the formats some agents read instead ("Format agent lain").
+ * @returns The section.
+ */
+const ConnectAgent = () => {
+  const { t } = useTranslation()
+  const port = useMcpStore(s => s.port)
+  const ctx = currentMcpContext()
+  return (
     <div className="flex min-w-0 flex-col gap-2 pt-3">
       <h3 className="text-sm font-medium">{t("settings.mcpConnect")}</h3>
       <p className="text-xs text-muted-foreground">{t("settings.mcpConnectHint")}</p>
       <ol className="flex min-w-0 list-decimal flex-col gap-2 pl-5 text-sm text-muted-foreground">
         <li className="min-w-0">
           <Trans i18nKey="settings.mcpStep1" components={{ code: CODE }} />
-          <div className="relative mt-2 min-w-0">
-            <pre
-              dir="ltr"
-              className="max-w-full overflow-x-auto rounded-md border border-border bg-surface-raised p-3 font-mono text-xs whitespace-pre text-foreground"
-            >
-              {snippet}
-            </pre>
-            <Button
-              variant="text"
-              size="small"
-              icon
-              label={t("settings.mcpCopy")}
-              className="absolute top-1.5 right-1.5"
-              onClick={copy}
-            >
-              <Copy />
-            </Button>
+          <div className="mt-2 flex min-w-0 flex-col gap-2">
+            <ConfigBlock snippet={mcpConfigSnippet(port, ctx)} />
+            <p className="text-xs">
+              <Trans i18nKey="settings.mcpOtherFormats" components={{ code: CODE }} />
+            </p>
+            <div>
+              {MCP_CONFIG_FORMATS.map(f => (
+                <AccordionSection key={f.title} title={f.title} summary={<span dir="ltr">{f.file}</span>} flush>
+                  <ConfigBlock snippet={f.snippet(port, ctx)} />
+                </AccordionSection>
+              ))}
+            </div>
           </div>
         </li>
         <li>{t("settings.mcpStep2")}</li>

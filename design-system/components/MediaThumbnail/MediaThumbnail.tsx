@@ -41,15 +41,18 @@ export interface MediaThumbnailProps {
   duration?: string
   /** NATA: folder tujuan sortir (nama dan nomor warna `folder-1` sampai `folder-8`), chip pertama berlatar warna folder. */
   folder?: { name: string; color: number }
+  /** File asli tidak ditemukan lagi di folder (dipindah atau dihapus di luar app): gambar diredupkan, chip peringatan di kiri atas. */
+  missing?: boolean
 }
 
 /** Thumbnail foto atau video dengan tanda katalog dan penanda pilihan. */
-export function MediaThumbnail({ name, app = "rona", tone, selected, rating, label, flag, duration, folder }: MediaThumbnailProps) {
+export function MediaThumbnail({ name, app = "rona", tone, selected, rating, label, flag, duration, folder, missing }: MediaThumbnailProps) {
   const [sel, setSel] = useState(!!selected)
   return (
-    <button type="button" className="cs-thumb" aria-selected={sel} aria-label={name + (sel ? ", terpilih" : "")} onClick={() => setSel(!sel)}>
+    <button type="button" className="cs-thumb" data-missing={missing || undefined} aria-selected={sel} aria-label={name + (missing ? ", file asli tidak ditemukan" : "") + (sel ? ", terpilih" : "")} onClick={() => setSel(!sel)}>
       <span className="cs-thumb-img">
         <SampleArt tone={tone} />
+        {missing && <span className="cs-thumb-chip cs-thumb-missing" title="File asli tidak ditemukan"><Icon name="alert" /></span>}
         {sel && <SelectionMark app={app} />}
         {(rating || label || flag || duration || folder) && (
           <span className="cs-thumb-marks">

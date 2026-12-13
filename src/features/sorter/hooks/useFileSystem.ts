@@ -174,7 +174,7 @@ export interface FileSystemHook {
    */
   applyCatalogAction: (action: CatalogAction) => void
   /**
-   * Sets rating, label and/or flag of the given photos to explicit values (no toggling), for Claude Code (MCP).
+   * Sets rating, label and/or flag of the given photos to explicit values (no toggling), for the AI agent (MCP).
    * Shows at once; resolves with how the catalog write ended.
    */
   setMarksOf: (keys: readonly string[], patch: Partial<Marks>) => Promise<CatalogWrite | "failed" | "skipped">
@@ -213,7 +213,7 @@ export interface FileSystemHook {
   undoLastOperation: () => Promise<boolean>
   /**
    * Copies or moves the photos with these keys into a sort folder (one batch, one undo entry) without moving the
-   * current photo, for Claude Code (MCP). `onProgress` is called after each photo.
+   * current photo, for the AI agent (MCP). `onProgress` is called after each photo.
    */
   sortPhotosTo: (
     keys: readonly string[],

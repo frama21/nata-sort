@@ -55,3 +55,27 @@ export const WithoutAction: Story = {
   name: "Tanpa tombol",
   args: { icon: "image", title: "Belum ada foto dipilih", children: "Pilih foto di grid untuk melihat infonya.", action: undefined }
 }
+
+/** Satu layar gagal dirender: bar aplikasi tetap hidup, tombol mencoba lagi layar itu saja. */
+export const ScreenFailed: Story = {
+  name: "Layar gagal",
+  args: {
+    icon: "alert",
+    role: "alert",
+    title: "Layar ini gagal dimuat",
+    children: "Terjadi kesalahan saat menampilkan layar ini. Pekerjaanmu aman.",
+    action: <Button variant="flat" color="accent" prependIcon="restore">Coba lagi</Button>
+  }
+}
+
+/** Potongan kode gagal diunduh: hanya muat ulang yang menolong. */
+export const ChunkFailed: Story = {
+  name: "Potongan kode gagal diunduh",
+  args: {
+    icon: "alert",
+    role: "alert",
+    title: "Layar ini gagal dimuat",
+    children: "Koneksi terputus saat mengunduh layar ini. Muat ulang aplikasi untuk mencoba lagi.",
+    action: <Button variant="flat" color="accent">Muat ulang</Button>
+  }
+}

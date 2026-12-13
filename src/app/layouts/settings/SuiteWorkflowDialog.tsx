@@ -11,7 +11,7 @@ import {
   DialogTitle
 } from "@/shared/components/ui/dialog"
 
-// The step number's circle takes the app's logo colour (design-system README, "Alur kerja suite"); Claude Code has none.
+// The step number's circle takes the app's logo colour (design-system README, "Alur kerja suite"); the AI agent step has none.
 const STEPS = [
   { name: "suite.name1", step: "suite.step1", dot: "bg-[var(--nata-accent)] text-[var(--on-nata-fill)]" },
   { name: "suite.name2", step: "suite.step2", dot: "bg-[var(--rona-accent)] text-[var(--on-rona-fill)]" },

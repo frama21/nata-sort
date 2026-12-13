@@ -1,4 +1,4 @@
-// What Claude Code can ask the open tab to do (design-system/foundations/Mcp.mdx, "Tool"). Every call runs the
+// What the AI agent can ask the open tab to do (design-system/foundations/Mcp.mdx, "Tool"). Every call runs the
 // same actions as the UI, so the screen changes, undo applies and files are written under the folder permission
 // the user already gave. Parameters come from outside the process: they are checked again here.
 import type { McpErrorCode } from "../../../../design-system/lib/mcp-bridge"
@@ -299,7 +299,7 @@ const HANDLERS: Record<string, Handler> = {
 }
 
 /**
- * Runs one call from Claude Code against the sorter.
+ * Runs one call from the AI agent against the sorter.
  * @param host The sorter's state and actions as they are now.
  * @param method The tool name without prefix.
  * @param params The tool parameters (untrusted).

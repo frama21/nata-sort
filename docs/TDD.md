@@ -2,7 +2,7 @@
 
 The deep engineering reference for NATA: every module, data structure, control flow, concurrency guarantee, performance limit, and deployment detail, grounded in the actual source.
 
-Version 2.0.1 · Last updated 2026-07-14 · Status: Living document
+Version 2.8.3 · Last updated 2026-12-13 · Status: Living document
 
 > **Guiding principles.** This document and the codebase follow six code principles — **Clean Code**, **YAGNI**, **DRY**, **KISS**, **Semantic** naming/HTML, and **A11y** (accessibility). The technical design keeps modules small and single-purpose (Clean Code/KISS), shares logic through one helper per concern (DRY), and models the domain with meaningful types (Semantic). Full definitions: **[PRINCIPLES.md](PRINCIPLES.md)**.
 
@@ -78,36 +78,39 @@ flowchart LR
 
 | Layer | Technology | Version | Role |
 |---|---|---|---|
-| UI framework | React + React DOM | `^19.2.5` | Component model, StrictMode |
-| Language | TypeScript | `~6.0.2` | Types, `tsc -b` project build |
-| Bundler / dev server | Vite (rolldown) | `^8.1.4` | Build + HMR |
-| Styling | Tailwind CSS | `^4.2.4` | Utility CSS, OKLCH tokens |
-| Styling helpers | `tailwind-merge`, `clsx`, `class-variance-authority` | `^3.5.0` / `^2.1.1` / `^0.7.1` | Class merging, variants |
-| UI primitives | in-house (`src/shared/components/ui`) | — | Native `<dialog>`, ARIA tabs, popover tooltip; no Radix |
-| i18n | `i18next`, `react-i18next`, `i18next-browser-languagedetector` | `^26.3.6` / `^17.0.10` / `^8.2.1` | English + Indonesian UI |
-| Icons | `lucide-react` | `^1.14.0` | Icon set |
-| State | `zustand` | `^5.0.13` | Transient status store |
-| Image EXIF | `exifreader` | `^4.41.0` | Image metadata (patched, see [SECURITY.md](SECURITY.md)) |
-| Video metadata | `mediainfo.js` | `^0.3.7` | Video metadata (WASM) |
-| RAW decode | `libraw-wasm` | `^1.4.0` | Sensor decode (WASM worker) |
-| PWA | `vite-plugin-pwa` (Workbox) | `^1.3.0` | Service worker, offline |
-| Carousel | `embla-carousel-react` | `^8.6.0` | Viewer interactions |
-| Utilities | `lodash.debounce`, `lodash.isempty` | `^4.0.8` / `^4.4.0` | Debounce, emptiness check |
+| UI framework | React + React DOM | `^19.3.1` | Component model, StrictMode |
+| Language | TypeScript | `~7.0.2` | Types, `tsc -b` project build |
+| Bundler / dev server | Vite (rolldown) | `^8.4.0` | Build + HMR |
+| Styling | Tailwind CSS | `^4.3.5` (`@tailwindcss/vite`) | Utility CSS, OKLCH tokens |
+| Styling helpers | `tailwind-merge`, `clsx`, `class-variance-authority` | `^3.7.1` / `^2.1.1` / `^0.7.1` | Class merging, variants |
+| UI primitives | Base UI (`@base-ui/react`) wrapped in `src/shared/components/ui` | `1.9.0` | Dialog, tabs, tooltip, select, switch; no Radix, no shadcn |
+| Routing | `react-router` | `^8.5.3` | Route composition in `src/app/routes` |
+| i18n | `i18next`, `react-i18next`, `i18next-browser-languagedetector` | `^27.2.10` / `^18.0.3` / `^8.3.1` | English + Indonesian UI |
+| Icons | `lucide-react` | `^1.82.0` | Icon set |
+| State | `zustand` | `^5.1.0` | Status, project, MCP, PWA stores |
+| Image EXIF | `exifreader` | `^4.56.0` | Image metadata (patched, see [SECURITY.md](SECURITY.md)) |
+| Video metadata | `mediainfo.js` | `^0.3.9` | Video metadata (WASM) |
+| RAW decode | `libraw-wasm` | `^1.6.0` | Sensor decode (WASM worker) |
+| PWA | `vite-plugin-pwa` (Workbox) | `^2.0.0` | Service worker, offline |
+| Virtualization | `@tanstack/react-virtual` | `^3.14.28` | Virtual grid and filmstrip |
+| Utilities | `lodash.debounce` | `^4.0.8` | Debounce |
+| Test | Vitest, Playwright | `^5.1.2` / `~1.65.1` | Unit, integration, MCP, and E2E tests (§14) |
+| Lint | oxlint | `~1.95.0` | Lint with custom rules in `oxlint/plugin.ts` |
 | **Server** | nginx (`nginxinc/nginx-unprivileged:stable-alpine`) | image tag | Static HTTP server, security headers, gzip |
 | Build | bun | `1.4.5` (`oven/bun:1.4.5-alpine`, build stage only; no Node) | Build |
 | Package manager | bun | `1.4.5`+ (`bun.lock`) | Frontend deps |
 
-Build orchestration is a two-step `bun run build` → `tsc -b && vite build`. See [§13 Build pipeline](#13-build-pipeline).
+Build orchestration is `bun run build` → `tsc -b && vite build && node scripts/build-mcp.ts`. See [§13 Build pipeline](#13-build-pipeline).
 
 ---
 
 ## 4. Module-by-module technical design
 
-The source is organized around a single **controller hook** ([`useFileSystem`](../src/features/sorter/hooks/useFileSystem.ts)) that owns all app state and orchestrates three stateless **services** ([`dbService`](../src/features/sorter/services/project-db.service.ts), [`exifService`](../src/features/media/services/metadata.service.ts), [`rawDecoder`](../src/features/media/services/raw-decoder.service.ts)), backed by a **format registry** ([`fileFormats`](../src/features/media/config/file-formats.ts)), a **name validator** ([`safeName`](../src/features/sorter/utils/folder-name.utils.ts)), and a **transient status store** ([`statusStore`](../src/shared/stores/status.store.ts)). See [ARCHITECTURE.md](ARCHITECTURE.md) for the component composition; this section documents the internals.
+The source is organized around a single **controller hook** ([`useFileSystem`](../src/features/sorter/hooks/useFileSystem.ts)) that owns all app state and orchestrates three stateless **services** ([`dbService`](../src/features/sorter/services/project-db.service.ts) = `project-db.service.ts`, [`exifService`](../src/features/media/services/metadata.service.ts) = `metadata.service.ts`, [`rawDecoder`](../src/features/media/services/raw-decoder.service.ts)), backed by a **format registry** ([`fileFormats`](../src/features/media/config/file-formats.ts)), a **name validator** ([`safeName`](../src/features/sorter/utils/folder-name.utils.ts)), and a **transient status store** ([`statusStore`](../src/shared/stores/status.store.ts)). See [ARCHITECTURE.md](ARCHITECTURE.md) for the component composition; this section documents the internals.
 
 ```mermaid
 flowchart TD
-  App["App.tsx (single view)"] --> Hook["useFileSystem() — controller"]
+  App["React Router routes<br/>(src/app/routes + features/sorter/routes.ts)<br/>SorterPage"] --> Hook["useFileSystem() — controller"]
   Hook --> DB["dbService"]
   Hook --> EXIF["exifService"]
   Hook --> RAW["rawDecoder"]
@@ -120,7 +123,9 @@ flowchart TD
 
 ### 4.1 `useFileSystem` — the controller hook
 
-[`src/features/sorter/hooks/useFileSystem.ts`](../src/features/sorter/hooks/useFileSystem.ts) (~860 lines) is the single source of truth. `App.tsx` calls it once and distributes its return value to the presentational components. It owns **all** app state, holds the non-serializable filesystem handles in refs, and orchestrates directory loading, chronological sorting, folder management, the copy/cut assign operation, undo, navigation, lazy metadata extraction, RAW decode, blob-URL lifecycle, and DB persistence.
+> (since 2.8: describes the v2.0 shape; current code adds batch undo entries `{items, anchorIndex}`, catalog sync and grid view — see [`useFileSystem.ts`](../src/features/sorter/hooks/useFileSystem.ts).)
+
+[`src/features/sorter/hooks/useFileSystem.ts`](../src/features/sorter/hooks/useFileSystem.ts) (~1,970 lines) is the single source of truth. `App.tsx` calls it once and distributes its return value to the presentational components. It owns **all** app state, holds the non-serializable filesystem handles in refs, and orchestrates directory loading, chronological sorting, folder management, the copy/cut assign operation, undo, navigation, lazy metadata extraction, RAW decode, blob-URL lifecycle, and DB persistence.
 
 #### 4.1.1 Public interface — `FileSystemHook`
 
@@ -340,7 +345,7 @@ Coverage: standard raster (JPEG/JPE, PNG, GIF, WebP, AVIF, BMP/DIB, TIFF/TIF), *
 
 ### 4.6 `statusStore` — transient toasts
 
-[`src/shared/stores/status.store.ts`](../src/shared/stores/status.store.ts) is a small Zustand store of status toasts (`{ id, type: "idle"|"loading"|"success"|"error", message, icon: "db"|"folder"|"file"|"save" }`). It keeps **at most 3** (`slice(0, 3)`), **auto-expires** `success`/`error` after **3 s** via `setTimeout`, and exposes `clearStatus()` to drop just the `loading` toasts (used in `finally` blocks). `addStatus`/`removeStatus`/`clearStatus` are exported as plain functions (`useStatusStore.getState()`) so services outside React can drive toasts.
+[`src/shared/stores/status.store.ts`](../src/shared/stores/status.store.ts) is a small Zustand store of status toasts (`{ id, type: "idle"|"loading"|"success"|"info"|"error", message, icon: "db"|"folder"|"file"|"save" }`). It keeps **at most 3** (`slice(0, 3)`), **auto-expires** `success` after **3 s** (`SUCCESS_MS`; errors stay until dismissed), and exposes `clearStatus()` to drop just the `loading` toasts (used in `finally` blocks). `addStatus`/`removeStatus`/`clearStatus` are exported as plain functions (`useStatusStore.getState()`) so services outside React can drive toasts.
 
 ### 4.7 `safeName` — folder-name validation
 
@@ -350,7 +355,9 @@ Coverage: standard raster (JPEG/JPE, PNG, GIF, WebP, AVIF, BMP/DIB, TIFF/TIF), *
 
 ## 5. Data model (TypeScript interfaces)
 
-All types live in [`src/features/sorter/types/sorter.types.ts`](../src/features/sorter/types/sorter.types.ts) (plus `FileFormatConfig` in `fileFormats.ts`). The critical design decision is the split between **live, non-serializable objects** (handles, `File`, blob URLs) and the **serializable subset** persisted to the DB.
+> Files that exist now: the project DB `.nata-sort-db.json` (schema `"2.0"`, legacy read fallbacks `nata-sort-db.json`, `nata-photo-db.json`, `photo-sorter-db.json`); the shared catalog `.creative-suite.json` (+ `.creative-suite.json.bak`, written only via `src/features/sorter/services/catalog.service.ts`); recent projects in IndexedDB `nata-recent-projects`. The type listings below show the v2.0 shape; the current types are in `src/features/sorter/types`.
+
+All types live in [`src/features/sorter/types/sorter.types.ts`](../src/features/sorter/types/sorter.types.ts) (plus `FileFormatConfig` in `file-formats.ts`). The critical design decision is the split between **live, non-serializable objects** (handles, `File`, blob URLs) and the **serializable subset** persisted to the DB.
 
 ```ts
 // src/features/media/config/file-formats.ts
@@ -431,7 +438,7 @@ export interface ProjectState {
 }
 ```
 
-`CompleteProjectState` ([`dbService.ts`](../src/features/sorter/services/project-db.service.ts)) extends `ProjectState` with `operations: SortOperation[]`, an optional `metadataCache: Record<string, PhotoMetadata>`, and a `stats` block (`totalPhotos`, `sortedCount`, `successOperations`, `failedOperations`).
+`CompleteProjectState` ([`project-db.service.ts`](../src/features/sorter/services/project-db.service.ts)) extends `ProjectState` with `operations: SortOperation[]`, an optional `metadataCache: Record<string, PhotoMetadata>`, and a `stats` block (`totalPhotos`, `sortedCount`, `successOperations`, `failedOperations`).
 
 **Handle color palette** (9, indexed by folder position): `bg-red-500`, `bg-blue-500`, `bg-green-500`, `bg-yellow-500`, `bg-purple-500`, `bg-pink-500`, `bg-indigo-500`, `bg-orange-500`, `bg-teal-500`.
 
@@ -506,6 +513,8 @@ A single JSON file written **inside the opened folder**. It is the durable sessi
 
 ## 7. Control-flow: `loadDirectory` in detail
 
+> (since 2.8: describes the v2.0 shape; current code adds catalog sync and recent projects to the open flow — see `src/features/sorter/hooks/useFileSystem.ts`.)
+
 `loadDirectory` is the entry point that turns a picked folder into a live session:
 
 1. Show a loading toast; verify `showDirectoryPicker` exists (else error out for Firefox/Safari).
@@ -524,6 +533,8 @@ Errors other than `AbortError` (user cancelled the picker) set `error` and a fai
 ---
 
 ## 8. Sequence diagrams
+
+> (since 2.8: describes the v2.0 shape; current code adds batch undo entries `{items, anchorIndex}`, catalog sync and grid view — see `src/features/sorter/hooks/useFileSystem.ts`.)
 
 ### 8.1 Open folder
 
@@ -660,12 +671,12 @@ The design principle throughout: **serialize the one shared mutable resource** (
 | libraw timeout | **20 000 ms** (`LIBRAW_TIMEOUT_MS`) | `rawDecoder` | A stuck worker can never hang the UI. |
 | Capture-date workers | **8** | `useFileSystem` | Bounded parallelism for header reads. |
 | Operation log cap | **50** (`MAX_OPERATIONS`) | `dbService` | Keeps the DB small; recent history only. |
-| Undo stack cap | **20** | `useFileSystem` | `slice(-19)` + new entry. |
+| Undo stack cap | **20** (`MAX_UNDO`) | `useFileSystem` | `slice(-(MAX_UNDO - 1))` + new entry. |
 | Sorted-map cap | **100 000** (`MAX_SORTED_ENTRIES`) | `dbService` | Unbounded-memory guard on load. |
 | Metadata-cache cap | **100 000** (`MAX_METADATA_ENTRIES`) | `dbService` | Same. |
 | Folder cap | **1 000** (`MAX_FOLDERS`) | `dbService` | Same. |
 | Metadata persist debounce | **1500 ms** | `useFileSystem` | Coalesce DB writes during navigation. |
-| Status toasts kept | **3**, auto-expire **3 s** | `statusStore` | Non-intrusive UI. |
+| Status toasts kept | **3**; success auto-expires after **3 s** (errors stay until dismissed) | `statusStore` | Non-intrusive UI. |
 | Precache file-size limit | **4 MB** | `vite.config.ts` (Workbox) | Covers the ~1.3 MB libraw WASM. |
 
 ---
@@ -752,20 +763,26 @@ flowchart LR
   dist --> img["Docker runtime → ./public"]
 ```
 
-- `bun run build` = `tsc -b && vite build`. Type errors fail the build.
+- `bun run build` = `tsc -b && vite build && node scripts/build-mcp.ts` (the last step packages the MCP server served at `<origin>/mcp`). Type errors fail the build.
 - **PWA**: `registerType: "prompt"` with `injectRegister: false` — `src/shared/stores/pwa.store.ts` registers `/sw.js` with the native `navigator.serviceWorker` API after page load (no inline `<script>`, no `workbox-window`). A new SW waits (no `skipWaiting`/`clientsClaim`) until the user presses **Reload** in `UpdateBanner`. Workbox precaches `**/*.{js,css,html,wasm,svg,png,ico,woff2}` (not `screenshots/**`) with `maximumFileSizeToCacheInBytes: 4 MB` (to cover the ~1.3 MB libraw WASM), `cleanupOutdatedCaches`, and `navigateFallback: /index.html` (denied for `/assets/*` and file-like paths).
 - **Manifest**: standalone display, theme/background `#1C1C1C`, 192 & 512 + maskable icons, two screenshots, `launch_handler: navigate-existing`, English name `"NATA — Local Photo & Video Sorter"`, `lang: "en"`.
-- **Entry** (`main.tsx`): `registerPwa()` then `StrictMode → ErrorBoundary → ThemeProvider (defaultTheme dark, storageKey "nata-sort-theme") → App`.
+- **Entry** (`main.tsx`): `registerPwa()` then `StrictMode → App` (`AppProviders` wraps `GlobalErrorBoundary → ThemeProvider (defaultTheme dark, storageKey "nata-sort-theme")`).
 
 ---
 
 ## 14. Testing & verification strategy
 
-NATA is a browser app whose core capability (`showDirectoryPicker`) requires a real Chromium user gesture, so verification leans on manual and infrastructure checks rather than a large unit-test suite.
+NATA is a browser app whose core capability (`showDirectoryPicker`) requires a real Chromium user gesture. Automated tests cover the logic and the UI shell; the folder-picker flows are still checked manually. Tests sit next to the code in `<slice>/tests/{unit,integration,e2e}-test` (Vitest 5 with projects `unit`, `integration`, `mcp`; Playwright for E2E).
+
+**Automated tests**
+
+- `bun run test` (`vitest run`) — 48 test files / 403 tests at the 2026-12-13 run (`test:unit`, `test:integration`, `test:mcp` run one project; `bun test` is not Vitest).
+- `bun run test:e2e` (Playwright `~1.65.1`) — 84 tests; builds the app and serves it with `vite preview` on port 4175 (`E2E_PORT` overrides). Chromium runs everything; WebKit (iPhone 14) runs only `*.webkit.spec.ts`.
+- `bun run check` — `lint`, `typecheck`, `check:architecture`, `check:contrast`, `check:tokens`.
 
 **Static / build gates**
 
-- `bun run build` (`tsc -b && vite build`) — type-checking is the first gate; the CI/image build fails on any type error.
+- `bun run build` (`tsc -b && vite build && node scripts/build-mcp.ts`) — type-checking is the first gate; the CI/image build fails on any type error.
 - `bun run lint` — oxlint (React, TypeScript and JSDoc rules, plus the project rule `nata/require-jsdoc` in `oxlint/plugin.ts`) enforces hook rules and TS correctness.
 - `bun audit` (full tree and `--prod`) — must report **"No known vulnerabilities found"**; enforced by `overrides` for transitive dev/build advisories. See [SECURITY.md](SECURITY.md).
 
@@ -785,7 +802,7 @@ NATA is a browser app whose core capability (`showDirectoryPicker`) requires a r
 - Confirm cross-origin isolation is active (`self.crossOriginIsolated === true`) so WASM workers get `SharedArrayBuffer`.
 - Confirm hashed `/assets/*` are `immutable` and HTML/`sw.js`/manifest are `no-cache`.
 
-**Suggested future automation** (not yet present): Playwright end-to-end against a Chromium instance with a seeded temp directory, and unit tests for the pure, deterministic helpers (`getUniqueFileName`, `parseFlexibleDate`/`parseCaptureDate`, `sanitizeState`/`safeRecord`, `validateFolderName`, `checkIfAllWhite`) which need no filesystem.
+(since 2026-12-13: the Playwright and unit tests once listed here as future automation now exist; see above.)
 
 ---
 
@@ -818,7 +835,6 @@ There is no server-side request/response logging of user content because the ser
 **Future work**
 
 - Optional recursive scan with a depth cap.
-- Playwright E2E and unit tests for the pure helpers (see §14).
 - Bundle `MediaInfoModule.wasm` explicitly so video metadata is always available.
 - A configurable undo depth / operation-log size.
 - A migration path (rather than reset) for future DB schema bumps.

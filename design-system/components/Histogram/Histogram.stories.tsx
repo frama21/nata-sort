@@ -15,3 +15,9 @@ type Story = StoryObj<typeof meta>
 
 /** Histogram contoh dengan baris eksposur. */
 export const Playground: Story = {}
+
+/** Puncak panel kanan: full-bleed, tanpa padding atau sudut, tinggi 128 px. */
+export const PanelBleed: Story = {
+  name: "Panel kanan (full-bleed)",
+  render: () => <div className="cs-panel-demo" style={{ padding: 0, width: 280 }}><Histogram bleed /></div>
+}

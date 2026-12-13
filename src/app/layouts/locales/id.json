@@ -59,6 +59,7 @@
   "settings.mcpStep2": "Nyalakan switch di atas dan buka project di sini.",
   "settings.mcpStep3": "Minta agent, misalnya: “Sort every photo rated 4 or more into a folder called Picks”",
   "settings.mcpCopy": "Salin konfigurasi",
+  "settings.mcpOtherFormats": "Ini langsung bisa dipakai di agent yang memakai format <code>mcpServers</code>, misalnya Claude Code, Claude Desktop, Cursor, Windsurf, dan Gemini CLI. Beberapa agent memakai format lain:",
   "toast.mcpCopied": "Konfigurasi disalin",
   "settings.aboutDatabase": "Format database",
   "settings.aboutApp": "Aplikasi",
