@@ -95,3 +95,9 @@ export const SortFolder: Story = {
   args: { app: "nata", rating: 0, label: undefined },
   render: (args) => <Row args={args} items={[{ folder: { name: "Keep", color: 4 } }, { folder: { name: "Klien terpilih", color: 1 }, rating: 5 }, { folder: { name: "Arsip", color: 6 }, tone: 2 }]} />
 }
+
+/** File asli hilang dari folder: gambar redup, chip peringatan di kiri atas; tetap bisa dipilih. */
+export const Missing: Story = {
+  name: "File asli tidak ditemukan",
+  render: (args) => <Row args={args} items={[{ missing: true }, { missing: true, rating: 3, flag: "pick" }, { tone: 2 }]} />
+}

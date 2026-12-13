@@ -2,14 +2,14 @@ import { Meta } from "@storybook/addon-docs/blocks"
 
 <Meta title="Fondasi/MCP" />
 
-# MCP: Claude Code mengendalikan app
+# MCP: AI agent mengendalikan app
 
-Claude Code (dan klien MCP lain) bisa menyortir di NATA, mengatur tanda dan preset lalu mengekspor di RONA, dan menyusun timeline lalu mengekspor di KALA. Tiap app punya server MCP sendiri di `<repo>/mcp/` (di luar `src`, tidak masuk bundle app), dijalankan `node mcp/server.ts`. Build produksi juga menyajikan server itu di route `/mcp` (tarball npm), jadi user cukup menyalin konfigurasi dari Settings > MCP (`npx -y https://<app>/mcp`) tanpa repo. Desktop saja. Kontrak pesan: `lib/mcp-bridge.ts`, fixture `lib/mcp-bridge-fixtures/` (`pnpm mcp-bridge`).
+AI agent apa pun yang mendukung MCP (mis. Claude Code, Cursor, VS Code, Codex CLI) bisa menyortir di NATA, mengatur tanda dan preset lalu mengekspor di RONA, dan menyusun timeline lalu mengekspor di KALA. Tiap app punya server MCP sendiri di `<repo>/mcp/` (di luar `src`, tidak masuk bundle app), dijalankan `node mcp/server.ts`. Build produksi juga menyajikan server itu di route `/mcp` (tarball npm), jadi user cukup menyalin konfigurasi dari Settings > MCP (`npx -y https://<app>/mcp`) tanpa repo. Desktop saja. Kontrak pesan: `lib/mcp-bridge.ts`, fixture `lib/mcp-bridge-fixtures/` (`pnpm mcp-bridge`).
 
 ## Arsitektur
 
 ```
-Claude Code ──stdio──► <repo>/mcp/server.ts (Node, @modelcontextprotocol/sdk)
+AI agent ──stdio──► <repo>/mcp/server.ts (Node, @modelcontextprotocol/sdk)
                           ├─ tab tersambung ─► WebSocket 127.0.0.1:<port> ◄── tab app (bridge, opt-in)
                           └─ tanpa tab ──────► baca folder project di disk + tulis tanda katalog
 ```
@@ -33,7 +33,7 @@ Claude Code ──stdio──► <repo>/mcp/server.ts (Node, @modelcontextprotoc
 2. Server mengirim `call {id, method, params}`; `method` = nama tool tanpa awalan.
 3. Tab menjawab `result {id, ok: true, data}` atau `result {id, ok: false, error: {code, message}}`. Aksi panjang mengirim `progress {id, progress 0..1, message}` yang mengatur ulang batas waktu (`MCP_CALL_TIMEOUT_MS`, 120 detik).
 4. Kode error: `NO_TAB` (tidak ada tab), `NO_PROJECT` (tab tanpa project), `NOT_FOUND` (foto/folder/clip tidak ada), `INVALID` (parameter salah), `BUSY` (app sedang mengerjakan aksi lain, mis. dialog terbuka, ekspor berjalan), `DENIED` (konfirmasi ditolak), `FAILED` (lainnya).
-5. Satu call pada satu waktu per tab; call berikutnya menunggu. Tab mencatat log audit **sebelum** mengirim `result`, jadi log sudah lengkap saat Claude menerima hasil.
+5. Satu call pada satu waktu per tab; call berikutnya menunggu. Tab mencatat log audit **sebelum** mengirim `result`, jadi log sudah lengkap saat agent menerima hasil.
 6. Server boleh mengirim `call` `ping` sebagai call pertama; tab menjawab `{pong: true}`. Tab baru menampilkan "Connected" setelah tersambung dan tidak ditutup server (tab kedua ditutup 4001).
 7. `BUSY` hanya untuk aksi yang mengubah saat app mengerjakan hal lain (ekspor berjalan, dialog impor/ekspor/preset terbuka). Dialog Settings tidak dihitung (bridge dinyalakan dari sana); tool baca tidak pernah `BUSY`.
 
@@ -88,9 +88,17 @@ Berlaku dengan atau tanpa MCP (MCP tanpa tab, app lain, editor teks). Saat jende
 
 Bagian "MCP" di SettingsDialog (lihat README SettingsDialog), termasuk "Connect an AI agent" dengan konfigurasi yang bisa disalin. Tidak tampil di perangkat tanpa pointer halus (HP).
 
-## Mendaftarkan di Claude Code
+## Mendaftarkan di AI agent
 
-`.mcp.json` di root workspace:
+Cara utama: salin konfigurasi dari Settings > MCP (`npx -y <origin>/mcp`, lihat README SettingsDialog). Bentuk berkasnya tergantung agent; bagian "Format agent lain" di Settings memuat bentuk yang berbeda:
+
+| Format | Agent (contoh) | Berkas |
+| --- | --- | --- |
+| `mcpServers` (JSON) | Claude Code, Claude Desktop, Cursor, Windsurf, Gemini CLI | mis. `.mcp.json` di root workspace (Claude Code) |
+| `servers` (JSON, `"type": "stdio"`) | VS Code | `.vscode/mcp.json` |
+| `[mcp_servers.<app>]` (TOML) | Codex CLI | `~/.codex/config.toml` |
+
+Dari clone repo (tanpa peluncur), bentuk `mcpServers`:
 
 ```json
 {

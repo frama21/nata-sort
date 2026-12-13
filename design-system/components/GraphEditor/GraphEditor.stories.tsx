@@ -18,3 +18,6 @@ export const Curve: Story = {}
 export const Speed: Story = { args: { kind: "speed" } }
 export const Wheel: Story = { args: { kind: "wheel" } }
 export const Scope: Story = { args: { kind: "scope" } }
+export const Tone: Story = { args: { kind: "tone" }, decorators: [(S) => <div style={{ width: 280 }}><S /></div>] }
+export const ToneParametric: Story = { args: { kind: "tone-parametric" }, decorators: [(S) => <div style={{ width: 280 }}><S /></div>] }
+export const TonePhone: Story = { args: { kind: "tone-phone" }, decorators: [(S) => <div style={{ width: 390 }}><S /></div>] }

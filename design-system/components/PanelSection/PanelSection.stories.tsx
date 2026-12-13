@@ -31,3 +31,14 @@ export const RightPanel: Story = {
     </div>
   )
 }
+
+/** Terkunci sementara: sumber edit belum siap. Seluruh panel inert dan redup; status dibaca di penampil. */
+export const Locked: Story = {
+  name: "Terkunci sementara",
+  render: () => (
+    <div className="cs-panel-demo" data-locked="true" inert>
+      <PanelSection title="Info foto" icon="image" subtitle="IMG_0412.CR3"><MetadataPanel /></PanelSection>
+      <PanelSection title="Statistik" icon="done" trailing={<span className="cs-num cs-hint">25%</span>}><Progress label="Tersortir" value={25} /></PanelSection>
+    </div>
+  )
+}

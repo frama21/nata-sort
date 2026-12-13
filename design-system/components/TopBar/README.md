@@ -19,3 +19,4 @@ Bilah atas yang sama di tiga app: logo, nama project dan path, bantuan, pengatur
 ## Fitur RONA yang dipertahankan
 - Nama project bisa berupa tombol menu (chevron 16 px) berisi Import photos, Write sidecars, Close project; Close project juga tetap tombol sendiri.
 - Kelompok kanan boleh memuat Undo/Redo, Sebelum/sesudah (ikon), toggle sidebar katalog, dan Import photos (Button `text` ikon) di depan Close project. Di HP: Undo/Redo/Info dan ikon Import/Export tetap di TopBar; nama project memotong dengan elipsis dan tidak pernah tertimpa ikon (ikon mendapat lebar tetap, nama mengisi sisa).
+- RONA Develop di HP (keputusan user 2026-12-13): logo dan nama project disembunyikan, kiri hanya tombol kembali ke Library; menu project dibuka dari Library. Semua ikon tetap 44 px dan tidak pernah bertumpuk. Indikator simpan di HP berupa ikon saja dengan lebar tetap, tidak menggeser ikon lain.

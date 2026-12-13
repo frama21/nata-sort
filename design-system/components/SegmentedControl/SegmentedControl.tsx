@@ -17,14 +17,16 @@ export interface SegmentedControlProps {
   defaultValue?: string
   /** Dipanggil dengan `value` opsi yang dipilih. */
   onChange?: (value: string) => void
+  /** Isi lebar wadah: opsi sama lebar, teks satu baris dengan elipsis. Untuk panel sempit. */
+  fill?: boolean
 }
 
 /** Pilihan 2 sampai 4 opsi dengan latar terpilih yang bergeser. */
-export function SegmentedControl({ label, options, defaultValue, onChange }: SegmentedControlProps) {
+export function SegmentedControl({ label, options, defaultValue, onChange, fill }: SegmentedControlProps) {
   const [value, setValue] = useState(defaultValue ?? options[0]?.value ?? "")
   const [box, ink] = useIndicator<HTMLDivElement, HTMLSpanElement>(value)
   return (
-    <div ref={box} className="cs-seg" role="group" aria-label={label}>
+    <div ref={box} className={fill ? "cs-seg cs-seg-fill" : "cs-seg"} role="group" aria-label={label}>
       <span ref={ink} className="cs-seg-thumb" aria-hidden="true" />
       {options.map((o) => (
         <button
@@ -36,7 +38,7 @@ export function SegmentedControl({ label, options, defaultValue, onChange }: Seg
           onClick={() => { setValue(o.value); onChange?.(o.value) }}
         >
           {o.icon && <Icon name={o.icon} />}
-          {o.label}
+          <span className="cs-seg-label">{o.label}</span>
         </button>
       ))}
     </div>
