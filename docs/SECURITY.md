@@ -126,15 +126,15 @@ All responses carry the full header set (verified live):
 
 | Control | Where | What it does |
 | --- | --- | --- |
-| **Untrusted-DB sanitization** | [`dbService.ts`](../src/features/sorter/services/project-db.service.ts) `sanitizeState`/`safeRecord` | On load, the DB's object maps are copied into **null-prototype** objects with `__proto__`/`constructor`/`prototype` keys dropped (prototype-pollution guard); collection sizes are bounded (100 000 mappings / metadata entries, 1 000 folders, 50 operations); `moveMode`/`currentIndex` are coerced to safe defaults. |
-| **Folder-name validation** | [`safeName.ts`](../src/features/sorter/utils/folder-name.utils.ts) `validateFolderName` | Defense-in-depth over the File System Access API's own rejection of path segments: blocks path separators, Windows-reserved punctuation, ASCII control chars, `.`/`..`, reserved device names (`CON`, `NUL`, `COM1`…), trailing dot/space, and names > 200 chars. |
-| **Header-only, bounded decoding** | [`exifService.ts`](../src/features/media/services/metadata.service.ts), [`rawDecoder.ts`](../src/features/media/services/raw-decoder.service.ts) | Images are parsed from the first **2 MB** only; full RAW sensor decode is skipped above **80 MB**; previews are re-encoded to **≤ 2048 px**; libraw decodes are killed after **20 s** and the worker is terminated. This bounds the DoS impact of a hostile file. |
-| **Patched image parser** | `exifreader ^4.41.0` | Fixes two DoS advisories in the EXIF parser that runs on untrusted images (see §5). |
+| **Untrusted-DB sanitization** | [`project-db.service.ts`](../src/features/sorter/services/project-db.service.ts) `sanitizeState`/`safeRecord` | On load, the DB's object maps are copied into **null-prototype** objects with `__proto__`/`constructor`/`prototype` keys dropped (prototype-pollution guard); collection sizes are bounded (100 000 mappings / metadata entries, 1 000 folders, 50 operations); `moveMode`/`currentIndex` are coerced to safe defaults. |
+| **Folder-name validation** | [`folder-name.utils.ts`](../src/features/sorter/utils/folder-name.utils.ts) `validateFolderName` | Defense-in-depth over the File System Access API's own rejection of path segments: blocks path separators, Windows-reserved punctuation, ASCII control chars, `.`/`..`, reserved device names (`CON`, `NUL`, `COM1`…), trailing dot/space, and names > 200 chars. |
+| **Header-only, bounded decoding** | [`metadata.service.ts`](../src/features/media/services/metadata.service.ts), [`raw-decoder.service.ts`](../src/features/media/services/raw-decoder.service.ts) | Images are parsed from the first **2 MB** only; full RAW sensor decode is skipped above **80 MB**; previews are re-encoded to **≤ 2048 px**; libraw decodes are killed after **20 s** and the worker is terminated. This bounds the DoS impact of a hostile file. |
+| **Patched image parser** | `exifreader ^4.56.0` (fixed since 4.39.0) | Fixes two DoS advisories in the EXIF parser that runs on untrusted images (see §5). |
 | **Output escaping** | React | All metadata and user text render through React's JSX escaping — no `dangerouslySetInnerHTML`, no `innerHTML`, no `eval` anywhere in `src/`. |
 | **SVG safety** | [`ContentViewer.tsx`](../src/features/sorter/components/ContentViewer.tsx) | SVGs render via `<img src="blob:…">`; scripts embedded in an SVG **do not execute** in the `<img>` context. |
 | **No secrets, no cookies** | — | The app stores no credentials and sets no cookies; there is nothing to steal via XSS beyond what the user already granted. |
 | **Blob-URL lifecycle** | [`useFileSystem.ts`](../src/features/sorter/hooks/useFileSystem.ts) | Object URLs are revoked on reload/unmount to prevent memory leaks. |
-| **Handle-free operation log** | [`types/index.ts`](../src/features/sorter/types/sorter.types.ts) | `SortOperation` intentionally stores no file handles, so the persisted log cannot smuggle live capabilities. |
+| **Handle-free operation log** | [`sorter.types.ts`](../src/features/sorter/types/sorter.types.ts) | `SortOperation` intentionally stores no file handles, so the persisted log cannot smuggle live capabilities. |
 
 ---
 
@@ -144,8 +144,8 @@ All responses carry the full header set (verified live):
 
 | | Before | After |
 | --- | --- | --- |
-| `pnpm audit --prod` | 1 high + several moderate (exifreader, shadcn tree) | **No known vulnerabilities found** |
-| `pnpm audit` (incl. dev) | 15 (2 high, 12 moderate, 1 low) | **No known vulnerabilities found** |
+| `pnpm audit --prod` (since 2026-12-03: `bun audit --prod`) | 1 high + several moderate (exifreader, shadcn tree) | **No known vulnerabilities found** |
+| `pnpm audit` (incl. dev; now `bun audit`) | 15 (2 high, 12 moderate, 1 low) | **No known vulnerabilities found** |
 | Production image deps | full frontend tree via nginx image | no npm packages (nginx + static build only) |
 
 ### Findings & remediation
@@ -153,8 +153,8 @@ All responses carry the full header set (verified live):
 | # | Severity | Finding | Fix |
 | --- | --- | --- | --- |
 | 1 | **High** + Moderate | `exifreader` DoS via crafted ICC `mluc` tag ([GHSA-h64w-w9pr-82m4](https://github.com/advisories/GHSA-h64w-w9pr-82m4)) and unbounded metadata decompression ([GHSA-rr89-w3h9-m66j](https://github.com/advisories/GHSA-rr89-w3h9-m66j)). ExifReader parses **untrusted user images**, so this was the most material finding. | Bump `exifreader` `^4.38.1 → ^4.41.0` (patched ≥ 4.39.0). |
-| 2 | Supply-chain | The `shadcn` **CLI** was listed under `dependencies`, pulling a large server-side tree (`hono`, `qs`, `js-yaml`, `@babel/core`, `@modelcontextprotocol/sdk`) into the **production** dependency graph. None of it ships in the browser bundle. | Move `shadcn` to `devDependencies` (still needed at build time for the `shadcn/tailwind.css` import in `globals.css`). |
-| 3 | Moderate/Low | Remaining **dev/build-only** transitive advisories (`hono`, `qs`, `js-yaml`, `@babel/core`, `vite` dev-server `fs.deny` bypass, `launch-editor`, `brace-expansion`, and from `vite-plugin-pwa` 2 → `workbox-build`: `glob` < 14.0.2 and `minimatch` < 11.0.1; later `minimatch` 11.0.6–11.0.9, [GHSA-3924-r96c-gp9w](https://github.com/advisories/GHSA-3924-r96c-gp9w), now pinned to ≥ 11.0.10). | Pin patched versions via `pnpm.overrides` and bump `vite` to `^8.1.4`. |
+| 2 | Supply-chain | The `shadcn` **CLI** was listed under `dependencies`, pulling a large server-side tree (`hono`, `qs`, `js-yaml`, `@babel/core`, `@modelcontextprotocol/sdk`) into the **production** dependency graph. None of it ships in the browser bundle. | Move `shadcn` to `devDependencies` (since then removed from the project entirely; was needed at build time for the `shadcn/tailwind.css` import in `globals.css`). |
+| 3 | Moderate/Low | Remaining **dev/build-only** transitive advisories (`hono`, `qs`, `js-yaml`, `@babel/core`, `vite` dev-server `fs.deny` bypass, `launch-editor`, `brace-expansion`, and from `vite-plugin-pwa` 2 → `workbox-build`: `glob` < 14.0.2 and `minimatch` < 11.0.1; later `minimatch` 11.0.6–11.0.9, [GHSA-3924-r96c-gp9w](https://github.com/advisories/GHSA-3924-r96c-gp9w), now pinned to ≥ 11.0.10). | Pin patched versions via `pnpm.overrides` (since 2026-12-03: `overrides` in `package.json`, bun) and bump `vite` to `^8.1.4`. |
 | 4 | Hardening | Prototype-pollution / unbounded-memory risk when reading `.nata-sort-db.json`. | `sanitizeState`/`safeRecord` (see §4.4). |
 | 5 | Hardening | Folder-name input only blocked a few characters. | `validateFolderName` (see §4.4). |
 | 6 | Hardening | nginx image shipped the whole toolchain and ran as root. | Minimal non-root nginx runtime + hardened compose (see §6). |
@@ -238,7 +238,7 @@ curl -sSD - http://localhost:8080/ -o /dev/null
 - Serve only over HTTPS; consider submitting the domain to the [HSTS preload list](https://hstspreload.org/).
 - Keep the container updated (`docker compose pull && up -d --build`) so dependency patches ship.
 - Do not add cross-origin `<script>`/`connect` sources to the CSP; the app is designed to need none.
-- If you fork, keep `shadcn` in `devDependencies` and retain the `overrides`.
+- If you fork, keep build tools in `devDependencies` and retain the `overrides` in `package.json`.
 
 ---
 

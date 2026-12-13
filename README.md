@@ -261,10 +261,11 @@ Delete its folder, then run `bun run typecheck && bun run check:architecture && 
 
 | Command | Runs |
 | --- | --- |
-| `bun run test` | all Vitest projects (unit + integration) |
+| `bun run test` | all Vitest projects (unit + integration + mcp) |
 | `bun run test:unit` | `src/**/tests/unit-test/**/*.test.ts(x)` |
 | `bun run test:integration` | `src/**/tests/integration-test/**/*.test.ts(x)` |
-| `bun run test:e2e` | Playwright on a production build (`src/**/tests/e2e-test/*.spec.ts`, Chromium) |
+| `bun run test:mcp` | `mcp/tests/**/*.test.ts` (the MCP server) |
+| `bun run test:e2e` | Playwright on a production build (`src/**/tests/e2e-test/*.spec.ts`, Chromium; `*.webkit.spec.ts` on WebKit iPhone 14) |
 | `bun run test:all` | Vitest, then Playwright |
 
 - **Folder picker in E2E:** Playwright can't drive the native folder picker.
@@ -326,8 +327,8 @@ incompatible version is found.
   decodes are bounded/timed-out; the project database is sanitized against
   prototype pollution; folder names are strictly validated.
 - The dependency tree is **audit-clean** (`bun audit` → *No known
-  vulnerabilities found*), and the production image ships only three audited
-  server dependencies.
+  vulnerabilities found*), and the production image contains no npm packages
+  (nginx and static files only).
 - Routing is client-side only: an unknown URL renders an inert not-found page with a link home.
 
 A full security policy, threat model, and audit report is in

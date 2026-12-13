@@ -4,7 +4,7 @@ The design decisions and rationale behind NATA, a 100% client-side photo
 & video sorter that runs entirely in a Chromium browser. This document explains
 *why* the code is shaped the way it is, not just what it does.
 
-Version 2.0.1 · Last updated 2026-07-14 · Status: Living document
+Version 2.8.2 · Last updated 2026-12-13 · Status: Living document
 
 > **Guiding principles.** This document and the codebase follow six code principles — **Clean Code**, **YAGNI**, **DRY**, **KISS**, **Semantic** naming/HTML, and **A11y** (accessibility). Every design decision here is weighed against them: the simplest workable mechanism (KISS), no speculative abstraction (YAGNI), and shared helpers over duplication (DRY). Full definitions: **[PRINCIPLES.md](PRINCIPLES.md)**.
 
@@ -45,7 +45,7 @@ any file ever leaving the machine.
 | G3 | **Chronological review.** | Files are ordered by capture date (EXIF / QuickTime), not by name or filesystem order. |
 | G4 | **Safe file operations.** | Copy is the default; collisions never overwrite; every sort is undoable. |
 | G5 | **Resilient sessions.** | Work survives a reload: state is auto-persisted to a JSON DB *inside* the opened folder. |
-| G6 | **Broad format support.** | Standard raster, RAW (12 vendors), SVG, video, ICO, HEIC — see [`fileFormats.ts`](../src/features/media/config/file-formats.ts). |
+| G6 | **Broad format support.** | Standard raster, RAW (10 vendor groups), SVG, video, ICO, HEIC — see [`file-formats.ts`](../src/features/media/config/file-formats.ts). |
 | G7 | **Installable & offline.** | PWA with a Workbox service worker precaching JS/CSS/HTML/WASM; updates wait for the user (a slim bar under the top bar, Reload / Later); install lives in Settings → About. |
 
 ### 1.2 Constraints
@@ -61,9 +61,10 @@ any file ever leaving the machine.
   'wasm-unsafe-eval'` — no inline scripts, no `eval`. This constrains how the
   service worker is registered and how WASM is loaded (see
   [SECURITY.md](SECURITY.md)).
-- **Single view, no router.** The product is one screen; adding a router would
-  be dead weight. [`main.tsx`](../src/app/main.tsx) normalizes any non-`/` path back
-  to `/`.
+- **One screen, thin routing.** The product is one screen. React Router (see
+  [`routes.ts`](../src/features/sorter/routes.ts)) serves it at `/` and at
+  `/project/:projectId?`, so a refresh can reopen a project; unknown paths show a
+  not-found page.
 - **Top-level, non-recursive scan.** By deliberate scope, only files directly in
   the opened folder are sorted; the destination sub-folders are created inside
   that same folder.
@@ -88,8 +89,8 @@ any file ever leaving the machine.
   load — every fallible subsystem degrades gracefully and returns a safe default.
 - **Untrusted-input mindset for local data too.** The DB file and user-entered
   folder names are treated as untrusted (they live in a folder anyone with write
-  access can tamper with). See [`dbService.ts`](../src/features/sorter/services/project-db.service.ts) and
-  [`safeName.ts`](../src/features/sorter/utils/folder-name.utils.ts).
+  access can tamper with). See [`project-db.service.ts`](../src/features/sorter/services/project-db.service.ts) and
+  [`folder-name.utils.ts`](../src/features/sorter/utils/folder-name.utils.ts).
 - **Stable keys over positional indices.** File *names* — not array positions —
   anchor every persisted relationship.
 - **Serializable state, ephemeral handles.** Anything written to disk holds no
@@ -109,7 +110,7 @@ Uploading photos to sort them is a privacy and bandwidth non-starter, and it
 would require a server, storage, and a trust relationship.
 
 **Decision.** Process everything in the browser via the File System Access API.
-The only server that exists is a tiny static file host (see [ADR-12](#adr-12--single-container-nginx-configured-in-the-dockerfile-node-24-build-stage-only))
+The only server that exists is a tiny static file host (see [ADR-12](#adr-12--single-container-nginx-configured-in-the-dockerfile-bun-build-stage-only))
 that ships the app bundle and never receives user files.
 
 **Rationale.**
@@ -140,12 +141,14 @@ current index, folders, the sort mapping, move mode, the operation log, an undo
 stack, RAW preview URLs, decode/metadata queues, and a set of directory handles.
 
 **Decision.** Concentrate all of it in a single controller hook,
-[`useFileSystem.ts`](../src/features/sorter/hooks/useFileSystem.ts) (~860 lines), which owns state
+[`useFileSystem.ts`](../src/features/sorter/hooks/useFileSystem.ts) (~2,000 lines), which owns state
 via `useState`, side-effect-only data via `useRef`, and orchestration via
-`useEffect`/`useCallback`. [`App.tsx`](../src/app/App.tsx) is a thin composition layer
-that wires the hook's outputs into presentational components. The *only* global
-store is [`statusStore.ts`](../src/shared/stores/status.store.ts) (Zustand), used
-exclusively for transient toast notifications.
+`useEffect`/`useCallback`. [`SorterPage.tsx`](../src/features/sorter/pages/SorterPage.tsx) and
+`EditorView.tsx` are a thin composition layer that wires the hook's outputs into
+presentational components. The global Zustand stores in
+[`src/shared/stores`](../src/shared/stores) hold only cross-cutting UI state
+(toasts in [`status.store.ts`](../src/shared/stores/status.store.ts), view mode,
+settings dialog, PWA update, MCP, save activity), never the sort state.
 
 **Rationale.**
 - The state is genuinely *local to one feature* — there is one view and one
@@ -164,11 +167,12 @@ exclusively for transient toast notifications.
   (`FileSystemHook`).
 - *`useReducer`* — rejected: many transitions are async and touch refs/handles;
   a reducer would fragment the async orchestration awkwardly.
-- *React Context provider* — unnecessary; the single consumer is `App`.
+- *React Context provider* — unnecessary; the single consumer is the sorter page.
 
-**Trade-offs.** The hook is large and centralizes a lot. Mitigated by pure,
-top-level file helpers (`fileExists`, `getUniqueFileName`, `writeFileTo`,
-`moveFileHandle`) that are trivially testable in isolation, and by pushing
+**Trade-offs.** The hook is large and centralizes a lot. Mitigated by pure
+file helpers in [`file-ops.utils.ts`](../src/features/sorter/utils/file-ops.utils.ts)
+(`getUniqueFileName`, `writeFileTo`, `moveFileHandle`, `applyAssign`) that are
+trivially testable in isolation, and by pushing
 DB/EXIF/RAW logic into services. See [TDD.md](TDD.md) for how the pure helpers
 are unit-tested apart from React.
 
@@ -203,7 +207,7 @@ export interface SortedMapping {
 **Alternatives considered.**
 - *Index-based keys* — rejected: breaks the moment the list re-sorts or a file is
   removed; the DB `2.0` schema bump exists precisely to move away from this
-  (see the `DB_VERSION` comment in [`dbService.ts`](../src/features/sorter/services/project-db.service.ts)).
+  (see the `DB_VERSION` comment in [`project-db.service.ts`](../src/features/sorter/services/project-db.service.ts)).
 - *Content hash keys* — rejected: hashing every file on open is expensive and
   unnecessary for a single-folder, name-unique namespace.
 
@@ -265,7 +269,7 @@ Concurrent read-modify-writes interleave and silently drop updates
 (last-writer-wins on a stale read).
 
 **Decision.** Funnel **all** DB writes through one serialized promise chain in
-[`dbService.ts`](../src/features/sorter/services/project-db.service.ts). Every public DB function wraps its
+[`project-db.service.ts`](../src/features/sorter/services/project-db.service.ts). Every public DB function wraps its
 body in `enqueue()`.
 
 ```ts
@@ -309,7 +313,7 @@ shipped version — flaky (see [ADR-9](#adr-9--the-libraw-worker-patch)). But
 almost every camera embeds a full- or near-full-resolution JPEG preview inside
 the RAW.
 
-**Decision.** In [`rawDecoder.ts`](../src/features/media/services/raw-decoder.service.ts), prefer the
+**Decision.** In [`raw-decoder.service.ts`](../src/features/media/services/raw-decoder.service.ts), prefer the
 **largest embedded JPEG preview**; only fall back to a full libraw decode when no
 *sharp* preview (≥ `SHARP_PREVIEW_MIN_WIDTH` = 800 px) exists, and skip the full
 decode entirely for files over `MAX_FULL_DECODE_BYTES` (80 MB).
@@ -355,7 +359,7 @@ files chronologically. Reading every full file up front would be prohibitively
 slow and memory-heavy.
 
 **Decision.** Extract metadata in three tiers:
-1. **Header-only reads.** [`exifService.ts`](../src/features/media/services/metadata.service.ts) reads
+1. **Header-only reads.** [`metadata.service.ts`](../src/features/media/services/metadata.service.ts) reads
    only the first `MAX_HEADER_BYTES` (2 MB) of images before parsing with
    ExifReader; video uses a chunked reader.
 2. **On-open capture-date pass, bounded-concurrency.** `loadDirectory` runs up to
@@ -428,14 +432,15 @@ adds code; the payoff is a flat memory profile.
 
 ### ADR-9 — The libraw worker patch
 
-**Context.** `libraw-wasm` (through at least 1.4.0) ships a broken worker message
+**Context.** `libraw-wasm` (through at least 1.4.0; the project now depends on `^1.6.0`, which
+reworked its worker handling, while the patch is still applied) ships a broken worker message
 handler: on a worker error it reads the promise rejecter from `.throw`, but the
 value is stored under `.error`. The mismatch throws *"n is not a function"* inside
 `onmessage` and leaves the decode promise **pending forever** — the RAW spinner
 hangs indefinitely.
 
 **Decision.** Monkey-patch each `LibRaw` instance's worker at construction time in
-[`rawDecoder.ts`](../src/features/media/services/raw-decoder.service.ts) via `patchLibRawWorker()`,
+[`raw-decoder.service.ts`](../src/features/media/services/raw-decoder.service.ts) via `patchLibRawWorker()`,
 re-binding `onmessage`/`onerror` to settle the pending promise correctly, and
 layer three more guards on top: a 20 s `withTimeout`, an all-white-output
 sanity check, and `worker.terminate()` in a `finally` so decoding many RAWs
@@ -499,7 +504,7 @@ outcome.
 
 ---
 
-### ADR-11 — Single-container Node/helmet static server (nginx removed) — SUPERSEDED by [ADR-12](#adr-12--single-container-nginx-configured-in-the-dockerfile-node-24-build-stage-only)
+### ADR-11 — Single-container Node/helmet static server (nginx removed) — SUPERSEDED by [ADR-12](#adr-12--single-container-nginx-configured-in-the-dockerfile-bun-build-stage-only)
 
 > **SUPERSEDED.** Kept for history. `server/` has been deleted and nginx is back, configured inside the `Dockerfile`.
 
@@ -538,7 +543,7 @@ container is hardened at the compose layer (read-only rootfs + tmpfs, `cap_drop:
 ALL`, `no-new-privileges`, `init: true`, CPU/memory limits, log rotation). Details
 in [SECURITY.md](SECURITY.md).
 
-### ADR-12 — Single-container nginx configured in the Dockerfile (Node 24 build stage only)
+### ADR-12 — Single-container nginx configured in the Dockerfile (bun build stage only)
 
 **Context.** ADR-11 replaced nginx with a small Express + helmet server. That added
 a second dependency tree (`server/package.json`, its own lockfile) and a `server-deps`
@@ -549,8 +554,8 @@ image stage, and Node appeared in three `FROM` lines (`node:22-slim`, twice
 `nginxinc/nginx-unprivileged:stable-alpine` image. The whole nginx config (security
 headers, `$cache_control` map, SPA fallback, 405 for non-GET/HEAD, `/healthz`) is a
 heredoc in the [`Dockerfile`](../Dockerfile), so the repo's only deploy files are
-`Dockerfile` and `docker-compose.yml`. Node appears **once**: the build stage on
-`node:24-alpine` with pnpm 12.8.1 via corepack. `server/` is deleted.
+`Dockerfile` and `docker-compose.yml`. The only other stage is the build stage on
+`oven/bun:1.4.5-alpine` (no Node image; `bun run --bun build`). `server/` is deleted.
 
 **Rationale.**
 - No runtime dependencies to audit: the final image holds nginx and `dist` only.
@@ -577,17 +582,17 @@ HTTPS. `TRUST_PROXY`, `PORT`, `HOST` and `STATIC_DIR` no longer exist.
 | Pattern | Where | Purpose |
 |---------|-------|---------|
 | **Controller Hook** | [`useFileSystem.ts`](../src/features/sorter/hooks/useFileSystem.ts) | One hook owns state + orchestration; components stay presentational. See [ADR-2](#adr-2--hook-as-controller-instead-of-a-heavier-state-library). |
-| **Service layer / Facade** | `services/{dbService,exifService,rawDecoder}.ts` | Encapsulate persistence, metadata, and RAW decode behind narrow, testable APIs. |
+| **Service layer / Facade** | `services/{project-db,metadata,raw-decoder}.service.ts` | Encapsulate persistence, metadata, and RAW decode behind narrow, testable APIs. |
 | **Strategy** | `decodeRawImage` (embedded-first vs. full decode) | Pick the decode strategy by preview availability and file size. |
-| **Registry / Table-driven config** | [`fileFormats.ts`](../src/features/media/config/file-formats.ts) `PHOTO_FORMATS` | Format support is data, not branching logic — extension→config lookup tables. |
-| **Producer/consumer queue** | `writeChain` in dbService; `rawDecodeQueueRef`/`metaQueueRef` in the hook | Serialize writes; dedupe in-flight decode/extract work. |
+| **Registry / Table-driven config** | [`file-formats.ts`](../src/features/media/config/file-formats.ts) `PHOTO_FORMATS` | Format support is data, not branching logic — extension→config lookup tables. |
+| **Producer/consumer queue** | `writeChain` in `project-db.service.ts`; `rawDecodeQueueRef`/`metaQueueRef` in the hook | Serialize writes; dedupe in-flight decode/extract work. |
 | **Command + Memento (undo)** | `UndoEntry` stack + `undoLastOperation` | Each sort records enough to reverse itself; undo replays the inverse operation. |
 | **Guard / Sanitizer** | `sanitizeState`, `safeRecord`, `validateFolderName` | Normalize untrusted input at the boundary; see [SECURITY.md](SECURITY.md). |
 | **Adapter** | `moveFileHandle` | Uses native `handle.move()` when present, else copy-then-delete. |
 | **Debounce** | `persistMetadata` (lodash.debounce, 1500 ms) | Coalesce metadata-cache writes during navigation. |
 | **Bounded concurrency (worker pool)** | capture-date pass in `loadDirectory` | Up to 8 cooperating async workers sharing a cursor. |
-| **Observer store** | [`statusStore.ts`](../src/shared/stores/status.store.ts) (Zustand) | Transient toasts triggerable from outside React. |
-| **Error Boundary** | `ErrorBoundary` in [`main.tsx`](../src/app/main.tsx) | Contain render-time crashes below the theme provider. |
+| **Observer store** | [`status.store.ts`](../src/shared/stores/status.store.ts) (Zustand) | Transient toasts triggerable from outside React. |
+| **Error Boundary** | `GlobalErrorBoundary` in [`AppProviders.tsx`](../src/app/providers/AppProviders.tsx) | Contain render-time crashes below the theme provider. |
 
 ---
 
@@ -816,10 +821,11 @@ the app or block the user:
   (`validFolderIds` filter), keeping state consistent with the filesystem.
 - **Preview decode retry.** An `<img>` that fails its first decode triggers
   `recreatePreviewUrl` to mint a fresh object URL and retry.
-- **Render crashes are contained.** The `ErrorBoundary` in `main.tsx` catches
-  render-time exceptions below the theme provider.
+- **Render crashes are contained.** The `GlobalErrorBoundary` in `AppProviders.tsx`
+  catches render-time exceptions of everything below it, and each route has its own
+  error boundary.
 - **Browser capability check.** Missing `showDirectoryPicker` yields a clear
-  Indonesian error telling the user to use Chrome/Edge/Opera, instead of a
+  localized error telling the user to use Chrome/Edge/Opera, instead of a
   cryptic `undefined` failure.
 - **User-cancelled picker is not an error.** `AbortError` from the directory
   picker is swallowed silently.
@@ -829,7 +835,7 @@ the app or block the user:
 ## 8. Extensibility: adding a new format
 
 Format support is **table-driven** — the registry
-[`fileFormats.ts`](../src/features/media/config/file-formats.ts) is the single place to extend.
+[`file-formats.ts`](../src/features/media/config/file-formats.ts) is the single place to extend.
 
 **To add a format:**
 1. Add an entry to `PHOTO_FORMATS` with its `extensions`, optional `mimeTypes`,
