@@ -57,9 +57,9 @@ user's own file handles.
 | **Installable & offline** | A PWA with a precaching service worker: install it, then keep sorting with no network. |
 | **Hardened by default** | Strict Content-Security-Policy, cross-origin isolation, and a defense-in-depth server and container (see [SECURITY.md](SECURITY.md)). |
 
-### Current state (2.8.2; first written at v2.0.1)
+### Current state (2.8.3; first written at v2.0.1)
 
-The product was a **single-view application** (no router; since 2.3.0 a thin React Router with `/` and `/project/:projectId?`, and since 2.8.0 a shared catalog, grid view, and an MCP server; current release 2.8.2) that is
+The product was a **single-view application** (no router; since 2.3.0 a thin React Router with `/` and `/project/:projectId?`, and since 2.8.0 a shared catalog, grid view, and an MCP server; current release 2.8.3) that is
 feature-complete for its core triage workflow. Version 2.0 introduced
 chronological ordering, undo, PWA/offline support, lazy cached metadata, and
 collision-safe file operations; version 2.0.1 hardened the RAW-preview pipeline

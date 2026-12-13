@@ -65,7 +65,7 @@ let writeChain: Promise<unknown> = Promise.resolve()
 let readOnlyFor: FileSystemDirectoryHandle | null = null
 
 // When NATA last read or wrote each project's database file (its `lastModified`), to tell a change made outside NATA
-// (another app, a text editor, Claude Code without the tab) from NATA's own writes.
+// (another app, a text editor, an AI agent without the tab) from NATA's own writes.
 const seenModified = new WeakMap<FileSystemDirectoryHandle, number>()
 
 // While the "Project changed outside NATA" banner is up, nothing is saved on its own (the metadata cache and the

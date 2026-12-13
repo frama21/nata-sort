@@ -1,4 +1,4 @@
-// The tab's end of the Claude Code bridge (design-system/foundations/Mcp.mdx). Loaded only when the user turns the
+// The tab's end of the AI agent (MCP) bridge (design-system/foundations/Mcp.mdx). Loaded only when the user turns the
 // bridge on in Settings, so nothing here costs anything otherwise. It connects to the local MCP server over
 // WebSocket, says hello with the open project, and runs the server's calls one at a time through `runCall`.
 import {
@@ -19,7 +19,7 @@ export interface BridgeOptions {
   /** The project folder, for the audit log; null without a project. */
   root: () => FileSystemDirectoryHandle | null
   onStatus: (status: McpStatus) => void
-  /** The server answered: Claude Code is connected. */
+  /** The server answered: an AI agent is connected. */
   onConnected: () => void
   /** A connection that was up has ended (not for a failed attempt). */
   onDisconnected: () => void
@@ -87,7 +87,7 @@ export const startBridge = (opts: BridgeOptions): BridgeHandle => {
           ? { code: err.code, message: err.message }
           : { code: "FAILED", message: err instanceof Error ? err.message : "Unknown error" }
     }
-    // Logged before answering, so the log is complete as soon as Claude sees the result.
+    // Logged before answering, so the log is complete as soon as the agent sees the result.
     const root = opts.root()
     if (root)
       await appendAudit(root, {

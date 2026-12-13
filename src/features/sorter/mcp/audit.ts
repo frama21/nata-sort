@@ -1,4 +1,4 @@
-// The audit log of what Claude Code did through the bridge: `.nata-sort-mcp-log.jsonl` in the project folder, one
+// The audit log of what the AI agent did through the bridge: `.nata-sort-mcp-log.jsonl` in the project folder, one
 // JSON line per call, the last 1,000 kept (design-system/foundations/Mcp.mdx, "Log audit").
 
 const LOG_FILENAME = ".nata-sort-mcp-log.jsonl"

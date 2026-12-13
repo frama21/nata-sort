@@ -2,12 +2,19 @@
 
 All notable changes to this project are documented in this file.
 
-## [2.8.2] - 2026-12-13
+## [2.8.3] - 2026-12-13
 
 ### Added
 
 - Apache License 2.0: `LICENSE`, `NOTICE` (copyright, the brand names and logos excluded, and the third-party components that need their own note: LibRaw under LGPL 2.1, MediaInfoLib, ExifReader under MPL 2.0, the Inter font under OFL 1.1, Lucide, class-variance-authority), and `"license": "Apache-2.0"` in `package.json`. The build writes the bundled packages' licenses to `dist/THIRD-PARTY-LICENSES.md` and ships `LICENSE` and `NOTICE` with the app; the MCP package (`dist/mcp`) carries all three and declares its license.
 - `CONTRIBUTING.md`: setup, branches and commits, the code rules, tests, the pull-request checklist, releases and security reports. The README links it and was brought up to date (language and theme in Settings, the full shortcut list, dev port 5174 for MCP, `connect-src`, how state is stored, folder layout). Its MCP section now matches Settings > MCP: "Using with an AI agent" for any MCP agent, the copied `npx` config needs no install, the switch is "Allow AI agents to control NATA", and the server needs Node 24. SECURITY, ARCHITECTURE and PRINCIPLES call it the AI-agent (MCP) bridge.
+- Settings > MCP lists the config formats some AI agents read instead of `mcpServers`, each folded in its own section with a copy button: VS Code (`.vscode/mcp.json`, `servers`) and Codex CLI (`~/.codex/config.toml`). They follow the port like the main config. A small `AccordionSection` primitive (design-system Accordion) folds them.
+
+### Changed
+
+- MCP wording is universal: the README section is "Using with an AI agent (MCP)", with the other agents' formats and the development setup in expandable blocks, and the code comments say "AI agent" instead of naming one product. The suite guide copy in `design-system/` is synced.
+
+## [2.8.2] - 2026-12-13
 
 ### Changed
 

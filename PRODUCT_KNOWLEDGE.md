@@ -4,8 +4,8 @@
 
 |                    |                                                                                                                                  |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| **Versi produk**   | 2.8.2 (rilis 2026-12-13)                                                                                                      |
-| **Snapshot kode**  | Branch `develop`, 2026-12-13, versi 2.8.2                                                                                                   |
+| **Versi produk**   | 2.8.3 (rilis 2026-12-13)                                                                                                      |
+| **Snapshot kode**  | Branch `develop`, 2026-12-13, versi 2.8.3                                                                                                   |
 | **Sumber utama**   | Kode di `src/`, `package.json`, `vite.config.ts`, `Dockerfile`, `docker-compose.yml`, `firebase.json`, `mcp/`, `scripts/` |
 | **Sumber sekunder**| `README.md`, `CHANGELOG.md`, `docs/*.md` (berlabel v2.0.1, sebagian usang — lihat [Bagian 21](#21-ketidakkonsistenan-dokumen-vs-kode)) |
 | **Pembaca**        | Tim produk, engineer baru, QA, support, dan stakeholder non-teknis                                                               |
@@ -823,7 +823,7 @@ Antarmuka dwibahasa (Inggris default, Indonesia) lewat i18next; semua string dar
 
 ## 16. Tech stack dan dependensi
 
-Versi dari `package.json` aktual (2.8.2). Node `>=22.23.4`, bun `>=1.4.5` (`packageManager: bun@1.4.5`). Paket `nata-sort` v2.8.2, ESM, `private: true`.
+Versi dari `package.json` aktual (2.8.3). Node `>=22.23.4`, bun `>=1.4.5` (`packageManager: bun@1.4.5`). Paket `nata-sort` v2.8.3, ESM, `private: true`.
 
 **Runtime**
 
@@ -923,9 +923,10 @@ Semua item wajib mempertahankan "tanpa upload, tanpa telemetri, local-first".
 | **2.7.0**      | 2026-10-24             | **Redesign "Calm Light"**: token netral + aksen teal NATA, Inter Variable, shell 3 panel + status bar, toast, sheet di mobile, mark/ikon baru, `check:contrast`, dialog keluar halaman in-app, `tw-animate-css` dihapus. Rename ke **NATA / `nata-sort`** (paket, server, Docker, tag log; kunci tema → `nata-sort-theme`). File state kini `.nata-sort-db.json` (sebelumnya `nata-photo-db.json`; `nata-photo-db.json` dan `photo-sorter-db.json` lama dibaca otomatis lalu disimpan ulang). Arsitektur berbasis fitur + route discovery menggantikan FSD, primitive UI in-house tanpa Radix, i18n untuk Help/route, perbaikan layout mobile, suite tes |
 | **2.8.0**      | 2026-11-29             | **Rilis suite:** katalog bersama `.creative-suite.json` (rating, label, flag, koleksi folder), `FilterBar`, server MCP + jembatan WebSocket (Pengaturan > MCP), dialog Suite workflow, URL proyek `/project/<id>`, grid/filmstrip divirtualisasi, pintasan folder bisa diganti, Base UI + panduan `design-system/`, oxlint menggantikan ESLint, TypeScript 7; backup DB tak terbaca, hapus folder hanya membersihkan file NATA |
 | 2.8.1          | 2026-12-04             | Package manager pnpm → **bun 1.4.5+** (`bun.lock`, `overrides` dan `trustedDependencies` di `package.json`, Docker build bun-only); chunk react/router/i18n terpisah (entry 646 → 269 kB); perbaikan `docker build`; pin `cross-spawn` |
-| 2.8.2          | 2026-12-13             | Lisensi Apache 2.0 (`LICENSE`, `NOTICE`, `THIRD-PARTY-LICENSES.md` dari build) dan `CONTRIBUTING.md`; string UI pindah ke `locales/{en,id}.json` di samping kode (`src/shared/i18n` dihapus; `src/app/i18n` mendaftarkan semuanya); bulan pada tanggal mengikuti bahasa UI; perbaikan tombol Undo/Belum disortir dan chip filter di sentuh; pin `minimatch` (`bun audit` bersih) |
+| 2.8.3          | 2026-12-13             | Lisensi Apache 2.0 (`LICENSE`, `NOTICE`, `THIRD-PARTY-LICENSES.md` dari build) dan `CONTRIBUTING.md`; Settings > MCP menampilkan format config agent lain (VS Code, Codex CLI) dalam expansion; teks MCP universal "AI agent" |
+| 2.8.2          | 2026-12-13             | String UI pindah ke `locales/{en,id}.json` di samping kode (`src/shared/i18n` dihapus; `src/app/i18n` mendaftarkan semuanya); bulan pada tanggal mengikuti bahasa UI; perbaikan tombol Undo/Belum disortir dan chip filter di sentuh; pin `minimatch` (`bun audit` bersih) |
 
-Skema DB tetap `"2.0"` sepanjang 2.0 → 2.8. Tag git `v2.8.1`/`v2.8.2` belum dibuat.
+Skema DB tetap `"2.0"` sepanjang 2.0 → 2.8. Tag git `v2.8.1`/`v2.8.2`/`v2.8.3` belum dibuat.
 
 ---
 
@@ -984,7 +985,7 @@ Skema DB tetap `"2.0"` sepanjang 2.0 → 2.8. Tag git `v2.8.1`/`v2.8.2` belum di
 | 21  | PRD internal               | G6 "tanpa instalasi" vs PWA yang dapat dipasang; exifreader "4.39.0" vs pin ^4.41.0                                            | Instal PWA bersifat opsional; versi terpasang jauh lebih baru                                                      | Perjelas redaksi                                                        |
 | 22  | DESIGN.md vs UI-Design.md  | `DESIGN.md` adalah dokumen desain perangkat lunak/ADR                                                                         | Desain visual ada di `UI-Design.md`                                                                                | Tambahkan indeks `docs/`                                                |
 
-> Catatan lama "working tree mid-rename" (snapshot 2026-10-24): OBSOLETE; snapshot ini diambil dari branch `develop` pada 2.8.2.
+> Catatan lama "working tree mid-rename" (snapshot 2026-10-24): OBSOLETE; snapshot ini diambil dari branch `develop` pada 2.8.3.
 
 ---
 

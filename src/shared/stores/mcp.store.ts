@@ -2,7 +2,7 @@ import { create } from "zustand"
 
 import { MCP_BRIDGE_PORTS } from "../../../design-system/lib/mcp-bridge"
 
-/** Where the Claude Code bridge stands (design-system/components/SettingsDialog, "Claude Code"). */
+/** Where the AI agent bridge stands (design-system/components/SettingsDialog, "MCP"). */
 export type McpStatus = "off" | "waiting" | "connected" | "other-tab"
 
 export const DEFAULT_MCP_PORT = MCP_BRIDGE_PORTS["nata-sort"]
@@ -44,7 +44,7 @@ const save = (s: Pick<McpState, "enabled" | "port">) => {
   }
 }
 
-/** Settings for Claude Code (MCP) and the bridge's live status; the bridge itself is in `features/sorter/mcp`. */
+/** Settings for the AI agent (MCP) and the bridge's live status; the bridge itself is in `features/sorter/mcp`. */
 export const useMcpStore = create<McpState>(set => ({
   ...load(),
   status: "off",

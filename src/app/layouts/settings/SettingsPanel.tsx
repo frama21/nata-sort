@@ -57,7 +57,7 @@ export const SettingsPanel = ({
 }) => {
   const { t } = useTranslation()
   const sideBySide = useMediaQuery("(min-width: 640px)") // the tab list sits beside the content
-  // Claude Code needs a computer with a mouse or trackpad: the section is not offered on a phone.
+  // The AI agent bridge needs a computer with a mouse or trackpad: the section is not offered on a phone.
   const tabs: readonly SettingsTab[] = useMediaQuery("(pointer: fine)") ? TABS : TABS.filter(id => id !== "claude")
   const requestedTab = useSettingsDialog(s => s.tab)
   const setRemembered = useSettingsDialog(s => s.setTab)
