@@ -1,5 +1,6 @@
 /* oxlint-disable typescript/no-explicit-any */
 import ExifReader from "exifreader"
+import i18n from "i18next"
 import mediaInfoFactory from "mediainfo.js"
 
 import type { PhotoMetadata } from "../types/media.types"
@@ -272,8 +273,8 @@ export const parseCaptureDate = (dateStr: string | undefined): number | null => 
 
 const formatDayObject = (dateObj: Date): string => {
   const day = String(dateObj.getDate()).padStart(2, "0")
-  // Gunakan "id-ID" untuk bahasa Indonesia, ganti "en-US" untuk bahasa Inggris
-  const month = dateObj.toLocaleString("id-ID", { month: "short" })
+  // Month name in the UI language ("Dec" in English, "Des" in Indonesian).
+  const month = dateObj.toLocaleString(i18n.resolvedLanguage ?? "en", { month: "short" })
   return `${day} ${month}, ${dateObj.getFullYear()}`
 }
 

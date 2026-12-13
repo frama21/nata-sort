@@ -1,3 +1,4 @@
+import i18n from "i18next"
 import { describe, expect, it } from "vitest"
 
 import {
@@ -62,6 +63,16 @@ describe("formatters", () => {
 describe("formatDay", () => {
   it("shows the date only, like Photo info without the time", () => {
     expect(formatDay(new Date(2026, 10, 15, 18, 3).getTime())).toBe("15 Nov, 2026")
+  })
+  it("names the month in the UI language", async () => {
+    const dec = new Date(2026, 11, 13).getTime()
+    expect(formatDay(dec)).toBe("13 Dec, 2026")
+    await i18n.changeLanguage("id")
+    try {
+      expect(formatDay(dec)).toBe("13 Des, 2026")
+    } finally {
+      await i18n.changeLanguage("en")
+    }
   })
   it("shows a dash when unknown", () => {
     expect(formatDay(undefined)).toBe("-")

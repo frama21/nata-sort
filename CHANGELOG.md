@@ -8,6 +8,16 @@ All notable changes to this project are documented in this file.
 
 - UI strings moved from the two tables in `src/shared/i18n/language/` into a `locales/{en,id}.json` next to the code that uses them (`features/sorter/components/locales`, `app/layouts/locales`, `shared/components/locales`, …). `src/app/i18n` globs every `locales/` folder and registers it, and the i18next options moved to `src/app/config/i18n.config.ts`; `src/shared/i18n` is gone. No key changed.
 
+### Fixed
+
+- Dates in Photo info and the catalog dialog name the month in the UI language ("13 Dec, 2026"); the month was always Indonesian ("Des").
+- The Undo and Unsorted buttons under the sort folders are text only, as in the design system: in Indonesian, "Belum disortir" with an icon overflowed the 240 px panel.
+- On touch screens the filter chips (44 px there) are no longer clipped by the 40 px filter row.
+
+### Security
+
+- `minimatch` (via `vite-plugin-pwa` → `workbox-build` → `glob`, build-time only) is pinned to `>=11.0.10` through `overrides` for GHSA-3924-r96c-gp9w, so `bun audit` is clean again.
+
 ## [2.8.1] - 2026-12-04
 
 ### Changed

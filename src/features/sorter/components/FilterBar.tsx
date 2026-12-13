@@ -109,7 +109,7 @@ export const FilterBar = ({
       aria-label={t("filter.aria")}
       data-slot="filter-bar"
       className={cn(
-        "flex h-10 shrink-0 items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+        "flex min-h-10 shrink-0 items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
         className
       )}
     >
