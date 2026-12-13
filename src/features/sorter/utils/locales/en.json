@@ -1,0 +1,10 @@
+{
+  "folderName.empty": "Folder name cannot be empty",
+  "folderName.invalid": "Invalid folder name",
+  "folderName.tooLong": "Folder name can be at most {max} characters",
+  "folderName.illegalChars": "Folder name can’t contain \\ / : * ? \" < > | or control characters",
+  "folderName.reserved": "\"{name}\" is a system-reserved name",
+  "folderName.trailing": "Folder name cannot end with a dot or space",
+  "shortcut.oneChar": "A shortcut must be a single letter or number",
+  "shortcut.clash": "The \"{key}\" key is already used by folder \"{name}\""
+}

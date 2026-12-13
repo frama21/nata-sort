@@ -1,0 +1,6 @@
+{
+  "error.title": "Terjadi kesalahan",
+  "error.description": "Aplikasi mengalami error tak terduga.",
+  "error.retry": "Coba lagi",
+  "error.reload": "Muat ulang"
+}

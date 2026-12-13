@@ -3,7 +3,7 @@ import { Component, type ErrorInfo, type ReactNode } from "react"
 import { Button } from "@/shared/components/ui/button"
 import { EmptyState } from "@/shared/components/ui/empty-state"
 import { AlertTriangleIcon } from "lucide-react"
-import { t } from "@/shared/i18n"
+import { t } from "i18next"
 
 interface ErrorBoundaryProps {
   children: ReactNode

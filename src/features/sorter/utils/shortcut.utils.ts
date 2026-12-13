@@ -1,4 +1,4 @@
-import { t } from "@/shared/i18n"
+import { t } from "i18next"
 import { RESERVED_SHORTCUT_KEYS } from "../constants/sorter.constants"
 import type { SortFolder } from "../types/sorter.types"
 

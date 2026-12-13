@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react"
 import { useTranslation } from "react-i18next"
-import { Plus, Trash2, FolderOpen, Scissors, Copy, Undo2, SkipForward, Keyboard, Palette } from "lucide-react"
+import { Plus, Trash2, FolderOpen, Scissors, Copy, Keyboard, Palette } from "lucide-react"
 
 import { PanelSection } from "@/shared/components/ui/panel-section"
 import { ConfirmDialog } from "@/shared/components/ui/confirm-dialog"
@@ -281,12 +281,11 @@ export const FolderManager = ({
 
         {/* Quick actions */}
         <div className="flex flex-row gap-2 border-t border-border pt-4">
-          <Button size="small" className="min-w-0 flex-1 px-2" disabled={!canUndo} onClick={onUndo}>
-            <Undo2 className="w-3.5 h-3.5" />
+          {/* Text only, as in the design system: with icons "Belum disortir" overflows the 240 px panel. */}
+          <Button size="small" className="min-w-0 flex-1" disabled={!canUndo} onClick={onUndo}>
             {t("common.undo")}
           </Button>
-          <Button size="small" className="min-w-0 flex-1 px-2" onClick={onJumpUnsorted}>
-            <SkipForward className="w-3.5 h-3.5" />
+          <Button size="small" className="min-w-0 flex-1" onClick={onJumpUnsorted}>
             {t("folder.jumpUnsorted")}
           </Button>
         </div>

@@ -1,0 +1,8 @@
+{
+  "route.notFound.title": "Page not found",
+  "route.notFound.description": "This address is not available in the app.",
+  "route.backHome": "Back to home",
+  "route.error.title": "This page hit an error",
+  "route.error.fallback": "The page failed to load.",
+  "route.reload": "Reload"
+}

@@ -18,7 +18,7 @@ the [File System Access API](https://developer.mozilla.org/en-US/docs/Web/API/Fi
   Click a folder's badge and press any key to rebind it (arrows, `Space`, `U`,
   `Esc`, and keys used by another folder are refused).
 - **English & Indonesian UI** — a navbar toggle switches language; the choice is
-  remembered on the device. Strings live in `src/shared/i18n/language/{en,id}.json`.
+  remembered on the device. Strings live in a `locales/{en,id}.json` next to the code that uses them.
 - **Copy or Cut mode** — duplicate into the target folder, or move it there.
 - **Filmstrip & grid view** — a thumbnail strip under the viewer and a
   toggleable responsive grid (with RAW previews), both showing sort status.
@@ -172,11 +172,11 @@ tests, so you can change or delete it mostly inside its own folder.
 
 ```text
 src/
-├── app/        # composition: providers, router + route discovery, layout, error boundary, styles
+├── app/        # composition: providers, router + route discovery, layout, error boundary, styles, i18n setup
 ├── features/
 │   ├── sorter/ # the sorting workspace (route "/"): controller hook, components, project DB
 │   └── media/  # format registry, metadata extraction, RAW decoding (no routes, public API in index.ts)
-├── shared/     # business-agnostic building blocks: UI primitives, i18n, status toasts, cn(), route types
+├── shared/     # business-agnostic building blocks: UI primitives, status toasts, cn(), route types
 └── test/       # global test setup and test doubles (in-memory File System Access handles)
 design-system/  # suite guide copied by the sync script; reference only, never imported (see Documentation)
 ```

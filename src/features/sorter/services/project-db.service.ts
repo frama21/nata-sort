@@ -1,6 +1,6 @@
 import { addStatus, clearStatus } from "@/shared/stores/status.store"
 import { beginSave, endSave } from "@/shared/stores/save.store"
-import { t } from "@/shared/i18n"
+import { t } from "i18next"
 
 import type { PhotoMetadata } from "@/features/media"
 import { normalizeFolderColor } from "../constants/sorter.constants"
