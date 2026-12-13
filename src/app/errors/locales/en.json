@@ -1,0 +1,6 @@
+{
+  "error.title": "Something went wrong",
+  "error.description": "The app hit an unexpected error.",
+  "error.retry": "Try again",
+  "error.reload": "Reload"
+}

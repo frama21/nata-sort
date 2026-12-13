@@ -1,0 +1,12 @@
+{
+  "toast.dbSaveFailed": "Failed to save data",
+  "toast.dbFoldersFailed": "Failed to update folders",
+  "toast.dbModeFailed": "Failed to update mode",
+  "toast.dbCreated": "New project database created",
+  "toast.dbKept": "The unreadable file was kept as {name}",
+  "toast.dbCorrupt": "Database corrupt, rebuilt",
+  "toast.dbInvalid": "Invalid database format, rebuilt",
+  "toast.dbIncompatible": "Database version {version} incompatible, rebuilt",
+  "toast.dbNewer": "The project database is from a newer version of NATA, so NATA will not change it or save progress here. Reload the app to update.",
+  "toast.dbNotBackedUp": "The unreadable project database could not be backed up, so NATA will not replace it or save progress here."
+}

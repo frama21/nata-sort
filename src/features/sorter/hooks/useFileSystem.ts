@@ -34,7 +34,7 @@ import type {
 
 import { useSaveStore } from "@/shared/stores/save.store"
 import { addStatus, clearStatus } from "@/shared/stores/status.store"
-import { t } from "@/shared/i18n"
+import { t } from "i18next"
 import { haptic } from "@/shared/lib/haptics"
 import { validateFolderName } from "../utils/folder-name.utils"
 import { dropPhotoUrl, revokeAllPhotoUrls } from "../utils/photo-url.utils"

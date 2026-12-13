@@ -1,7 +1,7 @@
 import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
 import "./styles/globals.css"
-import "@/shared/i18n" // initialize i18next (side-effectful) before first render
+import "@/app/i18n" // initialize i18next (side-effectful) before first render
 import { registerPwa } from "@/shared/stores/pwa.store"
 import { App } from "./App"
 

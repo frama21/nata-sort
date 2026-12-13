@@ -1,0 +1,10 @@
+{
+  "folderName.empty": "Nama folder tidak boleh kosong",
+  "folderName.invalid": "Nama folder tidak valid",
+  "folderName.tooLong": "Nama folder maksimal {max} karakter",
+  "folderName.illegalChars": "Nama folder tidak boleh mengandung \\ / : * ? \" < > | atau karakter kontrol",
+  "folderName.reserved": "\"{name}\" adalah nama yang dicadangkan sistem",
+  "folderName.trailing": "Nama folder tidak boleh diakhiri dengan titik atau spasi",
+  "shortcut.oneChar": "Pintasan harus satu huruf atau angka",
+  "shortcut.clash": "Tombol \"{key}\" sudah dipakai folder \"{name}\""
+}

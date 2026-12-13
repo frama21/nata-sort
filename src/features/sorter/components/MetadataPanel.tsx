@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next"
 import { Image, Video } from "lucide-react"
 
 import { PanelSection } from "@/shared/components/ui/panel-section"
-import i18n from "@/shared/i18n"
+import i18n from "i18next"
 
 import type { PhotoFile } from "../types/sorter.types"
 import { formatFileSize, formatDate, formatDuration, formatBitrate, formatTimestamp } from "@/features/media"

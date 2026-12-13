@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file.
 
+## [Unreleased]
+
+### Changed
+
+- UI strings moved from the two tables in `src/shared/i18n/language/` into a `locales/{en,id}.json` next to the code that uses them (`features/sorter/components/locales`, `app/layouts/locales`, `shared/components/locales`, …). `src/app/i18n` globs every `locales/` folder and registers it, and the i18next options moved to `src/app/config/i18n.config.ts`; `src/shared/i18n` is gone. No key changed.
+
 ## [2.8.1] - 2026-12-04
 
 ### Changed

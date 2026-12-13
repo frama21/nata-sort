@@ -1,0 +1,8 @@
+{
+  "route.notFound.title": "Halaman tidak ditemukan",
+  "route.notFound.description": "Alamat ini tidak tersedia di aplikasi.",
+  "route.backHome": "Kembali ke beranda",
+  "route.error.title": "Halaman ini mengalami kesalahan",
+  "route.error.fallback": "Halaman gagal dimuat.",
+  "route.reload": "Muat ulang"
+}

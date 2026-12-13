@@ -1,6 +1,6 @@
 import { create } from "zustand"
 
-import { t } from "@/shared/i18n"
+import { t } from "i18next"
 import { useSaveStore } from "./save.store"
 import { addStatus } from "./status.store"
 

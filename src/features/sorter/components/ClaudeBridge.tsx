@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react"
 
-import { t } from "@/shared/i18n"
+import { t } from "i18next"
 import { useMcpStore } from "@/shared/stores/mcp.store"
 import { addStatus } from "@/shared/stores/status.store"
 

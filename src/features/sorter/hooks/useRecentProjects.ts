@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react"
 
 import { addStatus } from "@/shared/stores/status.store"
-import { t } from "@/shared/i18n"
+import { t } from "i18next"
 
 import { listRecentProjects, removeRecentProject, type RecentProject } from "../services/recent-projects.service"
 

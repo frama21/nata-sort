@@ -86,4 +86,4 @@ Not yet built (from the RONA brief): an in-app "Reduce motion" switch and an acc
 
 ## 7. Voice
 
-English: "you", short and calm. Indonesian: **"kamu"** (not "Anda"), warm everyday words, no slang. Errors say what happened and what to do next. All strings live in `src/shared/i18n/language/{en,id}.json`.
+English: "you", short and calm. Indonesian: **"kamu"** (not "Anda"), warm everyday words, no slang. Errors say what happened and what to do next. Strings live in `locales/{en,id}.json` next to the code that uses them.
