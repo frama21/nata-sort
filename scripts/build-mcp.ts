@@ -27,6 +27,7 @@ await build({
     target: "node24",
     minify: false,
     copyPublicDir: false,
+    license: { fileName: "THIRD-PARTY-LICENSES.md" }, // the bundled dependencies' licenses
     rollupOptions: { output: { format: "esm", entryFileNames: "server.mjs" } }
   }
 })
@@ -34,10 +35,18 @@ await build({
 // `bin` is the suite's shared launcher: it downloads /mcp again on each start and runs `server.mjs` from it,
 // because npx would otherwise keep the first copy forever (design-system/lib/mcp-launcher.mjs).
 copyFileSync(`${root}design-system/lib/mcp-launcher.mjs`, `${pkgDir}/launcher.mjs`)
+for (const file of ["LICENSE", "NOTICE"]) copyFileSync(`${root}${file}`, `${pkgDir}/${file}`)
 writeFileSync(
   `${pkgDir}/package.json`,
   JSON.stringify(
-    { name: "nata-mcp", version, type: "module", bin: { "nata-mcp": "launcher.mjs" }, engines: { node: ">=24" } },
+    {
+      name: "nata-mcp",
+      version,
+      license: "Apache-2.0",
+      type: "module",
+      bin: { "nata-mcp": "launcher.mjs" },
+      engines: { node: ">=24" }
+    },
     null,
     2
   )

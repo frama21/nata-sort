@@ -419,3 +419,11 @@ updated with `node design-system/scripts/sync.ts --only nata-sort`, run from the
 ## Changelog
 
 See [CHANGELOG.md](CHANGELOG.md) for the release history.
+
+## License
+
+Copyright 2026 Fajar Ramdani A. Licensed under the [Apache License 2.0](LICENSE).
+
+The names NATA, RONA and KALA and their logos are not covered by the license. Third-party components and their
+licenses are listed in [NOTICE](NOTICE); every build also writes the full list of bundled packages to
+`THIRD-PARTY-LICENSES.md` (served at `/THIRD-PARTY-LICENSES.md`, and included in the MCP package).

@@ -103,6 +103,13 @@ Versions follow [Semantic Versioning](https://semver.org). A release sets `versi
 `[Unreleased]` into `[x.y.z] - YYYY-MM-DD` in the changelog, and updates the version in the headers of
 `docs/SECURITY.md` and `PRODUCT_KNOWLEDGE.md`.
 
+## License
+
+NATA is licensed under the [Apache License 2.0](LICENSE). By sending a contribution you agree that it is licensed
+under the same terms (section 5 of the license). A new production dependency must have a license compatible with
+Apache 2.0 (MIT, ISC, BSD, Apache 2.0, MPL 2.0 used unmodified); when its license needs more than the
+generated `THIRD-PARTY-LICENSES.md` (for example LGPL code or a font), add it to [NOTICE](NOTICE).
+
 ## Security issues
 
 Do not open a public issue for a vulnerability. Report it privately through

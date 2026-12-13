@@ -1,0 +1,45 @@
+NATA (nata-sort)
+Copyright 2026 Fajar Ramdani A
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+The names "NATA", "RONA" and "KALA" and the logos in docs/brand/ and public/ are not licensed under
+the Apache License (section 6): the license does not grant permission to use them.
+
+-------------------------------------------------------------------------------
+Third-party components
+-------------------------------------------------------------------------------
+
+The built app and the MCP server package bundle open-source packages. Every build writes their
+licenses and copyright notices to THIRD-PARTY-LICENSES.md: dist/THIRD-PARTY-LICENSES.md for the app
+(served at /THIRD-PARTY-LICENSES.md) and THIRD-PARTY-LICENSES.md inside the MCP package (dist/mcp).
+
+The components below need a note of their own, because their license is not MIT/ISC/BSD-style or
+because they contain code that the package's own license does not cover.
+
+* LibRaw (inside libraw-wasm, libraw.wasm and its worker)
+  Copyright LibRaw LLC. Used under the GNU Lesser General Public License 2.1
+  (LibRaw is dual-licensed under LGPL 2.1 or CDDL 1.0).
+  Source: https://www.libraw.org and https://github.com/LibRaw/LibRaw
+  libraw.wasm is shipped as a separate, unmodified file loaded at run time and can be replaced with
+  another build of LibRaw. Build of the WebAssembly module: https://github.com/ybouane/LibRaw-Wasm
+  (libraw-wasm itself is ISC). libraw-wasm also links Little CMS (MIT, Copyright Marti Maria Saguer).
+
+* MediaInfoLib (inside mediainfo.js)
+  Copyright 2002-2016 MediaArea.net SARL. BSD 2-Clause License.
+  Source: https://github.com/MediaArea/MediaInfoLib and https://github.com/buzz/mediainfo.js
+
+* ExifReader
+  Copyright Mattias Wallander. Mozilla Public License 2.0, used unmodified.
+  Source: https://github.com/mattiasw/ExifReader
+
+* Inter (font, via @fontsource-variable/inter)
+  Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter).
+  SIL Open Font License 1.1: https://openfontlicense.org
+
+* Lucide icons (lucide-react)
+  Copyright Lucide Icons and Contributors (ISC); parts derived from Feather,
+  Copyright 2013-present Cole Bemis (MIT).
+
+* class-variance-authority
+  Copyright Joe Bell. Apache License 2.0. It ships no NOTICE file of its own.
