@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file.
 
+## [Unreleased]
+
+### Added
+
+- `CONTRIBUTING.md`: setup, branches and commits, the code rules, tests, the pull-request checklist, releases and security reports. The README links it and was brought up to date (language and theme in Settings, the full shortcut list, dev port 5174 for MCP, `connect-src`, how state is stored, folder layout).
+
 ## [2.8.2] - 2026-12-13
 
 ### Changed
