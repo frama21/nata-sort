@@ -127,7 +127,7 @@
     "components/SettingsDialog/README.md": "d2fb5a7627ed0aef55886040de4688d45d8dd3a14c65823816e6e07436edadd0",
     "components/SettingsDialog/SettingsDialog.stories.tsx": "2a03d8914d81f16e93b33ccadddc927900863b7664f5ea7720dc70482c330cf5",
     "components/SettingsDialog/SettingsDialog.tsx": "e60ed73519fa38bdb09477fe23a1ae1d904644c500ff8b330e9527d127941cbb",
-    "components/ShortcutHelp/README.md": "b5d54c9470dde79ec230657f74d76cf330b1b714f8cbb9925464208726526804",
+    "components/ShortcutHelp/README.md": "eb709191764280a46b428731ba308cd8d69ac04a9bb26eae15080761db07d99c",
     "components/ShortcutHelp/ShortcutHelp.stories.tsx": "acf534a95feaee44fbdec0822961a91a6831aee04039c7d2ec2a718af3fd5b2b",
     "components/ShortcutHelp/ShortcutHelp.tsx": "ad6be0d08cdf8cbd83e9c29e53da54ba6334f31c389d833ec443eed22a2e67db",
     "components/Skeleton/README.md": "34de39e7813843a62acf8e3c90e329a0a2535d75b11bf640a4aa437bddbe7a85",
