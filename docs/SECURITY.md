@@ -88,7 +88,7 @@ connect-src 'self' blob: data: ws://127.0.0.1:41174 ws://localhost:41174; manife
 | `style-src` | `'self' 'unsafe-inline'` | Required by Tailwind v4 / runtime-injected styles (e.g. the viewer's inline transforms). See [accepted risks](#8-accepted-risks--known-limitations). |
 | `img-src` / `media-src` | `'self' blob: data:` / `'self' blob:` | Previews are locally generated `blob:`/`data:` URLs. |
 | `worker-src` | `'self' blob:` | libraw-wasm and mediainfo spawn Web Workers. |
-| `connect-src` | `'self' blob: data: ws://127.0.0.1:41174 ws://localhost:41174` | **No remote hosts** — the app never phones home. The two `ws://` entries are the optional Claude Code bridge to the MCP server on this computer (see below); the app opens no connection unless the user turns it on in Settings. |
+| `connect-src` | `'self' blob: data: ws://127.0.0.1:41174 ws://localhost:41174` | **No remote hosts** — the app never phones home. The two `ws://` entries are the optional AI-agent (MCP) bridge to the MCP server on this computer (see below); the app opens no connection unless the user turns it on in Settings. |
 | `object-src` | `'none'` | No plugins/embeds. |
 | `base-uri` | `'self'` | Blocks `<base>` tag hijacking. |
 | `frame-ancestors` | `'none'` | Anti-clickjacking (belt-and-suspenders with `X-Frame-Options`). |
@@ -226,8 +226,8 @@ curl -sSD - http://localhost:8080/ -o /dev/null
 - **`MediaInfoModule.wasm` is not emitted at build time** — Vite cannot statically resolve mediainfo's runtime `new URL(...)`, so **video metadata degrades gracefully** (the extractor catches the failure and returns default metadata). This is a functional note, not a security issue: nothing is fetched cross-origin, and CSP would block it if it were.
 - **Browser support** — the app requires the File System Access API (Chromium-based browsers only).
 - **A local process takes the bridge port first (Low on a one-user computer, Medium on a shared one).** The bridge port (default 41174) is unprivileged, so any local process can bind it before the MCP server does, and the tab (when the user has turned Claude Code on) would then accept its calls. Not High: the process runs on the user's own machine, the tab does no more than the tools allow (sort, folder add/delete, marks, undo) inside the one folder the user granted, never overwrites, and the caller needs to know the call shapes. On a one-user computer such a process can already read and delete the same files directly. On a shared computer another user could use the tab to act on a folder they cannot reach: use a private machine or leave Claude Code off. A pairing code would close it but needs a UX decision; not done.
-- **A local process can pretend to be the tab.** `Origin` stops web pages, not local programs (they can set any header). A fake tab could only answer Claude Code with false data; it receives no more than the calls Claude Code sends. Low.
-- **No-tab mode reads any folder Claude Code names (`project_path`).** By design (the MCP server runs with the user's rights and Claude Code already has file tools). It only lists image names and reads the project database and catalog; writes are limited to the catalog and the audit log. Low.
+- **A local process can pretend to be the tab.** `Origin` stops web pages, not local programs (they can set any header). A fake tab could only answer the AI agent with false data; it receives no more than the calls Claude Code sends. Low.
+- **No-tab mode reads any folder the AI agent names (`project_path`).** By design (the MCP server runs with the user's rights and an agent such as Claude Code usually has file tools already). It only lists image names and reads the project database and catalog; writes are limited to the catalog and the audit log. Low.
 - **`project_path` that ends with the open project's folder name is sent to the tab.** `usesTab` compares the last path segment only, so another folder with the same name is served by the open project. Low (an integrity mix-up, not a bypass of the tab's own checks).
 
 ---
@@ -254,9 +254,9 @@ curl -sSD - http://localhost:8080/ -o /dev/null
   - Checked, no finding: folder access is requested only from a user gesture (picker or "Resume project"), recent-project handles are re-validated and never stored in the project DB; every copy/move/restore goes through `getUniqueFileName` (only `.nata-sort-db.json`, the catalog and the audit log are rewritten on purpose); folder names are validated before `getDirectoryHandle({ create: true })`, MCP photo names are looked up among the open photos and never used as paths; the bridge accepts only configured `Origin`s on `127.0.0.1`, one tab; the audit log holds names and counts, never contents; the CSP and the 14 headers in `firebase.json` and the `Dockerfile` are identical; no secrets or `.env` files in the repository; `bun audit` reports no known vulnerabilities.
   - Accepted (see §8): a local process taking the bridge port first (Low to Medium), a fake tab, `project_path` reach, the basename match. Not High, so no pairing-code UX was started.
 
-## Claude Code bridge (MCP)
+## AI agent bridge (MCP)
 
-Optional and **off by default** (Settings > MCP). When on, the tab opens one WebSocket to `ws://127.0.0.1:<port>` (default 41174), where the MCP server (`node mcp/server.ts`, started by Claude Code) listens. Nothing leaves the computer.
+Optional and **off by default** (Settings > MCP). When on, the tab opens one WebSocket to `ws://127.0.0.1:<port>` (default 41174), where the MCP server listens. The AI agent starts that server from the config copied in Settings > MCP (`npx -y <origin>/mcp`), or from a clone with `node mcp/server.ts`. Nothing leaves the computer.
 
 - The server listens on `127.0.0.1` only and refuses any WebSocket handshake whose `Origin` is not NATA's (production domain and the dev port; `NATA_MCP_ORIGINS` adds more for tests). Only one tab is accepted at a time.
 - Messages from the server are untrusted input to the tab: they are validated (`parseServerMessage`), and every tool parameter is validated again before it reaches the app's own actions. Calls run one at a time and are refused with `BUSY` while a dialog is open.

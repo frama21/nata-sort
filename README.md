@@ -101,35 +101,50 @@ NATA is the first of three apps that share one project folder (the help menu **?
 1. **NATA, Sort** (you are here): open the shoot folder and sort photos and videos into folders; rate, label and flag them.
 2. **RONA, Edit**: open the same folder; every photo and NATA's folders are already there. Edit and export next to the originals.
 3. **KALA, Video**: open the same folder; folders become bins with their marks. Build the timeline and export.
-4. **Claude Code (optional)**: let Claude sort, edit and export through Settings > MCP on a computer.
+4. **AI agent (optional)**: let an AI agent sort, edit and export through Settings > MCP on a computer.
 
-## Using with Claude Code
+## Using with an AI agent (MCP)
 
-NATA ships an [MCP](https://modelcontextprotocol.io) server so Claude Code can sort for you: list photos, mark them,
-make sorting folders, copy or move photos, and undo. It runs on your computer only (desktop). Nothing is uploaded.
+NATA ships an [MCP](https://modelcontextprotocol.io) server, so any AI agent that supports MCP (for example Claude
+Code) can sort for you: list photos, mark them, make sorting folders, copy or move photos, and undo. It runs on your
+computer only, and the **Settings > MCP** tab appears only on a computer (a mouse or trackpad). Nothing is uploaded.
+It needs Node 24 on that computer.
 
-1. Install dependencies once (`bun install`).
-2. Add the server to your agent. Easiest: open NATA, go to **Settings > MCP** and press the copy button in
-   **Connect an AI agent**, then paste it into `.mcp.json` at the root of your workspace (Claude Code). It is always
-   `npx -y <app address>/mcp` (a small launcher that fetches the latest server on each start), on the hosted app and in
-   dev alike: `bun run build` makes the package as `dist/mcp`, and `bun run dev` serves the same package at `/mcp`
-   (e.g. `npx -y http://localhost:5174/mcp`; run the dev server on port 5174, see [Getting started](#getting-started)). From a clone you can also run the server directly:
+1. Open NATA, go to **Settings > MCP** and press **Copy config** under **Connect an AI agent**. Paste it into your
+   agent's MCP config (for Claude Code: `.mcp.json` at the root of your workspace). The config is generated from the
+   app's own address and is always `npx -y <app address>/mcp`, a small launcher that fetches the latest server on each
+   start, so nothing needs installing:
 
    ```json
    {
      "mcpServers": {
-       "nata": { "command": "node", "args": ["nata-sort/mcp/server.ts"] }
+       "nata": { "command": "npx", "args": ["-y", "https://<app address>/mcp"] }
      }
    }
    ```
 
-   (Node 22.18+ runs the TypeScript file directly. `bun run mcp` does the same from this folder.)
-3. Open NATA, open a project, then **Settings > MCP** and turn on **Allow Claude Code to control NATA**. The status
-   turns to **Connected**. The copied config adds `NATA_MCP_PORT` when you change the port; copy it again after NATA updates.
-4. Ask Claude, for example: *"Sort every photo rated 4 or more into a folder called Picks"* or *"Separate rejected photos"*.
+   It adds `env: { "NATA_MCP_PORT": "…" }` when you changed the port; copy it again after changing the port.
+2. Turn on **Allow AI agents to control NATA** and open a project. The status goes from **Waiting for an AI agent**
+   to **Connected** (**Another tab is connected** means another NATA tab already holds the connection).
+3. Ask the agent, for example: *"Sort every photo rated 4 or more into a folder called Picks"* or *"Separate rejected
+   photos"*.
+
+In development, `bun run build` makes the package as `dist/mcp` and `bun run dev` serves it at `/mcp` too (for example
+`npx -y http://localhost:5174/mcp`; run the dev server on port 5174, see [Getting started](#getting-started)). From a
+clone you can also run the server directly, after `bun install`, without the launcher:
+
+```json
+{
+  "mcpServers": {
+    "nata": { "command": "node", "args": ["nata-sort/mcp/server.ts"] }
+  }
+}
+```
+
+(Node 24 runs the TypeScript file directly. `bun run mcp` does the same from this folder.)
 
 What it does through the open tab is the same as the buttons and shortcuts: the screen updates and **Undo** works. It
-asks you to confirm (a prompt in Claude Code) before it moves photos (Cut), deletes a sort folder, or sorts more than 20
+asks you to confirm (a prompt in your agent) before it moves photos (Cut), deletes a sort folder, or sorts more than 20
 photos at once. Copy of up to 20 photos, marks and new folders need no confirmation. If your client cannot ask, those
 actions are refused. Every call is logged in `.nata-sort-mcp-log.jsonl` in the project folder (the last 1,000 lines).
 

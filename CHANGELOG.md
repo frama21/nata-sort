@@ -6,7 +6,7 @@ All notable changes to this project are documented in this file.
 
 ### Added
 
-- `CONTRIBUTING.md`: setup, branches and commits, the code rules, tests, the pull-request checklist, releases and security reports. The README links it and was brought up to date (language and theme in Settings, the full shortcut list, dev port 5174 for MCP, `connect-src`, how state is stored, folder layout).
+- `CONTRIBUTING.md`: setup, branches and commits, the code rules, tests, the pull-request checklist, releases and security reports. The README links it and was brought up to date (language and theme in Settings, the full shortcut list, dev port 5174 for MCP, `connect-src`, how state is stored, folder layout). Its MCP section now matches Settings > MCP: "Using with an AI agent" for any MCP agent, the copied `npx` config needs no install, the switch is "Allow AI agents to control NATA", and the server needs Node 24. SECURITY, ARCHITECTURE and PRINCIPLES call it the AI-agent (MCP) bridge.
 
 ## [2.8.2] - 2026-12-13
 
