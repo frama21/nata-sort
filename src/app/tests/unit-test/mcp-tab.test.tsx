@@ -8,8 +8,9 @@ import { useStatusStore } from "@/shared/stores/status.store"
 
 import { ClaudeCodeTab } from "../../layouts/settings/ClaudeCodeTab"
 import {
+  agentGroupTitle,
   currentMcpContext,
-  MCP_CONFIG_FORMATS,
+  MCP_AGENT_GROUPS,
   mcpConfigSnippet,
   type McpConfigContext
 } from "../../layouts/settings/mcp-config"
@@ -59,15 +60,16 @@ describe("Settings > MCP", () => {
   it("shows the snippet for the current port", () => {
     useMcpStore.setState({ port: 45000 })
     render(<ClaudeCodeTab />)
-    // The main config and the two folded formats all carry the port.
-    expect(screen.getAllByText(/NATA_MCP_PORT/)).toHaveLength(1 + MCP_CONFIG_FORMATS.length)
+    // Every section's config carries the port (closed sections stay in the DOM, hidden).
+    expect(screen.getAllByText(/NATA_MCP_PORT/, { ignore: "code" })).toHaveLength(MCP_AGENT_GROUPS.length)
   })
 
-  it("copy writes the snippet and shows the toast", async () => {
+  it("has no standalone config in step 1; the open mcpServers section copies it and shows the toast", async () => {
     const user = userEvent.setup()
     const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue()
     render(<ClaudeCodeTab />)
-    await user.click(screen.getByRole("button", { name: "Copy config" }))
+    expect(screen.queryByRole("button", { name: "Copy config" })).not.toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: `Copy config for ${agentGroupTitle(MCP_AGENT_GROUPS[0])}` }))
     expect(writeText).toHaveBeenCalledWith(mcpConfigSnippet(DEFAULT_MCP_PORT, currentMcpContext()))
     await vi.waitFor(() =>
       expect(useStatusStore.getState().statuses.map(s => s.message)).toContain("Config copied")
@@ -75,7 +77,7 @@ describe("Settings > MCP", () => {
   })
 
   it("gives VS Code its servers format and Codex CLI its TOML, with the same server and port rule", () => {
-    const [vscode, codex] = MCP_CONFIG_FORMATS
+    const [, vscode, codex] = MCP_AGENT_GROUPS
     expect(JSON.parse(vscode.snippet(DEFAULT_MCP_PORT, PROD))).toEqual({
       servers: { nata: { type: "stdio", command: "npx", args: ["-y", "https://nata.example/mcp"] } }
     })
@@ -86,18 +88,22 @@ describe("Settings > MCP", () => {
     expect(codex.snippet(45000, PROD)).toContain('env = { NATA_MCP_PORT = "45000" }')
   })
 
-  it("folds the other formats and copies the one opened", async () => {
+  it("groups agents by config format, the first open, and copies the one opened", async () => {
     const user = userEvent.setup()
     const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue()
     render(<ClaudeCodeTab />)
-    const codex = screen.getByRole("button", { name: /Codex CLI/ })
+    const shared = "Claude Code, Claude Desktop, Cursor, Windsurf, Gemini CLI"
+    expect(screen.getByRole("button", { name: new RegExp(`^${shared}`) })).toHaveAttribute("aria-expanded", "true")
+    for (const name of ["Claude Code", "Claude Desktop", "Cursor", "Windsurf", "Gemini CLI"]) {
+      expect(screen.getByText(name, { selector: "li > span" })).toBeVisible()
+    }
+    const codex = screen.getByRole("button", { name: /^Codex CLI/ })
     expect(codex).toHaveAttribute("aria-expanded", "false")
-    expect(screen.getAllByRole("button", { name: "Copy config" })).toHaveLength(1)
+    expect(screen.getByRole("button", { name: /^VS Code/ })).toHaveAttribute("aria-expanded", "false")
     await user.click(codex)
     expect(codex).toHaveAttribute("aria-expanded", "true")
-    const buttons = screen.getAllByRole("button", { name: "Copy config" })
-    await user.click(buttons[buttons.length - 1])
-    expect(writeText).toHaveBeenCalledWith(MCP_CONFIG_FORMATS[1].snippet(DEFAULT_MCP_PORT, currentMcpContext()))
+    await user.click(screen.getByRole("button", { name: "Copy config for Codex CLI" }))
+    expect(writeText).toHaveBeenCalledWith(MCP_AGENT_GROUPS[2].snippet(DEFAULT_MCP_PORT, currentMcpContext()))
   })
 
   it("names no single agent outside the format list", () => {

@@ -123,7 +123,8 @@ It needs Node 24 on that computer.
    }
    ```
 
-   Some agents use another format. Settings > MCP shows them too, under the config:
+   Some agents use another format. Settings > MCP groups the agents by config format (the `mcpServers` group open
+   first), with where each agent reads it and a copy button per format:
 
    <details>
    <summary>VS Code (<code>.vscode/mcp.json</code>)</summary>

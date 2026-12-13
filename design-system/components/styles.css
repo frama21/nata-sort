@@ -760,6 +760,20 @@ button, a, [role="button"], [role="tab"], [role="switch"], label.cs-choice, .cs-
 .cs-tone-ch:focus-visible { outline: 2px solid var(--focus-outer); outline-offset: -2px; }
 .cs-tone-ring { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 999px; border: 2px solid var(--ch, var(--fg)); }
 .cs-tone-ch[aria-pressed="true"] .cs-tone-ring::after { content: ""; width: 10px; height: 10px; border-radius: 999px; background: var(--ch, var(--fg)); }
+.cs-tone-ch[aria-selected="true"] { color: var(--fg); }
+.cs-tone-ch[aria-selected="true"] .cs-tone-ring::after { content: ""; width: 8px; height: 8px; border-radius: 999px; background: var(--ch, var(--fg)); }
+.cs-tone-modes { display: flex; flex: 1; align-items: center; gap: var(--space-1); min-width: 0; }
+.cs-tone-modes .cs-tone-ch { width: 32px; height: 32px; }
+.cs-tone-modes .cs-tone-ring { width: 20px; height: 20px; }
+@media (hover: hover) and (pointer: fine) { .cs-tone-modes .cs-tone-ch:hover { background: var(--surface-2); } }
+@media (pointer: coarse) { .cs-tone-modes .cs-tone-ch { width: 44px; height: 44px; } }
+.cs-tone-sep { flex: none; width: 1px; height: 16px; margin-inline: var(--space-1); background: var(--border); }
+.cs-zone { box-sizing: border-box; width: 20px; height: 20px; border-radius: 999px; }
+.cs-zone[data-zone="shadows"] { border: 2px solid var(--fg-muted); }
+.cs-zone[data-zone="midtones"] { background: var(--fg-muted); }
+.cs-zone[data-zone="highlights"] { background: var(--fg); }
+.cs-zone[data-zone="global"] { border: 2px solid var(--fg); background: linear-gradient(90deg, transparent 50%, var(--fg) 50%); }
+.cs-tone-ch[aria-selected="true"] .cs-zone { outline: 2px solid var(--fg); outline-offset: 2px; }
 .cs-tone-ch[data-channel="red"] { --ch: var(--label-red); } .cs-tone-ch[data-channel="green"] { --ch: var(--label-green); } .cs-tone-ch[data-channel="blue"] { --ch: var(--label-blue); }
 .cs-wheel { position: relative; width: 100%; max-width: 176px; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, #fff 0, transparent 70%), conic-gradient(red, yellow, lime, cyan, blue, magenta, red); box-shadow: inset 0 0 0 1px var(--border); }
 .cs-wheel-puck { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px var(--brand-ink); }

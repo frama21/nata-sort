@@ -21,3 +21,4 @@ export const Scope: Story = { args: { kind: "scope" } }
 export const Tone: Story = { args: { kind: "tone" }, decorators: [(S) => <div style={{ width: 280 }}><S /></div>] }
 export const ToneParametric: Story = { args: { kind: "tone-parametric" }, decorators: [(S) => <div style={{ width: 280 }}><S /></div>] }
 export const TonePhone: Story = { args: { kind: "tone-phone" }, decorators: [(S) => <div style={{ width: 390 }}><S /></div>] }
+export const Grading: Story = { args: { kind: "grading" }, decorators: [(S) => <div style={{ width: 280 }}><S /></div>] }

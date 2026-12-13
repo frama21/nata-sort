@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file.
 
+## [Unreleased]
+
+### Changed
+
+- Settings > MCP matches the suite guide's "Cara memakai per agent": step 1 has no standalone config any more; the agents are grouped by config format (Claude Code, Claude Desktop, Cursor, Windsurf and Gemini CLI under `mcpServers`, then VS Code, then Codex CLI), each with where that agent reads the config, and its own copy button ("Copy config for {agent}"). The `mcpServers` section opens by default. The suite guide copy in `design-system/` is synced.
+
 ## [2.8.3] - 2026-12-13
 
 ### Added
