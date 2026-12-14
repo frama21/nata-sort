@@ -6,6 +6,7 @@ import { DB_VERSION } from "@/features/sorter"
 import { Button } from "@/shared/components/ui/button"
 import { promptInstall, usePwaStore } from "@/shared/stores/pwa.store"
 import { useProjectStore } from "@/shared/stores/project.store"
+import { addStatus } from "@/shared/stores/status.store"
 import { useSettingsDialog } from "@/shared/stores/settings-dialog.store"
 import { appConfig } from "../../config"
 
@@ -51,9 +52,19 @@ export const AboutTab = () => {
         >
           {t("settings.menuSuite")}
         </Button>
-        {/* Install: the button only, while the browser offers it and the app is not installed yet. */}
-        {canInstall && !installed && (
-          <Button variant="outlined" size="small" prependIcon={<Download aria-hidden />} onClick={promptInstall}>
+        {/* Install: the button only, until NATA is installed. Without the browser's install offer (not yet given, or
+            not supported) it says where the browser's own install option is. */}
+        {!installed && (
+          <Button
+            variant="outlined"
+            size="small"
+            prependIcon={<Download aria-hidden />}
+            onClick={() =>
+              canInstall
+                ? void promptInstall()
+                : addStatus({ type: "info", message: t("pwa.installHint"), icon: "folder" })
+            }
+          >
             {t("pwa.installTitle")}
           </Button>
         )}

@@ -124,7 +124,7 @@
     "components/SelectionMark/SelectionMark.stories.tsx": "e1c392c36111a95138315f0c5a83e681c37de504ca137084debcbec157ac4cf3",
     "components/SelectionMark/SelectionMark.tsx": "bd8262e7e1098c91f219649435c18c13b67445794bf2cbc577b87d2f97eaee74",
     "components/SettingsDialog/AppearanceSection.tsx": "7b1f8153e4eaa834908a38c4c48ee4fc00dc0f53a792d021d4b65b504c0c33d0",
-    "components/SettingsDialog/README.md": "5200af051c30afb8dc3bc41e9c0d6ebf5507571a5978a676a510aacf22dd3d20",
+    "components/SettingsDialog/README.md": "40fe0cbba883cbaa846ab95144a5b9e6c31e4891817252dba8b3d70f96f5e284",
     "components/SettingsDialog/SettingsDialog.stories.tsx": "2a03d8914d81f16e93b33ccadddc927900863b7664f5ea7720dc70482c330cf5",
     "components/SettingsDialog/SettingsDialog.tsx": "e60ed73519fa38bdb09477fe23a1ae1d904644c500ff8b330e9527d127941cbb",
     "components/ShortcutHelp/README.md": "eb709191764280a46b428731ba308cd8d69ac04a9bb26eae15080761db07d99c",

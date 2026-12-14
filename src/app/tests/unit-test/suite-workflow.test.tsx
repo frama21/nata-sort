@@ -6,6 +6,7 @@ import { AboutTab } from "../../layouts/settings/AboutTab"
 import { SettingsDialog } from "../../layouts/settings/SettingsDialog"
 import { useSettingsDialog } from "@/shared/stores/settings-dialog.store"
 import { usePwaStore } from "@/shared/stores/pwa.store"
+import { useStatusStore } from "@/shared/stores/status.store"
 
 afterEach(() => useSettingsDialog.setState({ suiteOpen: false }))
 
@@ -59,14 +60,17 @@ describe("Settings > About > Suite workflow (design-system SettingsDialog, as RO
 })
 
 describe("Settings > About > Install NATA", () => {
-  it("is a button beside Suite workflow, only while the browser offers to install and NATA is not installed", () => {
+  it("is a button beside Suite workflow until NATA is installed; without the browser's offer it says how", async () => {
+    const user = userEvent.setup()
     const { unmount } = render(<AboutTab />)
-    expect(screen.queryByRole("button", { name: "Install NATA" })).not.toBeInTheDocument()
-    unmount()
-    usePwaStore.setState({ installEvent: {} as never, installed: false })
-    render(<AboutTab />)
     const install = screen.getByRole("button", { name: "Install NATA" })
     expect(install.parentElement).toBe(screen.getByRole("button", { name: "Suite workflow" }).parentElement)
-    usePwaStore.setState({ installEvent: null })
+    await user.click(install)
+    expect(useStatusStore.getState().statuses.at(-1)?.message).toMatch(/browser's install option/)
+    unmount()
+    usePwaStore.setState({ installed: true })
+    render(<AboutTab />)
+    expect(screen.queryByRole("button", { name: "Install NATA" })).not.toBeInTheDocument()
+    usePwaStore.setState({ installed: false })
   })
 })
