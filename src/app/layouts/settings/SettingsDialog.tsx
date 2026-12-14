@@ -35,9 +35,12 @@ export const SettingsDialog = () => {
   const setDetailsOpen = useViewMode(s => s.setDetailsOpen)
   // Kept mounted after the first open, so the dialog can play its exit animation.
   const [loaded, setLoaded] = useState(false)
-  const [suiteOpen, setSuiteOpen] = useState(false)
+  // Shared with Settings > About, which opens it too.
+  const suiteOpen = useSettingsDialog(s => s.suiteOpen)
+  const setSuiteOpen = useSettingsDialog(s => s.setSuiteOpen)
   const [suiteLoaded, setSuiteLoaded] = useState(false)
   if (open && !loaded) setLoaded(true)
+  if (suiteOpen && !suiteLoaded) setSuiteLoaded(true)
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -73,10 +76,7 @@ export const SettingsDialog = () => {
           { label: t("settings.menuShortcuts"), kbd: "?", onSelect: () => show("shortcuts") },
           {
             label: t("settings.menuSuite"),
-            onSelect: () => {
-              setSuiteLoaded(true)
-              setSuiteOpen(true)
-            }
+            onSelect: () => setSuiteOpen(true)
           },
           { label: t("settings.menuAbout"), onSelect: () => show("about") }
         ]}

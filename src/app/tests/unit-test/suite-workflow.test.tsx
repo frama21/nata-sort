@@ -1,8 +1,12 @@
 import { render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it } from "vitest"
 
+import { AboutTab } from "../../layouts/settings/AboutTab"
 import { SettingsDialog } from "../../layouts/settings/SettingsDialog"
+import { useSettingsDialog } from "@/shared/stores/settings-dialog.store"
+
+afterEach(() => useSettingsDialog.setState({ suiteOpen: false }))
 
 describe("Help menu > Suite workflow", () => {
   it("lists Keyboard shortcuts, Suite workflow, About in that order", async () => {
@@ -31,5 +35,19 @@ describe("Help menu > Suite workflow", () => {
     expect(within(dialog).getAllByText("You are here")).toHaveLength(1)
     await user.click(within(dialog).getAllByRole("button", { name: "Close" })[0])
     expect(screen.queryByRole("dialog", { name: "Suite workflow" })).not.toBeInTheDocument()
+  })
+})
+
+describe("Settings > About > Suite workflow (design-system SettingsDialog, as RONA)", () => {
+  it("opens the same Suite workflow dialog", async () => {
+    const user = userEvent.setup()
+    render(
+      <>
+        <SettingsDialog />
+        <AboutTab />
+      </>
+    )
+    await user.click(screen.getByRole("button", { name: "Suite workflow" }))
+    expect(await screen.findByRole("dialog", { name: "Suite workflow" })).toBeInTheDocument()
   })
 })

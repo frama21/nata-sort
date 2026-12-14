@@ -97,14 +97,7 @@ const ConfigBlock = ({ snippet, label }: { snippet: string; label: string }) => 
       >
         {snippet}
       </pre>
-      <Button
-        variant="text"
-        size="small"
-        icon
-        label={label}
-        className="absolute top-1.5 right-1.5"
-        onClick={copy}
-      >
+      <Button variant="text" size="small" icon label={label} className="absolute top-1.5 right-1.5" onClick={copy}>
         <Copy />
       </Button>
     </div>
@@ -156,7 +149,10 @@ const ConnectAgent = () => {
                         ))}
                       </ul>
                     )}
-                    <ConfigBlock snippet={group.snippet(port, ctx)} label={t("settings.mcpCopyFor", { agent: title })} />
+                    <ConfigBlock
+                      snippet={group.snippet(port, ctx)}
+                      label={t("settings.mcpCopyFor", { agent: title })}
+                    />
                   </AccordionSection>
                 )
               })}
