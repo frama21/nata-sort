@@ -96,7 +96,7 @@ the [File System Access API](https://developer.mozilla.org/en-US/docs/Web/API/Fi
 
 ## Suite workflow
 
-NATA is the first of three apps that share one project folder (the help menu **? > Suite workflow** and **Settings > About** show this in the app). Ratings, labels, flags and collections travel with the folder.
+NATA is the first of three apps that share one project folder (**Settings > About > Suite workflow** shows this in the app). Ratings, labels, flags and collections travel with the folder.
 
 1. **NATA, Sort** (you are here): open the shoot folder and sort photos and videos into folders; rate, label and flag them.
 2. **RONA, Edit**: open the same folder; every photo and NATA's folders are already there. Edit and export next to the originals.

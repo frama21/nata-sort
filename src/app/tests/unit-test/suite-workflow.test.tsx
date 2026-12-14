@@ -10,20 +10,24 @@ import { useStatusStore } from "@/shared/stores/status.store"
 
 afterEach(() => useSettingsDialog.setState({ suiteOpen: false }))
 
-describe("Help menu > Suite workflow", () => {
-  it("lists Keyboard shortcuts, Suite workflow, About in that order", async () => {
+describe("Help menu and the Suite workflow dialog", () => {
+  it("the Help menu holds Keyboard shortcuts only (Suite workflow and About live in Settings > About)", async () => {
     const user = userEvent.setup()
     render(<SettingsDialog />)
     await user.click(screen.getByRole("button", { name: "Shortcuts and help" }))
     const items = (await screen.findAllByRole("menuitem")).map(i => i.textContent)
-    expect(items.map(t => t?.replace(/\?$/, ""))).toEqual(["Keyboard shortcuts", "Suite workflow", "About NATA"])
+    expect(items.map(t => t?.replace(/\?$/, ""))).toEqual(["Keyboard shortcuts"])
   })
 
   it("opens the dialog: intro, four numbered steps, 'You are here' on NATA, a Close button", async () => {
     const user = userEvent.setup()
-    render(<SettingsDialog />)
-    await user.click(screen.getByRole("button", { name: "Shortcuts and help" }))
-    await user.click(await screen.findByRole("menuitem", { name: /Suite workflow/ }))
+    render(
+      <>
+        <SettingsDialog />
+        <AboutTab />
+      </>
+    )
+    await user.click(screen.getByRole("button", { name: "Suite workflow" }))
     const dialog = await screen.findByRole("dialog", { name: "Suite workflow" })
     expect(dialog).toHaveAccessibleDescription(/^Three apps, one project folder\./)
     const steps = within(dialog).getAllByRole("listitem")

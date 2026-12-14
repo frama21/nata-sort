@@ -20,7 +20,7 @@ const SettingsPanel = lazy(() => import("./SettingsPanel").then(m => ({ default:
 
 /**
  * The top bar's help button (?). Help is a menu (below 1080 px with a project open, Show/Hide details first; then
- * Keyboard shortcuts, Suite workflow, About); Settings opens on the last tab used; `?` and Ctrl/⌘+, do the same.
+ * Keyboard shortcuts; Suite workflow and About live in Settings > About, design-system TopBar 2026-12-14); Settings opens on the last tab used; `?` and Ctrl/⌘+, do the same.
  * @returns The button and, once it has been opened, the dialog.
  */
 export const SettingsDialog = () => {
@@ -73,12 +73,7 @@ export const SettingsDialog = () => {
                 }
               ]
             : []),
-          { label: t("settings.menuShortcuts"), kbd: "?", onSelect: () => show("shortcuts") },
-          {
-            label: t("settings.menuSuite"),
-            onSelect: () => setSuiteOpen(true)
-          },
-          { label: t("settings.menuAbout"), onSelect: () => show("about") }
+          { label: t("settings.menuShortcuts"), kbd: "?", onSelect: () => show("shortcuts") }
         ]}
       />
       <Button
