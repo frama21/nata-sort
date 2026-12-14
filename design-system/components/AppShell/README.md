@@ -26,4 +26,4 @@ Kerangka layar kerja: TopBar, panel kiri, kanvas, panel kanan, StatusBar.
 
 ## Fitur RONA yang dipertahankan
 - RONA memakai aturan lamanya untuk tata letak desktop: lebar >= 1024 px DAN pointer halus; panel kanan mengambang di 1024 sampai 1079 px; selain itu tata letak HP (termasuk tablet sentuh landscape). Aturan lebar 720/1080 berlaku untuk app lain.
-- HP Edit: baris alat bergulir (Light sampai Profile) di atas ActionBar, membuka Light langsung; grid ubin tetap lewat "All tools".
+- HP Edit: baris alat bergulir (Light sampai Profile) di atas ActionBar, membuka Light langsung; grid ubin tetap lewat "All tools" (RONA tidak memakainya sejak 2026-12-14: baris alat satu-satunya jalan).

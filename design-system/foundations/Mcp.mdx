@@ -90,13 +90,17 @@ Bagian "MCP" di SettingsDialog (lihat README SettingsDialog), termasuk "Connect 
 
 ## Mendaftarkan di AI agent
 
-Cara utama: salin konfigurasi dari Settings > MCP (`npx -y <origin>/mcp`, lihat README SettingsDialog). Bentuk berkasnya tergantung agent; bagian "Format agent lain" di Settings memuat bentuk yang berbeda:
+Cara utama: salin konfigurasi dari Settings > MCP (`npx -y <origin>/mcp`, lihat README SettingsDialog). Bentuk dan letak berkasnya tergantung agent; daftar "Cara memakai per agent" di Settings (accordion) mengelompokkan agent per format (agent yang konfigurasinya sama jadi satu bagian), dengan berkas dan cara memakai tiap agent serta konfigurasi yang bisa disalin:
 
-| Format | Agent (contoh) | Berkas |
+| Agent | Berkas | Format |
 | --- | --- | --- |
-| `mcpServers` (JSON) | Claude Code, Claude Desktop, Cursor, Windsurf, Gemini CLI | mis. `.mcp.json` di root workspace (Claude Code) |
-| `servers` (JSON, `"type": "stdio"`) | VS Code | `.vscode/mcp.json` |
-| `[mcp_servers.<app>]` (TOML) | Codex CLI | `~/.codex/config.toml` |
+| Claude Code | `.mcp.json` di folder tempat agent dijalankan | `mcpServers` (JSON) |
+| Claude Desktop | `claude_desktop_config.json` (Settings > Developer > Edit Config) | `mcpServers` (JSON) |
+| Cursor | `~/.cursor/mcp.json` atau `.cursor/mcp.json` | `mcpServers` (JSON) |
+| Windsurf | `~/.codeium/windsurf/mcp_config.json` | `mcpServers` (JSON) |
+| Gemini CLI | `~/.gemini/settings.json` atau `.gemini/settings.json` | `mcpServers` (JSON) |
+| VS Code | `.vscode/mcp.json` | `servers` (JSON, `"type": "stdio"`) |
+| Codex CLI | `~/.codex/config.toml` | `[mcp_servers.<app>]` (TOML) |
 
 Dari clone repo (tanpa peluncur), bentuk `mcpServers`:
 

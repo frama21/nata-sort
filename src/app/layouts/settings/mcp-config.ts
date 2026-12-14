@@ -27,22 +27,45 @@ export const mcpConfigSnippet = (port: number, ctx: McpConfigContext) =>
     2
   )
 
-/** A config format that differs from the `mcpServers` JSON above (design-system SettingsDialog, "Format agent lain"). */
-export interface McpConfigFormat {
-  /** The agent(s) that read this format: shown as the section title. */
-  title: string
-  /** Where the agent reads it: the section summary. */
-  file: string
+/** One agent in a section of "Cara memakai per agent": its name and the key of its how-to sentence. */
+export interface McpAgent {
+  name: string
+  howKey: string
+}
+
+/**
+ * A section of "Cara memakai per agent" (design-system SettingsDialog): the agents that read the same config format,
+ * the summary shown while it is closed, and the config to copy.
+ */
+export interface McpAgentGroup {
+  id: string
+  /** The format's name for the shared section, else the agent's config file. */
+  summary: string
+  agents: readonly McpAgent[]
   /** The config text, same server and port rule as {@link mcpConfigSnippet}. */
   snippet: (port: number, ctx: McpConfigContext) => string
 }
 
 const portEnv = (port: number) => (port !== DEFAULT_MCP_PORT ? { NATA_MCP_PORT: String(port) } : undefined)
 
-export const MCP_CONFIG_FORMATS: readonly McpConfigFormat[] = [
+/** One section per config format, in the design system's order; the first starts open. */
+export const MCP_AGENT_GROUPS: readonly McpAgentGroup[] = [
   {
-    title: "VS Code",
-    file: ".vscode/mcp.json",
+    id: "mcp-servers",
+    summary: "mcpServers",
+    agents: [
+      { name: "Claude Code", howKey: "settings.mcpAgentClaudeCode" },
+      { name: "Claude Desktop", howKey: "settings.mcpAgentClaudeDesktop" },
+      { name: "Cursor", howKey: "settings.mcpAgentCursor" },
+      { name: "Windsurf", howKey: "settings.mcpAgentWindsurf" },
+      { name: "Gemini CLI", howKey: "settings.mcpAgentGeminiCli" }
+    ],
+    snippet: mcpConfigSnippet
+  },
+  {
+    id: "vscode",
+    summary: ".vscode/mcp.json",
+    agents: [{ name: "VS Code", howKey: "settings.mcpAgentVscode" }],
     snippet: (port, ctx) =>
       JSON.stringify(
         {
@@ -55,8 +78,9 @@ export const MCP_CONFIG_FORMATS: readonly McpConfigFormat[] = [
       )
   },
   {
-    title: "Codex CLI",
-    file: "~/.codex/config.toml",
+    id: "codex",
+    summary: "~/.codex/config.toml",
+    agents: [{ name: "Codex CLI", howKey: "settings.mcpAgentCodex" }],
     snippet: (port, ctx) => {
       const env = portEnv(port)
       return [
@@ -68,6 +92,13 @@ export const MCP_CONFIG_FORMATS: readonly McpConfigFormat[] = [
     }
   }
 ]
+
+/**
+ * A section's title: its agents' names, comma separated.
+ * @param group The section.
+ * @returns The title.
+ */
+export const agentGroupTitle = (group: McpAgentGroup) => group.agents.map(a => a.name).join(", ")
 
 /**
  * The context of this running app.

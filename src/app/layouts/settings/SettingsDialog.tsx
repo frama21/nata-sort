@@ -19,8 +19,8 @@ const SuiteWorkflowDialog = lazy(() =>
 const SettingsPanel = lazy(() => import("./SettingsPanel").then(m => ({ default: m.SettingsPanel })))
 
 /**
- * The top bar's help button (?). Help is a menu (below 1080 px with a project open, Show/Hide details first; then
- * Keyboard shortcuts, Suite workflow, About); Settings opens on the last tab used; `?` and Ctrl/⌘+, do the same.
+ * The top bar's help button (?). Below 1080 px with a project open it is a menu (Show/Hide details, Keyboard shortcuts);
+ * otherwise it opens Settings on Shortcuts. Suite workflow and About live in Settings > About (design-system TopBar); Settings opens on the last tab used; `?` and Ctrl/⌘+, do the same.
  * @returns The button and, once it has been opened, the dialog.
  */
 export const SettingsDialog = () => {
@@ -35,9 +35,12 @@ export const SettingsDialog = () => {
   const setDetailsOpen = useViewMode(s => s.setDetailsOpen)
   // Kept mounted after the first open, so the dialog can play its exit animation.
   const [loaded, setLoaded] = useState(false)
-  const [suiteOpen, setSuiteOpen] = useState(false)
+  // Shared with Settings > About, which opens it too.
+  const suiteOpen = useSettingsDialog(s => s.suiteOpen)
+  const setSuiteOpen = useSettingsDialog(s => s.setSuiteOpen)
   const [suiteLoaded, setSuiteLoaded] = useState(false)
   if (open && !loaded) setLoaded(true)
+  if (suiteOpen && !suiteLoaded) setSuiteLoaded(true)
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -56,31 +59,35 @@ export const SettingsDialog = () => {
 
   return (
     <>
-      {/* Two icon buttons, like the suite's top bar: help (a menu), then settings. */}
-      <DropdownMenu
-        label={t("settings.helpTrigger")}
-        icon={<CircleHelp aria-hidden />}
-        items={[
-          ...(projectOpen && narrow
-            ? [
-                {
-                  label: detailsOpen ? t("editor.closeInfo") : t("editor.openInfo"),
-                  icon: <PanelRight aria-hidden />,
-                  onSelect: () => setDetailsOpen(!detailsOpen)
-                }
-              ]
-            : []),
-          { label: t("settings.menuShortcuts"), kbd: "?", onSelect: () => show("shortcuts") },
-          {
-            label: t("settings.menuSuite"),
-            onSelect: () => {
-              setSuiteLoaded(true)
-              setSuiteOpen(true)
-            }
-          },
-          { label: t("settings.menuAbout"), onSelect: () => show("about") }
-        ]}
-      />
+      {/* Two icon buttons, like the suite's top bar: help, then settings. Help is a menu only when it has two items
+          (Show/Hide details below 1080 px with a project open); otherwise it opens Settings on Shortcuts directly
+          (design-system TopBar, 2026-12-14). */}
+      {projectOpen && narrow ? (
+        <DropdownMenu
+          label={t("settings.helpTrigger")}
+          icon={<CircleHelp aria-hidden />}
+          items={[
+            {
+              label: detailsOpen ? t("editor.closeInfo") : t("editor.openInfo"),
+              icon: <PanelRight aria-hidden />,
+              onSelect: () => setDetailsOpen(!detailsOpen)
+            },
+            { label: t("settings.menuShortcuts"), kbd: "?", onSelect: () => show("shortcuts") }
+          ]}
+        />
+      ) : (
+        <Button
+          variant="text"
+          size="small"
+          icon
+          label={t("settings.helpTrigger")}
+          kbd="?"
+          aria-haspopup="dialog"
+          onClick={() => show("shortcuts")}
+        >
+          <CircleHelp />
+        </Button>
+      )}
       <Button
         variant="text"
         size="small"

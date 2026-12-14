@@ -8,7 +8,7 @@ import { Input } from "@/shared/components/ui/input"
 import { Spinner } from "@/shared/components/ui/spinner"
 import { Switch } from "@/shared/components/ui/switch"
 import { isMcpPort, useMcpStore, type McpStatus } from "@/shared/stores/mcp.store"
-import { currentMcpContext, MCP_CONFIG_FORMATS, mcpConfigSnippet } from "./mcp-config"
+import { agentGroupTitle, currentMcpContext, MCP_AGENT_GROUPS } from "./mcp-config"
 import { addStatus } from "@/shared/stores/status.store"
 
 const Row = ({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) => (
@@ -78,9 +78,10 @@ const CODE = <code className="font-mono text-xs" />
  * A config to paste, with its copy button in the top right corner.
  * @param props The component props.
  * @param props.snippet The config text.
+ * @param props.label The copy button's label.
  * @returns The block.
  */
-const ConfigBlock = ({ snippet }: { snippet: string }) => {
+const ConfigBlock = ({ snippet, label }: { snippet: string; label: string }) => {
   const { t } = useTranslation()
   const copy = () => {
     void navigator.clipboard
@@ -96,14 +97,7 @@ const ConfigBlock = ({ snippet }: { snippet: string }) => {
       >
         {snippet}
       </pre>
-      <Button
-        variant="text"
-        size="small"
-        icon
-        label={t("settings.mcpCopy")}
-        className="absolute top-1.5 right-1.5"
-        onClick={copy}
-      >
+      <Button variant="text" size="small" icon label={label} className="absolute top-1.5 right-1.5" onClick={copy}>
         <Copy />
       </Button>
     </div>
@@ -111,8 +105,9 @@ const ConfigBlock = ({ snippet }: { snippet: string }) => {
 }
 
 /**
- * "Connect an AI agent" (design-system/components/SettingsDialog): hint, three steps, the copyable config in the
- * `mcpServers` format and, folded below it, the formats some agents read instead ("Format agent lain").
+ * "Connect an AI agent" (design-system/components/SettingsDialog): hint, three steps and, in step 1, one folded
+ * section per config format ("Cara memakai per agent"), each with how to use it per agent and its own copyable
+ * config. The first section, the shared `mcpServers` format, starts open.
  * @returns The section.
  */
 const ConnectAgent = () => {
@@ -127,16 +122,40 @@ const ConnectAgent = () => {
         <li className="min-w-0">
           <Trans i18nKey="settings.mcpStep1" components={{ code: CODE }} />
           <div className="mt-2 flex min-w-0 flex-col gap-2">
-            <ConfigBlock snippet={mcpConfigSnippet(port, ctx)} />
-            <p className="text-xs">
-              <Trans i18nKey="settings.mcpOtherFormats" components={{ code: CODE }} />
-            </p>
-            <div>
-              {MCP_CONFIG_FORMATS.map(f => (
-                <AccordionSection key={f.title} title={f.title} summary={<span dir="ltr">{f.file}</span>} flush>
-                  <ConfigBlock snippet={f.snippet(port, ctx)} />
-                </AccordionSection>
-              ))}
+            <p className="text-xs">{t("settings.mcpAgentsHint")}</p>
+            <div className="border-t border-border">
+              {MCP_AGENT_GROUPS.map((group, i) => {
+                const title = agentGroupTitle(group)
+                const [only] = group.agents
+                return (
+                  <AccordionSection
+                    key={group.id}
+                    title={title}
+                    summary={<span dir="ltr">{group.summary}</span>}
+                    defaultOpen={i === 0}
+                    flush
+                  >
+                    {group.agents.length === 1 && only ? (
+                      <p>
+                        <Trans i18nKey={only.howKey} components={{ code: CODE }} />
+                      </p>
+                    ) : (
+                      <ul className="flex flex-col gap-1.5">
+                        {group.agents.map(agent => (
+                          <li key={agent.name}>
+                            <span className="font-medium text-foreground">{agent.name}</span>:{" "}
+                            <Trans i18nKey={agent.howKey} components={{ code: CODE }} />
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    <ConfigBlock
+                      snippet={group.snippet(port, ctx)}
+                      label={t("settings.mcpCopyFor", { agent: title })}
+                    />
+                  </AccordionSection>
+                )
+              })}
             </div>
           </div>
         </li>

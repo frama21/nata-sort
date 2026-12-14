@@ -1,10 +1,9 @@
 import { Button } from "../Button/Button.tsx"
-import { Tabs } from "../Tabs/Tabs.tsx"
 import { Icon } from "../../lib/icons.tsx"
 
 export interface GraphEditorProps {
   /** `curve` kurva nada (Graphs), `speed` kurva kecepatan (beat), `wheel` roda warna, `scope` histogram/waveform. */
-  kind: "curve" | "speed" | "wheel" | "scope" | "tone" | "tone-parametric" | "tone-phone"
+  kind: "curve" | "speed" | "wheel" | "scope" | "tone" | "tone-parametric" | "tone-phone" | "grading"
 }
 
 /** Editor grafis di panel efek KALA. Gambar milik app; panduan menetapkan bingkai, garis, pegangan, dan target sentuh. */
@@ -12,6 +11,22 @@ export function GraphEditor({ kind }: GraphEditorProps) {
   if (kind === "wheel") return (
     <div className="cs-wheel" role="img" aria-label="Colour wheel of the shadows: press and drag to pick a tint">
       <span className="cs-wheel-puck" style={{ left: "62%", top: "40%" }} />
+    </div>
+  )
+  if (kind === "grading") return (
+    <div className="cs-tone">
+      <div className="cs-tone-head">
+        <div className="cs-tone-modes" role="tablist" aria-label="Grading">
+          {["Shadows", "Midtones", "Highlights", "Global"].map((z) => [
+            z === "Global" ? <span key="sep" className="cs-tone-sep" aria-hidden="true" /> : null,
+            <button key={z} type="button" role="tab" className="cs-tone-ch" aria-selected={z === "Global"} aria-label={z} title={z}><span className="cs-zone" data-zone={z.toLowerCase()} /></button>
+          ])}
+        </div>
+        <Button variant="text" size="small" icon="restore" label="Reset Color Grading" />
+      </div>
+      <p className="cs-tone-readout">Global</p>
+      <div className="cs-wheel" role="img" aria-label="Colour wheel of Global: press and drag to pick a tint"><span className="cs-wheel-puck" style={{ left: "50%", top: "50%" }} /></div>
+      <p className="cs-tone-readout">Hue 0 · Sat 0 · Lum 0 (tanpa Blending dan Balance di Global)</p>
     </div>
   )
   if (kind === "scope") return (
@@ -22,7 +37,12 @@ export function GraphEditor({ kind }: GraphEditorProps) {
   if (kind === "tone") return (
     <div className="cs-tone">
       <div className="cs-tone-head">
-        <Tabs variant="chip" label="Curve" items={["RGB", "Red", "Green", "Blue", "Parametric"]} defaultValue="Red" />
+        <div className="cs-tone-modes" role="tablist" aria-label="Curve">
+          {["RGB", "Red", "Green", "Blue"].map((m) => (
+            <button key={m} type="button" role="tab" className="cs-tone-ch" data-channel={m.toLowerCase()} aria-selected={m === "Red"} aria-label={m} title={m}><span className="cs-tone-ring" /></button>
+          ))}
+          <button type="button" role="tab" className="cs-tone-ch" aria-selected={false} aria-label="Parametric" title="Parametric"><Icon name="chart-spline" /></button>
+        </div>
         <Button variant="text" size="small" icon="restore" label="Reset Red" />
       </div>
       <svg className="cs-graph cs-graph-tone" viewBox="0 0 256 256" role="group" aria-label="Red curve">
