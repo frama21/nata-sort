@@ -13,6 +13,7 @@ Bilah atas yang sama di tiga app: logo, nama project dan path, bantuan, pengatur
 
 ## Tombol Bantuan dan Pengaturan (sama di Launcher dan layar kerja)
 - **Bantuan** (ikon `help`, label "Pintasan dan bantuan") membuka Menu dengan tiga item, urut: **Pintasan keyboard** (Kbd `?`, membuka panduan ShortcutHelp berkelompok), **Alur kerja suite** (membuka dialog "Alur kerja suite", lihat README utama) dan **Tentang <App>** (membuka Pengaturan di tab Tentang). Tidak ada item lain, kecuali NATA di bawah 1080 px saat project terbuka: **Tampilkan detail** / **Sembunyikan detail** (ikon panel kanan) sebagai item pertama, karena di lebar itu NATA tidak punya panel kanan tetap atau tombol detail di kanvas. Di HP membuka sheet detail foto, di 720 sampai 1079 px membuka panel kanan melayang.
+- **RONA (keputusan user 2026-12-14):** di tata letak HP (Launcher, Library, Develop) tanpa tombol Bantuan; isinya tetap terjangkau: Tentang dan Salin info diagnostik di Pengaturan > Tentang, pintasan keyboard memang hanya di desktop. Menu Bantuan RONA di desktop tanpa item Alur kerja suite (pindah ke Pengaturan > Tentang).
 - **Pengaturan** (ikon `gear`) membuka SettingsDialog di tab terakhir yang dibuka, bawaan Tentang.
 - Indikator aktivitas tidak di TopBar desktop (lihat StatusBar); di HP ada di kanan sebelum kedua tombol ini.
 
