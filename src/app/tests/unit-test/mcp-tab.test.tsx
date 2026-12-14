@@ -69,7 +69,9 @@ describe("Settings > MCP", () => {
     const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue()
     render(<ClaudeCodeTab />)
     expect(screen.queryByRole("button", { name: "Copy config" })).not.toBeInTheDocument()
-    await user.click(screen.getByRole("button", { name: `Copy config for ${agentGroupTitle(MCP_AGENT_GROUPS[0])}` }))
+    await user.click(
+      screen.getByRole("button", { name: `Copy config for ${agentGroupTitle(MCP_AGENT_GROUPS[0])}` })
+    )
     expect(writeText).toHaveBeenCalledWith(mcpConfigSnippet(DEFAULT_MCP_PORT, currentMcpContext()))
     await vi.waitFor(() =>
       expect(useStatusStore.getState().statuses.map(s => s.message)).toContain("Config copied")

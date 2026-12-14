@@ -8,17 +8,16 @@ import { useSettingsDialog } from "@/shared/stores/settings-dialog.store"
 import { usePwaStore } from "@/shared/stores/pwa.store"
 import { useStatusStore } from "@/shared/stores/status.store"
 
-afterEach(() => useSettingsDialog.setState({ suiteOpen: false }))
+afterEach(() => useSettingsDialog.setState({ suiteOpen: false, open: false, tab: "about" }))
 
 describe("Help menu and the Suite workflow dialog", () => {
-  it("the Help menu holds Keyboard shortcuts only (Suite workflow and About live in Settings > About)", async () => {
+  it("with nothing but Keyboard shortcuts to offer, Help opens Settings on Shortcuts directly (no menu)", async () => {
     const user = userEvent.setup()
     render(<SettingsDialog />)
     await user.click(screen.getByRole("button", { name: "Shortcuts and help" }))
-    const items = (await screen.findAllByRole("menuitem")).map(i => i.textContent)
-    expect(items.map(t => t?.replace(/\?$/, ""))).toEqual(["Keyboard shortcuts"])
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument()
+    expect(useSettingsDialog.getState()).toMatchObject({ open: true, tab: "shortcuts" })
   })
-
   it("opens the dialog: intro, four numbered steps, 'You are here' on NATA, a Close button", async () => {
     const user = userEvent.setup()
     render(
