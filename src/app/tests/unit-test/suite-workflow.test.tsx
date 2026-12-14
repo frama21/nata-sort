@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from "vitest"
 import { AboutTab } from "../../layouts/settings/AboutTab"
 import { SettingsDialog } from "../../layouts/settings/SettingsDialog"
 import { useSettingsDialog } from "@/shared/stores/settings-dialog.store"
+import { usePwaStore } from "@/shared/stores/pwa.store"
 
 afterEach(() => useSettingsDialog.setState({ suiteOpen: false }))
 
@@ -33,6 +34,11 @@ describe("Help menu > Suite workflow", () => {
       expect.stringMatching(/^4AI agent \(optional\)Let an AI agent sort.*Settings > MCP/)
     ])
     expect(within(dialog).getAllByText("You are here")).toHaveLength(1)
+    // NATA and RONA link to their web apps; KALA is not out yet.
+    expect(within(dialog).getByRole("link", { name: /^NATA/ })).toHaveAttribute("href", "https://nata.frama.my.id")
+    expect(within(dialog).getByRole("link", { name: /^RONA/ })).toHaveAttribute("href", "https://rona.frama.my.id")
+    expect(within(dialog).queryByRole("link", { name: /^KALA/ })).not.toBeInTheDocument()
+    expect(steps[2]).toHaveTextContent(/Coming soon$/)
     await user.click(within(dialog).getAllByRole("button", { name: "Close" })[0])
     expect(screen.queryByRole("dialog", { name: "Suite workflow" })).not.toBeInTheDocument()
   })
@@ -49,5 +55,18 @@ describe("Settings > About > Suite workflow (design-system SettingsDialog, as RO
     )
     await user.click(screen.getByRole("button", { name: "Suite workflow" }))
     expect(await screen.findByRole("dialog", { name: "Suite workflow" })).toBeInTheDocument()
+  })
+})
+
+describe("Settings > About > Install NATA", () => {
+  it("is a button beside Suite workflow, only while the browser offers to install and NATA is not installed", () => {
+    const { unmount } = render(<AboutTab />)
+    expect(screen.queryByRole("button", { name: "Install NATA" })).not.toBeInTheDocument()
+    unmount()
+    usePwaStore.setState({ installEvent: {} as never, installed: false })
+    render(<AboutTab />)
+    const install = screen.getByRole("button", { name: "Install NATA" })
+    expect(install.parentElement).toBe(screen.getByRole("button", { name: "Suite workflow" }).parentElement)
+    usePwaStore.setState({ installEvent: null })
   })
 })

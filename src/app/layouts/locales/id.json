@@ -21,6 +21,7 @@
   "suite.name4": "AI agent (opsional)",
   "suite.step4": "Biarkan AI agent menyortir, mengedit, dan mengekspor lewat Pengaturan > MCP di komputer.",
   "suite.here": "Kamu di sini",
+  "suite.soon": "Segera hadir",
   "settings.menuAbout": "Tentang NATA",
   "settings.trigger": "Pengaturan",
   "settings.description": "Pintasan keyboard, tampilan, dan informasi tentang NATA.",
@@ -83,8 +84,5 @@
   "help.progress.body": "Folder sortir, pemetaan foto, mode salin/pindah, dan log operasi disimpan di file tersembunyi .nata-sort-db.json di dalam folder yang kamu buka. Hapus file itu untuk memulai dari awal (mungkin perlu menampilkan file tersembunyi).",
   "help.safety.title": "Keamanan file",
   "help.safety.body": "Mode default adalah Salin, jadi file asli tidak tersentuh. File tidak pernah ditimpa: nama yang sudah ada mendapat akhiran _1, _2, dan seterusnya. Sortir terakhir bisa dibatalkan dengan Ctrl/Cmd+Z.",
-  "pwa.installTitle": "Pasang NATA",
-  "pwa.installBody": "Pasang NATA sebagai aplikasi agar bisa dibuka dari desktop atau layar utama. Setelah terpasang, NATA bisa dipakai tanpa internet.",
-  "pwa.installButton": "Pasang aplikasi",
-  "pwa.installHint": "Gunakan opsi pasang di browsermu, biasanya di bilah alamat atau menu. Tidak semua browser menyediakannya."
+  "pwa.installTitle": "Pasang NATA"
 }

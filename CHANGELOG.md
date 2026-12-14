@@ -12,8 +12,10 @@ All notable changes to this project are documented in this file.
 ### Changed
 
 - Settings > About is laid out as RONA's (suite guide SettingsDialog): app, project, privacy and actions as groups split
-  by a line, with a **Suite workflow** button that opens the same dialog as the Help menu; the install prompt and the
-  help topics follow.
+  by a line, with a **Suite workflow** button that opens the same dialog as the Help menu and, while the browser offers it,
+  an **Install NATA** button beside it (no description text any more); the help topics follow.
+- Suite workflow dialog: the NATA and RONA step titles link to their web apps (`nata.frama.my.id`, `rona.frama.my.id`,
+  new tab), and KALA carries a "Coming soon" badge.
 - Settings > MCP matches the suite guide's "Cara memakai per agent": step 1 has no standalone config any more; the agents are grouped by config format (Claude Code, Claude Desktop, Cursor, Windsurf and Gemini CLI under `mcpServers`, then VS Code, then Codex CLI), each with where that agent reads the config, and its own copy button ("Copy config for {agent}"). The `mcpServers` section opens by default. The suite guide copy in `design-system/` is synced.
 
 ## [2.8.3] - 2026-12-13

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
-import { Workflow } from "lucide-react"
+import { Download, Workflow } from "lucide-react"
 
 import { DB_VERSION } from "@/features/sorter"
 import { Button } from "@/shared/components/ui/button"
@@ -20,7 +20,7 @@ const Row = ({ label, children }: { label: string; children: ReactNode }) => (
 
 /**
  * About, laid out as RONA's (design-system SettingsDialog, 2026-12-14): app, project, privacy and the actions (Suite
- * workflow) as groups split by a line; then NATA's own install prompt and help topics.
+ * workflow, Install app) as groups split by a line; then NATA's help topics.
  */
 export const AboutTab = () => {
   const { t } = useTranslation()
@@ -51,18 +51,13 @@ export const AboutTab = () => {
         >
           {t("settings.menuSuite")}
         </Button>
+        {/* Install: the button only, while the browser offers it and the app is not installed yet. */}
+        {canInstall && !installed && (
+          <Button variant="outlined" size="small" prependIcon={<Download aria-hidden />} onClick={promptInstall}>
+            {t("pwa.installTitle")}
+          </Button>
+        )}
       </div>
-      {!installed && (
-        <section className="grid justify-items-start gap-2">
-          <h3 className="text-sm font-semibold">{t("pwa.installTitle")}</h3>
-          <p className="text-sm text-muted-foreground">{t("pwa.installBody")}</p>
-          {canInstall ? (
-            <Button onClick={promptInstall}>{t("pwa.installButton")}</Button>
-          ) : (
-            <p className="text-sm text-muted-foreground">{t("pwa.installHint")}</p>
-          )}
-        </section>
-      )}
       {ABOUT_TOPICS.map(topic => (
         <section key={topic} className="grid gap-1">
           <h3 className="text-sm font-semibold">{t(`help.${topic}.title`)}</h3>

@@ -140,7 +140,7 @@ Item **Alur kerja suite** | "Alur kerja suite" (EN "Suite workflow") di menu Ban
 
 - Kalimat pembuka: "Three apps, one project folder. Ratings, labels, flags and collections travel with the folder." | "Tiga app, satu folder project. Rating, label, penanda, dan koleksi ikut bersama folder."
 - Langkah app yang sedang dipakai memakai Badge `accent` "You are here" | "Kamu di sini" di kanan. Nomor langkah 1–3 ada di lingkaran 24 px **terisi** warna logo app itu (`fill-teal` NATA, `fill-ember` RONA, `fill-blue` KALA) dengan angka putih; langkah 4 lingkaran `surface-3` dengan angka `fg`. Judul langkah 14 px 500, isi 14 px `fg-muted`; teks tidak diberi warna app.
-- Penutup: tombol **"Close" | "Tutup"** (Button `text`, kanan bawah) wajib ada; ikon `x` di kepala mengikuti kebiasaan Dialog app itu (boleh ada atau tidak). Escape menutup. Tanpa tautan keluar dan tanpa tombol lain. Isi sama di tiga app; item juga ada di HP (sheet).
+- Penutup: tombol **"Close" | "Tutup"** (Button `text`, kanan bawah) wajib ada; ikon `x` di kepala mengikuti kebiasaan Dialog app itu (boleh ada atau tidak). Escape menutup. Tanpa tombol lain. **Keputusan user 2026-12-14:** nama app NATA dan RONA di judul langkah adalah tautan ke web app-nya (`https://nata.frama.my.id`, `https://rona.frama.my.id`, tab baru, `rel="noopener noreferrer"`, warna teks tetap, garis bawah saat hover/fokus); langkah KALA diberi Badge netral "Coming soon" | "Segera hadir" di kanan, tanpa tautan sampai KALA rilis. Isi sama di tiga app; item juga ada di HP (sheet).
 
 ## Versi dan rilis
 
