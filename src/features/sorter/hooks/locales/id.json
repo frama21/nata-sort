@@ -36,6 +36,8 @@
   "toast.undoPartialFail": "Sebagian gagal diurungkan ({count})",
   "toast.recentRemoved": "Dihapus dari proyek terbaru. Filemu tidak disentuh.",
   "toast.recentRemoveFailed": "Tidak bisa menghapus proyek dari daftar.",
+  "toast.recentRenamed": "Nama proyek diganti.",
+  "toast.recentRenameFailed": "Tidak bisa mengganti nama proyek.",
   "toast.recentMissing": "Proyek itu sudah tidak ada di daftar terbaru.",
   "toast.recentPermissionDenied": "Akses ke folder tidak diberikan.",
   "toast.noSupportedPhotos": "Tidak ada foto yang didukung di \"{name}\". Pilih folder yang berisi foto atau video.",
