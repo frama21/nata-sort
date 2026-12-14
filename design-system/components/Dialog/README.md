@@ -23,7 +23,7 @@ Dialog di tengah (desktop) dan sheet bawah (mobile) dengan judul, isi, dan aksi.
 - Ukuran sheet per panel (KALA SHEET_SIZES, tetap): fit/slim/compact tinggi mengikuti isi sampai batas di atas dengan strip timeline di atas sheet; medium 19,5 rem; tall sampai batas dock. Bar sheet memakai PanelHeader (aksi kiri, judul, centang tutup); centang hanya menutup karena perubahan langsung diterapkan. Di luar orientasi potret sheet menjadi modal.
 
 ## Sheet alat HP (layar edit)
-- Sheet menempel di atas ActionBar, tinggi mengikuti isi sampai maks 40dvh (35dvh bila tinggi layar < 760 px); kepala 40 px: kiri tombol kembali "Semua alat" (saat di dalam alat), tengah pegangan, kanan Urungkan, Ulangi, Info (Button `text` `small` ikon).
+- Sheet menempel di atas ActionBar, tinggi mengikuti isi sampai maks 40dvh (35dvh bila tinggi layar < 760 px); kepala 40 px: kiri tombol kembali "Semua alat" (saat di dalam alat), tengah pegangan, kanan Urungkan, Ulangi, Info (Button `text` `small` ikon). **RONA Develop HP (keputusan user 2026-12-14, gaya 14 November):** sheet tanpa kepala dan tanpa sudut membulat; Urungkan, Ulangi, Info tetap di TopBar; sheet ditutup dengan mengetuk lagi kategori yang aktif di ActionBar atau Escape; "All tools" (ikon grid) menjadi item pertama baris alat Edit.
 
 ## Fitur RONA yang dipertahankan
 - Dialog Copy diagnostics: menampilkan teks diagnostik (area teks baca saja, monospace 12 px) untuk ditinjau, lalu tombol Salin (flat accent) dan Tutup, satu baris.
