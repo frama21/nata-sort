@@ -4,5 +4,7 @@ import { version } from "../../../package.json"
 export const appConfig = {
   name: "NATA",
   title: "NATA — Local Photo & Video Sorter",
-  version
+  version,
+  /** The source repository, opened from the start screen and Settings > About. */
+  repoUrl: "https://github.com/frama21/nata-sort"
 } as const

@@ -13,6 +13,7 @@ import { useProjectStore } from "@/shared/stores/project.store"
 import { useViewMode } from "@/shared/stores/view-mode.store"
 import type { FeatureRoute } from "@/shared/types/route.types"
 import { appConfig } from "../config"
+import { GithubLink } from "./GithubLink"
 import { SettingsDialog } from "./settings/SettingsDialog"
 
 interface NavbarProps {
@@ -22,8 +23,8 @@ interface NavbarProps {
 
 /**
  * Top bar: mark + name, main views in the centre, then Close project (while one is open) and the
- * Settings/help button, with the file-activity indicator beside them. On the start screen it shrinks to the two icon buttons (help, settings), with no
- * background or border (design-system Launcher).
+ * Settings/help button, with the file-activity indicator beside them. On the start screen it shrinks to the icon buttons
+ * (GitHub, help, settings), with no background or border (design-system Launcher and TopBar).
  */
 export const Navbar = ({ navRoutes }: NavbarProps) => {
   const { t } = useTranslation()
@@ -129,6 +130,8 @@ export const Navbar = ({ navRoutes }: NavbarProps) => {
               <span className="max-sm:sr-only">{t("project.close")}</span>
             </Button>
           )}
+          {/* GitHub: the start screen only, before Help, on desktop and phone (design-system TopBar, 2026-12-14). */}
+          {minimal && <GithubLink variant="text" />}
           <SettingsDialog />
         </div>
       </div>

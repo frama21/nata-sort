@@ -41,16 +41,21 @@ describe("app router", () => {
     expect([...nav.querySelectorAll("a")].map(a => a.textContent)).toEqual(["Sortir", "Bantuan"])
   })
 
-  it("keeps the top bar minimal on the start screen: no navigation, only the help and settings buttons", async () => {
+  it("keeps the top bar minimal on the start screen: no navigation, only GitHub, help and settings", async () => {
     renderAt("/", [
       pageRoute("/", "Home", { nav: { label: "Sortir", order: 0 } }),
       pageRoute("/help", "Help", { nav: { label: "Bantuan", order: 10 } })
     ])
     expect(await screen.findByRole("heading", { name: "Home" })).toBeInTheDocument()
     expect(screen.queryByRole("navigation", { name: "Main navigation" })).not.toBeInTheDocument()
-    // No logo link (design-system Launcher): just the two icon buttons.
+    // No logo link (design-system Launcher): just the icon buttons. jsdom has no mouse (the phone layout), so Help,
+    // which would only open Shortcuts, is not there.
     expect(screen.queryByRole("link", { name: "NATA" })).not.toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Shortcuts and help" })).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "GitHub" })).toHaveAttribute(
+      "href",
+      "https://github.com/frama21/nata-sort"
+    )
+    expect(screen.queryByRole("button", { name: "Keyboard shortcuts" })).not.toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Settings" })).toBeInTheDocument()
   })
 

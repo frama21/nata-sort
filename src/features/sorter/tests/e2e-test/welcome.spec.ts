@@ -46,7 +46,7 @@ test("on a phone the changelog scrolls inside a fixed-height panel and stays vir
 
 test("? opens the grouped shortcut guide and Ctrl+, opens Settings; Escape closes it", async ({ page }) => {
   await page.goto("/")
-  await expect(page.getByRole("button", { name: "Shortcuts and help" })).toBeVisible() // the app is mounted
+  await expect(page.getByRole("button", { name: "Settings" })).toBeVisible() // the app is mounted
   await page.keyboard.press("?")
   const dialog = page.getByRole("dialog", { name: "Settings" })
   await expect(dialog).toBeVisible()

@@ -12,7 +12,7 @@ the [File System Access API](https://developer.mozilla.org/en-US/docs/Web/API/Fi
 
 - **Open a local folder** (button or drag-and-drop) and scan top-level images &
   videos — nothing leaves your machine. Recent projects are listed on the start
-  screen, and an open project has its own URL (`/project/<id>`), so a refresh
+  screen (rename one there; the folder keeps its name), and an open project has its own URL (`/project/<id>`), so a refresh
   reopens it.
 - **Chronological order** — files are sorted by capture date/time (EXIF / video
   metadata), falling back to the file's modified date.
@@ -69,9 +69,11 @@ the [File System Access API](https://developer.mozilla.org/en-US/docs/Web/API/Fi
 - **Responsive** — three panels (folders, viewer, details) from 1080 px, the
   details panel floating in from the right between 720 and 1079 px, and a phone
   layout with a sort sheet and swipe navigation below 720 px.
-- **Settings** — the gear opens About, Appearance (light/dark theme, language,
-  accent colour, reduce animations), Shortcuts, MCP (computers only) and
-  Changelog.
+- **Settings** — the gear opens on About, Appearance (light/dark theme, language,
+  accent colour, reduce animations), Shortcuts and MCP (both on a computer
+  only: 720 px and up, with a mouse or trackpad) and Changelog; the Help button
+  (?) opens it on Shortcuts. About and the start screen link to the GitHub
+  repository.
 
 ## Keyboard shortcuts
 

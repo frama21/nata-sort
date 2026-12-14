@@ -2,6 +2,26 @@
 
 All notable changes to this project are documented in this file.
 
+## [Unreleased]
+
+### Added
+
+- **Rename project** in a recent project's ⋮ menu on the start screen, above Remove from recent: a name for NATA's list
+  and top bar, kept when the project is opened again; the folder on disk keeps its name.
+- **GitHub links**: an icon button in Settings > About after Install NATA, and one on the start screen before Help; both
+  open NATA's repository in a new tab.
+
+### Changed
+
+- The Help button (?) is named "Keyboard shortcuts" when it opens Settings on Shortcuts, without the `?` hint.
+- In the phone layout (below 720 px, or without a mouse or trackpad) Settings has no Shortcuts tab (MCP was already
+  hidden on touch devices); Help is gone there without a project, and its menu with a project keeps Show/Hide details.
+
+### Fixed
+
+- After Help (?) opened Settings on Shortcuts, the Settings button opened on Shortcuts again: Settings now always opens
+  on About, and only Help and `?` open Shortcuts.
+
 ## [2.9.0] - 2026-12-14
 
 ### Added

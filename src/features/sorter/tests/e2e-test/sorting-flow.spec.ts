@@ -127,13 +127,13 @@ test("Settings opens on About, remembers the last tab, and Help opens the shortc
   await timeline.evaluate(el => el.scrollTo({ top: el.scrollHeight }))
   await expect(timeline.getByRole("heading", { name: "v1.1.0" })).toBeVisible()
 
-  // Settings reopens on the tab used last; Help (desktop: no menu) opens the guide on Shortcuts.
+  // Settings always reopens on About, not on the tab used last; Help (desktop: no menu) opens it on Shortcuts.
   await page.keyboard.press("Escape")
   await expect(dialog).toBeHidden()
   await page.getByRole("button", { name: "Settings" }).click()
-  await expect(dialog.getByRole("tab", { name: "Changelog" })).toHaveAttribute("aria-selected", "true")
+  await expect(dialog.getByRole("tab", { name: "About" })).toHaveAttribute("aria-selected", "true")
   await page.keyboard.press("Escape")
   await expect(dialog).toBeHidden()
-  await page.getByRole("button", { name: "Shortcuts and help" }).click()
+  await page.getByRole("button", { name: "Keyboard shortcuts" }).click()
   await expect(dialog.getByRole("tab", { name: "Shortcuts" })).toHaveAttribute("aria-selected", "true")
 })

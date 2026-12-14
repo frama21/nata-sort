@@ -8,6 +8,7 @@ import { promptInstall, usePwaStore } from "@/shared/stores/pwa.store"
 import { useProjectStore } from "@/shared/stores/project.store"
 import { addStatus } from "@/shared/stores/status.store"
 import { useSettingsDialog } from "@/shared/stores/settings-dialog.store"
+import { GithubLink } from "../GithubLink"
 import { appConfig } from "../../config"
 
 const ABOUT_TOPICS = ["privacy", "browser", "progress", "safety"] as const
@@ -21,7 +22,7 @@ const Row = ({ label, children }: { label: string; children: ReactNode }) => (
 
 /**
  * About, laid out as RONA's (design-system SettingsDialog, 2026-12-14): app, project, privacy and the actions (Suite
- * workflow, Install app) as groups split by a line; then NATA's help topics.
+ * workflow, Install app, GitHub) as groups split by a line; then NATA's help topics.
  */
 export const AboutTab = () => {
   const { t } = useTranslation()
@@ -68,6 +69,7 @@ export const AboutTab = () => {
             {t("pwa.installTitle")}
           </Button>
         )}
+        <GithubLink variant="outlined" />
       </div>
       {ABOUT_TOPICS.map(topic => (
         <section key={topic} className="grid gap-1">
