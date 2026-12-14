@@ -6,7 +6,9 @@ import { AboutTab } from "../../layouts/settings/AboutTab"
 import { SettingsDialog } from "../../layouts/settings/SettingsDialog"
 import { useSettingsDialog } from "@/shared/stores/settings-dialog.store"
 import { usePwaStore } from "@/shared/stores/pwa.store"
+import { useProjectStore } from "@/shared/stores/project.store"
 import { useStatusStore } from "@/shared/stores/status.store"
+import { useViewMode } from "@/shared/stores/view-mode.store"
 
 afterEach(() => {
   useSettingsDialog.setState({ suiteOpen: false, open: false, tab: "about" })
@@ -40,6 +42,27 @@ describe("Help menu and the Suite workflow dialog", () => {
     useSettingsDialog.getState().setOpen(false)
     await user.click(screen.getByRole("button", { name: "Settings" }))
     expect(useSettingsDialog.getState()).toMatchObject({ open: true, tab: "about" })
+  })
+
+  it("in the phone layout with a project, Help is the Show/Hide details button itself (no menu)", async () => {
+    // A phone: narrow (max-width queries match), no mouse (min-width and pointer queries do not).
+    vi.stubGlobal("matchMedia", (q: string) => ({
+      matches: q.includes("max-width"),
+      media: q,
+      addEventListener: () => {},
+      removeEventListener: () => {}
+    }))
+    useProjectStore.setState({ name: "Bookparty", close: () => {} })
+    useViewMode.setState({ detailsOpen: false })
+    const user = userEvent.setup()
+    render(<SettingsDialog />)
+    expect(screen.queryByRole("button", { name: "Keyboard shortcuts" })).not.toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Show details" }))
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument()
+    expect(useViewMode.getState().detailsOpen).toBe(true)
+    expect(screen.getByRole("button", { name: "Hide details" })).toHaveAttribute("aria-pressed", "true")
+    useProjectStore.setState({ name: null, close: null })
+    useViewMode.setState({ detailsOpen: false })
   })
 
   it("has no Help button in the phone layout without a project (Settings there has no Shortcuts)", () => {

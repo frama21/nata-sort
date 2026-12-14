@@ -20,8 +20,8 @@ const SettingsPanel = lazy(() => import("./SettingsPanel").then(m => ({ default:
 
 /**
  * The top bar's help button (?). Below 1080 px with a project open it is a menu (Show/Hide details, Keyboard shortcuts);
- * otherwise it opens Settings on Shortcuts. In the phone layout (no Shortcuts tab) the menu keeps only details, and
- * without a project the button is gone. Suite workflow and About live in Settings > About (design-system TopBar).
+ * otherwise it opens Settings on Shortcuts. In the phone layout (no Shortcuts tab) it is the Show/Hide details button
+ * with a project, and gone without one. Suite workflow and About live in Settings > About (design-system TopBar).
  * Settings always opens on About; `?` opens Shortcuts and Ctrl/⌘+, opens Settings.
  * @returns The button and, once it has been opened, the dialog.
  */
@@ -64,9 +64,21 @@ export const SettingsDialog = () => {
   return (
     <>
       {/* Two icon buttons, like the suite's top bar: help, then settings. Help is a menu only below 1080 px with a
-          project open (Show/Hide details, then Keyboard shortcuts outside the phone layout); otherwise it opens
-          Settings on Shortcuts directly, and the phone layout has no such button (design-system TopBar, 2026-12-14). */}
-      {projectOpen && narrow ? (
+          project open and a keyboard (Show/Hide details, Keyboard shortcuts); otherwise it opens Settings on Shortcuts
+          directly. The phone layout has no Shortcuts: with a project, Help becomes the Show/Hide details button
+          itself; without one there is no button (design-system TopBar, 2026-12-14). */}
+      {projectOpen && narrow && !keyboard ? (
+        <Button
+          variant="text"
+          size="small"
+          icon
+          label={detailsOpen ? t("editor.closeInfo") : t("editor.openInfo")}
+          aria-pressed={detailsOpen}
+          onClick={() => setDetailsOpen(!detailsOpen)}
+        >
+          <PanelRight />
+        </Button>
+      ) : projectOpen && narrow ? (
         <DropdownMenu
           label={t("settings.helpTrigger")}
           icon={<CircleHelp aria-hidden />}
@@ -76,9 +88,7 @@ export const SettingsDialog = () => {
               icon: <PanelRight aria-hidden />,
               onSelect: () => setDetailsOpen(!detailsOpen)
             },
-            ...(keyboard
-              ? [{ label: t("settings.menuShortcuts"), kbd: "?", onSelect: () => show("shortcuts") }]
-              : [])
+            { label: t("settings.menuShortcuts"), kbd: "?", onSelect: () => show("shortcuts") }
           ]}
         />
       ) : (

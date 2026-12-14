@@ -15,7 +15,8 @@ All notable changes to this project are documented in this file.
 
 - The Help button (?) is named "Keyboard shortcuts" when it opens Settings on Shortcuts, without the `?` hint.
 - In the phone layout (below 720 px, or without a mouse or trackpad) Settings has no Shortcuts tab (MCP was already
-  hidden on touch devices); Help is gone there without a project, and its menu with a project keeps Show/Hide details.
+  hidden on touch devices); Help is gone there without a project, and with a project it is a Show/Hide details
+  button that opens or closes the photo details at once (no menu).
 
 ### Fixed
 
