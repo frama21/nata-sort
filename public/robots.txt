@@ -1,0 +1,3 @@
+# NATA is a private, local-first tool: keep every search engine and crawler out.
+User-agent: *
+Disallow: /
