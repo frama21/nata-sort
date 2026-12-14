@@ -8,7 +8,7 @@ import { keyCombo } from "@/shared/lib/keys"
 import { isInsideModal } from "@/shared/lib/modal"
 import { useMediaQuery } from "@/shared/lib/useMediaQuery"
 import { useProjectStore } from "@/shared/stores/project.store"
-import { useSettingsDialog } from "@/shared/stores/settings-dialog.store"
+import { KEYBOARD_LAYOUT_QUERY, useSettingsDialog } from "@/shared/stores/settings-dialog.store"
 import { useViewMode } from "@/shared/stores/view-mode.store"
 
 // The Settings dialog (Dialog, Tabs, the appearance controls, the shortcut list) is loaded the first time
@@ -20,7 +20,9 @@ const SettingsPanel = lazy(() => import("./SettingsPanel").then(m => ({ default:
 
 /**
  * The top bar's help button (?). Below 1080 px with a project open it is a menu (Show/Hide details, Keyboard shortcuts);
- * otherwise it opens Settings on Shortcuts. Suite workflow and About live in Settings > About (design-system TopBar); Settings opens on the last tab used; `?` and Ctrl/⌘+, do the same.
+ * otherwise it opens Settings on Shortcuts. In the phone layout (no Shortcuts tab) it is the Show/Hide details button
+ * with a project, and gone without one. Suite workflow and About live in Settings > About (design-system TopBar).
+ * Settings always opens on About; `?` opens Shortcuts and Ctrl/⌘+, opens Settings.
  * @returns The button and, once it has been opened, the dialog.
  */
 export const SettingsDialog = () => {
@@ -31,6 +33,8 @@ export const SettingsDialog = () => {
   // Below 1080 px (no fixed right panel) with a project open: details is the help menu's first item (design-system TopBar).
   const projectOpen = useProjectStore(s => s.name !== null)
   const narrow = useMediaQuery("(max-width: 1079px)")
+  // The phone layout has no Shortcuts tab (design-system SettingsDialog, 2026-12-14).
+  const keyboard = useMediaQuery(KEYBOARD_LAYOUT_QUERY)
   const detailsOpen = useViewMode(s => s.detailsOpen)
   const setDetailsOpen = useViewMode(s => s.setDetailsOpen)
   // Kept mounted after the first open, so the dialog can play its exit animation.
@@ -59,10 +63,22 @@ export const SettingsDialog = () => {
 
   return (
     <>
-      {/* Two icon buttons, like the suite's top bar: help, then settings. Help is a menu only when it has two items
-          (Show/Hide details below 1080 px with a project open); otherwise it opens Settings on Shortcuts directly
-          (design-system TopBar, 2026-12-14). */}
-      {projectOpen && narrow ? (
+      {/* Two icon buttons, like the suite's top bar: help, then settings. Help is a menu only below 1080 px with a
+          project open and a keyboard (Show/Hide details, Keyboard shortcuts); otherwise it opens Settings on Shortcuts
+          directly. The phone layout has no Shortcuts: with a project, Help becomes the Show/Hide details button
+          itself; without one there is no button (design-system TopBar, 2026-12-14). */}
+      {projectOpen && narrow && !keyboard ? (
+        <Button
+          variant="text"
+          size="small"
+          icon
+          label={detailsOpen ? t("editor.closeInfo") : t("editor.openInfo")}
+          aria-pressed={detailsOpen}
+          onClick={() => setDetailsOpen(!detailsOpen)}
+        >
+          <PanelRight />
+        </Button>
+      ) : projectOpen && narrow ? (
         <DropdownMenu
           label={t("settings.helpTrigger")}
           icon={<CircleHelp aria-hidden />}
@@ -76,17 +92,18 @@ export const SettingsDialog = () => {
           ]}
         />
       ) : (
-        <Button
-          variant="text"
-          size="small"
-          icon
-          label={t("settings.helpTrigger")}
-          kbd="?"
-          aria-haspopup="dialog"
-          onClick={() => show("shortcuts")}
-        >
-          <CircleHelp />
-        </Button>
+        keyboard && (
+          <Button
+            variant="text"
+            size="small"
+            icon
+            label={t("settings.menuShortcuts")}
+            aria-haspopup="dialog"
+            onClick={() => show("shortcuts")}
+          >
+            <CircleHelp />
+          </Button>
+        )
       )}
       <Button
         variant="text"

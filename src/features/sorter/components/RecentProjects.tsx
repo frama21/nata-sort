@@ -1,13 +1,14 @@
-import { useRef } from "react"
+import { useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useVirtualizer } from "@tanstack/react-virtual"
-import { Folder, Trash2 } from "lucide-react"
+import { Folder, PencilLine, Trash2 } from "lucide-react"
 
 import { DropdownMenu } from "@/shared/components/ui/dropdown-menu"
 
 import { useRecentProjects } from "../hooks/useRecentProjects"
 import type { RecentProject } from "../services/recent-projects.service"
 import { formatRelativeTime } from "../utils/format-time.utils"
+import { RenameProjectDialog } from "./RenameProjectDialog"
 
 /** Rows shown at once; a longer list scrolls (and is virtualized) instead of growing the page. */
 const VISIBLE_ROWS = 5
@@ -22,11 +23,13 @@ const Row = ({
   project,
   disabled,
   onOpen,
+  onRename,
   onRemove
 }: {
   project: RecentProject
   disabled: boolean
   onOpen: (id: string) => void
+  onRename: (project: RecentProject) => void
   onRemove: (id: string) => void
 }) => {
   const { t, i18n } = useTranslation()
@@ -61,6 +64,12 @@ const Row = ({
       <DropdownMenu
         label={t("welcome.recent.actions", { name: project.name })}
         items={[
+          // Rename above the destructive item (design-system Launcher, 2026-12-14).
+          {
+            label: t("welcome.recent.rename"),
+            icon: <PencilLine />,
+            onSelect: () => onRename(project)
+          },
           {
             label: t("welcome.recent.remove"),
             icon: <Trash2 />,
@@ -73,10 +82,11 @@ const Row = ({
   )
 }
 
-/** Recently opened folders on the start screen: name, photo count, last update, and a ⋮ menu. */
+/** Recently opened folders on the start screen: name, photo count, last update, and a ⋮ menu (rename, remove). */
 export const RecentProjects = ({ disabled, onOpen }: RecentProjectsProps) => {
   const { t } = useTranslation()
-  const { projects, remove } = useRecentProjects()
+  const { projects, rename, remove } = useRecentProjects()
+  const [renaming, setRenaming] = useState<RecentProject | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   // oxlint-disable-next-line react/incompatible-library -- the virtualizer is read inline each render, never memoized
   const virtualizer = useVirtualizer({
@@ -115,7 +125,13 @@ export const RecentProjects = ({ disabled, onOpen }: RecentProjectsProps) => {
                   className="absolute top-0 left-0 w-full"
                   style={{ height: item.size, transform: `translateY(${item.start}px)` }}
                 >
-                  <Row project={projects[item.index]} disabled={disabled} onOpen={onOpen} onRemove={remove} />
+                  <Row
+                    project={projects[item.index]}
+                    disabled={disabled}
+                    onOpen={onOpen}
+                    onRename={setRenaming}
+                    onRemove={remove}
+                  />
                 </li>
               ))}
             </ul>
@@ -123,13 +139,25 @@ export const RecentProjects = ({ disabled, onOpen }: RecentProjectsProps) => {
             <ul aria-label={t("welcome.recent.title")}>
               {projects.map(project => (
                 <li key={project.id}>
-                  <Row project={project} disabled={disabled} onOpen={onOpen} onRemove={remove} />
+                  <Row
+                    project={project}
+                    disabled={disabled}
+                    onOpen={onOpen}
+                    onRename={setRenaming}
+                    onRemove={remove}
+                  />
                 </li>
               ))}
             </ul>
           )}
         </div>
       </div>
+      <RenameProjectDialog
+        key={renaming?.id ?? ""}
+        name={renaming?.name ?? null}
+        onRename={name => renaming && void rename(renaming.id, name)}
+        onClose={() => setRenaming(null)}
+      />
     </section>
   )
 }

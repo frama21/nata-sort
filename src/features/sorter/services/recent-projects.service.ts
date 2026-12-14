@@ -9,7 +9,10 @@ const MAX_NAME_LENGTH = 255
 
 export interface RecentProject {
   id: string
+  /** The folder's name, or the name the user gave it in the recent list (`renamed`). */
   name: string
+  /** True once the user renamed the project: its name is then kept when the folder is opened again. */
+  renamed?: boolean
   photoCount: number
   /** Epoch ms of the last time the project was opened or closed. */
   updatedAt: number
@@ -57,6 +60,7 @@ const isRecentProject = (value: unknown): value is RecentProject => {
     typeof v.name === "string" &&
     v.name.length > 0 &&
     v.name.length <= MAX_NAME_LENGTH &&
+    (v.renamed === undefined || typeof v.renamed === "boolean") &&
     typeof v.photoCount === "number" &&
     Number.isInteger(v.photoCount) &&
     v.photoCount >= 0 &&
@@ -103,16 +107,18 @@ export const saveRecentProject = async (
 ): Promise<string | undefined> => {
   try {
     const existing = await listRecentProjects()
-    let id: string | undefined
+    let match: RecentProject | undefined
     for (const project of existing) {
       if (await project.handle.isSameEntry(handle)) {
-        id = project.id
+        match = project
         break
       }
     }
     const record: RecentProject = {
-      id: id ?? crypto.randomUUID(),
-      name: handle.name.slice(0, MAX_NAME_LENGTH) || "—",
+      id: match?.id ?? crypto.randomUUID(),
+      // A name the user gave the project stays; otherwise it follows the folder.
+      name: match?.renamed ? match.name : handle.name.slice(0, MAX_NAME_LENGTH) || "—",
+      ...(match?.renamed && { renamed: true }),
       photoCount,
       updatedAt: Date.now(),
       handle
@@ -127,6 +133,22 @@ export const saveRecentProject = async (
     console.warn("[RecentProjects] save failed", err)
     return undefined
   }
+}
+
+/**
+ * Gives a recent project a display name (design-system Launcher, 2026-12-14). The folder on disk keeps its own name;
+ * this one is shown in the list and the top bar and kept when the project is opened again.
+ * @param id Id from `listRecentProjects`.
+ * @param name The new name; trimmed and bounded.
+ * @returns The renamed project, or undefined when it is gone or the name is empty.
+ */
+export const renameRecentProject = async (id: string, name: string): Promise<RecentProject | undefined> => {
+  const trimmed = name.trim().slice(0, MAX_NAME_LENGTH)
+  const project = await getRecentProject(id)
+  if (!project || !trimmed) return undefined
+  const renamed: RecentProject = { ...project, name: trimmed, renamed: true }
+  await withStore("readwrite", store => store.put(renamed))
+  return renamed
 }
 
 /**

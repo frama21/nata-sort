@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Spinner } from "@/shared/components/ui/spinner"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/components/ui/tabs"
 import { useMediaQuery } from "@/shared/lib/useMediaQuery"
-import { useSettingsDialog, type SettingsTab } from "@/shared/stores/settings-dialog.store"
+import { KEYBOARD_LAYOUT_QUERY, useSettingsDialog, type SettingsTab } from "@/shared/stores/settings-dialog.store"
 import { AboutTab } from "./AboutTab"
 import { AppearanceTab } from "./AppearanceTab"
 import { ClaudeCodeTab } from "./ClaudeCodeTab"
@@ -40,12 +40,8 @@ const PANEL =
   "h-full overflow-y-auto overscroll-contain p-5 sm:p-6 [scrollbar-width:thin] [scrollbar-color:var(--border-strong)_transparent]"
 
 /**
- * The top bar's help button (?). Opens Settings on the Shortcuts tab; the other tabs hold
- * appearance (theme, language), About, and the changelog.
- */
-/**
- * The Settings dialog itself (loaded on first open; see `SettingsDialog`). Tabs: Shortcuts, Appearance
- * (theme, accent, language, Reduce motion), About, and the changelog.
+ * The Settings dialog itself (loaded on first open; see `SettingsDialog`). Tabs: About, Appearance (theme, accent,
+ * language, Reduce motion), Shortcuts and MCP (desktop layout only), and the changelog.
  * @returns The dialog, controlled by `open` and `onOpenChange`.
  */
 export const SettingsPanel = ({
@@ -57,13 +53,16 @@ export const SettingsPanel = ({
 }) => {
   const { t } = useTranslation()
   const sideBySide = useMediaQuery("(min-width: 640px)") // the tab list sits beside the content
-  // The AI agent bridge needs a computer with a mouse or trackpad: the section is not offered on a phone.
-  const tabs: readonly SettingsTab[] = useMediaQuery("(pointer: fine)") ? TABS : TABS.filter(id => id !== "claude")
+  // Shortcuts and the AI agent bridge need a computer with a keyboard and a mouse or trackpad: neither tab is offered
+  // in the phone layout (design-system SettingsDialog, 2026-12-14); a hidden tab asked for shows About.
+  const tabs: readonly SettingsTab[] = useMediaQuery(KEYBOARD_LAYOUT_QUERY)
+    ? TABS
+    : TABS.filter(id => id !== "claude" && id !== "shortcuts")
   const requestedTab = useSettingsDialog(s => s.tab)
   const setRemembered = useSettingsDialog(s => s.setTab)
   const [chosen, setTab] = useState<SettingsTab>(requestedTab) // the panel mounts already open on first use
   const tab = tabs.includes(chosen) ? chosen : "about"
-  // Land on the requested tab (the last one used, About at first) when the dialog opens.
+  // Land on the requested tab (About unless the caller asked for another) when the dialog opens.
   const [wasOpen, setWasOpen] = useState(open)
   if (open !== wasOpen) {
     setWasOpen(open)

@@ -702,9 +702,13 @@ export const useFileSystem = (): FileSystemHook => {
         setPhotos(imageFiles)
         setMetadataByKey(nextMetaMap)
         if (imageFiles.length > 0) {
-          void saveRecentProject(dirHandle, imageFiles.length).then(id => {
+          void saveRecentProject(dirHandle, imageFiles.length).then(async id => {
             // Only if this folder is still the open one (it may have been closed or replaced meanwhile).
-            if (id && rootDirHandleRef.current === dirHandle) setProjectId(id)
+            if (!id || rootDirHandleRef.current !== dirHandle) return
+            setProjectId(id)
+            // A name given in the recent list replaces the folder's in the top bar.
+            const recent = await getRecentProject(id)
+            if (recent?.renamed && rootDirHandleRef.current === dirHandle) setProjectName(recent.name)
           })
         }
 

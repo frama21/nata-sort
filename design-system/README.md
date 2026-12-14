@@ -130,7 +130,7 @@ Baseline yang wajib ada di ketiga app:
 - Mobile: Chrome Android punya pemilih folder (diuji 2026-11-29), jadi folder yang sama bisa dipakai ketiga app di HP. Project OPFS ("Proyek baru" RONA/KALA) hanya terlihat oleh app itu. **iOS Safari** tidak punya pemilih folder: RONA dan KALA hanya memakai project OPFS (tanpa katalog bersama antar app), NATA menampilkan pesan bahwa browser ini tidak didukung. "Buka folder" tampil berdasarkan deteksi fitur, bukan jenis perangkat.
 - Pintasan katalog sama di tiga app: Shift+1 sampai 5 rating (tekan lagi untuk melepas, Shift+0 kosongkan), Shift+6 sampai 9 label merah, kuning, hijau, biru (tekan lagi untuk melepas), P Dipilih dan X Ditolak (tekan lagi untuk melepas). Angka dicocokkan lewat `KeyboardEvent.code`. Aktif saat item media dipilih.
 
-## Alur kerja suite (dialog di menu Bantuan)
+## Alur kerja suite (dialog, dibuka dari Pengaturan > Tentang)
 
 Item **Alur kerja suite** | "Alur kerja suite" (EN "Suite workflow") di menu Bantuan tiga app membuka Dialog (lebar 480 px, sheet di HP) dengan judul "Suite workflow" | "Alur kerja suite", satu kalimat pembuka, lalu 4 langkah bernomor (ListRow tanpa aksi, nomor dalam lingkaran 24 px `surface-3`):
 1. **NATA — Sort**: "Open the shoot folder and sort photos and videos into folders; rate, label and flag them." | "Buka folder pemotretan, sortir foto dan video ke folder; beri rating, label, dan penanda."
@@ -139,7 +139,7 @@ Item **Alur kerja suite** | "Alur kerja suite" (EN "Suite workflow") di menu Ban
 4. **Claude Code (optional)**: "Let Claude sort, edit and export through Settings > MCP on a computer." | "Biarkan Claude menyortir, mengedit, dan mengekspor lewat Pengaturan > MCP di komputer."
 
 - Kalimat pembuka: "Three apps, one project folder. Ratings, labels, flags and collections travel with the folder." | "Tiga app, satu folder project. Rating, label, penanda, dan koleksi ikut bersama folder."
-- Langkah app yang sedang dipakai memakai Badge `accent` "You are here" | "Kamu di sini" di kanan. Nomor langkah 1–3 ada di lingkaran 24 px **terisi** warna logo app itu (`fill-teal` NATA, `fill-ember` RONA, `fill-blue` KALA) dengan angka putih; langkah 4 lingkaran `surface-3` dengan angka `fg`. Judul langkah 14 px 500, isi 14 px `fg-muted`; teks tidak diberi warna app.
+- Tiap langkah: baris dengan padding 12 × 8 px, jarak antar langkah 4 px; lingkaran nomor di kiri, judul di baris pertama dan isi di bawahnya, Badge di ujung kanan (sama di NATA dan RONA, keputusan user 2026-12-14). Langkah app yang sedang dipakai memakai Badge `accent` "You are here" | "Kamu di sini" di kanan. Nomor langkah 1–3 (12 px 500) ada di lingkaran 24 px **terisi** warna logo app itu (`fill-teal` NATA, `fill-ember` RONA, `fill-blue` KALA) dengan angka putih; langkah 4 lingkaran `surface-3` dengan angka `fg`. Judul langkah 14 px 500, isi 14 px `fg-muted`; teks tidak diberi warna app.
 - Penutup: tombol **"Close" | "Tutup"** (Button `text`, kanan bawah) wajib ada; ikon `x` di kepala mengikuti kebiasaan Dialog app itu (boleh ada atau tidak). Escape menutup. Tanpa tombol lain. **Keputusan user 2026-12-14:** nama app NATA dan RONA di judul langkah adalah tautan ke web app-nya (`https://nata.frama.my.id`, `https://rona.frama.my.id`, tab baru, `rel="noopener noreferrer"`, warna teks tetap, garis bawah saat hover/fokus); langkah KALA diberi Badge netral "Coming soon" | "Segera hadir" di kanan, tanpa tautan sampai KALA rilis. Isi sama di tiga app; item juga ada di HP (sheet).
 
 ## Versi dan rilis

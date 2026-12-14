@@ -19,7 +19,7 @@ type Story = StoryObj<typeof meta>
 
 /** Ubah semua props lewat panel Controls. `key` memasang ulang checkbox agar `defaultChecked` baru terlihat. */
 export const Playground: Story = {
-  args: { defaultChecked: true, description: "Rating dan label ikut tersimpan di file .xmp agar terbaca di Lightroom." },
+  args: { defaultChecked: true, description: "Rating dan label ikut tersimpan di file .xmp agar terbaca di editor lain." },
   render: (args) => <Checkbox key={JSON.stringify(args)} {...args} />
 }
 
@@ -29,7 +29,7 @@ export const Settings: Story = {
   render: () => (
     <div className="cs-col" style={{ gap: 16 }}>
       <Checkbox label="Sertakan subfolder" />
-      <Checkbox label="Tulis file XMP" defaultChecked description="Rating dan label ikut tersimpan di file .xmp agar terbaca di Lightroom." />
+      <Checkbox label="Tulis file XMP" defaultChecked description="Rating dan label ikut tersimpan di file .xmp agar terbaca di editor lain." />
       <Checkbox label="Ekspor ulang foto yang sudah ada" disabled />
     </div>
   )

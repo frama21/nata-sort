@@ -36,6 +36,8 @@
   "toast.undoPartialFail": "Some undos failed ({count})",
   "toast.recentRemoved": "Removed from recent projects. Your files were not touched.",
   "toast.recentRemoveFailed": "Could not remove the project from the list.",
+  "toast.recentRenamed": "Project renamed.",
+  "toast.recentRenameFailed": "Could not rename the project.",
   "toast.recentMissing": "That project is no longer in the recent list.",
   "toast.recentPermissionDenied": "Access to the folder was not granted.",
   "toast.noSupportedPhotos": "No supported photos found in \"{name}\". Choose a folder that contains photos or videos.",

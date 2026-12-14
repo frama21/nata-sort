@@ -10,11 +10,13 @@ test("on WebKit (iPhone) NATA says the browser is not supported, without errors"
   await page.getByRole("button", { name: "Open folder" }).click()
   await expect(page.getByText("Your browser does not support the File System Access API")).toBeVisible()
 
-  // Help has nothing but Keyboard shortcuts without a project: it opens Settings on Shortcuts directly.
-  await page.getByRole("button", { name: "Shortcuts and help" }).click()
+  // The phone layout has no Shortcuts: no Help button without a project, and Settings has no Shortcuts or MCP tab.
+  await expect(page.getByRole("button", { name: "Keyboard shortcuts" })).toHaveCount(0)
+  await expect(page.getByRole("link", { name: "GitHub" })).toBeVisible()
+  await page.getByRole("button", { name: "Settings" }).click()
   const settings = page.getByRole("dialog", { name: "Settings" })
-  await expect(settings.getByRole("tab", { name: "Shortcuts" })).toHaveAttribute("aria-selected", "true")
-  await settings.getByRole("tab", { name: "About" }).click()
+  await expect(settings.getByRole("tab", { name: "About" })).toHaveAttribute("aria-selected", "true")
+  await expect(settings.getByRole("tab", { name: "Shortcuts" })).toHaveCount(0)
   await expect(settings.getByRole("button", { name: "Suite workflow" })).toBeVisible()
   await expect(settings.getByRole("heading", { name: "Privacy" })).toBeVisible()
   await page.keyboard.press("Escape")
