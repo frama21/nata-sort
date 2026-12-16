@@ -29,7 +29,7 @@ RUN bun run --bun build
 # ------------------------------------------------------------
 # Stage 2 — nginx (non-root, listens on 8080) + built assets only
 # ------------------------------------------------------------
-FROM nginxinc/nginx-unprivileged:stable-alpine AS runtime
+FROM nginxinc/nginx-unprivileged:alpine AS runtime
 
 # Replaces the stock server block. See docs/SECURITY.md for the header rationale.
 #

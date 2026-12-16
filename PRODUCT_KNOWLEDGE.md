@@ -669,7 +669,7 @@ Cross-origin isolation (COOP+COEP+CORP) dibutuhkan agar worker WASM dapat memaka
 ### 13.2 Dockerfile (2 tahap)
 
 1. **build** — `oven/bun:1.4.5-alpine` (tanpa Node), salin `package.json` + `bun.lock`, `bun install --frozen-lockfile`, `bun run --bun build`. Dari `design-system/` hanya `lib/` yang masuk konteks build (kontrak jembatan MCP dan rute dev diimpor `vite.config.ts`, `src/`, `mcp/`). `bun run build` juga mengemas server MCP ke `dist/mcp` (`scripts/build-mcp.ts`).
-2. **runtime** — `nginxinc/nginx-unprivileged:stable-alpine`; konfigurasi nginx lengkap ditulis lewat heredoc ke `/etc/nginx/conf.d/default.conf`; `dist` disalin ke `/usr/share/nginx/html`; berjalan non-root; `EXPOSE 8080`; `HEALTHCHECK` tiap 30 s (timeout 5 s, start 10 s, 3 retry) menjalankan `wget -q --spider http://127.0.0.1:8080/healthz`.
+2. **runtime** — `nginxinc/nginx-unprivileged:alpine`; konfigurasi nginx lengkap ditulis lewat heredoc ke `/etc/nginx/conf.d/default.conf`; `dist` disalin ke `/usr/share/nginx/html`; berjalan non-root; `EXPOSE 8080`; `HEALTHCHECK` tiap 30 s (timeout 5 s, start 10 s, 3 retry) menjalankan `wget -q --spider http://127.0.0.1:8080/healthz`.
 
 Repo hanya berisi `Dockerfile` dan `docker-compose.yml` untuk deployment; folder `server/` sudah dihapus.
 
@@ -845,7 +845,7 @@ Versi dari `package.json` aktual (2.10.0). Node `>=22.23.4`, bun `>=1.4.5` (`pac
 
 **Build, kualitas, test (dev):** vite ^8.4.0 (rolldown), @vitejs/plugin-react ^6.3.0, tailwindcss + @tailwindcss/vite ^4.3.5, vite-plugin-pwa ^2.0.0, typescript ~7.0.2, vitest ^5.1.2, jsdom ^31.0.1, @playwright/test ~1.65.1, @testing-library/react ^16.3.3 · user-event ^14.6.13 · jest-dom ^8.0.0, oxlint ~1.95.0 (ESLint sudah dihapus, 2026-11-28), prettier ^3.10.1, zod ^4.6.7. **Server MCP (dev):** @modelcontextprotocol/sdk ~1.32.2, ws ^8.23.1.
 
-**Server:** tidak ada dependensi npm di runtime; nginx berasal dari image `nginxinc/nginx-unprivileged:stable-alpine`.
+**Server:** tidak ada dependensi npm di runtime; nginx berasal dari image `nginxinc/nginx-unprivileged:alpine`.
 
 **`package.json`:** `trustedDependencies: exifreader`; `overrides`: `@babel/core@<7.29.6 → >=7.29.6 <8`, `vite@<8.0.16 → >=8.0.16`, `brace-expansion@>=5.0.0 <5.0.6 → >=5.0.6`, `glob@>=9.0.0 <14.0.2 → >=14.0.2 <15`, `minimatch@>=7.0.0 <11.0.10 → >=11.0.10 <12`, `cross-spawn@<7.1.0 → >=7.1.0 <8`.
 
