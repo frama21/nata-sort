@@ -1,0 +1,239 @@
+import { act, fireEvent, render, screen, within } from "@testing-library/react"
+import { beforeEach, describe, expect, it, vi } from "bun:test"
+
+import { stubGetter, stubGlobal } from "@/test/globals"
+import { makeFs, makePhoto, stubWidth } from "@/test/sorter-views-fakes"
+import { useProjectStore } from "@/shared/stores/project.store"
+import { useViewMode } from "@/shared/stores/view-mode.store"
+
+import { EditorView } from "../../../components/EditorView"
+import type { FileSystemHook } from "../../../hooks/useFileSystem"
+import type { SortFolder } from "../../../types/sorter.types"
+import { NO_FILTER } from "../../../utils/catalog-filter.utils"
+
+stubGlobal(
+  "URL",
+  Object.assign(URL, { createObjectURL: (f: File) => `blob:${f.name}`, revokeObjectURL: () => {} })
+)
+
+const photos = [makePhoto("a.jpg"), makePhoto("b.jpg"), makePhoto("c.jpg")]
+const folders = [
+  { id: "f1", name: "Keep", shortcut: "k", color: "bg-folder-1", createdAt: 1, dirHandle: null },
+  { id: "f2", name: "Trash", shortcut: null, color: "bg-folder-2", createdAt: 2, dirHandle: null }
+] as SortFolder[]
+
+/** An open project of three photos; `over` replaces parts of the session. */
+const session = (over: Partial<FileSystemHook> = {}) => {
+  const current = over.photos?.[over.currentIndex ?? 0] ?? photos[over.currentIndex ?? 0]
+  return makeFs({
+    photos,
+    visible: [0, 1, 2],
+    folders,
+    getCurrentPhoto: vi.fn(() => current),
+    getFolderMeta: vi.fn(id => (id ? { name: "Keep", color: "bg-folder-1" } : null)),
+    ...over
+  })
+}
+
+const setup = (over: Partial<FileSystemHook> = {}, px: number | null = 1280, closing = false) => {
+  stubWidth(px)
+  const fs = session(over)
+  const view = render(<EditorView fs={fs} closing={closing} />)
+  return { fs, ...view }
+}
+
+beforeEach(() => {
+  useViewMode.setState({ viewMode: "single", detailsOpen: false })
+  useProjectStore.getState().clear()
+  vi.spyOn(HTMLImageElement.prototype, "decode").mockImplementation(() => Promise.resolve())
+  // happy-dom lays nothing out: the virtualized strip and grid need a viewport size to render items.
+  stubGetter(HTMLElement.prototype, "clientWidth", () => 800)
+  stubGetter(HTMLElement.prototype, "clientHeight", () => 600)
+})
+
+describe("EditorView: wide layout", () => {
+  it("shows the folders, the photo and its details side by side", () => {
+    const { fs } = setup()
+    expect(screen.getByRole("navigation", { name: "Sort folders" })).toBeInTheDocument()
+    expect(screen.getByRole("complementary", { name: "Photo details" })).toBeInTheDocument()
+    expect(screen.getByAltText("a.jpg")).toBeInTheDocument()
+    expect(screen.getByRole("listbox", { name: "Photo filmstrip" })).toBeInTheDocument()
+    expect(fs.getCurrentFolder).toHaveBeenCalled()
+  })
+
+  it("passes the metadata read lazily to the details panel", () => {
+    setup({ metadataByKey: new Map([["a.jpg", { ...photos[0].metadata, cameraModel: "Z6" }]]) })
+    expect(screen.getByText("Z6")).toBeInTheDocument()
+  })
+
+  it("counts the photos in each folder", () => {
+    setup({ sortedPhotos: { "a.jpg": "f1", "b.jpg": "f1", "c.jpg": "f2" } })
+    const panel = within(screen.getByRole("navigation", { name: "Sort folders" }))
+    expect(panel.getByRole("button", { name: "Sort to Keep" })).toHaveTextContent("2")
+  })
+
+  it("announces the selection and tells when every photo is sorted", () => {
+    setup({
+      selectedKeys: new Set(["a.jpg", "b.jpg"]),
+      sortedPhotos: { "a.jpg": "f1", "b.jpg": "f1", "c.jpg": "f2" }
+    })
+    expect(screen.getByText("All 3 photos are sorted")).toBeInTheDocument()
+    expect(screen.getAllByText("2 selected").length).toBeGreaterThan(0)
+  })
+
+  it("shows the catalog marks panel for the current photo", () => {
+    setup({ catalogMarks: new Map([["a.jpg", { rating: 4, colorLabel: null, flag: null }]]) })
+    expect(screen.getByText("Catalog")).toBeInTheDocument()
+  })
+
+  it("shows the decoded preview of a RAW photo", () => {
+    const raw = makePhoto("r.nef", "raw")
+    setup({
+      photos: [raw],
+      visible: [0],
+      getCurrentPhoto: vi.fn(() => raw),
+      rawPreviewUrls: new Map([["r.nef", "blob:raw-preview"]])
+    })
+    expect(screen.getByAltText("r.nef").getAttribute("src")).toBe("blob:raw-preview")
+  })
+
+  it("tells a RAW whose preview failed", () => {
+    const raw = makePhoto("r.nef", "raw")
+    setup({
+      photos: [raw],
+      visible: [0],
+      getCurrentPhoto: vi.fn(() => raw),
+      rawFailedKeys: new Set(["r.nef"])
+    })
+    expect(screen.getByText("Preview unavailable")).toBeInTheDocument()
+  })
+
+  it("shows nothing to view when there is no current photo", () => {
+    setup({ getCurrentPhoto: vi.fn(() => null) })
+    expect(screen.getByText("No photo to display")).toBeInTheDocument()
+    expect(screen.getByText("Select a photo to view its metadata")).toBeInTheDocument()
+  })
+
+  it("steps to the neighbours through the viewer, with the neighbours decoded ahead", () => {
+    const decode = vi.spyOn(HTMLImageElement.prototype, "decode")
+    const { fs } = setup({ currentIndex: 1 })
+    expect(decode).toHaveBeenCalled()
+    fireEvent.keyDown(window, { key: "ArrowRight" })
+    expect(fs.navigatePhoto).toHaveBeenCalledWith("next")
+  })
+
+  it("does not decode a video or a missing neighbour ahead of time", () => {
+    const decode = vi.spyOn(HTMLImageElement.prototype, "decode")
+    const clip = makePhoto("m.mp4", "video")
+    setup({ photos: [photos[0], clip], visible: [0, 1], currentIndex: 0, getCurrentPhoto: vi.fn(() => photos[0]) })
+    expect(decode).not.toHaveBeenCalled()
+  })
+
+  it("sorts the current photo with a folder shortcut, and the whole selection when one is active", () => {
+    const { fs, rerender } = setup()
+    fireEvent.keyDown(window, { key: "K" })
+    expect(fs.assignPhotoToFolder).toHaveBeenCalledWith(0, "f1")
+    fireEvent.keyDown(window, { key: "q" })
+    expect(fs.assignPhotoToFolder).toHaveBeenCalledTimes(1)
+
+    const batch = session({ selectedKeys: new Set(["b.jpg"]) })
+    rerender(<EditorView fs={batch} />)
+    fireEvent.keyDown(window, { key: "k" })
+    expect(batch.batchAssignToFolder).toHaveBeenCalledWith("f1")
+    expect(batch.assignPhotoToFolder).not.toHaveBeenCalled()
+  })
+
+  it("applies a catalog shortcut", () => {
+    const { fs } = setup()
+    fireEvent.keyDown(window, { key: "p", code: "KeyP" })
+    expect(fs.applyCatalogAction).toHaveBeenCalledWith({ kind: "flag", value: "pick" })
+  })
+
+  it("puts the photos back in view with the filter bar when none match", () => {
+    const { fs } = setup({ visible: [] })
+    expect(screen.getByText("No photos match")).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: "Reset filters" }))
+    expect(fs.setFilter).toHaveBeenCalledWith(NO_FILTER)
+  })
+
+  it("keeps the current photo in view when it is outside the filter", () => {
+    setup({ visible: [1, 2], currentIndex: 0 })
+    expect(screen.getByAltText("a.jpg")).toBeInTheDocument()
+  })
+
+  it("fades away and refuses clicks while the project closes", () => {
+    const { container } = setup({}, 1280, true)
+    const root = container.firstElementChild as HTMLElement
+    expect(root.hasAttribute("inert")).toBe(true)
+    expect(root.className).toContain("animate-fade-out")
+  })
+
+  it("returns to the single view and closes the details when it goes away", () => {
+    const { unmount } = setup()
+    act(() => useViewMode.setState({ viewMode: "grid", detailsOpen: true }))
+    unmount()
+    expect(useViewMode.getState().viewMode).toBe("single")
+    expect(useViewMode.getState().detailsOpen).toBe(false)
+  })
+})
+
+describe("EditorView: grid", () => {
+  beforeEach(() => useViewMode.setState({ viewMode: "grid" }))
+
+  it("shows the photos in a grid with the filter bar and the selection bar", () => {
+    setup({ selectedKeys: new Set(["b.jpg"]) })
+    expect(screen.queryByRole("listbox", { name: "Photo filmstrip" })).toBeNull()
+    expect(screen.getByRole("button", { name: "a.jpg" })).toBeInTheDocument()
+    expect(screen.getByRole("region", { name: /selected/ })).toBeInTheDocument()
+  })
+
+  it("opens a photo in the single view and maps a selection to the photo's index", () => {
+    const { fs } = setup({ visible: [2, 0] })
+    fireEvent.click(screen.getByRole("button", { name: "a.jpg" }))
+    expect(fs.goToIndex).toHaveBeenCalledWith(0)
+    expect(useViewMode.getState().viewMode).toBe("single")
+  })
+
+  it("toggles on a check and selects a range on shift", () => {
+    const { fs } = setup({ visible: [2, 0] })
+    fireEvent.click(screen.getByRole("button", { name: "Select c.jpg" }))
+    expect(fs.toggleSelect).toHaveBeenCalledWith(2)
+    fireEvent.click(screen.getByRole("button", { name: "Select a.jpg" }), { shiftKey: true })
+    expect(fs.selectRangeTo).toHaveBeenCalledWith(0)
+  })
+
+  it("shows the no-match state in place of the grid", () => {
+    setup({ visible: [] })
+    expect(screen.getByText("No photos match")).toBeInTheDocument()
+  })
+
+  it("selects all with Ctrl+A and clears with Escape", () => {
+    const { fs } = setup()
+    fireEvent.keyDown(window, { key: "a", ctrlKey: true })
+    fireEvent.keyDown(window, { key: "A", metaKey: true })
+    expect(fs.toggleSelectAll).toHaveBeenCalledTimes(2)
+    fireEvent.keyDown(window, { key: "Escape" })
+    expect(fs.clearSelection).toHaveBeenCalledTimes(1)
+  })
+
+  it("leaves those keys alone while typing, inside a modal, or when already handled", () => {
+    const { fs } = setup()
+    const input = document.body.appendChild(document.createElement("input"))
+    fireEvent.keyDown(input, { key: "a", ctrlKey: true })
+    const modal = document.body.appendChild(document.createElement("div"))
+    modal.dataset.modal = "true"
+    fireEvent.keyDown(modal.appendChild(document.createElement("button")), { key: "Escape" })
+    const handled = new KeyboardEvent("keydown", { key: "Escape", cancelable: true, bubbles: true })
+    handled.preventDefault()
+    window.dispatchEvent(handled)
+    fireEvent.keyDown(window, { key: "b" })
+    expect(fs.toggleSelectAll).not.toHaveBeenCalled()
+    expect(fs.clearSelection).not.toHaveBeenCalled()
+  })
+
+  it("has no selection bar on a phone, where the action bar takes over", () => {
+    setup({ selectedKeys: new Set(["b.jpg"]) }, null)
+    expect(screen.queryByRole("region", { name: /selected/ })).toBeNull()
+    expect(screen.getByRole("navigation", { name: "Actions for 1 selected photos" })).toBeInTheDocument()
+  })
+})

@@ -1,0 +1,67 @@
+import { render, screen } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import { describe, expect, it, vi } from "bun:test"
+
+import { CatalogPanel } from "../../../components/CatalogPanel"
+import { NO_MARKS, type Marks } from "../../../utils/catalog-marks.utils"
+
+const setup = (marks: Marks = NO_MARKS, writable = true) => {
+  const onAction = vi.fn()
+  render(<CatalogPanel marks={marks} writable={writable} onAction={onAction} />)
+  return { onAction, user: userEvent.setup() }
+}
+
+describe("CatalogPanel", () => {
+  it("sets a rating", async () => {
+    const { onAction, user } = setup()
+    await user.click(screen.getByRole("radio", { name: "3 stars" }))
+    expect(onAction).toHaveBeenCalledWith({ kind: "rating", value: 3 })
+  })
+
+  it("sets a label, and does nothing when the current one is chosen again", async () => {
+    const { onAction, user } = setup({ rating: 0, colorLabel: "green", flag: null })
+    await user.click(screen.getByRole("radio", { name: "Blue" }))
+    expect(onAction).toHaveBeenCalledWith({ kind: "label", value: "blue" })
+    onAction.mockClear()
+    await user.click(screen.getByRole("radio", { name: "Green" }))
+    expect(onAction).not.toHaveBeenCalled()
+  })
+
+  it("'No color' clears a label, and does nothing without one", async () => {
+    const { onAction, user } = setup({ rating: 0, colorLabel: "red", flag: null })
+    await user.click(screen.getByRole("radio", { name: "No color" }))
+    expect(onAction).toHaveBeenCalledWith({ kind: "label", value: "red" })
+  })
+
+  it("'No color' without a label does nothing", async () => {
+    const { onAction, user } = setup()
+    await user.click(screen.getByRole("radio", { name: "No color" }))
+    expect(onAction).not.toHaveBeenCalled()
+  })
+
+  it("flags a photo as picked or rejected", async () => {
+    const { onAction, user } = setup()
+    await user.click(screen.getByRole("radio", { name: "Picked" }))
+    expect(onAction).toHaveBeenLastCalledWith({ kind: "flag", value: "pick" })
+    await user.click(screen.getByRole("radio", { name: "Rejected" }))
+    expect(onAction).toHaveBeenLastCalledWith({ kind: "flag", value: "reject" })
+  })
+
+  it("'None' repeats the current flag to clear it, and the chosen flag itself does nothing", async () => {
+    const { onAction, user } = setup({ rating: 0, colorLabel: null, flag: "reject" })
+    await user.click(screen.getByRole("radio", { name: "None" }))
+    expect(onAction).toHaveBeenCalledWith({ kind: "flag", value: "reject" })
+    onAction.mockClear()
+    await user.click(screen.getByRole("radio", { name: "Rejected" }))
+    expect(onAction).not.toHaveBeenCalled()
+  })
+
+  it("disables every control while the catalog is read-only", () => {
+    setup(NO_MARKS, false)
+    // Buttons are `disabled`; the flag options are spans marked `aria-disabled`.
+    const radios = screen.getAllByRole("radio")
+    expect(radios.map(r => r.hasAttribute("disabled") || r.getAttribute("aria-disabled") === "true")).toEqual(
+      radios.map(() => true)
+    )
+  })
+})

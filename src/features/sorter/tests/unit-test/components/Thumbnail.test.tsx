@@ -85,4 +85,63 @@ describe("Thumbnail (click opens, a check button selects)", () => {
       vi.useRealTimers()
     }
   })
+
+  it("shows the folder chip and the catalog marks over the picture", () => {
+    render(
+      <Thumbnail
+        photo={photo}
+        index={0}
+        isCurrent
+        isSelected={false}
+        folderMeta={{ name: "Keep", color: "bg-folder-2" }}
+        marks={{ rating: 4, colorLabel: "red", flag: "pick" }}
+        onOpen={() => {}}
+        onSelect={() => {}}
+      />
+    )
+    expect(screen.getByTitle("Keep")).toHaveClass("bg-folder-2")
+    expect(screen.getAllByRole("img", { name: "Rating 4 of 5" }).length).toBeGreaterThan(0)
+    expect(screen.getByRole("button", { name: "a.jpg" })).toHaveAttribute("aria-current", "true")
+  })
+
+  it("shows no chips for a photo without data", () => {
+    setup()
+    expect(document.querySelector("[title]:not(button)")).toBeNull()
+    expect(screen.queryByRole("img", { name: /Rating/ })).toBeNull()
+  })
+
+  it("falls back to the format placeholder when the picture cannot be decoded", () => {
+    setup()
+    expect(screen.queryByText("JPG")).toBeNull()
+    fireEvent.error(document.querySelector("img")!)
+    expect(screen.getByText("JPG")).toBeInTheDocument()
+  })
+
+  it("a filmstrip item is an option of a listbox, and a long press is cancelled by leaving", () => {
+    vi.useFakeTimers()
+    try {
+      const onSelect = vi.fn()
+      render(
+        <Thumbnail
+          photo={photo}
+          index={1}
+          isCurrent
+          isSelected={false}
+          folderMeta={null}
+          size="sm"
+          onOpen={() => {}}
+          onSelect={onSelect}
+        />
+      )
+      const option = screen.getByRole("option", { name: "a.jpg" })
+      expect(option).toHaveAttribute("aria-selected", "true")
+      expect(screen.queryByText("a.jpg", { selector: "span" })).toBeNull()
+      fireEvent.pointerDown(option, { pointerType: "touch" })
+      fireEvent.pointerLeave(option, { pointerType: "touch" })
+      vi.advanceTimersByTime(600)
+      expect(onSelect).not.toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })

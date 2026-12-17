@@ -1,9 +1,12 @@
 import { fireEvent, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { describe, expect, it, vi } from "bun:test"
+import { afterEach, describe, expect, it, vi } from "bun:test"
 
+import { useStatusStore } from "@/shared/stores/status.store"
 import { FolderManager } from "../../../components/FolderManager"
 import type { SortFolder } from "../../../types/sorter.types"
+
+afterEach(() => useStatusStore.setState({ statuses: [] }))
 
 const folder = (id: string, name: string, shortcut: string): SortFolder => ({
   id,
@@ -88,6 +91,54 @@ describe("FolderManager", () => {
     await user.keyboard("k")
     expect(props.onSetShortcut).toHaveBeenCalledWith("f1", "k")
     expect(props.onAssign).not.toHaveBeenCalled()
+  })
+
+  describe("recording a shortcut", () => {
+    const record = async () => {
+      const ctx = setup([folder("f1", "Keep", "1")])
+      await ctx.user.click(screen.getByRole("button", { name: "Change shortcut for folder Keep" }))
+      return ctx
+    }
+
+    it("Escape cancels without setting anything", async () => {
+      const { props, user } = await record()
+      await user.keyboard("{Escape}")
+      await user.keyboard("k")
+      expect(props.onSetShortcut).not.toHaveBeenCalled()
+    })
+
+    it("a lone modifier press keeps listening for the real key", async () => {
+      const { props, user } = await record()
+      await user.keyboard("{Shift>}{/Shift}")
+      expect(props.onSetShortcut).not.toHaveBeenCalled()
+      await user.keyboard("k")
+      expect(props.onSetShortcut).toHaveBeenCalledWith("f1", "k")
+    })
+
+    it("refuses Ctrl, Alt or ⌘ combinations with an error and stops recording", async () => {
+      const { props, user } = await record()
+      await user.keyboard("{Control>}p{/Control}")
+      expect(props.onSetShortcut).not.toHaveBeenCalled()
+      expect(useStatusStore.getState().statuses.map(s => s.message)).toEqual([
+        "A shortcut can’t be a modifier combination (Ctrl/Alt/⌘)"
+      ])
+      await user.keyboard("k")
+      expect(props.onSetShortcut).not.toHaveBeenCalled()
+    })
+
+    it("refuses Shift + a digit, which rates or labels a photo", async () => {
+      const { props } = await record()
+      fireEvent.keyDown(window, { key: "!", code: "Digit1", shiftKey: true })
+      expect(props.onSetShortcut).not.toHaveBeenCalled()
+      expect(useStatusStore.getState().statuses).toHaveLength(1)
+      expect(useStatusStore.getState().statuses[0].type).toBe("error")
+    })
+
+    it("accepts Shift with another key", async () => {
+      const { props } = await record()
+      fireEvent.keyDown(window, { key: "K", shiftKey: true })
+      expect(props.onSetShortcut).toHaveBeenCalledWith("f1", "K")
+    })
   })
 
   it("the row menu changes the colour and deletes after a confirmation", async () => {

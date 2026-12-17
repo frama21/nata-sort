@@ -1,0 +1,173 @@
+import { act, fireEvent, render, screen, within } from "@testing-library/react"
+import { beforeEach, describe, expect, it, vi } from "bun:test"
+
+import { stubGetter, stubGlobal } from "@/test/globals"
+import { makeFs, makePhoto, stubWidth } from "@/test/sorter-views-fakes"
+import { waitUntil } from "@/test/wait"
+import { useProjectStore } from "@/shared/stores/project.store"
+import { useViewMode } from "@/shared/stores/view-mode.store"
+
+import { EditorView } from "../../../components/EditorView"
+import type { FileSystemHook } from "../../../hooks/useFileSystem"
+import type { SortFolder } from "../../../types/sorter.types"
+
+stubGlobal(
+  "URL",
+  Object.assign(URL, { createObjectURL: (f: File) => `blob:${f.name}`, revokeObjectURL: () => {} })
+)
+
+const photos = [makePhoto("a.jpg"), makePhoto("b.jpg"), makePhoto("c.jpg")]
+const folders = [
+  { id: "f1", name: "Keep", shortcut: "k", color: "bg-folder-1", createdAt: 1, dirHandle: null },
+  { id: "f2", name: "Trash", shortcut: null, color: "bg-folder-2", createdAt: 2, dirHandle: null }
+] as SortFolder[]
+
+/** An open project of three photos; `over` replaces parts of the session. */
+const session = (over: Partial<FileSystemHook> = {}) => {
+  const current = over.photos?.[over.currentIndex ?? 0] ?? photos[over.currentIndex ?? 0]
+  return makeFs({
+    photos,
+    visible: [0, 1, 2],
+    folders,
+    getCurrentPhoto: vi.fn(() => current),
+    getFolderMeta: vi.fn(id => (id ? { name: "Keep", color: "bg-folder-1" } : null)),
+    ...over
+  })
+}
+
+const setup = (over: Partial<FileSystemHook> = {}, px: number | null = 1280, closing = false) => {
+  stubWidth(px)
+  const fs = session(over)
+  const view = render(<EditorView fs={fs} closing={closing} />)
+  return { fs, ...view }
+}
+
+beforeEach(() => {
+  useViewMode.setState({ viewMode: "single", detailsOpen: false })
+  useProjectStore.getState().clear()
+  vi.spyOn(HTMLImageElement.prototype, "decode").mockImplementation(() => Promise.resolve())
+  // happy-dom lays nothing out: the virtualized strip and grid need a viewport size to render items.
+  stubGetter(HTMLElement.prototype, "clientWidth", () => 800)
+  stubGetter(HTMLElement.prototype, "clientHeight", () => 600)
+})
+
+describe("EditorView: phone", () => {
+  it("has no side panels, only the action bar", () => {
+    setup({}, null)
+    expect(screen.queryByRole("navigation", { name: "Sort folders" })).toBeNull()
+    expect(screen.queryByRole("complementary")).toBeNull()
+    expect(screen.getByRole("navigation", { name: "Actions" })).toBeInTheDocument()
+  })
+
+  it("steps and switches the view from the action bar", () => {
+    const { fs } = setup({ currentIndex: 1 }, null)
+    const bar = within(screen.getByRole("navigation", { name: "Actions" }))
+    fireEvent.click(bar.getByRole("button", { name: "Previous" }))
+    fireEvent.click(bar.getByRole("button", { name: "Next" }))
+    expect(fs.navigatePhoto).toHaveBeenNthCalledWith(1, "prev")
+    expect(fs.navigatePhoto).toHaveBeenNthCalledWith(2, "next")
+    fireEvent.click(bar.getByRole("button", { name: "Grid" }))
+    expect(useViewMode.getState().viewMode).toBe("grid")
+    fireEvent.click(bar.getByRole("button", { name: "Single" }))
+    expect(useViewMode.getState().viewMode).toBe("single")
+  })
+
+  it("sorts in one tap to a folder", () => {
+    const { fs } = setup({}, null)
+    fireEvent.click(screen.getByRole("button", { name: "Sort to Trash" }))
+    expect(fs.assignPhotoToFolder).toHaveBeenCalledWith(0, "f2")
+  })
+
+  it("opens and closes the folders sheet from the Sort button", async () => {
+    setup({}, null)
+    const bar = within(screen.getByRole("navigation", { name: "Actions" }))
+    expect(screen.queryByRole("dialog", { name: "Sort folders" })).toBeNull()
+    fireEvent.click(bar.getByRole("button", { name: "Sort" }))
+    expect(screen.getByRole("dialog", { name: "Sort folders" })).toBeInTheDocument()
+    fireEvent.click(bar.getByRole("button", { name: "Sort" }))
+    await waitUntil(() => expect(screen.queryByRole("dialog", { name: "Sort folders" })).toBeNull())
+  })
+
+  it("opens the details sheet from the store and closes it with Escape", () => {
+    setup({}, null)
+    act(() => useViewMode.getState().setDetailsOpen(true))
+    expect(screen.getByRole("dialog", { name: "Photo details" })).toBeInTheDocument()
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" })
+    expect(useViewMode.getState().detailsOpen).toBe(false)
+  })
+
+  it("acts on the selection from the selection bar in the grid", () => {
+    useViewMode.setState({ viewMode: "grid" })
+    const { fs } = setup({ selectedKeys: new Set(["b.jpg"]) }, null)
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }))
+    expect(fs.clearSelection).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByRole("button", { name: "Sort to Keep" }))
+    expect(fs.batchAssignToFolder).toHaveBeenCalledWith("f1")
+  })
+})
+
+describe("EditorView: mid layout", () => {
+  it("floats the details over the canvas, and Escape closes them", () => {
+    const { fs } = setup({}, 800)
+    expect(screen.queryByRole("complementary")).toBeNull()
+    act(() => useViewMode.getState().setDetailsOpen(true))
+    const panel = screen.getByRole("complementary", { name: "Photo details" })
+    expect(panel.className).toContain("absolute")
+    expect(screen.getByRole("navigation", { name: "Sort folders" })).toBeInTheDocument()
+    fireEvent.keyDown(window, { key: "Escape" })
+    expect(useViewMode.getState().detailsOpen).toBe(false)
+    expect(fs.getCurrentPhoto).toHaveBeenCalled()
+  })
+
+  it("leaves Escape to an open modal", () => {
+    setup({}, 800)
+    act(() => useViewMode.getState().setDetailsOpen(true))
+    const modal = document.body.appendChild(document.createElement("div"))
+    modal.dataset.modal = "true"
+    fireEvent.keyDown(modal.appendChild(document.createElement("button")), { key: "Escape" })
+    expect(useViewMode.getState().detailsOpen).toBe(true)
+  })
+})
+
+describe("EditorView: dialogs", () => {
+  it("asks which file an ambiguous catalog entry is, and passes the answer on", async () => {
+    const { fs } = setup({
+      catalogAmbiguities: [
+        {
+          id: "e1",
+          path: "a.jpg",
+          candidates: [
+            { path: "x/a.jpg", size: 10, modified: 1_700_000_000_000 },
+            { path: "y/a.jpg", size: 20, modified: 1_700_000_000_000 }
+          ]
+        }
+      ]
+    })
+    fireEvent.click(await screen.findByRole("radio", { name: /y\/a\.jpg/ }))
+    fireEvent.click(screen.getByRole("button", { name: "Use this file" }))
+    expect(fs.resolveCatalogAmbiguity).toHaveBeenCalledWith("e1", "y/a.jpg")
+    fireEvent.click(screen.getByRole("button", { name: "Decide later" }))
+    expect(fs.deferCatalogAmbiguities).toHaveBeenCalled()
+  })
+
+  const plan = { renames: [], removed: [], adds: [{ folderId: "f1", fileId: "i", path: "a.jpg" }], removals: [] }
+
+  it("requires the collection changes of another app, and closes the project when declined", async () => {
+    const close = vi.fn()
+    useProjectStore.getState().open("Holiday", close)
+    const { fs } = setup({ collectionPlan: plan })
+    fireEvent.click(await screen.findByRole("button", { name: "Apply 1 change" }))
+    expect(fs.applyCollectionChanges).toHaveBeenCalled()
+    fireEvent.click(screen.getByRole("button", { name: "Close project" }))
+    expect(close).toHaveBeenCalled()
+  })
+
+  it("asks about the collections only after the ambiguities, and not while closing", () => {
+    const ambiguity = { id: "e1", path: "a.jpg", candidates: [{ path: "x/a.jpg", size: 1, modified: 1 }] }
+    const { unmount } = setup({ collectionPlan: plan, catalogAmbiguities: [ambiguity] })
+    expect(screen.queryByText("Changes from another app")).toBeNull()
+    unmount()
+    setup({ collectionPlan: plan }, 1280, true)
+    expect(screen.queryByText("Changes from another app")).toBeNull()
+  })
+})
