@@ -776,7 +776,8 @@ NATA is a browser app whose core capability (`showDirectoryPicker`) requires a r
 
 **Automated tests**
 
-- `bun run test` (`bun test --parallel`) — 49 test files / 413 tests (`test:unit`, `test:integration`, `test:mcp` run one group). happy-dom is the DOM, installed by the preload `src/test/dom-setup.ts`; a test without a DOM imports `@/test/node-env` first.
+- `bun run test` (`bun test --parallel`) — 105 test files / 1,039 tests, every line of the app covered (`test:unit`, `test:integration`, `test:mcp` run one group). Run them with `--parallel` (the scripts do): a test that mocks a module or imports `@/test/node-env` must not share a process with the others. happy-dom is the DOM, installed by the preload `src/test/dom-setup.ts`; a test without a DOM imports `@/test/node-env` first.
+- `bun run test:coverage` writes `coverage/lcov.info`; `bun run check:coverage` fails when an area (hooks, stores, ui, shared-lib, feature-logic, app, mcp) drops below `scripts/coverage-baseline.json` (100 everywhere). `src/app/main.tsx`, the entry point, is the only file left out of the count.
 - `bun run test:e2e` (Playwright `~1.65.1`) — 84 tests; builds the app and serves it with `vite preview` on port 4175 (`E2E_PORT` overrides). Chromium runs everything; WebKit (iPhone 14) runs only `*.webkit.spec.ts`.
 - `bun run check` — `lint`, `typecheck`, `check:architecture`, `check:contrast`, `check:tokens`.
 

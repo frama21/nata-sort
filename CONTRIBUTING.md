@@ -71,7 +71,7 @@ Tests live next to the feature they cover: `tests/unit-test/`, `tests/integratio
 
 | Command | Runs |
 | --- | --- |
-| `bun run test` | `bun test` over `src` and `mcp` (unit, integration, mcp) |
+| `bun run test` | `bun test --parallel` over `src` and `mcp` (unit, integration, mcp); every line is covered, `bun run test:coverage` then `bun run check:coverage` keeps it so |
 | `bun run test:unit`, `test:integration`, `test:mcp` | One of the three groups |
 | `bun run test:e2e` | Playwright on a production build (Chromium; `*.webkit.spec.ts` on WebKit iPhone 14) |
 

@@ -10,6 +10,9 @@ All notable changes to this project are documented in this file.
   Prettier.** The tests run in about 7 seconds instead of 19, the type check takes under a second, and every package
   script runs on bun (`[run] bun = true`), not on a Node found by shebang. The formatting options moved from
   `.prettierrc` into `bunfig.toml`; the formatting is the same.
+- **Every line of the app is covered by a test** (1,039 tests, up from 413). `bun run test:coverage` writes the
+  coverage and `bun run check:coverage` fails when an area drops below its baseline. Two guards no input could reach
+  were removed (`undoLastOperation`, `decodeRawThumbnail`); behaviour is the same.
 
 ## [2.10.0] - 2026-12-14
 
