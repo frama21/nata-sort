@@ -595,7 +595,19 @@ For **public HTTPS**, terminate TLS at the platform edge (Cloudflare, a load bal
 
 ---
 
-## 16. Related documents
+## 16. The engine (`src/core`, in progress)
+
+The target architecture is in [`nata-arsitektur-headless.html`](../../nata-arsitektur-headless.html) (workspace root): three layers, **view** (`features`, `shared/components`: UI only), **adapter** (`src/app`: app actions that call the engine, turn its notices and error codes into text and toasts, wire the browser platform, and bind the session state to components) and **engine** (`src/core`: pure TypeScript, no React, no DOM, no translations).
+
+Rules, enforced by `bun run check` (`scripts/check-architecture.ts`), oxlint and `tsconfig.core.json` (a project with no DOM library, so naming `document` or `KeyboardEvent` in the engine does not compile):
+
+- `core` imports nothing outside `core` except pure packages; no React, `zustand` (only `zustand/vanilla`), `i18next`, toasts or stores.
+- Code outside `core` imports an engine through its door only: `@/core/<engine>` (`core/<engine>/index.ts`).
+- The engine reaches the platform through **ports** (`core/ports`): `FolderPort` (a folder on disk; the browser's File System Access handle fits it as it is), the small ports (`KeyValuePort`, more to come) and, later, `DecoderPort`. The app hands them over once with `configureCore`.
+- The engine says things with a **code**, not text: `notify({ kind, code, params })` and `throw new CoreError(code, params)`; `code` is the i18n key. The adapter translates.
+- Moves happen in phases (ports and rules first, then pure parts, services, notices, the session, the adapter); until the last phase `useFileSystem` still holds the session logic.
+
+## 17. Related documents
 
 - [SECURITY.md](SECURITY.md) — threat model, CSP/cross-origin isolation, dependency audit, DB sanitization, container hardening.
 - [TDD.md](TDD.md) — test strategy and design decisions.

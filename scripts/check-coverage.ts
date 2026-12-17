@@ -4,6 +4,7 @@ import { readFileSync, readdirSync, writeFileSync } from "node:fs"
 
 /** First matching area wins, so order matters (hooks and stores before the folder they sit in). */
 export const AREAS: [string, RegExp][] = [
+  ["core", /^src\/core\//],
   ["hooks", /\/hooks\/|\/use[A-Z][A-Za-z]*\.tsx?$/],
   ["stores", /^src\/shared\/stores\//],
   ["ui", /^src\/.*\.tsx$|^src\/(shared|features)\/[^/]+\/components\//],

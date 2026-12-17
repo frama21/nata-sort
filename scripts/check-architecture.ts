@@ -39,13 +39,16 @@ const parse = (file: string) => {
   return out
 }
 
-const area = (file: string): { layer: string; feature?: string } => {
+const area = (file: string): { layer: string; feature?: string; engine?: string } => {
   const parts = relative(SRC, file).split(sep)
   if (parts[0] === "features") return { layer: "features", feature: parts[1] }
+  if (parts[0] === "core") return { layer: "core", engine: parts[1] }
   return { layer: parts[0] }
 }
 const isTest = (file: string) => /[\\/](tests|test)[\\/]/.test(relative(SRC, file))
 const isFeatureEntry = (file: string) => /^features[\\/][^\\/]+[\\/]index\.tsx?$/.test(relative(SRC, file))
+// The only way into an engine from outside `core`: its door, `core/<engine>/index.ts`.
+const isCoreDoor = (file: string) => /^core[\\/][^\\/]+[\\/]index\.tsx?$/.test(relative(SRC, file))
 
 const files = walk(SRC)
 const graph = new Map<string, string[]>()
@@ -63,6 +66,10 @@ for (const file of files) {
     }
     const to = area(target)
     const where = `${relative(SRC, file)} -> ${relative(SRC, target)}`
+    if (from.layer === "core" && !isTest(file) && to.layer !== "core")
+      problems.push(`core must not import ${to.layer}: ${where}`)
+    if (from.layer !== "core" && !isTest(file) && to.layer === "core" && !isCoreDoor(target))
+      problems.push(`import an engine through its door (@/core/<engine>): ${where}`)
     if (from.layer === "shared" && (to.layer === "features" || to.layer === "app"))
       problems.push(`shared must not import ${to.layer}: ${where}`)
     if (from.layer === "features" && !isTest(file)) {

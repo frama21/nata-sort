@@ -110,6 +110,7 @@ export const f = () => {
   it("sums lines per area, the first matching area wins and the unmatched go to other", () => {
     const files = {
       "/repo/src/features/x/hooks/useThing.ts": { total: 10, covered: 5 },
+      "src/core/ports/config.ts": { total: 4, covered: 3 },
       "src/shared/stores/s.ts": { total: 10, covered: 10 },
       "src/shared/lib/a.ts": { total: 3, covered: 2 },
       "src/features/x/components/Y.tsx": { total: 10, covered: 6 },
@@ -119,6 +120,7 @@ export const f = () => {
       "src/misc.ts": { total: 2, covered: 1 }
     }
     expect(byArea(files, "/repo")).toEqual({
+      core: 75,
       hooks: 50,
       stores: 100,
       "shared-lib": 66.7,
