@@ -185,12 +185,8 @@ export const decodeRawImage = async (file: File): Promise<string | null> => {
  * @returns A small preview data URL, or `null` if none was found.
  */
 export const decodeRawThumbnail = async (file: File): Promise<string | null> => {
-  try {
-    const embedded = await extractEmbeddedPreview(file, RAW_THUMB_DIM)
-    return embedded?.url ?? null
-  } catch {
-    return null
-  }
+  const embedded = await extractEmbeddedPreview(file, RAW_THUMB_DIM)
+  return embedded?.url ?? null
 }
 
 /**

@@ -1681,12 +1681,8 @@ export const useFileSystem = (): FileSystemHook => {
 
       // Reverse order so collision-suffixed names unwind cleanly.
       for (const item of entry.items.toReversed()) {
-        const targetDir =
-          folders.find(f => f.id === item.folderId)?.dirHandle || folderDirHandlesRef.current.get(item.folderId)
-        if (!targetDir) {
-          failed++
-          continue
-        }
+        // A step of a removed folder is dropped with the folder, so its directory is always known here.
+        const targetDir = folders.find(f => f.id === item.folderId)?.dirHandle as FileSystemDirectoryHandle
         try {
           if (item.mode === "cut") {
             const movedHandle = await targetDir.getFileHandle(item.createdName)
