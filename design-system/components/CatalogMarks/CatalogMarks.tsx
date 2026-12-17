@@ -30,8 +30,8 @@ export function CatalogMarks({ rating = 0, label, flag, editable }: CatalogMarks
           : <span key={n} className="cs-star" data-on={String(n <= r)}><Star /></span>)}
       </span>
       {label && <span className="cs-label-dot" data-custom={isHexColor(label) ? "" : undefined} style={cssVars({ "--dot": isHexColor(label) ? label : `var(--label-${label})` })} role="img" aria-label={`Label ${label}`} />}
-      {flag === "pick" && <span className="cs-flag cs-flag-pick"><Icon name="flag" />Dipilih</span>}
-      {flag === "reject" && <span className="cs-flag cs-flag-reject"><Icon name="x" />Ditolak</span>}
+      {flag === "pick" && <span className="cs-flag cs-flag-pick"><Icon name="flag-check" />Dipilih</span>}
+      {flag === "reject" && <span className="cs-flag cs-flag-reject"><Icon name="flag-x" />Ditolak</span>}
     </span>
   )
 }

@@ -59,8 +59,8 @@ export function MediaThumbnail({ name, app = "rona", tone, selected, rating, lab
             {folder && <span className="cs-thumb-chip" data-folder="" title={folder.name} style={cssVars({ "--folder": `var(--folder-${folder.color})` })}><span className="cs-thumb-folder-name">{folder.name}</span></span>}
             {rating ? <span className="cs-thumb-chip"><span className="cs-star" data-on="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={STAR} /></svg></span>{rating}</span> : null}
             {label && <span className="cs-thumb-chip"><span className="cs-label-dot" style={cssVars({ "--dot": `var(--label-${label})` })} /></span>}
-            {flag === "pick" && <span className="cs-thumb-chip"><Icon name="flag" /></span>}
-            {flag === "reject" && <span className="cs-thumb-chip"><Icon name="x" /></span>}
+            {flag === "pick" && <span className="cs-thumb-chip"><Icon name="flag-check" /></span>}
+            {flag === "reject" && <span className="cs-thumb-chip"><Icon name="flag-x" /></span>}
             {duration && <span className="cs-thumb-chip cs-thumb-dur"><Icon name="film" />{duration}</span>}
           </span>
         )}

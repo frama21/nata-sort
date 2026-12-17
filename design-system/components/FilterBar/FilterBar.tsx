@@ -13,7 +13,7 @@ export interface FilterBarProps {
 
 const CHIPS: Array<{ k: string; icon?: IconName; dot?: string }> = [
   { k: "3 bintang ke atas" },
-  { k: "Dipilih", icon: "flag" },
+  { k: "Dipilih", icon: "flag-check" },
   { k: "Label hijau", dot: "label-green" },
   { k: "Video", icon: "film" }
 ]
@@ -43,7 +43,7 @@ export function FilterBar({ active = ["Dipilih"], count = 42, inline }: FilterBa
           ))}
         </div>
         <div className="cs-filter-group" role="radiogroup" aria-label="Flag">
-          {([["none", "flag", "Tanpa flag"], ["pick", "flag", "Dipilih"], ["reject", "x", "Ditolak"]] as const).map(([v, icon, name]) => (
+          {([["pick", "flag-check", "Dipilih"], ["none", "flag", "Tanpa flag"], ["reject", "flag-x", "Ditolak"]] as const).map(([v, icon, name]) => (
             <button key={v} type="button" role="radio" className="cs-fbtn" aria-checked={flag === v} aria-label={name} title={name} onClick={() => setFlag(flag === v ? "all" : v)}>
               <Icon name={icon} />
             </button>

@@ -10,4 +10,5 @@ Rating, label warna, dan flag dari `.creative-suite.json`, tampil sama di tiga a
 - Pintasan katalog aktif saat item media dipilih (grid, media bin, filmstrip), tidak di timeline KALA.
 - Cocokkan tombol angka lewat `KeyboardEvent.code` (`Digit1`, `Numpad1`), bukan `key`: dengan Shift, `key` berubah menjadi simbol yang berbeda per layout keyboard.
 - Warna label katalog (`label-*`) terpisah dari warna folder NATA. Folder hanya untuk mengenali tujuan sortir; label adalah metadata yang dibagi ke tiga app.
+- Ikon flag sama di mana pun (chip thumbnail, panel info, segmented, filter): Dipilih = bendera bercentang (`flag-check`), Tanpa flag = bendera outline (`flag`), Ditolak = bendera bersilang (`flag-x`); urutan kiri ke kanan Dipilih, Tanpa flag, Ditolak.
 - Perubahan rating, label, dan flag lewat pintasan tampil instan, tanpa animasi dan tanpa toast.
