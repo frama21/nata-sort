@@ -28,7 +28,7 @@ export const mcpConfigSnippet = (port: number, ctx: McpConfigContext) =>
   )
 
 /** One agent in a section of "Cara memakai per agent": its name and the key of its how-to sentence. */
-export interface McpAgent {
+interface McpAgent {
   name: string
   howKey: string
 }
