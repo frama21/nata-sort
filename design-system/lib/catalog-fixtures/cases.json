@@ -10,9 +10,19 @@
     "why": "contoh lengkap: tiga file (satu missing), koleksi, ext dan kunci atas tak dikenal dipertahankan"
   },
   {
+    "file": "valid-v1-legacy.json",
+    "expect": "valid",
+    "why": "katalog schemaVersion 1 (label preset) masih dibaca dan ditulis; ditulis ulang sebagai versi 2"
+  },
+  {
+    "file": "valid-hex-label.json",
+    "expect": "valid",
+    "why": "colorLabel hex kanonik #rrggbb huruf kecil (v2)"
+  },
+  {
     "file": "readonly-future-version.json",
     "expect": "readonly",
-    "why": "schemaVersion 2 dari app yang lebih baru: baca saja, jangan tulis"
+    "why": "schemaVersion 3 dari app yang lebih baru: baca saja, jangan tulis"
   },
   {
     "file": "corrupt-truncated.json",
@@ -28,6 +38,21 @@
     "file": "corrupt-label.json",
     "expect": "corrupt",
     "why": "colorLabel orange tidak dikenal"
+  },
+  {
+    "file": "corrupt-hex-uppercase.json",
+    "expect": "corrupt",
+    "why": "hex huruf besar bukan bentuk kanonik"
+  },
+  {
+    "file": "corrupt-hex-short.json",
+    "expect": "corrupt",
+    "why": "hex tiga digit bukan bentuk kanonik"
+  },
+  {
+    "file": "corrupt-hex-alpha.json",
+    "expect": "corrupt",
+    "why": "hex delapan digit (alfa) tidak didukung"
   },
   {
     "file": "corrupt-flag.json",
@@ -75,6 +100,11 @@
     "why": "gabung tiga arah: base, mine, disk -> expected"
   },
   {
+    "file": "merge-hex-label.json",
+    "expect": "merge",
+    "why": "gabung tiga arah: label hex saya dan rating baru dari disk sama-sama bertahan"
+  },
+  {
     "file": "valid-source.json",
     "expect": "valid",
     "why": "hasil ekspor RONA dengan source (E3-5): tanda diwarisi dari file sumber"
@@ -83,5 +113,10 @@
     "file": "corrupt-source.json",
     "expect": "corrupt",
     "why": "source tanpa fp"
+  },
+  {
+    "file": "merge-upgrade-v1.json",
+    "expect": "merge",
+    "why": "disk masih schemaVersion 1: hasil gabungan ditulis sebagai versi 2 (label hex tidak boleh berada di berkas berlabel v1)"
   }
 ]

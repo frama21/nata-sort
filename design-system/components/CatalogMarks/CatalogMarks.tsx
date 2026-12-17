@@ -1,5 +1,6 @@
 import { useState } from "react"
 import type { LabelColor } from "../../lib/apps.ts"
+import { isHexColor } from "../../lib/color.ts"
 import { Icon, STAR } from "../../lib/icons.tsx"
 import { cssVars } from "../../lib/utils.ts"
 
@@ -8,7 +9,7 @@ export type CatalogFlag = "pick" | "reject"
 export interface CatalogMarksProps {
   /** Rating awal 0 sampai 5 bintang. */
   rating?: number
-  /** Label warna dari token `label-*`. */
+  /** Label: salah satu dari lima preset (token `label-*`) atau warna custom `#rrggbb`. */
   label?: LabelColor
   /** Flag: Dipilih atau Ditolak, selalu dengan ikon dan kata. */
   flag?: CatalogFlag
@@ -28,7 +29,7 @@ export function CatalogMarks({ rating = 0, label, flag, editable }: CatalogMarks
           ? <button key={n} type="button" role="radio" aria-checked={n === r} aria-label={`${n} bintang`} className="cs-star" data-on={String(n <= r)} onClick={() => setR(n === r ? 0 : n)}><Star /></button>
           : <span key={n} className="cs-star" data-on={String(n <= r)}><Star /></span>)}
       </span>
-      {label && <span className="cs-label-dot" style={cssVars({ "--dot": `var(--label-${label})` })} role="img" aria-label={`Label ${label}`} />}
+      {label && <span className="cs-label-dot" data-custom={isHexColor(label) ? "" : undefined} style={cssVars({ "--dot": isHexColor(label) ? label : `var(--label-${label})` })} role="img" aria-label={`Label ${label}`} />}
       {flag === "pick" && <span className="cs-flag cs-flag-pick"><Icon name="flag" />Dipilih</span>}
       {flag === "reject" && <span className="cs-flag cs-flag-reject"><Icon name="x" />Ditolak</span>}
     </span>

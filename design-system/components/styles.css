@@ -267,6 +267,7 @@ button, a, [role="button"], [role="tab"], [role="switch"], label.cs-choice, .cs-
 .cs-star[data-on="true"] { color: var(--fg); }
 .cs-star[data-on="true"] svg { fill: currentColor; }
 .cs-label-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--dot); flex: none; }
+.cs-label-dot[data-custom] { box-shadow: inset 0 0 0 1px var(--border-strong); } /* putih dan hitam pilihan user tetap terlihat di kedua tema */
 .cs-flag { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--fg-muted); }
 .cs-flag-pick { color: var(--success); } .cs-flag-reject { color: var(--danger); }
 .cs-thumb-chip .cs-star { padding: 0; color: #f4f4f5; }
@@ -314,7 +315,12 @@ button, a, [role="button"], [role="tab"], [role="switch"], label.cs-choice, .cs-
 .cs-launcher-top { position: absolute; top: var(--space-2); right: var(--space-3); display: flex; gap: var(--space-1); z-index: 1; }
 .cs-launcher-logo { display: flex; line-height: 0; }
 .cs-launcher .display { font-size: 28px; line-height: 32px; font-weight: 600; letter-spacing: -0.01em; margin: 0; }
-.cs-launcher-foot { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2) var(--space-4); color: var(--fg-muted); font-size: 12px; line-height: 16px; text-align: center; }
+.cs-launcher-foot { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--space-1) var(--space-2); color: var(--fg-muted); font-size: 12px; line-height: 16px; text-align: center; }
+.cs-launcher-foot > * + *::before { content: "·"; content: "·" / ""; margin-right: var(--space-2); }
+@container (max-width: 560px) {
+  .cs-launcher-foot > :first-child { flex-basis: 100%; }
+  .cs-launcher-foot > :nth-child(2)::before { content: none; }
+}
 .cs-launcher[data-empty="true"] { grid-template-areas: "head drop"; grid-template-rows: auto; align-items: center; }
 .cs-launcher-head { grid-area: head; display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
 .cs-launcher-head .cs-launcher-copy { display: flex; flex-direction: column; gap: var(--space-3); }
@@ -710,9 +716,65 @@ button, a, [role="button"], [role="tab"], [role="switch"], label.cs-choice, .cs-
 .cs-sw-tool { background: radial-gradient(circle, var(--surface-3) 16px, transparent 16.5px); }
 .cs-sw-tool[aria-pressed="true"] { color: var(--fg); }
 .cs-sw-none { background: linear-gradient(to top right, transparent calc(50% - 0.75px), var(--danger) 50%, transparent calc(50% + 0.75px)), var(--surface-3); }
-.cs-sw-rainbow { background: conic-gradient(#ff3b30, #ffcc00, #34c759, #00c7be, #007aff, #af52de, #ff3b30); box-shadow: inset 0 0 0 6px var(--surface-1); }
 .cs-sw input:checked + .cs-sw-dot { box-shadow: inset 0 0 0 1px var(--border), 0 0 0 2px var(--bg), 0 0 0 4px var(--fg); }
 .cs-sw input:focus-visible + .cs-sw-dot { box-shadow: 0 0 0 2px var(--focus-inner), 0 0 0 4px var(--focus-outer); }
+/* Sel warna custom: cincin pelangi (tebal 5 px, tengahnya plus); berisi warna pilihan user bila sudah dipilih (cincin tipis 2 px). */
+.cs-sw-custom:focus-visible { outline: none; }
+.cs-sw-rainbow { position: relative; display: grid; place-items: center; color: var(--fg-muted); --ring: 5px; }
+.cs-sw-rainbow::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(#ff3b30, #ffcc00, #34c759, #00c7be, #007aff, #af52de, #ff3b30);
+  mask: radial-gradient(farthest-side, transparent calc(100% - var(--ring)), #000 calc(100% - var(--ring) + 0.5px)); }
+.cs-sw-rainbow[data-filled]::before { --ring: 2px; }
+.cs-sw-rainbow[data-filled]::after { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: var(--sw-fill); box-shadow: inset 0 0 0 1px var(--border); }
+.cs-sw-rainbow[data-filled] .cs-icon { display: none; }
+.cs-sw-custom[data-selected="true"] .cs-sw-dot { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--fg); }
+.cs-sw-custom:focus-visible .cs-sw-dot { box-shadow: 0 0 0 2px var(--focus-inner), 0 0 0 4px var(--focus-outer); }
+.cs-swatches[data-grid] { display: grid; grid-template-columns: repeat(var(--cols), 44px); }
+.cs-sw-pop { position: absolute; top: calc(100% + 6px); left: 0; z-index: var(--z-popover); transform-origin: top left; animation: cs-sw-pop-in var(--dur-base) var(--ease-out); }
+.cs-sw-pop[data-align="end"] { left: auto; right: 0; transform-origin: top right; }
+.cs-sw-pop[data-side="top"] { top: auto; bottom: calc(100% + 6px); transform-origin: bottom left; }
+.cs-sw-pop[data-side="top"][data-align="end"] { transform-origin: bottom right; }
+.cs-swatches[data-scroll="true"] .cs-sw-pop { position: fixed; }
+.cs-sw-pop > .cs-cp { box-shadow: var(--shadow-e1); }
+@keyframes cs-sw-pop-in { from { opacity: 0; transform: scale(calc(1 - 0.05 * var(--motion))); } }
+/* Palet folder: pemilih menggantikan grid di dalam popover yang sama (tanpa popover bersarang). */
+.cs-sw-pane { width: 232px; display: flex; flex-direction: column; gap: var(--space-2); }
+.cs-sw-pane-head { display: flex; align-items: center; gap: var(--space-1); }
+.cs-sw-pane-title { font-weight: 500; }
+.cs-sw-pane .cs-cp { width: 100%; padding: 0; border: 0; background: none; border-radius: 0; }
+
+/* ---------- ColorPicker ----------
+   Warna di sini hanya yang dipilih user atau fisik pemilih (rel hue, putih/hitam area, cincin jempol): selalu terbaca di warna apa pun. */
+.cs-cp { --cp-thumb: 16px; --cp-hue-hit: 20px; --cp-ctl: 32px;
+  box-sizing: border-box; width: 232px; padding: var(--space-3); display: flex; flex-direction: column; gap: var(--space-3);
+  background: var(--surface-2); color: var(--fg); border: 1px solid var(--border); border-radius: var(--radius-md); }
+@media (pointer: coarse) { .cs-cp { --cp-thumb: 24px; --cp-hue-hit: 44px; --cp-ctl: 44px; } }
+[data-force-coarse] .cs-cp { --cp-thumb: 24px; --cp-hue-hit: 44px; --cp-ctl: 44px; }
+.cs-cp-area { position: relative; height: 132px; border-radius: var(--radius-sm); touch-action: none; user-select: none; cursor: crosshair;
+  background: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, hsl(var(--cp-h) 100% 50%)); box-shadow: inset 0 0 0 1px var(--border); }
+.cs-cp-hue { position: relative; height: var(--cp-hue-hit); touch-action: none; user-select: none; cursor: pointer; }
+.cs-cp-hue::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 12px; margin-top: -6px; border-radius: 6px;
+  background: linear-gradient(to right, hsl(0 100% 50%), hsl(60 100% 50%), hsl(120 100% 50%), hsl(180 100% 50%), hsl(240 100% 50%), hsl(300 100% 50%), hsl(360 100% 50%)); box-shadow: inset 0 0 0 1px var(--border); }
+.cs-cp-area:focus-visible, .cs-cp-hue:focus-visible { outline: none; }
+.cs-cp-area:focus-visible { box-shadow: 0 0 0 2px var(--focus-inner), 0 0 0 4px var(--focus-outer); }
+.cs-cp-hue:focus-visible::before { box-shadow: 0 0 0 2px var(--focus-inner), 0 0 0 4px var(--focus-outer); }
+/* Jempol: cincin putih 2 px, dua garis gelap tipis di luar dan dalam; terbaca di warna apa pun. */
+.cs-cp-thumb { position: absolute; width: var(--cp-thumb); height: var(--cp-thumb); box-sizing: border-box; border-radius: 50%; border: 2px solid #fff; transform: translate(-50%, -50%); pointer-events: none;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.45), inset 0 0 0 1px rgb(0 0 0 / 0.25); }
+.cs-cp-hue .cs-cp-thumb { top: 50%; }
+.cs-cp-row { display: flex; align-items: center; gap: var(--space-2); }
+.cs-cp-bottom .cs-hint { margin-top: var(--space-1); }
+.cs-cp-chip { position: relative; flex: none; display: grid; grid-template-columns: 1fr 1fr; width: calc(var(--cp-ctl) * 1.25); height: var(--cp-ctl); border-radius: var(--radius-sm); overflow: hidden; }
+.cs-cp-chip::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--border-strong); pointer-events: none; }
+.cs-cp-chip-start { padding: 0; border: 0; cursor: pointer; }
+.cs-cp-chip-start[aria-disabled="true"] { cursor: default; }
+.cs-cp-chip-start:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--focus-outer), inset 0 0 0 4px var(--focus-inner); }
+.cs-cp-hex { flex: 1; min-width: 0; box-sizing: border-box; height: var(--cp-ctl); padding: 0 var(--space-1); border: 0; border-bottom: 1px solid var(--border-strong); border-radius: 0; background: transparent; color: var(--fg);
+  font: 13px/18px ui-monospace, "SF Mono", Menlo, Consolas, monospace; transition: border-color var(--dur-fast) var(--ease-out); }
+.cs-cp-hex::placeholder { color: var(--fg-muted); }
+.cs-cp-hex[aria-invalid="true"] { border-bottom: 2px solid var(--danger); }
+.cs-cp-hex:focus-visible { outline: none; border-radius: var(--radius-xs); box-shadow: 0 0 0 2px var(--focus-inner), 0 0 0 4px var(--focus-outer); }
+@media (prefers-reduced-motion: reduce) { .cs-cp *, .cs-sw-pop { transition: none; animation: none; } }
+[data-reduce-motion="true"] .cs-cp * { transition: none; }
 
 /* ---------- GraphEditor ---------- */
 .cs-graph { display: block; width: 100%; aspect-ratio: 2 / 1; border-radius: var(--radius-md); background: var(--canvas); box-shadow: inset 0 0 0 1px var(--border); overflow: visible; }

@@ -32,6 +32,7 @@ export interface ViewFile {
   folder?: string
   /** 1 sampai 5; tidak ada = 0. Hanya RONA. */
   rating?: 1 | 2 | 3 | 4 | 5
+  /** Preset atau hex kanonik `#rrggbb`; nilai lain (huruf besar, tiga digit, nama tak dikenal) dibuang dari tampilan. */
   colorLabel?: LabelColor
   flag?: "pick" | "reject"
   keywords?: string[]

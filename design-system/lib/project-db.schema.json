@@ -26,7 +26,12 @@
           "path": { "type": "string" },
           "folder": { "type": "string" },
           "rating": { "type": "integer", "minimum": 1, "maximum": 5 },
-          "colorLabel": { "enum": ["red", "yellow", "green", "blue", "purple"] },
+          "colorLabel": {
+            "anyOf": [
+              { "enum": ["red", "yellow", "green", "blue", "purple"] },
+              { "type": "string", "pattern": "^#[0-9a-f]{6}$" }
+            ]
+          },
           "flag": { "enum": ["pick", "reject"] },
           "keywords": { "type": "array", "items": { "type": "string" } },
           "missing": { "const": true }

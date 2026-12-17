@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://creative-suite.local/catalog.schema.json",
-  "title": ".creative-suite.json v1",
-  "description": "Katalog bersama NATA, RONA, KALA. schemaVersion > 1 dibuka read-only (lihat Fondasi/Katalog). Kunci tak dikenal diizinkan dan dipertahankan.",
+  "title": ".creative-suite.json v2",
+  "description": "Katalog bersama NATA, RONA, KALA. schemaVersion > 2 dibuka read-only (lihat Fondasi/Katalog). Kunci tak dikenal diizinkan dan dipertahankan.",
   "type": "object",
   "required": ["app", "schemaVersion", "revision", "updatedAt", "writer", "files", "collections", "ext"],
   "properties": {
@@ -29,7 +29,12 @@
           "mtime": { "type": "number", "minimum": 0 },
           "fp": { "type": "string", "minLength": 1 },
           "rating": { "type": "integer", "minimum": 0, "maximum": 5 },
-          "colorLabel": { "enum": ["red", "yellow", "green", "blue", "purple", null] },
+          "colorLabel": {
+            "anyOf": [
+              { "enum": ["red", "yellow", "green", "blue", "purple", null] },
+              { "type": "string", "pattern": "^#[0-9a-f]{6}$" }
+            ]
+          },
           "flag": { "enum": ["pick", "reject", null] },
           "keywords": { "type": "array", "items": { "type": "string" } },
           "missing": { "type": "boolean" },

@@ -13,7 +13,7 @@ const meta = {
   args: { rating: 4, label: "green", flag: "pick", editable: true },
   argTypes: {
     rating: { control: { type: "range", min: 0, max: 5, step: 1 } },
-    label: { control: "select", options: [undefined, ...LABEL_COLORS] },
+    label: { control: "select", options: [undefined, ...LABEL_COLORS, "#14b8a6"] },
     flag: { control: "inline-radio", options: [undefined, "pick", "reject"] }
   }
 } satisfies Meta<typeof CatalogMarks>
@@ -46,6 +46,21 @@ export const Labels: Story = {
         <div key={l} className="cs-row">
           <CatalogMarks rating={3} label={l} />
           <p className="sb-caption">{`${LABEL_NAME[l]} (label-${l})`}</p>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** Label custom (`#rrggbb`): titik berwarna itu, nama aksesibel memuat hex. Preset tidak berubah. */
+export const CustomLabel: Story = {
+  name: "Label custom",
+  render: () => (
+    <div className="cs-col">
+      {(["#14b8a6", "#f97316", "#ffffff", "#000000"] as const).map((l) => (
+        <div key={l} className="cs-row">
+          <CatalogMarks rating={3} label={l} />
+          <p className="sb-caption">{l}</p>
         </div>
       ))}
     </div>

@@ -1,6 +1,7 @@
 // Implementasi acuan pembaca DB lintas app (E3-1), tanpa dependensi. App menyalin logikanya dan lulus fixture di project-db-fixtures.
 // Hanya membaca: tidak pernah menulis, mengunci, atau mengubah DB app lain. Kunci tak dikenal diabaikan. Tidak pernah melempar.
 import type { LabelColor } from "./apps.ts"
+import { isHexColor } from "./color.ts"
 import { KNOWN_DB_VERSION } from "./project-db-schema.ts"
 import type { DbApp, ProjectDbResult, ProjectDbView, ViewFile, ViewFolder } from "./project-db-schema.ts"
 
@@ -40,7 +41,7 @@ function rona(d: Obj): ProjectDbResult {
     if (!isObj(i) || !str(i.relativePath)) continue
     const f: ViewFile = { path: i.relativePath }
     if (typeof i.rating === "number" && i.rating >= 1 && i.rating <= 5 && Number.isInteger(i.rating)) f.rating = i.rating as 1
-    if (str(i.colorLabel) && LABELS.includes(i.colorLabel)) f.colorLabel = i.colorLabel as LabelColor
+    if (str(i.colorLabel) && (LABELS.includes(i.colorLabel) || isHexColor(i.colorLabel))) f.colorLabel = i.colorLabel as LabelColor
     if (i.flag === "pick" || i.flag === "reject") f.flag = i.flag
     if (Array.isArray(i.keywords) && i.keywords.some(str)) f.keywords = i.keywords.filter(str)
     if (i.missing === true) f.missing = true

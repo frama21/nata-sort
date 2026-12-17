@@ -1,0 +1,12 @@
+{
+  "version": "2.0",
+  "folders": [
+    { "id": "f1", "name": "Pilihan", "shortcut": "1", "color": "#14b8a6", "createdAt": 1767225600000 },
+    { "id": "f2", "name": "Cadangan", "shortcut": null, "color": "bg-folder-3", "createdAt": 1767225700000 }
+  ],
+  "sortedPhotos": { "IMG_0001.jpg": "f1", "IMG_0002.jpg": "f2" },
+  "moveMode": "copy",
+  "currentIndex": 2,
+  "operations": [],
+  "timestamp": 1767226000000
+}

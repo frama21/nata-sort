@@ -31,7 +31,7 @@ export function MetadataPanel({ groups = DEFAULT_GROUPS }: MetadataPanelProps) {
         <div className="cs-meta-field"><span className="cs-meta-key">Rating</span><CatalogMarks rating={4} editable /></div>
         <div className="cs-meta-field">
           <span className="cs-meta-key">Label</span>
-          <SwatchPicker label="Label warna" none value="var(--label-green)" colors={LABEL_COLORS.map((c) => ({ value: `var(--label-${c})`, name: LABEL_NAMES[c] }))} />
+          <SwatchPicker label="Label warna" none custom value="var(--label-green)" colors={LABEL_COLORS.map((c) => ({ value: `var(--label-${c})`, name: LABEL_NAMES[c] }))} />
         </div>
         <div className="cs-meta-field">
           <span className="cs-meta-key">Penanda</span>

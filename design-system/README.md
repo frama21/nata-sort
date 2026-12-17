@@ -40,7 +40,7 @@ Tombol berisi warna accent (flat, elevated) di ketiga app bertuliskan putih. War
 - Preview dan player video KALA memakai `stage` hitam murni di kedua tema; foto memakai `canvas` abu.
 - Garis panel `border`; tepi kontrol input `border-strong`.
 - Status `success`, `warning`, `danger` selalu disertai ikon dan kata. `danger` untuk teks dan ikon error; tombol hapus memakai isian `danger-fill` (crimson #c62a3a, teks putih 5.5:1), rona yang sengaja berbeda dari ember RONA.
-- Label katalog memakai `label-red`, `label-yellow`, `label-green`, `label-blue`, `label-purple` sebagai titik, tidak sebagai teks.
+- Label katalog memakai `label-red`, `label-yellow`, `label-green`, `label-blue`, `label-purple` sebagai titik, tidak sebagai teks; warna custom (`#rrggbb`) dipilih lewat ColorPicker dan juga tampil sebagai titik. Palet folder NATA: `folder-1` sampai `folder-7` dan satu sel custom (`folder-8` hanya milik project lama).
 - Netral sengaja abu tanpa rona warna: app ini menilai warna foto dan video, jadi permukaan tidak boleh memberi bias.
 
 ## Tipografi
@@ -150,7 +150,7 @@ Item **Alur kerja suite** | "Alur kerja suite" (EN "Suite workflow") di menu Ban
 
 | Kontrak | Versi | Sumber |
 | --- | --- | --- |
-| Katalog `.creative-suite.json` | `schemaVersion` 1 (aditif) | `foundations/Katalog.mdx`, `lib/catalog-schema.ts` |
+| Katalog `.creative-suite.json` | `schemaVersion` 2 (label hex; app v1 membukanya read-only) | `foundations/Katalog.mdx`, `lib/catalog-schema.ts` |
 | Bridge MCP | protokol 1 | `foundations/Mcp.mdx`, `lib/mcp-bridge.ts` |
 | DB NATA (baca lintas app) | `version` "2.0" | `foundations/ProjectDb.mdx` |
 | DB RONA (baca lintas app) | `schemaVersion` 2 | `foundations/ProjectDb.mdx` |

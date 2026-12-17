@@ -43,6 +43,7 @@ DB `corrupt` atau `readonly` tanpa tampilan dilewati dengan pesan; jangan dihapu
   - RONA: `path` = `relativePath`; rating 1 sampai 5, label, penanda, kata kunci; nilai bawaan (0, `none`) tidak dibawa; `missing` bila file asli hilang.
   - KALA: `path` = path aset, relatif terhadap root folder project, pemisah `/`, tanpa `..` (aset yang diimpor ada di `media/`, file yang sudah ada di folder memakai path aslinya); `folder` = `folderId`.
 - Lokasi file NATA: subfolder sortir tingkat pertama bernama persis `folders[].name`; file yang sudah disortir dicari di `<folder name>/<path>`, lalu di root.
+- **Warna hex:** `colorLabel` di tampilan bertipe `LabelColor`: salah satu dari lima preset atau hex kanonik `#rrggbb` huruf kecil (sama dengan katalog v2, lihat Katalog). Di RONA, `images[].colorLabel` boleh hex; hex yang bukan kanonik (huruf besar, tiga digit, alfa) atau nama tak dikenal dibuang dari tampilan dan file tetap `valid`. Di NATA, `folders[].color` (kelas lama seperti `bg-folder-3`, atau hex kanonik) adalah milik NATA dan **tidak** masuk tampilan netral: `folders[]` tetap `{ id, name, parentId? }`. Versi DB NATA dan RONA tidak berubah.
 - Rating, label, dan penanda bersama selalu dibaca dari `.creative-suite.json` (lihat Katalog). Nilai di tampilan DB hanya cadangan bila katalog tidak punya entri untuk file itu.
 
 Data khusus app (edit RONA, timeline KALA, operasi dan cache metadata NATA) tidak masuk tampilan. Skema JSON-nya di `lib/project-db.schema.json`.

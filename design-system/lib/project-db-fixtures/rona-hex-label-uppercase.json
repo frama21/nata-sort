@@ -1,0 +1,29 @@
+{
+  "version": "1.0.0",
+  "schemaVersion": 2,
+  "id": "6f1c0a52-7c0e-4e4d-9d57-1f6a5d0c1a11",
+  "name": "Label custom",
+  "settings": {
+    "mode": "directory",
+    "previewResolution": 2048,
+    "writeSidecars": false
+  },
+  "images": [
+    {
+      "id": "i1",
+      "fileName": "DSC_0001.jpg",
+      "relativePath": "DSC_0001.jpg",
+      "rating": 4,
+      "colorLabel": "#14B8A6",
+      "flag": "none"
+    },
+    {
+      "id": "i2",
+      "fileName": "DSC_0002.jpg",
+      "relativePath": "DSC_0002.jpg",
+      "rating": 2,
+      "colorLabel": "blue"
+    }
+  ],
+  "collections": []
+}
