@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it } from "bun:test"
-import { useSaveStore } from "@/shared/stores/save.store"
+import { beginSave, endSave, pendingSaves } from "@/core/project"
 import { stubGetter, stubGlobal } from "@/test/globals"
 import {
   DB_FILE,
@@ -20,16 +20,22 @@ import {
 await installHookFakes()
 const { useFileSystem } = await import("../../../hooks/useFileSystem")
 
+/** Puts the count of writes in flight (what the session checks for unsaved changes) at `n`. */
+const setPending = (n: number) => {
+  while (pendingSaves() < n) beginSave()
+  while (pendingSaves() > n) endSave()
+}
+
 let statuses: ReturnType<typeof recordStatuses>
 beforeEach(() => {
   statuses = recordStatuses()
   silenceConsole()
   localStorage.clear()
-  useSaveStore.setState({ pending: 0 })
+  setPending(0)
 })
 afterEach(() => {
   statuses.stop()
-  useSaveStore.setState({ pending: 0 })
+  setPending(0)
   resetFakes()
 })
 
@@ -98,7 +104,7 @@ describe("useFileSystem: the project database changed outside NATA", () => {
 
   it("asks which version to keep when NATA has a write in flight", async () => {
     const { dir, view } = await project()
-    useSaveStore.setState({ pending: 1 })
+    setPending(1)
     await rewriteDb(dir, { moveMode: "cut" })
     await comeBack()
     expect(view.result.current.externalChange).toBe(true)
@@ -110,10 +116,10 @@ describe("useFileSystem: the project database changed outside NATA", () => {
 
   it("takes the other version when the user chooses it", async () => {
     const { dir, view } = await project()
-    useSaveStore.setState({ pending: 1 })
+    setPending(1)
     await rewriteDb(dir, { moveMode: "cut" })
     await comeBack()
-    useSaveStore.setState({ pending: 0 })
+    setPending(0)
     await act(async () => view.result.current.reloadExternal())
     await settle()
     expect(view.result.current.externalChange).toBe(false)
@@ -123,11 +129,11 @@ describe("useFileSystem: the project database changed outside NATA", () => {
 
   it("keeps this version when the user chooses it, and the file on disk is no news afterwards", async () => {
     const { dir, view } = await project()
-    useSaveStore.setState({ pending: 1 })
+    setPending(1)
     await rewriteDb(dir, { moveMode: "cut" })
     await comeBack()
     await act(async () => view.result.current.keepMine())
-    useSaveStore.setState({ pending: 0 })
+    setPending(0)
     expect(view.result.current.externalChange).toBe(false)
     await comeBack()
     expect(view.result.current.moveMode).toBe("copy")

@@ -134,7 +134,7 @@ export async function installHookFakes(): Promise<void> {
       }) as Fn) as unknown as (file: File) => Promise<string | null>
     }
   })
-  await mockModule("@/features/media", () => ({
+  await mockModule("@/core/media/metadata", () => ({
     extractMetadata: through("extractMetadata", (async (file: File) => ({
       fileSize: file.size,
       megapixels: 2,

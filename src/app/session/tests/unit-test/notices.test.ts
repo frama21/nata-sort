@@ -27,6 +27,18 @@ describe("showNotice", () => {
     expect(useStatusStore.getState().statuses).toHaveLength(1)
   })
 
+  it("translates the action a reserved shortcut key names before putting it in the message", () => {
+    showNotice({
+      kind: "error",
+      code: "shortcut.reservedUsed",
+      params: { action: "reserved.pick" },
+      icon: "folder"
+    })
+    const message = useStatusStore.getState().statuses[0]!.message
+    expect(message).not.toContain("reserved.pick")
+    expect(message.length).toBeGreaterThan(10)
+  })
+
   it("ends a busy state with a clear notice", () => {
     showNotice({ kind: "loading", code: "toast.dbCreated", icon: "file" })
     expect(useStatusStore.getState().statuses.some(s => s.type === "loading")).toBe(true)

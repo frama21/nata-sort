@@ -25,7 +25,7 @@
   "toast.moving": "Moving {name}…",
   "toast.copying": "Copying {name}…",
   "toast.batchProcessed": "{ok} files processed",
-  "toast.batchFailedSuffix": ", {fail} failed",
+  "toast.batchProcessedFailed": "{ok} files processed, {fail} failed",
   "toast.singleDone": "{name} done",
   "toast.singleFail": "Failed to process the file",
   "toast.processFailed": "Failed to process {count} files",

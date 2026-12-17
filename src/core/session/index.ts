@@ -10,3 +10,24 @@ export {
   visibleIndices
 } from "./filter"
 export type { CatalogFilter } from "./filter"
+export { createSession } from "./session"
+export {
+  selectCanUndo,
+  selectCatalogMarks,
+  selectCurrentFolder,
+  selectCurrentPhoto,
+  selectFolderMeta,
+  selectOperationStats,
+  selectVisible
+} from "./selectors"
+export type {
+  AssignResult,
+  CatalogDamage,
+  Session,
+  SessionActions,
+  SessionError,
+  SessionEvent,
+  SessionState,
+  UndoEntry,
+  UndoItem
+} from "./session.types"

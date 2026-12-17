@@ -5,7 +5,13 @@ import { t } from "i18next"
 import { CoreError, type Notice, type NoticeParams } from "@/core/ports"
 import { addStatus, clearStatus } from "@/shared/stores/status.store"
 
-const say = (code: string, params?: NoticeParams): string => (params ? t(code, { ...params }) : t(code))
+const say = (code: string, params?: NoticeParams): string => {
+  if (!params) return t(code)
+  const values = { ...params }
+  // A reserved key names its action by an i18n key of its own, translated first.
+  if (code === "shortcut.reservedUsed" && typeof values.action === "string") values.action = t(values.action)
+  return t(code, values)
+}
 
 /**
  * Shows a notice the engine raised: a toast or an activity message in the user's language, or the end of a busy

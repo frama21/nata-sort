@@ -25,7 +25,7 @@
   "toast.moving": "Memindahkan {name}…",
   "toast.copying": "Menyalin {name}…",
   "toast.batchProcessed": "{ok} file diproses",
-  "toast.batchFailedSuffix": ", {fail} gagal",
+  "toast.batchProcessedFailed": "{ok} file diproses, {fail} gagal",
   "toast.singleDone": "{name} berhasil",
   "toast.singleFail": "Gagal memproses file",
   "toast.processFailed": "Gagal memproses {count} file",

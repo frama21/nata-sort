@@ -605,7 +605,7 @@ Rules, enforced by `bun run check` (`scripts/check-architecture.ts`), oxlint and
 - Code outside `core` imports an engine through its door only: `@/core/<engine>` (`core/<engine>/index.ts`).
 - The engine reaches the platform through **ports** (`core/ports`): `FolderPort` (a folder on disk; the browser's File System Access handle fits it as it is), the small ports (`KeyValuePort`, more to come) and, later, `DecoderPort`. The app hands them over once with `configureCore`.
 - The engine says things with a **code**, not text: `notify({ kind, code, params })` and `throw new CoreError(code, params)`; `code` is the i18n key. The adapter translates.
-- Moves happen in phases (ports and rules first, then pure parts, services, notices, the session, the adapter); until the last phase `useFileSystem` still holds the session logic.
+- Moves happen in phases (ports and rules, pure parts, services and notices, the session, the adapter). Done so far: the services and the session (`core/session/createSession`: state, `subscribe`, actions, events; `useFileSystem` is now a thin React wrapper over it). Still to do: `src/app` takes over creating the session and binding it (phase 5).
 
 ## 17. Related documents
 
