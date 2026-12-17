@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "bun:test"
 
 import { CollectionSyncDialog } from "../../../components/CollectionSyncDialog"
-import type { CollectionPlan } from "../../../utils/catalog-collections.utils"
+import type { CollectionPlan } from "@/core/project"
 
 const folders = [
   { id: "f1", name: "Keep" },

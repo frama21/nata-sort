@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "bun:test"
 import { stubGlobal } from "@/test/globals"
 
 import { Thumbnail } from "../../../components/Thumbnail"
-import type { PhotoFile } from "../../../types/sorter.types"
+import type { PhotoFile } from "@/core/project"
 
 const photo = {
   key: "a.jpg",

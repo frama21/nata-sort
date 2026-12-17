@@ -18,7 +18,7 @@ import {
 
 await installHookFakes()
 const { useFileSystem } = await import("../../../hooks/useFileSystem")
-const { readCatalog } = await import("../../../services/catalog.service")
+const { readCatalog } = await import("@/core/project")
 
 let statuses: ReturnType<typeof recordStatuses>
 beforeEach(() => {

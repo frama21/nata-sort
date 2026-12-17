@@ -17,8 +17,8 @@ import { addStatus } from "@/shared/stores/status.store"
 
 import { FolderColorPopover } from "./FolderColorPopover"
 import { catalogAction } from "../utils/catalog-marks.utils"
-import { validateFolderName } from "../utils/folder-name.utils"
-import type { SortFolder, MoveMode } from "../types/sorter.types"
+import { validationText } from "../utils/validation-text"
+import { type MoveMode, type SortFolder, validateFolderName } from "@/core/project"
 
 interface FolderManagerProps {
   folders: SortFolder[]
@@ -110,7 +110,7 @@ export const FolderManager = ({
     const name = newFolderName.trim()
     if (!name) return
     const validation = validateFolderName(name)
-    if (!validation.ok) return setNameError(validation.reason)
+    if (!validation.ok) return setNameError(validationText(validation))
     if (folders.some(f => f.name.toLowerCase() === validation.name.toLowerCase())) {
       return setNameError(t("toast.folderExists", { name: validation.name }))
     }

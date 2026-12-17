@@ -1,4 +1,4 @@
-import type { PhotoFile } from "../types/sorter.types"
+import type { PhotoFile } from "@/core/project"
 
 // Object URLs for previews are made when a photo is first shown and kept in a bounded LRU: a folder of thousands
 // of photos never holds thousands of URLs. The key is the File object, so a re-read folder never gets a stale URL.

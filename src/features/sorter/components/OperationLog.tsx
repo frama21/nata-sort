@@ -4,7 +4,7 @@ import { Check, Logs, Scissors, X } from "lucide-react"
 import { PanelSection } from "@/shared/components/ui/panel-section"
 
 import { formatRelativeTime } from "../utils/format-time.utils"
-import type { SortOperation } from "../types/sorter.types"
+import type { SortOperation } from "@/core/project"
 
 interface OperationLogProps {
   operations: SortOperation[]

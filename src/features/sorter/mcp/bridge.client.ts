@@ -1,3 +1,4 @@
+import type { FolderPort } from "@/core/ports"
 // The tab's end of the AI agent (MCP) bridge (design-system/foundations/Mcp.mdx). Loaded only when the user turns the
 // bridge on in Settings, so nothing here costs anything otherwise. It connects to the local MCP server over
 // WebSocket, says hello with the open project, and runs the server's calls one at a time through `runCall`.
@@ -17,7 +18,7 @@ export interface BridgeOptions {
   /** The sorter as it is now (read at each call, so it is never stale). */
   host: () => McpHost
   /** The project folder, for the audit log; null without a project. */
-  root: () => FileSystemDirectoryHandle | null
+  root: () => FolderPort | null
   onStatus: (status: McpStatus) => void
   /** The server answered: an AI agent is connected. */
   onConnected: () => void

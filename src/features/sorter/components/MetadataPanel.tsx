@@ -4,7 +4,7 @@ import { Image, Video } from "lucide-react"
 import { PanelSection } from "@/shared/components/ui/panel-section"
 import i18n from "i18next"
 
-import type { PhotoFile } from "../types/sorter.types"
+import type { PhotoFile } from "@/core/project"
 import { formatFileSize, formatDate, formatDuration, formatBitrate, formatTimestamp } from "@/features/media"
 
 interface MetadataPanelProps {

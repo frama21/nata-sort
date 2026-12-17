@@ -7,15 +7,20 @@ export type NoticeKind = "info" | "success" | "error" | "loading" | "clear"
 /** Values a message may put into its text. */
 export type NoticeParams = Readonly<Record<string, string | number>>
 
+/** The icon family of a notice: the project database, a folder, a file operation, a save. */
+export type NoticeIcon = "db" | "folder" | "file" | "save"
+
 /** One thing the user should be told. */
-export interface Notice {
-  readonly kind: NoticeKind
-  /** The i18n key of the message, e.g. `toast.dbNewer`. Empty for `clear`. */
-  readonly code: string
-  readonly params?: NoticeParams
-  /** A hint for the icon the UI shows with it. */
-  readonly icon?: string
-}
+export type Notice =
+  | {
+      readonly kind: Exclude<NoticeKind, "clear">
+      /** The i18n key of the message, e.g. `toast.dbNewer`. */
+      readonly code: string
+      readonly params?: NoticeParams
+      readonly icon: NoticeIcon
+    }
+  /** Ends the busy state a `loading` notice started. */
+  | { readonly kind: "clear" }
 
 /** A failure the UI shows to the user: the engine throws this instead of an error with translated text. */
 export class CoreError extends Error {

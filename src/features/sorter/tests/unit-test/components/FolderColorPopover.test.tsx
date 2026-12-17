@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "bun:test"
 
 import { waitUntil } from "@/test/wait"
 import { FolderColorPopover } from "../../../components/FolderColorPopover"
-import { FOLDER_COLORS } from "../../../constants/sorter.constants"
+import { FOLDER_COLORS } from "@/core/project"
 
 const setup = (open = true, current: string = FOLDER_COLORS[2]) => {
   const props = { onOpenChange: vi.fn(), onPick: vi.fn() }

@@ -4,7 +4,7 @@
 
 /** A writable stream for one file. */
 export interface FileWriter {
-  write(data: Blob | ArrayBuffer | ArrayBufferView | string): Promise<void>
+  write(data: Blob | ArrayBuffer | ArrayBufferView<ArrayBuffer> | string): Promise<void>
   close(): Promise<void>
 }
 

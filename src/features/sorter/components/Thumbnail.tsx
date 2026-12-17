@@ -7,8 +7,7 @@ import { cn } from "@/shared/lib/utils"
 import { ThumbCatalogChips, ThumbCompactChip } from "@/shared/components/ui/catalog-marks"
 import { WithTooltip } from "@/shared/components/ui/tooltip"
 import { photoUrl } from "../utils/photo-url.utils"
-import type { Marks } from "@/core/project"
-import type { PhotoFile } from "../types/sorter.types"
+import { type Marks, type PhotoFile } from "@/core/project"
 
 /** The image, with a skeleton until it paints and the format placeholder if it cannot be decoded. */
 const ThumbImage = ({ src, fallback }: { src: string; fallback: React.ReactNode }) => {

@@ -10,7 +10,7 @@ import { useProjectStore } from "@/shared/stores/project.store"
 import { useSaveStore } from "@/shared/stores/save.store"
 
 import type { FileSystemHook } from "../../../hooks/useFileSystem"
-import type { RecentProject } from "../../../services/recent-projects.service"
+import type { RecentProject } from "@/core/project"
 
 // The session controller is a store the test drives, so the page re-renders as a real session would.
 const session = { state: makeFs(), listeners: new Set<() => void>() }
@@ -29,7 +29,7 @@ const update = (patch: Partial<FileSystemHook>) =>
 await mockModule("@/features/sorter/hooks/useFileSystem", () => ({
   useFileSystem: () => useSyncExternalStore(subscribe, () => session.state)
 }))
-await mockModule("@/features/sorter/services/recent-projects.service", () => ({
+await mockModule("@/core/project/recent/recent-projects", () => ({
   getRecentProject: vi.fn()
 }))
 await mockModule("@/features/sorter/components/ClaudeBridge", () => ({ ClaudeBridge: () => null }))
@@ -61,7 +61,7 @@ await mockModule("@/features/sorter/components/ResumeProject", () => ({
 }))
 
 const { SorterPage } = await import("../../../pages/SorterPage")
-const { getRecentProject } = await import("../../../services/recent-projects.service")
+const { getRecentProject } = await import("@/core/project")
 
 const photos = [makePhoto("a.jpg")]
 

@@ -17,7 +17,7 @@ import { DropdownMenu } from "@/shared/components/ui/dropdown-menu"
 import type { ViewMode } from "@/shared/stores/view-mode.store"
 import { cn } from "@/shared/lib/utils"
 import { FolderDot } from "./FolderDot"
-import type { MoveMode, SortFolder } from "../types/sorter.types"
+import type { MoveMode, SortFolder } from "@/core/project"
 
 /**
  * One-tap sort on a phone (design-system/components/ActionBar, "Sortir satu ketuk (NATA HP)"): a flat row of

@@ -1,3 +1,4 @@
+import type { FolderPort } from "@/core/ports"
 // The audit log of what the AI agent did through the bridge: `.nata-sort-mcp-log.jsonl` in the project folder, one
 // JSON line per call, the last 1,000 kept (design-system/foundations/Mcp.mdx, "Log audit").
 
@@ -52,7 +53,7 @@ let chain: Promise<unknown> = Promise.resolve()
  * @param entry What happened.
  * @returns Resolves when the line is written (or the attempt failed).
  */
-export const appendAudit = (root: FileSystemDirectoryHandle, entry: AuditEntry): Promise<void> => {
+export const appendAudit = (root: FolderPort, entry: AuditEntry): Promise<void> => {
   const run = async () => {
     try {
       const handle = await root.getFileHandle(LOG_FILENAME, { create: true })

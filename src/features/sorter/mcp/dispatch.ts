@@ -4,10 +4,9 @@
 import type { McpErrorCode } from "../../../../design-system/lib/mcp-bridge"
 import { isModalOpen } from "@/shared/lib/modal"
 import type { FileSystemHook } from "../hooks/useFileSystem"
-import type { MoveMode, PhotoFile } from "../types/sorter.types"
+import { type Marks, type MoveMode, NO_MARKS, type PhotoFile, validateFolderName } from "@/core/project"
 import { matchesFilter, type CatalogFilter } from "@/core/session"
-import { NO_MARKS, type Marks } from "@/core/project"
-import { validateFolderName } from "../utils/folder-name.utils"
+import { validationText } from "../utils/validation-text"
 
 /** The part of the sorter the bridge may use. */
 export type McpHost = Pick<
@@ -271,7 +270,7 @@ const HANDLERS: Record<string, Handler> = {
   create_folder: async (host, p) => {
     requireIdle(host)
     const checked = validateFolderName(asString(p.name, "name", 200))
-    if (!checked.ok) throw bad(checked.reason)
+    if (!checked.ok) throw bad(validationText(checked))
     if (host.folders.some(f => f.name.toLowerCase() === checked.name.toLowerCase()))
       throw bad(`A sort folder named "${checked.name}" already exists`)
     if (!(await host.addFolder(checked.name)))

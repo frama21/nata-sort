@@ -4,6 +4,7 @@
 // and run on the fake folder; a test that needs one of them to fail sets `overrides.<name>`.
 import { vi } from "bun:test"
 import { useStatusStore } from "@/shared/stores/status.store"
+import { configureCore } from "@/core/ports"
 import { mockModule } from "./mock-module"
 import { MemoryDirectoryHandle, MemoryFileHandle } from "./global-mocks/file-system"
 
@@ -119,6 +120,20 @@ const delegate = (real: Record<string, unknown>, names: string[]) =>
  * Bun's module registry is per file under `--parallel` (which `bun run test` uses), so nothing is put back.
  */
 export async function installHookFakes(): Promise<void> {
+  // The platform's RAW decoder is a port the engine is handed; the tests hand it a fake.
+  configureCore({
+    decoder: {
+      rawDimensions: async () => null,
+      decodeRaw: through("decodeRawImage", (async (file: File) => {
+        if (rawFails.previewThrows.has(file.name)) throw new Error("decode crashed")
+        return rawFails.preview.has(file.name) ? null : `blob:preview-${file.name}`
+      }) as Fn) as unknown as (file: File) => Promise<string | null>,
+      rawThumbnail: through("decodeRawThumbnail", (async (file: File) => {
+        if (rawFails.thumb.has(file.name)) throw new Error("no thumbnail")
+        return file.name.includes("nothumb") ? null : `blob:thumb-${file.name}`
+      }) as Fn) as unknown as (file: File) => Promise<string | null>
+    }
+  })
   await mockModule("@/features/media", () => ({
     extractMetadata: through("extractMetadata", (async (file: File) => ({
       fileSize: file.size,
@@ -126,17 +141,9 @@ export async function installHookFakes(): Promise<void> {
       dimensions: { width: 1600, height: 1200 },
       isVideo: false,
       ...(captureDates[file.name] ? { dateTaken: captureDates[file.name] } : {})
-    })) as Fn),
-    decodeRawImage: through("decodeRawImage", (async (file: File) => {
-      if (rawFails.previewThrows.has(file.name)) throw new Error("decode crashed")
-      return rawFails.preview.has(file.name) ? null : `blob:preview-${file.name}`
-    }) as Fn),
-    decodeRawThumbnail: through("decodeRawThumbnail", (async (file: File) => {
-      if (rawFails.thumb.has(file.name)) throw new Error("no thumbnail")
-      return file.name.includes("nothumb") ? null : `blob:thumb-${file.name}`
-    }) as Fn)
+    })) as Fn)
   }))
-  await mockModule("@/features/sorter/services/recent-projects.service", () => ({
+  await mockModule("@/core/project/recent/recent-projects", () => ({
     listRecentProjects: through("listRecentProjects", (async () => [...recents.values()]) as Fn),
     getRecentProject: through("getRecentProject", (async (id: string) => recents.get(id)) as Fn),
     saveRecentProject: through("saveRecentProject", (async (handle: FakeDir, photoCount: number) => {
@@ -153,23 +160,23 @@ export async function installHookFakes(): Promise<void> {
       return id
     }) as Fn)
   }))
-  await mockModule("@/features/sorter/services/catalog.service", real =>
+  await mockModule("@/core/project/catalog/catalog.service", real =>
     delegate(real as Record<string, unknown>, ["readCatalog", "hasValidBackup", "recoverCatalog"])
   )
-  await mockModule("@/features/sorter/utils/catalog-track.utils", real =>
+  await mockModule("@/core/project/catalog/track", real =>
     delegate(real as Record<string, unknown>, ["reconcileOnOpen", "resolveAmbiguity", "trackMoves"])
   )
-  await mockModule("@/features/sorter/utils/catalog-collections.utils", real =>
+  await mockModule("@/core/project/collections/collections", real =>
     delegate(real as Record<string, unknown>, [
       "syncFolderCollections",
       "applyCollectionPlan",
       "planCollectionSync"
     ])
   )
-  await mockModule("@/features/sorter/utils/catalog-marks.utils", real =>
+  await mockModule("@/core/project/catalog/marks.service", real =>
     delegate(real as Record<string, unknown>, ["loadMarks", "writeMarks"])
   )
-  await mockModule("@/features/sorter/services/project-db.service", real =>
+  await mockModule("@/core/project/db/project-db.service", real =>
     delegate(real as Record<string, unknown>, [
       "initProjectDatabase",
       "dbChangedOutside",

@@ -5,9 +5,7 @@ import { CatalogMarks } from "@/shared/components/ui/catalog-marks"
 import { SegmentedControl } from "@/shared/components/ui/segmented-control"
 import { SwatchPicker } from "@/shared/components/ui/swatch-picker"
 import { PanelSection } from "@/shared/components/ui/panel-section"
-import type { LabelColor } from "@/core/project"
-
-import type { CatalogAction, Marks } from "@/core/project"
+import { type CatalogAction, type LabelColor, type Marks } from "@/core/project"
 
 /** Shift + 6..9 set red, yellow, green and blue (Katalog shortcuts; purple has no key). */
 const LABEL_KEYS: Partial<Record<LabelColor, string>> = {

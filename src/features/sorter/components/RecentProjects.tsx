@@ -6,7 +6,7 @@ import { Folder, PencilLine, Trash2 } from "lucide-react"
 import { DropdownMenu } from "@/shared/components/ui/dropdown-menu"
 
 import { useRecentProjects } from "../hooks/useRecentProjects"
-import type { RecentProject } from "../services/recent-projects.service"
+import type { RecentProject } from "@/core/project"
 import { formatRelativeTime } from "../utils/format-time.utils"
 import { RenameProjectDialog } from "./RenameProjectDialog"
 

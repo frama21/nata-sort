@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "bun:test"
 
 import { BatchActionBar } from "../../../components/BatchActionBar"
-import type { SortFolder } from "../../../types/sorter.types"
+import type { SortFolder } from "@/core/project"
 
 const folders = [
   { id: "f1", name: "Keep", shortcut: "1", color: "bg-folder-1", createdAt: 1, dirHandle: null },

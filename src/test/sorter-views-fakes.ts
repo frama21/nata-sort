@@ -5,7 +5,7 @@ import { stubGlobal } from "./globals"
 import type { PhotoMetadata } from "@/features/media"
 import type { FileSystemHook } from "@/features/sorter/hooks/useFileSystem"
 import { NO_FILTER } from "@/core/session"
-import type { PhotoFile } from "@/features/sorter/types/sorter.types"
+import type { PhotoFile } from "@/core/project"
 
 type Category = PhotoFile["format"]["category"]
 

@@ -3,7 +3,7 @@ import { Popover } from "@base-ui/react/popover"
 import { useTranslation } from "react-i18next"
 
 import { SwatchRadio } from "@/shared/components/ui/swatch-radio"
-import { FOLDER_COLORS } from "../constants/sorter.constants"
+import { FOLDER_COLORS } from "@/core/project"
 
 /**
  * The colour choice of a sort folder (design-system/components/PanelSection, "Folder sortir NATA"): a small

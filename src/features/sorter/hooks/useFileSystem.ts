@@ -4,59 +4,71 @@ import debounce from "lodash.debounce"
 import {
   isSupportedImage,
   getFileFormatInfo,
-  decodeRawImage,
-  decodeRawThumbnail,
   extractMetadata,
   parseCaptureDate,
   type PhotoMetadata
 } from "@/features/media"
 import {
   acceptDbOnDisk,
+  type Ambiguity,
+  applyAction,
+  applyAssign,
+  applyCollectionPlan,
+  type CatalogAction,
+  type CatalogWrite,
+  type ClearedFolder,
+  clearSortFolder,
+  type CollectionPlan,
+  type CollectionSnapshot,
   dbChangedOutside,
+  FOLDER_COLORS,
+  getRecentProject,
+  hasValidBackup,
   holdDbAutosave,
   initProjectDatabase,
+  loadMarks,
+  type Marks,
+  marksOf,
+  MAX_UNDO,
+  METADATA_CONCURRENCY,
+  METADATA_PERSIST_DEBOUNCE_MS,
+  moveFileHandle,
+  type MoveMode,
+  type NavigationDirection,
+  NO_MARKS,
+  normalizeFolderColor,
+  type PhotoFile,
+  planCollectionSync,
+  planSize,
+  readCatalog,
+  reconcileOnOpen,
+  recoverCatalog,
+  releaseCatalogShortcuts,
+  resolveAmbiguity,
+  saveRecentProject,
+  type SortedMapping,
+  type SortFolder,
+  type SortOperation,
+  syncFolderCollections,
+  trackMoves,
   updateDatabaseAfterOperation,
+  updateDatabaseCollections,
   updateDatabaseFolders,
-  updateDatabaseMode,
   updateDatabaseMetadata,
-  updateDatabaseCollections
-} from "../services/project-db.service"
-import { getRecentProject, saveRecentProject } from "../services/recent-projects.service"
-
-import type {
-  PhotoFile,
-  SortFolder,
-  SortedMapping,
-  MoveMode,
-  SortOperation,
-  NavigationDirection
-} from "../types/sorter.types"
+  updateDatabaseMode,
+  validateFolderName,
+  validateShortcut,
+  writeMarks
+} from "@/core/project"
 
 import { useSaveStore } from "@/shared/stores/save.store"
 import { addStatus, clearStatus } from "@/shared/stores/status.store"
 import { t } from "i18next"
 import { haptic } from "@/shared/lib/haptics"
-import { validateFolderName } from "../utils/folder-name.utils"
 import { dropPhotoUrl, revokeAllPhotoUrls } from "../utils/photo-url.utils"
-import {
-  applyAssign,
-  clearSortFolder,
-  moveFileHandle,
-  PROJECT_PICKER_OPTIONS,
-  type ClearedFolder
-} from "../utils/file-ops.utils"
-import { reconcileOnOpen, resolveAmbiguity, trackMoves, type Ambiguity } from "../utils/catalog-track.utils"
-import { hasValidBackup, readCatalog, recoverCatalog, type CatalogWrite } from "../services/catalog.service"
-import {
-  applyCollectionPlan,
-  planCollectionSync,
-  planSize,
-  syncFolderCollections,
-  type CollectionPlan,
-  type CollectionSnapshot
-} from "../utils/catalog-collections.utils"
-import { NO_MARKS, applyAction, marksOf, type CatalogAction, type Marks } from "@/core/project"
-import { loadMarks, writeMarks } from "../utils/catalog-marks.utils"
+import { coreConfig, type FileHandlePort, type FolderPort } from "@/core/ports"
+import { PROJECT_PICKER_OPTIONS } from "../utils/project-picker"
+import { validationText } from "../utils/validation-text"
 import {
   NO_FILTER,
   isFiltering,
@@ -66,14 +78,6 @@ import {
   visibleIndices,
   type CatalogFilter
 } from "@/core/session"
-import { releaseCatalogShortcuts, validateShortcut } from "../utils/shortcut.utils"
-import {
-  FOLDER_COLORS,
-  normalizeFolderColor,
-  MAX_UNDO,
-  METADATA_CONCURRENCY,
-  METADATA_PERSIST_DEBOUNCE_MS
-} from "../constants/sorter.constants"
 
 interface UndoItem {
   photoKey: string
@@ -224,7 +228,7 @@ export interface FileSystemHook {
   /** Banner: keep this version; the next save replaces the file on disk. */
   keepMine: () => Promise<void>
   /** The project folder's handle (for the MCP audit log), or null when no project is open. */
-  getRootHandle: () => FileSystemDirectoryHandle | null
+  getRootHandle: () => FolderPort | null
   /** The view filter (rating, labels, flag, unsorted); it only narrows what is shown. */
   filter: CatalogFilter
   /** Changes the filter; the selection and the current photo move to what stays in view. Saved per project. */
@@ -315,8 +319,8 @@ export const useFileSystem = (): FileSystemHook => {
   })
 
   // === REFS ===
-  const rootDirHandleRef = useRef<FileSystemDirectoryHandle | null>(null)
-  const folderDirHandlesRef = useRef<Map<string, FileSystemDirectoryHandle>>(new Map())
+  const rootDirHandleRef = useRef<FolderPort | null>(null)
+  const folderDirHandlesRef = useRef<Map<string, FolderPort>>(new Map())
   /** Keys of photos whose copy/move is in flight. */
   const sortingKeysRef = useRef(new Set<string>())
   const [sortingKeys, setSortingKeys] = useState<ReadonlySet<string>>(new Set())
@@ -374,8 +378,7 @@ export const useFileSystem = (): FileSystemHook => {
   const persistMetadata = useMemo(
     () =>
       debounce(
-        (handle: FileSystemDirectoryHandle, cache: Record<string, PhotoMetadata>) =>
-          updateDatabaseMetadata(handle, cache),
+        (handle: FolderPort, cache: Record<string, PhotoMetadata>) => updateDatabaseMetadata(handle, cache),
         METADATA_PERSIST_DEBOUNCE_MS
       ),
     []
@@ -412,7 +415,7 @@ export const useFileSystem = (): FileSystemHook => {
 
   // === FOLDER COLLECTIONS: each sort folder's collection in the shared catalog follows its directory ===
   const runCollectionSync = useCallback(
-    async (root: FileSystemDirectoryHandle) => {
+    async (root: FolderPort) => {
       if (!collectionsReadyRef.current || rootDirHandleRef.current !== root) return
       await catalogMovesRef.current // a cut's entry must have its new path before the folder is listed
       const removedIds = [...removedCollectionsRef.current]
@@ -445,7 +448,7 @@ export const useFileSystem = (): FileSystemHook => {
     collectionTimerRef.current = undefined
   }, [])
   const scheduleCollectionSync = useCallback(
-    (root: FileSystemDirectoryHandle) => {
+    (root: FolderPort) => {
       clearTimeout(collectionTimerRef.current)
       collectionTimerRef.current = setTimeout(() => {
         collectionTimerRef.current = undefined
@@ -464,7 +467,7 @@ export const useFileSystem = (): FileSystemHook => {
    * @param sortFolders The sort folders as restored.
    */
   const runCatalogOpenSteps = useCallback(
-    (dirHandle: FileSystemDirectoryHandle, sortFolders: SortFolder[]) =>
+    (dirHandle: FolderPort, sortFolders: SortFolder[]) =>
       reconcileOnOpen(
         dirHandle,
         sortFolders.flatMap(f => (f.dirHandle ? [f.dirHandle] : []))
@@ -562,7 +565,7 @@ export const useFileSystem = (): FileSystemHook => {
   // === DIRECTORY LOADING ===
   /** Opens the folder returned by `pickDirectory`, replacing any open project. */
   const openProject = useCallback(
-    async (pickDirectory: () => Promise<FileSystemDirectoryHandle>, opts?: { quiet?: boolean }) => {
+    async (pickDirectory: () => Promise<FolderPort>, opts?: { quiet?: boolean }) => {
       addStatus({
         type: "loading",
         message: t("toast.loadingProject"),
@@ -814,8 +817,8 @@ export const useFileSystem = (): FileSystemHook => {
         // Stored handles lose access between sessions; this runs inside the click that
         // opened the project, so the browser may show its permission prompt.
         const options = { mode: "readwrite" } as const
-        if ((await recent.handle.queryPermission(options)) !== "granted") {
-          if ((await recent.handle.requestPermission(options)) !== "granted") {
+        if ((await recent.handle.queryPermission?.(options)) !== "granted") {
+          if ((await recent.handle.requestPermission?.(options)) !== "granted") {
             throw new Error(t("toast.recentPermissionDenied"))
           }
         }
@@ -830,7 +833,7 @@ export const useFileSystem = (): FileSystemHook => {
   // paused while the banner is up (`holdDbAutosave`) and is read from the photos again on demand. Otherwise the
   // project is read again in place, on the same photo, with an info toast.
   const reloadInPlace = useCallback(
-    async (root: FileSystemDirectoryHandle) => {
+    async (root: FolderPort) => {
       const { photos: ps, currentIndex: at, selectedKeys: selected } = viewRef.current
       keepViewRef.current = { key: ps[at]?.key, selected }
       await openProject(async () => root, { quiet: true })
@@ -880,11 +883,11 @@ export const useFileSystem = (): FileSystemHook => {
         const handle = await dropped
         if (!handle || handle.kind !== "directory") throw new Error(t("toast.dropNotFolder"))
         // A drop counts as a user gesture, so the browser may ask for write access here.
-        const dir = handle as FileSystemDirectoryHandle
+        const dir = handle as unknown as FolderPort
         const options = { mode: "readwrite" } as const
         if (
-          (await dir.queryPermission(options)) !== "granted" &&
-          (await dir.requestPermission(options)) !== "granted"
+          (await dir.queryPermission?.(options)) !== "granted" &&
+          (await dir.requestPermission?.(options)) !== "granted"
         ) {
           throw new Error(t("toast.recentPermissionDenied"))
         }
@@ -992,7 +995,7 @@ export const useFileSystem = (): FileSystemHook => {
       setIsDecodingRaw(true)
 
       try {
-        const url = await decodeRawImage(currentPhoto.file)
+        const url = await coreConfig().decoder?.decodeRaw(currentPhoto.file)
         if (url) {
           rawPreviewKeysRef.current.add(currentPhoto.key)
           setRawPreviewUrls(prev => new Map(prev).set(currentPhoto.key, url))
@@ -1029,7 +1032,7 @@ export const useFileSystem = (): FileSystemHook => {
         if (rawThumbKeysRef.current.has(p.key) || rawThumbQueueRef.current.has(p.key)) continue
         rawThumbQueueRef.current.add(p.key)
         try {
-          const url = await decodeRawThumbnail(p.file)
+          const url = await coreConfig().decoder?.rawThumbnail(p.file)
           if (cancelled) {
             if (url) URL.revokeObjectURL(url)
           } else {
@@ -1063,8 +1066,9 @@ export const useFileSystem = (): FileSystemHook => {
 
       const validation = validateFolderName(rawName)
       if (!validation.ok) {
-        setError(validation.reason)
-        addStatus({ type: "error", message: validation.reason, icon: "folder" })
+        const reason = validationText(validation)
+        setError(reason)
+        addStatus({ type: "error", message: reason, icon: "folder" })
         return false
       }
       const folderName = validation.name
@@ -1141,8 +1145,9 @@ export const useFileSystem = (): FileSystemHook => {
       if (rawKey !== null) {
         const result = validateShortcut(rawKey, folders, folderId)
         if (!result.ok) {
-          setError(result.reason)
-          addStatus({ type: "error", message: result.reason, icon: "folder" })
+          const reason = validationText(result)
+          setError(reason)
+          addStatus({ type: "error", message: reason, icon: "folder" })
           return
         }
         nextKey = result.key
@@ -1189,10 +1194,7 @@ export const useFileSystem = (): FileSystemHook => {
 
   // === SHARED CATALOG: the entry of a file that NATA moved (a cut, or its undo) follows it ===
   const trackCatalogMoves = useCallback(
-    (
-      root: FileSystemDirectoryHandle,
-      moves: { key: string; from: string; to: string; handle: FileSystemFileHandle }[]
-    ) => {
+    (root: FolderPort, moves: { key: string; from: string; to: string; handle: FileHandlePort }[]) => {
       if (moves.length === 0) return
       // The marks follow the file at once; the photo is at the root again when `to` is its own name.
       setMarksByPath(prev => {
@@ -1472,7 +1474,7 @@ export const useFileSystem = (): FileSystemHook => {
   const assignManyToTarget = useCallback(
     async (
       requested: number[],
-      target: { id: string; name: string; dirHandle: FileSystemDirectoryHandle },
+      target: { id: string; name: string; dirHandle: FolderPort },
       mode: MoveMode,
       opts: { advance: boolean; onProgress?: (done: number, total: number) => void }
     ): Promise<AssignResult> => {
@@ -1497,10 +1499,10 @@ export const useFileSystem = (): FileSystemHook => {
 
       try {
         const assignedDelta: SortedMapping = {}
-        const handleUpdates = new Map<string, FileSystemFileHandle>()
+        const handleUpdates = new Map<string, FileHandlePort>()
         const ops: SortOperation[] = []
         const undoItems: UndoItem[] = []
-        const catalogMoves: { key: string; from: string; to: string; handle: FileSystemFileHandle }[] = []
+        const catalogMoves: { key: string; from: string; to: string; handle: FileHandlePort }[] = []
 
         for (const idx of indices) {
           const photo = photos[idx]
@@ -1674,14 +1676,14 @@ export const useFileSystem = (): FileSystemHook => {
 
     try {
       const removedKeys: string[] = []
-      const handleUpdates = new Map<string, FileSystemFileHandle>()
-      const catalogMoves: { key: string; from: string; to: string; handle: FileSystemFileHandle }[] = []
+      const handleUpdates = new Map<string, FileHandlePort>()
+      const catalogMoves: { key: string; from: string; to: string; handle: FileHandlePort }[] = []
       let failed = 0
 
       // Reverse order so collision-suffixed names unwind cleanly.
       for (const item of entry.items.toReversed()) {
         // A step of a removed folder is dropped with the folder, so its directory is always known here.
-        const targetDir = folders.find(f => f.id === item.folderId)?.dirHandle as FileSystemDirectoryHandle
+        const targetDir = folders.find(f => f.id === item.folderId)?.dirHandle as FolderPort
         try {
           if (item.mode === "cut") {
             const movedHandle = await targetDir.getFileHandle(item.createdName)

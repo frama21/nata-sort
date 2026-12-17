@@ -15,7 +15,7 @@ import { EditorView } from "../components/EditorView"
 import { ResumeProject } from "../components/ResumeProject"
 import { WelcomeView } from "../components/WelcomeView"
 import { useFileSystem } from "../hooks/useFileSystem"
-import { getRecentProject } from "../services/recent-projects.service"
+import { getRecentProject } from "@/core/project"
 
 /** How long the start screen stays to fade away once a project opens (matches the 200 ms `welcome-out`). */
 const WELCOME_EXIT_MS = 200
@@ -120,7 +120,9 @@ export const SorterPage = () => {
         navigate("/", true)
         return
       }
-      const permission = await recent.handle.queryPermission({ mode: "readwrite" }).catch(() => "prompt" as const)
+      const permission = await recent.handle
+        .queryPermission?.({ mode: "readwrite" })
+        .catch(() => "prompt" as const)
       if (!live) return
       if (permission === "granted") void openRecentProject(urlId)
       else setResume({ id: urlId, name: recent.name })

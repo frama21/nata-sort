@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "bun:test"
 
 import { MobileActionBar } from "../../../components/MobileActionBar"
-import type { SortFolder } from "../../../types/sorter.types"
+import type { SortFolder } from "@/core/project"
 
 const folder = (id: string, name: string): SortFolder => ({
   id,

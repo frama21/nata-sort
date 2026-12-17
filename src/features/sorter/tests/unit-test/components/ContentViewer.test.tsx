@@ -7,7 +7,7 @@ import { waitUntil } from "@/test/wait"
 
 import { ContentViewer } from "../../../components/ContentViewer"
 import { LOUPE_SIZE } from "../../../constants/sorter.constants"
-import type { PhotoFile } from "../../../types/sorter.types"
+import type { PhotoFile } from "@/core/project"
 
 stubGlobal(
   "URL",

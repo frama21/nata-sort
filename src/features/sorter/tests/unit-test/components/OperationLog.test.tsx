@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react"
 import { describe, expect, it } from "bun:test"
 
 import { OperationLog } from "../../../components/OperationLog"
-import type { SortOperation } from "../../../types/sorter.types"
+import type { SortOperation } from "@/core/project"
 
 const op = (over: Partial<SortOperation>): SortOperation =>
   ({

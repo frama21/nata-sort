@@ -8,7 +8,7 @@ import { useViewMode } from "@/shared/stores/view-mode.store"
 
 import { EditorView } from "../../../components/EditorView"
 import type { FileSystemHook } from "../../../hooks/useFileSystem"
-import type { SortFolder } from "../../../types/sorter.types"
+import type { SortFolder } from "@/core/project"
 import { NO_FILTER } from "@/core/session"
 
 stubGlobal(

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "bun:test"
 
 import { useStatusStore } from "@/shared/stores/status.store"
 import { FolderManager } from "../../../components/FolderManager"
-import type { SortFolder } from "../../../types/sorter.types"
+import type { SortFolder } from "@/core/project"
 
 afterEach(() => useStatusStore.setState({ statuses: [] }))
 

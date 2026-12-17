@@ -12,8 +12,7 @@ import { isInsideModal } from "@/shared/lib/modal"
 import { catalogAction } from "../utils/catalog-marks.utils"
 import { cn } from "@/shared/lib/utils"
 import { photoUrl } from "../utils/photo-url.utils"
-import { isReservedShortcutKey } from "../utils/shortcut.utils"
-import type { PhotoFile } from "../types/sorter.types"
+import { isReservedShortcutKey, type PhotoFile } from "@/core/project"
 import { LOUPE_SIZE, LOUPE_ZOOM } from "../constants/sorter.constants"
 
 interface ContentViewerProps {

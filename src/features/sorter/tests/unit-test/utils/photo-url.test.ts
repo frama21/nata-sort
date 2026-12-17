@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "bun:test"
 import { stubGlobal } from "@/test/globals"
 
 import { dropPhotoUrl, photoUrl, revokeAllPhotoUrls } from "../../../utils/photo-url.utils"
-import type { PhotoFile } from "../../../types/sorter.types"
+import type { PhotoFile } from "@/core/project"
 
 const photo = (name: string, previewable = true) =>
   ({ key: name, file: new File([], name), format: { previewable } }) as unknown as PhotoFile
