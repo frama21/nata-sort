@@ -2,6 +2,7 @@
 // It only reads: no write, lock or change of another app's database. Unknown keys are ignored and it never throws.
 // The contract is the design system's fixtures (design-system/lib/project-db-fixtures/cases.json), run by a unit test.
 import type { LabelColor } from "../catalog/catalog"
+import { isHexColor } from "../color.ts"
 
 export type DbApp = "nata" | "rona" | "kala"
 
@@ -103,7 +104,8 @@ const readRona = (d: Obj): ProjectDbResult => {
     const f: ViewFile = { path: i.relativePath }
     if (typeof i.rating === "number" && i.rating >= 1 && i.rating <= 5 && Number.isInteger(i.rating))
       f.rating = i.rating as 1
-    if (str(i.colorLabel) && LABELS.includes(i.colorLabel)) f.colorLabel = i.colorLabel as LabelColor
+    if (str(i.colorLabel) && (LABELS.includes(i.colorLabel) || isHexColor(i.colorLabel)))
+      f.colorLabel = i.colorLabel as LabelColor
     if (i.flag === "pick" || i.flag === "reject") f.flag = i.flag
     if (Array.isArray(i.keywords) && i.keywords.some(str)) f.keywords = i.keywords.filter(str)
     if (i.missing === true) f.missing = true

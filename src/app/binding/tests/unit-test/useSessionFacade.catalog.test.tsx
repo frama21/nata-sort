@@ -151,7 +151,7 @@ describe("useSessionFacade: marks", () => {
     expect(closed.result.current.catalogMarks.size).toBe(0)
 
     const dir = makeProject(["a.jpg"])
-    dir.addFile(CAT, catalogJson({ schemaVersion: 2 }))
+    dir.addFile(CAT, catalogJson({ schemaVersion: 3 }))
     const view = await open(dir)
     expect(view.result.current.catalogWritable).toBe(false)
     act(() => view.result.current.applyCatalogAction({ kind: "flag", value: "pick" }))
@@ -286,7 +286,7 @@ describe("useSessionFacade: the filter", () => {
 describe("useSessionFacade: a newer or damaged catalog", () => {
   it("opens a newer catalog read-only, with a note shown once", async () => {
     const dir = makeProject(["a.jpg"])
-    dir.addFile(CAT, catalogJson({ schemaVersion: 2, files: {} }))
+    dir.addFile(CAT, catalogJson({ schemaVersion: 3, files: {} }))
     const view = await open(dir)
     expect(view.result.current.catalogWritable).toBe(false)
     expect(view.result.current.catalogDamage).toBeNull()
@@ -617,7 +617,7 @@ describe("useSessionFacade: following another app", () => {
     const view = await open(dir)
     await act(async () => {
       const w = await dir.files.get(CAT)!.createWritable()
-      await w.write(catalogJson({ schemaVersion: 2 }))
+      await w.write(catalogJson({ schemaVersion: 3 }))
       await w.close()
     })
     await comeBack()

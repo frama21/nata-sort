@@ -14,6 +14,9 @@ describe("applyAction", () => {
     const red = applyAction(NO_MARKS, { kind: "label", value: "red" })
     expect(red.colorLabel).toBe("red")
     expect(applyAction(red, { kind: "label", value: "red" }).colorLabel).toBeNull()
+    const teal = applyAction(red, { kind: "label", value: "#14b8a6" })
+    expect(teal.colorLabel).toBe("#14b8a6")
+    expect(applyAction(teal, { kind: "label", value: "#14b8a6" }).colorLabel).toBeNull()
     const pick = applyAction(NO_MARKS, { kind: "flag", value: "pick" })
     expect(applyAction(pick, { kind: "flag", value: "reject" }).flag).toBe("reject")
     expect(applyAction(pick, { kind: "flag", value: "pick" }).flag).toBeNull()
@@ -25,6 +28,12 @@ describe("marksOf", () => {
     const file = (path: string, rating: number) => ({ path, rating, colorLabel: null, flag: null })
     const catalog = { files: { a: file("a.jpg", 3), b: file("b.jpg", 0) } } as unknown as Catalog
     expect([...marksOf(catalog)]).toEqual([["a.jpg", { rating: 3, colorLabel: null, flag: null }]])
+  })
+  it("keeps a hex label", () => {
+    const catalog = {
+      files: { a: { path: "a.jpg", rating: 0, colorLabel: "#14b8a6", flag: null } }
+    } as unknown as Catalog
+    expect(marksOf(catalog).get("a.jpg")?.colorLabel).toBe("#14b8a6")
   })
   it("reads a catalog of a newer schema that has no files as empty", () => {
     expect(marksOf({ app: "creative-suite", schemaVersion: 99 } as unknown as Catalog).size).toBe(0)

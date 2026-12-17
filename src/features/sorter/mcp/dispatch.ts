@@ -4,8 +4,15 @@
 import type { McpErrorCode } from "../../../../design-system/lib/mcp-bridge"
 import { isModalOpen } from "@/shared/lib/modal"
 import type { FileSystemHook } from "../types/file-system.types"
-import { type Marks, type MoveMode, NO_MARKS, type PhotoFile, validateFolderName } from "@/core/project"
-import { matchesFilter, type CatalogFilter } from "@/core/session"
+import {
+  isLabelColor,
+  type Marks,
+  type MoveMode,
+  NO_MARKS,
+  type PhotoFile,
+  validateFolderName
+} from "@/core/project"
+import { FILTER_LABELS, matchesFilter, type CatalogFilter } from "@/core/session"
 import { validationText } from "../utils/validation-text"
 
 /** The part of the sorter the bridge may use. */
@@ -48,7 +55,6 @@ const DEFAULT_LIMIT = 200
 const MAX_LIMIT = 1000
 /** More names than this in one call is refused. */
 export const MAX_NAMES = 5000
-const LABELS = ["red", "yellow", "green", "blue", "purple"] as const
 const FLAGS = ["pick", "reject", "none"] as const
 
 const bad = (message: string) => new McpFailure("INVALID", message)
@@ -91,7 +97,7 @@ const findFolder = (host: McpHost, name: string) => {
 const filterOf = (where: Params): CatalogFilter => ({
   rating:
     where.min_rating === undefined ? 0 : (asInt(where.min_rating, "min_rating", 0, 5) as CatalogFilter["rating"]),
-  labels: where.label === undefined ? [] : [oneOf(where.label, "label", LABELS)],
+  labels: where.label === undefined ? [] : [oneOf(where.label, "label", FILTER_LABELS)],
   flag: where.flag === undefined ? "all" : oneOf(where.flag, "flag", FLAGS),
   unsorted: where.unsorted === true
 })
@@ -225,8 +231,11 @@ const HANDLERS: Record<string, Handler> = {
     const patch: Partial<Marks> = {}
     if (p.rating !== undefined) patch.rating = asInt(p.rating, "rating", 0, 5) as Marks["rating"]
     if (p.label !== undefined) {
-      const l = oneOf(p.label, "label", [...LABELS, "none"] as const)
-      patch.colorLabel = l === "none" ? null : l
+      if (p.label !== "none" && !isLabelColor(p.label))
+        throw bad(
+          'label must be red, yellow, green, blue, purple, "none", or a lowercase hex colour such as "#rrggbb"'
+        )
+      patch.colorLabel = p.label === "none" ? null : p.label
     }
     if (p.flag !== undefined) {
       const f = oneOf(p.flag, "flag", FLAGS)

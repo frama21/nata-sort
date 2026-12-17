@@ -436,6 +436,24 @@ describe("reads from disk", () => {
     expect(await names({ flag: "none" })).toEqual(["a.jpg"])
   })
 
+  it("sets a hex label on disk, lists it as stored, filters it by custom, and rejects a non-canonical hex", async () => {
+    await connectClient()
+    expect((await call("set_marks", { project_path: dir, photos: ["b.jpg"], label: "#14b8a6" })).error).toBeNull()
+    const names = async (args: Record<string, unknown>) => {
+      const { data } = await call("list_photos", { project_path: dir, ...args })
+      return (data!.photos as { name: string; label?: string }[]).map(p => `${p.name}:${p.label ?? ""}`)
+    }
+    expect(await names({ label: "custom" })).toEqual(["b.jpg:#14b8a6"])
+    expect(await names({ label: "red" })).toEqual([])
+    const before = await readFile(join(dir, ".creative-suite.json"), "utf8")
+    expect((await call("set_marks", { project_path: dir, photos: ["b.jpg"], label: "#14B8A6" })).error).toMatch(
+      /hex/
+    )
+    expect(await readFile(join(dir, ".creative-suite.json"), "utf8")).toBe(before)
+    expect(JSON.parse(before).schemaVersion).toBe(2)
+    expect((await call("set_marks", { project_path: dir, photos: ["b.jpg"], label: "none" })).error).toBeNull()
+  })
+
   it("answers NO_PROJECT without a source: a tab with no project, or no tab at all", async () => {
     await connectClient()
     expect((await call("list_folders")).error).toMatch(/^NO_TAB/)

@@ -2,6 +2,7 @@ import "@/test/node-env"
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test"
 
 import { configureCore, CoreError, resetCore, type Notice } from "@/core/ports"
+import { FOLDER_COLORS } from "@/core/project"
 import { createSession, type Session, type SessionEvent } from "@/core/session"
 import { asHandle, makeDir, type FakeDir } from "@/test/catalog-fake-fs"
 
@@ -134,5 +135,33 @@ describe("headless session", () => {
     await session.actions.openFolder(asHandle(project(["a.jpg"])))
     await session.actions.windowFocused()
     expect(session.getState().externalChange).toBe(false)
+  })
+
+  it("colours new folders by cycling the seven presets, and saves a custom colour once, as a canonical hex", async () => {
+    const dir = project(["a.jpg"])
+    await session.actions.openFolder(asHandle(dir))
+    for (let i = 1; i <= 8; i++) await session.actions.addFolder(`F${i}`)
+    const folders = session.getState().folders
+    expect(folders.map(f => f.color)).toEqual([...FOLDER_COLORS, "bg-folder-1"])
+
+    await session.actions.setFolderColor(folders[0].id, "#14B8A6")
+    expect(session.getState().folders[0].color).toBe("#14b8a6")
+    const saved = JSON.parse(await dir.files.get(".nata-sort-db.json")!.text()) as { folders: { color: string }[] }
+    expect(saved.folders[0].color).toBe("#14b8a6")
+    await session.actions.setFolderColor(folders[0].id, "not-a-colour")
+    expect(session.getState().folders[0].color).toBe("bg-folder-8")
+  })
+
+  it("marks a photo with a hex label, and the same hex again clears it", async () => {
+    await session.actions.openFolder(asHandle(project(["a.jpg"])))
+    const label = () => session.getState().marksByPath.get("a.jpg")?.colorLabel ?? null
+    session.actions.applyCatalogAction({ kind: "label", value: "#14b8a6" })
+    expect(label()).toBe("#14b8a6")
+    session.actions.applyCatalogAction({ kind: "label", value: "#14b8a6" })
+    expect(label()).toBeNull()
+    session.actions.applyCatalogAction({ kind: "label", value: "#14b8a6" })
+    session.actions.applyCatalogAction({ kind: "label", value: "red" })
+    expect(label()).toBe("red")
+    expect(await session.actions.setMarksOf(["a.jpg"], {})).toBe("written")
   })
 })

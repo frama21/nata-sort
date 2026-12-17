@@ -1,12 +1,17 @@
-// The shared catalog `.creative-suite.json` v1 (design-system/foundations/Katalog.mdx): validation and
+// The shared catalog `.creative-suite.json` v2 (design-system/foundations/Katalog.mdx): validation and
 // three-way merge, pure functions with no file access. The contract is the design system's fixtures
 // (design-system/lib/catalog-fixtures/cases.json); the unit test runs every one of them.
+import { isHexColor, type HexColor } from "../color.ts"
 
 export type Rating = 0 | 1 | 2 | 3 | 4 | 5
-export type LabelColor = "red" | "yellow" | "green" | "blue" | "purple"
+/** The five preset colour labels; any other label is a custom colour `#rrggbb`. */
+export type PresetLabel = "red" | "yellow" | "green" | "blue" | "purple"
+/** A label as the catalog stores it (v2): a preset or a canonical hex. */
+export type LabelColor = PresetLabel | HexColor
 /** `pick`, `reject` or no flag. */
 export type Flag = "pick" | "reject" | null
-export const CATALOG_SCHEMA_VERSION = 1
+/** The version this build writes. A v1 file is still read; a version above this one is `readonly`. */
+export const CATALOG_SCHEMA_VERSION = 2
 
 /** What the apps share about one media file. App-only data (edits, timeline, operations) does not belong here. */
 export interface CatalogFile {
@@ -44,7 +49,8 @@ interface CatalogCollection {
 
 export interface Catalog {
   app: "creative-suite"
-  schemaVersion: typeof CATALOG_SCHEMA_VERSION
+  /** 1 when read from an older file; 2 once this build has written it. */
+  schemaVersion: 1 | typeof CATALOG_SCHEMA_VERSION
   /** Goes up by 1 on every write; used to detect a concurrent write. */
   revision: number
   updatedAt: string
@@ -59,8 +65,16 @@ export interface Catalog {
 /** `valid` may be read and written; `readonly` has a newer schema (read only, never write); `corrupt` must not be overwritten. */
 export type CatalogStatus = "valid" | "readonly" | "corrupt"
 
-const LABEL_COLORS: readonly string[] = ["red", "yellow", "green", "blue", "purple"]
+const PRESET_LABELS: readonly string[] = ["red", "yellow", "green", "blue", "purple"]
 const WRITERS: readonly string[] = ["nata-sort", "rona-photo", "kala-video"]
+
+/**
+ * Whether a value may be a catalog label: a preset, or a canonical lowercase `#rrggbb`.
+ * @param v Any value.
+ * @returns True for a valid `LabelColor`.
+ */
+export const isLabelColor = (v: unknown): v is LabelColor =>
+  (typeof v === "string" && PRESET_LABELS.includes(v)) || isHexColor(v)
 
 const isObj = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v)
@@ -80,7 +94,7 @@ const fileOk = (f: unknown): boolean =>
   f.fp.length > 0 &&
   isInt(f.rating) &&
   f.rating <= 5 &&
-  (f.colorLabel === null || (isStr(f.colorLabel) && LABEL_COLORS.includes(f.colorLabel))) &&
+  (f.colorLabel === null || isLabelColor(f.colorLabel)) &&
   (f.flag === null || f.flag === "pick" || f.flag === "reject") &&
   Array.isArray(f.keywords) &&
   f.keywords.every(isStr) &&
@@ -142,7 +156,7 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 /**
  * Three-way merge before a write: what I changed (mine against base, the catalog I read) wins per field;
  * fields I did not change come from disk. A file or collection I removed stays removed if disk did not change it.
- * The result has `revision = disk.revision + 1`, and `ext` from disk overwritten by my keys.
+ * The result has `schemaVersion` 2 (a v1 catalog rewritten becomes v2), `revision = disk.revision + 1`, and `ext` from disk overwritten by my keys.
  * ponytail: merges per field, not per keyword; two apps adding different keywords to one file, the last wins.
  * @param base The catalog as I read it.
  * @param mine The catalog with my changes.
@@ -179,6 +193,7 @@ export function mergeCatalog(base: Catalog, mine: Catalog, disk: Catalog): Catal
   }
   return {
     ...disk,
+    schemaVersion: CATALOG_SCHEMA_VERSION,
     revision: disk.revision + 1,
     updatedAt: mine.updatedAt,
     writer: mine.writer,

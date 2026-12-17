@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it } from "bun:test"
 import { NO_MARKS, type Marks } from "@/core/project"
 import { configureCore, memoryKeyValue, resetCore, type KeyValuePort } from "@/core/ports"
 import {
+  FILTER_LABELS,
+  LABELS,
   NO_FILTER,
   isFiltering,
   loadFilter,
@@ -36,6 +38,14 @@ describe("catalog filter", () => {
     expect(visibleIndices(photos, f({ unsorted: true }), marks, { a: "x", c: "x" })).toEqual([1, 3])
     expect(visibleIndices(photos, f({ rating: 3, flag: "pick" }), marks, {})).toEqual([0])
     expect(matchesFilter(f({ labels: ["red"] }), NO_MARKS, false)).toBe(false)
+  })
+
+  it("custom matches any hex label, a preset chip never matches a hex", () => {
+    const m = new Map<string, Marks>([...marks, ["d", { rating: 0, colorLabel: "#14b8a6", flag: null }]])
+    expect(visibleIndices(photos, f({ labels: ["custom"] }), m, {})).toEqual([3])
+    expect(visibleIndices(photos, f({ labels: ["red", "custom"] }), m, {})).toEqual([0, 3])
+    expect(visibleIndices(photos, f({ labels: ["blue"] }), m, {})).toEqual([])
+    expect(FILTER_LABELS).toEqual([...LABELS, "custom"])
   })
 
   it("a pinned photo stays although it no longer matches", () => {
@@ -78,6 +88,13 @@ describe("saved filter", () => {
     expect(loadFilter("p2")).toEqual(NO_FILTER)
     saveFilter("p1", NO_FILTER)
     expect(store.size()).toBe(0)
+  })
+
+  it("keeps custom and drops unknown labels", () => {
+    saveFilter("p1", f({ labels: ["custom", "red"] }))
+    expect(loadFilter("p1").labels).toEqual(["red", "custom"])
+    store.setItem("nata.filter.p1", JSON.stringify({ labels: ["#14b8a6", "none", "custom", 3] }))
+    expect(loadFilter("p1").labels).toEqual(["custom"])
   })
 
   it("ignores damaged data", () => {

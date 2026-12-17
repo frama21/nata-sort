@@ -1,5 +1,6 @@
 // Door of the session engine ("Sesi project"): the state of an open project and what can be done to it.
 export {
+  FILTER_LABELS,
   LABELS,
   NO_FILTER,
   isFiltering,
@@ -9,7 +10,7 @@ export {
   stepVisible,
   visibleIndices
 } from "./filter"
-export type { CatalogFilter } from "./filter"
+export type { CatalogFilter, FilterLabel } from "./filter"
 export { createSession } from "./session"
 export {
   selectCanUndo,

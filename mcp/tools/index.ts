@@ -89,13 +89,13 @@ export const registerTools = (server: McpServer, ctx: Ctx) => {
   )
   tool(
     "list_photos",
-    "List photos with their sort folder, rating, label and flag. Filters combine. Compact: unset fields are left out.",
+    "List photos with their sort folder, rating, label and flag. Filters combine; the label filter takes a preset or custom (any hex colour). A label is a preset name or a #rrggbb hex. Compact: unset fields are left out.",
     listPhotosSchema,
     listPhotos
   )
   tool(
     "set_marks",
-    "Set rating (0-5), colour label and/or flag of photos in the shared catalog. Works without NATA open when project_path is given. Undo does not cover marks.",
+    "Set rating (0-5), colour label (a preset, or a lowercase #rrggbb hex; none clears) and/or flag of photos in the shared catalog. Works without NATA open when project_path is given. Undo does not cover marks.",
     setMarksSchema,
     setMarks
   )

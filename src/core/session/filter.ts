@@ -1,14 +1,15 @@
 // The view filter of design-system/components/FilterBar ("Isi dan perilaku (NATA grid dan filmstrip)"): it only
 // narrows what is shown. The filter is kept per project on this device (the key-value port), never in the catalog.
-import type { Flag, LabelColor, Rating } from "../project/catalog/catalog"
+import type { Flag, PresetLabel, Rating } from "../project/catalog/catalog"
+import { isHexColor } from "../project/color"
 import { NO_MARKS, type Marks } from "../project/catalog/marks"
 import { coreConfig } from "../ports/config"
 
 export interface CatalogFilter {
   /** At least this many stars; 0 is any. */
   rating: Rating
-  /** Any of these labels; empty is any. */
-  labels: LabelColor[]
+  /** Any of these labels; empty is any. `custom` is any photo whose label is a hex colour. */
+  labels: FilterLabel[]
   flag: "all" | "pick" | "reject" | "none"
   /** Only photos not sorted into a folder yet (NATA only). */
   unsorted: boolean
@@ -16,7 +17,13 @@ export interface CatalogFilter {
 
 export const NO_FILTER: CatalogFilter = { rating: 0, labels: [], flag: "all", unsorted: false }
 
-export const LABELS: readonly LabelColor[] = ["red", "yellow", "green", "blue", "purple"]
+/** What a label chip of the filter may hold: a preset, or `custom` for every hex label. */
+export type FilterLabel = PresetLabel | "custom"
+
+/** The five preset labels. */
+export const LABELS: readonly PresetLabel[] = ["red", "yellow", "green", "blue", "purple"]
+/** The label chips of the filter: the presets, then `custom`. */
+export const FILTER_LABELS: readonly FilterLabel[] = [...LABELS, "custom"]
 const FLAGS: readonly string[] = ["all", "pick", "reject", "none"]
 
 /**
@@ -39,7 +46,9 @@ const matchesFlag = (want: CatalogFilter["flag"], flag: Flag): boolean =>
  */
 export const matchesFilter = (f: CatalogFilter, marks: Marks, sorted: boolean): boolean =>
   marks.rating >= f.rating &&
-  (f.labels.length === 0 || (marks.colorLabel !== null && f.labels.includes(marks.colorLabel))) &&
+  (f.labels.length === 0 ||
+    (marks.colorLabel !== null &&
+      f.labels.includes(isHexColor(marks.colorLabel) ? "custom" : marks.colorLabel))) &&
   matchesFlag(f.flag, marks.flag) &&
   (!f.unsorted || !sorted)
 
@@ -94,7 +103,7 @@ export const loadFilter = (projectId: string): CatalogFilter => {
       Number.isInteger(r.rating) && (r.rating as number) >= 0 && (r.rating as number) <= 5 ? r.rating : 0
     return {
       rating: rating as Rating,
-      labels: Array.isArray(r.labels) ? LABELS.filter(l => (r.labels as unknown[]).includes(l)) : [],
+      labels: Array.isArray(r.labels) ? FILTER_LABELS.filter(l => (r.labels as unknown[]).includes(l)) : [],
       flag: FLAGS.includes(r.flag as string) ? (r.flag as CatalogFilter["flag"]) : "all",
       unsorted: r.unsorted === true
     }

@@ -10,7 +10,7 @@ import type { FolderPort } from "../src/core/ports/folder.types.ts"
 import { isSupportedImage } from "../src/core/media/config/file-formats.ts"
 import { configureCore } from "../src/core/ports/config.ts"
 import { appendAudit as appendAuditTo } from "../src/core/project/audit.ts"
-import { catalogStatus } from "../src/core/project/catalog/catalog.ts"
+import { CATALOG_SCHEMA_VERSION, catalogStatus } from "../src/core/project/catalog/catalog.ts"
 import { readCatalog } from "../src/core/project/catalog/catalog.service.ts"
 import { NO_MARKS, type Marks } from "../src/core/project/catalog/marks.ts"
 import { loadMarks, writeMarks } from "../src/core/project/catalog/marks.service.ts"
@@ -164,7 +164,7 @@ const validMarks = (marks: Marks): boolean =>
   catalogStatus(
     JSON.stringify({
       app: "creative-suite",
-      schemaVersion: 1,
+      schemaVersion: CATALOG_SCHEMA_VERSION,
       revision: 0,
       updatedAt: "",
       writer: { app: "nata-sort", version: "0" },

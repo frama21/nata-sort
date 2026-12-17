@@ -93,6 +93,22 @@ describe("reads", () => {
     })
   })
 
+  it("shows a hex label as stored, and filters by custom", async () => {
+    const marks = new Map<string, Marks>([
+      ["a.jpg", { rating: 0, colorLabel: "#14b8a6", flag: null }],
+      ["b.jpg", { rating: 0, colorLabel: "red", flag: null }]
+    ])
+    const host = makeHost({ catalogMarks: marks })
+    expect(await run(host, "list_photos", { label: "custom" })).toMatchObject({
+      total: 1,
+      photos: [{ name: "a.jpg", label: "#14b8a6" }]
+    })
+    expect(await run(host, "list_photos", { label: "red" })).toMatchObject({
+      total: 1,
+      photos: [{ name: "b.jpg" }]
+    })
+  })
+
   it("rejects bad parameters", async () => {
     const host = makeHost()
     await fails(run(host, "list_photos", { min_rating: 9 }), "INVALID")
@@ -120,6 +136,17 @@ describe("set_marks", () => {
       colorLabel: null,
       flag: "reject"
     })
+  })
+  it("sets a preset or a canonical hex label, and rejects any other text", async () => {
+    const host = makeHost()
+    await run(host, "set_marks", { photos: ["a.jpg"], label: "#14b8a6" })
+    expect(host.setMarksOf).toHaveBeenLastCalledWith(["a.jpg"], { colorLabel: "#14b8a6" })
+    await run(host, "set_marks", { photos: ["a.jpg"], label: "blue" })
+    expect(host.setMarksOf).toHaveBeenLastCalledWith(["a.jpg"], { colorLabel: "blue" })
+    const untouched = makeHost()
+    for (const bad of ["#14B8A6", "#fff", "#14b8a6ff", "14b8a6", "pink", "custom", "", 3, null])
+      await fails(run(untouched, "set_marks", { photos: ["a.jpg"], label: bad }), "INVALID")
+    expect(untouched.setMarksOf).not.toHaveBeenCalled()
   })
   it("validates", async () => {
     const host = makeHost()

@@ -2,8 +2,20 @@
 // the recent projects. Outside code imports from here and nowhere deeper.
 export { AUDIT_LOG_FILENAME, AUDIT_LOG_MAX_LINES, appendAudit } from "./audit"
 export type { AuditEntry } from "./audit"
-export { CATALOG_SCHEMA_VERSION, catalogStatus, mergeCatalog } from "./catalog/catalog"
-export type { Catalog, CatalogFile, CatalogStatus, Flag, LabelColor, Rating } from "./catalog/catalog"
+export { CATALOG_SCHEMA_VERSION, catalogStatus, isLabelColor, mergeCatalog } from "./catalog/catalog"
+export type { Catalog, CatalogFile, CatalogStatus, Flag, LabelColor, PresetLabel, Rating } from "./catalog/catalog"
+export {
+  contrastRatio,
+  hexToHsv,
+  hexToRgb,
+  hsvToHex,
+  isHexColor,
+  luminance,
+  parseHex,
+  readableOn,
+  rgbToHex
+} from "./color"
+export type { HexColor, Hsv, Rgb } from "./color"
 export { fingerprint, fingerprintOffsets, fullHash } from "./catalog/fingerprint"
 export { matchCatalog, unresolved } from "./catalog/match"
 export type { MatchCandidate } from "./catalog/match"
@@ -65,6 +77,7 @@ export {
   RESERVED_SHORTCUT_KEYS,
   normalizeFolderColor
 } from "./project.constants"
+export type { FolderColor } from "./project.constants"
 export type {
   MoveMode,
   NavigationDirection,

@@ -96,7 +96,7 @@ describe("unknown keys survive NATA rewrites", () => {
 describe("a newer schema", () => {
   it("is never written, and its .bak is never written either", async () => {
     const root = makeDir()
-    const newer = JSON.stringify({ app: "creative-suite", schemaVersion: 2, revision: 7, files: {} })
+    const newer = JSON.stringify({ app: "creative-suite", schemaVersion: 3, revision: 7, files: {} })
     root.files.set(CATALOG_FILENAME, new File([newer], CATALOG_FILENAME))
     root.files.set(".creative-suite.json.bak", new File(["older backup"], ".creative-suite.json.bak"))
 
