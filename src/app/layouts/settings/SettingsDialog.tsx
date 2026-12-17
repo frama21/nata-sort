@@ -76,7 +76,7 @@ export const SettingsDialog = () => {
           aria-pressed={detailsOpen}
           onClick={() => setDetailsOpen(!detailsOpen)}
         >
-          <PanelRight />
+          <CircleHelp />
         </Button>
       ) : projectOpen && narrow ? (
         <DropdownMenu
