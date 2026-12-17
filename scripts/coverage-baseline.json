@@ -1,0 +1,9 @@
+{
+  "mcp": 100,
+  "ui": 100,
+  "app": 100,
+  "feature-logic": 100,
+  "hooks": 100,
+  "shared-lib": 100,
+  "stores": 100
+}

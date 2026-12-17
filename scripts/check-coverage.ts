@@ -154,9 +154,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   } else {
     const base = JSON.parse(readFileSync("scripts/coverage-baseline.json", "utf8"))
     for (const [k, v] of Object.entries(cur))
-      console.log(
-        `coverage ${k.padEnd(14)} ${String(v).padStart(5)}%  (baseline ${base[k] ?? "-"})`
-      )
+      console.log(`coverage ${k.padEnd(14)} ${String(v).padStart(5)}%  (baseline ${base[k] ?? "-"})`)
     const bad = regressions(cur, base)
     if (bad.length) {
       console.error("FAIL coverage regressed:\n  " + bad.join("\n  "))
