@@ -158,24 +158,29 @@ export const MobileActionBar = ({
     <>
       {oneTap}
       <ActionBar label={t("mobile.actionsAria")} className={animation}>
-        <ActionBarItem
-          icon={<ChevronLeft />}
-          label={t("mobile.prev")}
-          disabled={currentIndex === 0}
-          onClick={() => onNavigate("prev")}
-        />
+        {/* Stepping between photos is for the single view; the grid is for acting on many, so it has no Previous or Next. */}
+        {viewMode === "single" && (
+          <ActionBarItem
+            icon={<ChevronLeft />}
+            label={t("mobile.prev")}
+            disabled={currentIndex === 0}
+            onClick={() => onNavigate("prev")}
+          />
+        )}
         <ActionBarItem primary icon={<FolderOpen />} label={t("mobile.sort")} onClick={onOpenFolders} />
         <ActionBarItem
           icon={viewMode === "grid" ? <ImageIcon /> : <LayoutGrid />}
           label={viewMode === "grid" ? t("editor.single") : t("editor.grid")}
           onClick={onToggleView}
         />
-        <ActionBarItem
-          icon={<ChevronRight />}
-          label={t("mobile.next")}
-          disabled={currentIndex === totalPhotos - 1}
-          onClick={() => onNavigate("next")}
-        />
+        {viewMode === "single" && (
+          <ActionBarItem
+            icon={<ChevronRight />}
+            label={t("mobile.next")}
+            disabled={currentIndex === totalPhotos - 1}
+            onClick={() => onNavigate("next")}
+          />
+        )}
       </ActionBar>
     </>
   )

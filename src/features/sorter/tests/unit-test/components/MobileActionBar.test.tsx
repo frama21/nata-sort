@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react"
+import { render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "bun:test"
 
@@ -67,9 +67,13 @@ describe("MobileActionBar", () => {
     expect(props.onOpenFolders).toHaveBeenCalledOnce()
   })
 
-  it("offers 'Single' in the grid view and disables Previous and Next at the ends", () => {
+  it("offers 'Single' in the grid view, and disables Previous at the first photo of the single view", () => {
     setup({ viewMode: "grid", currentIndex: 0 })
     expect(screen.getByRole("button", { name: "Single" })).toBeInTheDocument()
+  })
+
+  it("disables Previous on the first photo and Next on a middle one stays enabled", () => {
+    setup({ viewMode: "single", currentIndex: 0 })
     expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled()
     expect(screen.getByRole("button", { name: "Next" })).toBeEnabled()
   })
@@ -97,6 +101,18 @@ describe("MobileActionBar", () => {
       />
     )
     expect(container.querySelector(".animate-fade-out")).not.toBeNull()
+  })
+
+  it("has Previous and Next only in the single view; the grid has just Sort and the switch to Single", () => {
+    setup({ viewMode: "grid" })
+    const bar = screen.getByRole("navigation", { name: "Actions" })
+    expect(within(bar).queryByRole("button", { name: "Previous" })).toBeNull()
+    expect(within(bar).queryByRole("button", { name: "Next" })).toBeNull()
+    expect(
+      within(bar)
+        .getAllByRole("button")
+        .map(b => b.textContent)
+    ).toEqual(["Sort", "Single"])
   })
 
   it("in the grid has no folder buttons, with or without a selection: the selection has its own dock", () => {
