@@ -2,7 +2,7 @@
 
 The values that guide how NATA is built and how we decide trade-offs, expressed as concrete, testable commitments rather than slogans.
 
-Version 2.0.1 · Last updated 2026-12-13 · Status: Living document
+Version 2.10.0 · Last updated 2026-12-17 · Status: Living document
 
 ---
 
@@ -12,15 +12,15 @@ Beyond the product principles below, **all code in this repository is written an
 
 ### Clean Code
 
-Small, single-responsibility functions with intention-revealing names; no dead code; comments explain _why_, not _what_. Formatting is enforced by `bun fmt` (`bun run format`, options in [bunfig.toml](../bunfig.toml)) and linting by oxlint (`bun run lint`). Example: the file-operation helpers in [useSessionFacade.ts](../src/core/session/session.ts) (`fileExists`, `getUniqueFileName`, `writeFileTo`, `moveFileHandle`) are pure and named for exactly what they do.
+Small, single-responsibility functions with intention-revealing names; no dead code; comments explain _why_, not _what_. Formatting is enforced by `bun fmt` (`bun run format`, options in [bunfig.toml](../bunfig.toml)) and linting by oxlint (`bun run lint`). Example: the file-operation helpers in [file-ops.ts](../src/core/project/files/file-ops.ts) (`fileExists`, `getUniqueFileName`, `writeFileTo`, `moveFileHandle`) are pure and named for exactly what they do.
 
 ### YAGNI — You Aren't Gonna Need It
 
-We build only what the product needs today. There is no backend, no state library beyond small Zustand stores, one thin router (React Router, two routes onto the same sorter page), and no speculative abstraction layers. Metadata and RAW previews are computed lazily, on demand — never "just in case".
+We build only what the product needs today. There is no backend, no state library beyond small Zustand stores, one thin router (React Router, two routes onto the same sorter page), one tiny framework-free store inside the engine, and no speculative abstraction layers. Metadata and RAW previews are computed lazily, on demand — never "just in case".
 
 ### DRY — Don't Repeat Yourself
 
-Shared logic lives in one place: `megapixelsFrom()` in [metadata.ts](../src/core/media/metadata.ts) serves both the image and video paths; the four database writers funnel through a single `mutateDatabase()` read-modify-write helper in [project-db.service.ts](../src/core/project/db/project-db.service.ts); the security-header set is defined once per deployment target and mirrored, not re-derived.
+Shared logic lives in one place: `megapixelsFrom()` in [metadata.ts](../src/core/media/metadata.ts) serves both the image and video paths; the database writers funnel through a single `mutateDatabase()` read-modify-write helper in [project-db.service.ts](../src/core/project/db/project-db.service.ts); the security-header set is defined once per deployment target and mirrored, not re-derived.
 
 ### KISS — Keep It Simple
 
@@ -34,7 +34,7 @@ Meaningful names and semantic HTML: landmark elements (`<header>`, `<main>`), re
 
 Full keyboard operation with a typing-guard, `aria-label`s on icon-only controls, `sr-only` labels, a visible focus ring, a `role="status"`/`aria-live` region for status changes, and a viewport that **permits user zoom** (WCAG 1.4.4 / 1.4.10). See [UI-Design.md](UI-Design.md) for the full treatment.
 
-> **Audit result (2026-07-14).** The codebase was reviewed against these six principles and brought into compliance — extracting `mutateDatabase()` and `megapixelsFrom()` (DRY), restoring pinch-zoom and adding the live-status region (A11y), and applying Prettier repo-wide (Clean Code). `build`, `lint`, and `format:check` all passed (at the time run with pnpm; the repo has since moved to bun and oxlint).
+> **Audit result (2026-07-14).** The codebase was reviewed against these six principles and brought into compliance — extracting `mutateDatabase()` and `megapixelsFrom()` (DRY), restoring pinch-zoom and adding the live-status region (A11y), and applying Prettier repo-wide (Clean Code). `build`, `lint`, and `format:check` all passed (at the time run with pnpm; the repo has since moved to bun, oxlint and `bun fmt`, and Prettier is gone).
 
 ---
 
@@ -62,11 +62,11 @@ Related reading: [ARCHITECTURE.md](ARCHITECTURE.md), [SECURITY.md](SECURITY.md),
 
 **How it shows up in this codebase.**
 
-- File access goes exclusively through the File System Access API. Loading a folder is a direct `window.showDirectoryPicker()` call in [`src/core/session/session.ts`](../src/core/session/session.ts) (`loadDirectory`), and files are read from `FileSystemFileHandle`s the user explicitly granted.
-- There is **no fetch/XHR/WebSocket to any user-content endpoint** anywhere in the app. The Content-Security-Policy in the nginx config of the [`Dockerfile`](../Dockerfile) pins `connect-src` to `'self' blob: data:` and, for the opt-in AI-agent (MCP) bridge, the app's own loopback WebSocket (`ws://127.0.0.1:41174`, `ws://localhost:41174`, nothing remote) — the browser itself forbids sending photo bytes to a third party.
+- File access goes exclusively through the File System Access API. Choosing a folder is a direct `window.showDirectoryPicker()` call in [`src/app/platform/folder-picker.ts`](../src/app/platform/folder-picker.ts) (`pickDirectory`); the engine only ever receives a `FolderPort` and reads `FileSystemFileHandle`s the user explicitly granted (`openProject` in [`src/core/session/session.ts`](../src/core/session/session.ts)).
+- There is **no fetch/XHR/WebSocket to any user-content endpoint** anywhere in the app. The Content-Security-Policy in the nginx config of the [`Dockerfile`](../Dockerfile) pins `connect-src` to `'self' blob: data:` and, for the opt-in AI-agent (MCP) bridge, the app's own loopback WebSocket (`ws://127.0.0.1:41174`, `ws://localhost:41174`, nothing remote; off until the user turns it on in Settings > MCP) — the browser itself forbids sending photo bytes to a third party.
 - Persistence is a local JSON file, `.nata-sort-db.json`, written *inside the folder the user opened* by [`src/core/project/db/project-db.service.ts`](../src/core/project/db/project-db.service.ts) (`writeDatabaseFile`). State lives next to the data it describes, on the user's disk — not in any cloud.
 - RAW decoding (`libraw-wasm`), EXIF parsing (`ExifReader`), and video metadata (`mediainfo.js`) all run in-browser (WebAssembly / Web Workers). No image is ever sent to a decode service.
-- No analytics SDK, no error-reporting beacon, no "phone home." Diagnostics are `console.warn`/`console.error` only (e.g. the RAW-decode and metadata-extract failure paths in `useSessionFacade.ts`), which stay in the user's own devtools.
+- No analytics SDK, no error-reporting beacon, no "phone home." Diagnostics are `console.warn`/`console.error` only (e.g. the RAW-decode and metadata-extract failure paths in `session.ts`), which stay in the user's own devtools.
 - The manifest and README state the promise plainly, and the app is an installable, offline-capable PWA precisely so it can keep working with the network fully disconnected.
 
 ---
@@ -84,12 +84,12 @@ Related reading: [ARCHITECTURE.md](ARCHITECTURE.md), [SECURITY.md](SECURITY.md),
   2. `isValidState()` structural validation → wrong shape is rejected.
   3. `parsed.version !== DB_VERSION` (`"2.0"`) → incompatible schema is reset.
 - **Prototype-pollution defense.** `safeRecord()` copies records into a **null-prototype object** (`Object.create(null)`) and drops `__proto__`, `constructor`, and `prototype` keys (`DANGEROUS_KEYS`). Nothing an attacker writes into `sortedPhotos` or `metadataCache` can climb the prototype chain.
-- **Unbounded-memory defense.** `sanitizeState()` bounds every collection: `MAX_SORTED_ENTRIES` / `MAX_METADATA_ENTRIES` = 100,000, `MAX_FOLDERS` = 1,000, operations sliced to `MAX_OPERATIONS` = 50, and scalar fields (`moveMode`, `currentIndex`) coerced to safe defaults. A malicious DB cannot exhaust memory or inject a bogus mode.
-- **Folder-name validation** in [`src/features/sorter/utils/folder-name.ts`](../src/features/sorter/utils/folder-name.ts) (`validateFolderName`) rejects path separators and Windows-reserved punctuation (`\ / : * ? " < > |`), ASCII control characters, `"."`/`".."`, reserved device names (`CON`, `PRN`, `AUX`, `NUL`, `COM1-9`, `LPT1-9`), trailing dot/space, and names over 200 characters — *before* the name reaches `getDirectoryHandle({ create: true })`. It is defense-in-depth on top of the File System Access API's own segment rejection.
-- **Crafted-image DoS is patched.** `ExifReader` was bumped `^4.38.1 → ^4.41.0` to close GHSA-h64w-w9pr-82m4 (HIGH — crafted ICC `mluc` tag) and GHSA-rr89-w3h9-m66j (MODERATE — unbounded metadata decompression). Since `ExifReader` parses *untrusted user images*, this was the most material dependency finding. See [SECURITY.md](SECURITY.md).
+- **Unbounded-memory defense.** `sanitizeState()` bounds every collection: `MAX_SORTED_ENTRIES` / `MAX_METADATA_ENTRIES` = 100,000, `MAX_FOLDERS` = 1,000, collection snapshots to `MAX_COLLECTION_FILES` = 100,000 ids, operations sliced to `MAX_OPERATIONS` = 50, and scalar fields (`moveMode`, `currentIndex`) coerced to safe defaults. A malicious DB cannot exhaust memory or inject a bogus mode.
+- **Folder-name validation** in [`src/core/project/folders/folder-name.ts`](../src/core/project/folders/folder-name.ts) (`validateFolderName`) rejects path separators and Windows-reserved punctuation (`\ / : * ? " < > |`), ASCII control characters, `"."`/`".."`, reserved device names (`CON`, `PRN`, `AUX`, `NUL`, `COM1-9`, `LPT1-9`), trailing dot/space, and names over 200 characters — *before* the name reaches `getDirectoryHandle({ create: true })`. It is defense-in-depth on top of the File System Access API's own segment rejection.
+- **Crafted-image DoS is patched.** `ExifReader` was bumped `^4.38.1 → ^4.41.0` (now `^4.56.0`) to close GHSA-h64w-w9pr-82m4 (HIGH — crafted ICC `mluc` tag) and GHSA-rr89-w3h9-m66j (MODERATE — unbounded metadata decompression). Since `ExifReader` parses *untrusted user images*, this was the most material dependency finding. See [SECURITY.md](SECURITY.md).
 - **Bounded image parsing.** Image metadata reads only the first 2 MB header slice (`MAX_HEADER_BYTES`) in [`src/core/media/metadata.ts`](../src/core/media/metadata.ts), and RAW decoding is size-capped (see Principle 6). We never hand an unbounded blob to a decoder.
 - **SVGs never execute.** SVGs are rendered via `<img src="blob:…">`, so any embedded `<script>` is inert — the browser treats the image as an image, not a document.
-- Restored state is re-checked against live reality: on load, `useSessionFacade.ts` drops sort mappings whose target folder no longer exists (`validFolderIds`) and skips DB-listed folders that can't be re-opened, rather than trusting the file blindly.
+- Restored state is re-checked against live reality: on load, `openProject` in `session.ts` drops sort mappings whose target folder no longer exists (`validFolderIds`) and skips DB-listed folders that can't be re-opened, rather than trusting the file blindly.
 
 ---
 
@@ -130,12 +130,13 @@ See [SECURITY.md](SECURITY.md) for the complete posture and audit results.
 
 **How it shows up in this codebase.**
 
-- **Copy is the default mode.** In [`src/core/session/session.ts`](../src/core/session/session.ts), `moveMode` initializes to `"copy"` (`useState<MoveMode>("copy")` — commented `DEFAULT: COPY`). The destructive Cut/move is opt-in.
-- **Collision-safe writes — never overwrite.** `getUniqueFileName()` appends `_1`, `_2`, … when a name already exists in the target folder, so a copy or move can never clobber a same-named file. `fileExists()` probes before every write.
-- **Full undo with real reversal.** `undoLastOperation` (bound to `Ctrl/Cmd+Z`) reverses the *actual* filesystem effect: for Cut it moves the file back to the root and re-acquires a fresh handle; for Copy it deletes the exact duplicate that was created. The undo entry records `createdName` (the real on-disk name, which may differ after a collision suffix), so undo removes the right file, not a guess. The undo stack is bounded to 20 entries (`prev.slice(-19)` + the new entry).
-- **Handles are never stale after a move.** After a Cut, the code re-acquires the handle at its new location (`targetDirHandle.getFileHandle(createdName)`), so subsequent operations act on the file that actually exists.
+- **Copy is the default mode.** In [`src/core/session/session.ts`](../src/core/session/session.ts), `moveMode` initializes to `"copy"` (`initialState`, commented `DEFAULT: COPY`). The destructive Cut/move is opt-in.
+- **Collision-safe writes — never overwrite.** `getUniqueFileName()` in [`file-ops.ts`](../src/core/project/files/file-ops.ts) appends `_1`, `_2`, … when a name already exists in the target folder, so a copy or move can never clobber a same-named file. `fileExists()` probes before every write.
+- **Full undo with real reversal.** `undoLastOperation` (bound to `Ctrl/Cmd+Z`) reverses the *actual* filesystem effect: for Cut it moves the file back to the root and re-acquires a fresh handle; for Copy it deletes the exact duplicate that was created. The undo entry records `createdName` (the real on-disk name, which may differ after a collision suffix), so undo removes the right file, not a guess. The undo stack is bounded to 20 entries (`MAX_UNDO`: the last 19 kept + the new entry); a batch sort is one entry.
+- **Handles are never stale after a move.** After a Cut, `applyAssign` re-acquires the handle at its new location (`targetDir.getFileHandle(createdName)`), so subsequent operations act on the file that actually exists.
 - **Serialized, atomic-ish DB writes.** Every DB mutation is a read-modify-write funneled through a single promise chain (`enqueue` / `writeChain` in `project-db.service.ts`). Holding down a shortcut key fires many operations, but they execute strictly one at a time, so no update is interleaved and dropped. Each write is `createWritable → write → close`.
-- **Corrupt/incompatible DB is reset, not trusted.** `loadProjectState` returns `null` (with a visible warning) rather than acting on a bad file, and the app rebuilds a fresh, valid database — data-loss is contained to project *state*, never the photos themselves.
+- **Corrupt/incompatible DB is reset, not trusted.** `loadProjectState` returns `null` (with a visible warning) rather than acting on a bad file, after copying it aside as `.nata-sort-db.unreadable-<time>.json`; the app then rebuilds a fresh, valid database — data-loss is contained to project *state*, never the photos themselves. A database from a newer major version is left untouched and not saved over.
+- **Removing a sort folder only removes NATA's own files.** `clearSortFolder` deletes copies it made, moves Cut files back to the opened folder, and keeps the folder on disk if anything else is inside.
 - **The operation log is handle-free and bounded.** `SortOperation` is fully serializable (no handles) and the persisted log is capped at `MAX_OPERATIONS = 50`, so the record can always be written and read back safely.
 
 ---
@@ -148,15 +149,15 @@ See [SECURITY.md](SECURITY.md) for the complete posture and audit results.
 
 **How it shows up in this codebase.**
 
-- **A top-level Error Boundary** wraps the app in [`src/app/providers/AppProviders.tsx`](../src/app/providers/AppProviders.tsx) (`GlobalErrorBoundary → ThemeProvider → RouterProvider`), so an unexpected render error shows a recovery UI instead of a white screen.
-- **RAW decode is defended on every axis** in [`src/app/platform/raw-decoder.ts`](../src/app/platform/raw-decoder.ts): a 20 s timeout (`LIBRAW_TIMEOUT_MS`), an upstream worker-hang workaround (`patchLibRawWorker()` fixes a `libraw-wasm` bug where a worker error left the decode promise pending forever), an all-white-output sanity check, worker termination after each decode, and a hard skip for files over 80 MB (`MAX_FULL_DECODE_BYTES`). A failed decode returns `null` — the viewer shows a graceful "preview unavailable" state.
-- **Failures don't retry-storm.** `useSessionFacade.ts` tracks `failedRawDecodesRef` and never re-attempts a decode that already failed for a given file, so one bad RAW doesn't loop.
+- **A top-level Error Boundary** wraps the app in [`src/app/providers/AppProviders.tsx`](../src/app/providers/AppProviders.tsx) (`GlobalErrorBoundary → ThemeProvider → TooltipProvider → RouterProvider`), so an unexpected render error shows a recovery UI instead of a white screen.
+- **RAW decode is defended on every axis** in [`src/app/platform/raw-decoder.ts`](../src/app/platform/raw-decoder.ts) (the browser's `DecoderPort`; the engine has no decoder of its own): a 20 s timeout (`LIBRAW_TIMEOUT_MS`), an upstream worker-hang workaround (`patchLibRawWorker()` fixes a `libraw-wasm` bug where a worker error left the decode promise pending forever), an all-white-output sanity check, worker termination after each decode, and a hard skip for files over 80 MB (`MAX_FULL_DECODE_BYTES`). A failed decode returns `null` — the viewer shows a graceful "preview unavailable" state.
+- **Failures don't retry-storm.** `session.ts` tracks `failedRawDecodes` and never re-attempts a decode that already failed for a given file, so one bad RAW doesn't loop.
 - **Preview self-healing.** `recreatePreviewUrl` revokes and recreates a photo's object URL after an `<img>` load error, forcing a fresh decode — some large images fail only on first attempt.
-- **Metadata extraction is per-file try/catch.** In `loadDirectory`, a file whose capture date can't be read is simply "left uncached — ordering falls back to the file's mtime." Lazy extraction (`extractMetadata`) is wrapped so a failure `console.warn`s and moves on.
+- **Metadata extraction is per-file try/catch.** In `openProject`, a file whose capture date can't be read is simply "left uncached — ordering falls back to the file's mtime." Lazy extraction (`extractMetadata`) is wrapped so a failure `console.warn`s and moves on; a file that cannot even be opened is counted and reported, and the folder still opens.
 - **Video metadata degrades gracefully.** `mediainfo.js`'s `MediaInfoModule.wasm` is not emitted at build time (Vite cannot resolve its runtime `new URL()`), so the extractor catches the failure and returns default metadata rather than breaking the panel — a known, functional (non-security) limitation documented in [SECURITY.md](SECURITY.md).
 - **Missing folders are skipped, not fatal.** On restore, a DB-listed folder that can't be re-opened produces a toast (`toast.folderNotFound`, e.g. "Folder … not found, skipped") and the session continues.
-- **Every user-facing async action** in `useSessionFacade.ts` (load, add/remove folder, assign, undo) is wrapped in `try/catch/finally` that surfaces a status toast and clears the loading state — the UI never gets stuck spinning.
-- **Browser capability is checked up front.** `loadDirectory` guards `"showDirectoryPicker" in window` and tells Firefox/Safari users to use a Chromium browser, instead of throwing an opaque error.
+- **Every user-facing async action** in `session.ts` (open, add/remove folder, assign, undo) is wrapped in `try/catch/finally` that surfaces a status toast and clears the loading state — the UI never gets stuck spinning.
+- **Browser capability is checked up front.** `pickDirectory` guards `"showDirectoryPicker" in window` and tells Firefox/Safari users to use a Chromium browser, instead of throwing an opaque error.
 
 ---
 
@@ -170,12 +171,12 @@ See [SECURITY.md](SECURITY.md) for the complete posture and audit results.
 
 - **Header-only reads.** Image metadata parses only the first 2 MB slice (`MAX_HEADER_BYTES`) in [`src/core/media/metadata.ts`](../src/core/media/metadata.ts); video uses a chunked reader. We never buffer a whole 40 MB RAW to read a capture date.
 - **Lazy, neighbor-aware metadata.** The lazy-extract effect in [`src/core/session/session.ts`](../src/core/session/session.ts) processes only the current photo and its immediate neighbors (`[currentIndex, +1, -1]`), so metadata is ready just before you reach a file, without doing the whole folder up front.
-- **Two-layer caching.** Metadata is cached in memory (`metadataByKey`, `metadataCacheRef`) *and* persisted to `.nata-sort-db.json` (`metadataCache`), so reopening a folder is effectively instant — the initial chronological sort reuses cached dates and only reads files it has never seen.
+- **Two-layer caching.** Metadata is cached in memory (`metadataByKey`, `metadataCache`) *and* persisted to `.nata-sort-db.json` (`metadataCache`), so reopening a folder is effectively instant — the initial chronological sort reuses cached dates and only reads files it has never seen.
 - **Bounded concurrency.** The initial capture-date pass runs a fixed pool of up to 8 workers (`METADATA_CONCURRENCY`), and metadata persistence is `debounce`d to 1500 ms (`METADATA_PERSIST_DEBOUNCE_MS`) — enough parallelism to be fast, capped so we don't thrash the disk or the main thread.
 - **Cheap, correct ordering.** `parseCaptureDate` drives a single `sort` with a deterministic tiebreak (`localeCompare` on the key), and falls back to `lastModified` when no date exists.
 - **Bounded RAW previews.** [`src/app/platform/raw-decoder.ts`](../src/app/platform/raw-decoder.ts) prefers the *largest embedded JPEG preview* — scanning for `FF D8 FF` SOI markers, validating candidates with `createImageBitmap`, picking the widest, then re-encoding to `≤ 2048 px` (`MAX_PREVIEW_DIM`) so the cache stays small. Full `libraw` sensor decode (half-size, AHD, sRGB) is only the fallback, only when no sharp embedded preview ≥ 800 px (`SHARP_PREVIEW_MIN_WIDTH`) exists, and never for files > 80 MB.
 - **Serialized writes prevent lost work *and* redundant work.** The `writeChain` in `project-db.service.ts` means rapid-fire sorting doesn't spawn overlapping full-file rewrites.
-- **Blob-URL discipline.** Object URLs are created on load and revoked on reload/unmount (`revokeAllUrls`), and non-previewable formats (e.g. HEIC) get `url: null` instead of a wasted allocation — keeping memory flat across long sessions.
+- **Blob-URL discipline.** Object URLs are created on load and revoked on reload/close (`revokeAllUrls`), and non-previewable formats (e.g. HEIC) get `url: null` instead of a wasted allocation — keeping memory flat across long sessions.
 
 ---
 
@@ -187,11 +188,11 @@ See [SECURITY.md](SECURITY.md) for the complete posture and audit results.
 
 **How it shows up in this codebase.**
 
-- **Full keyboard operation.** Keys `1`–`9` assign folders, `←`/`→` navigate, `Space` advances, `U` jumps to the next unsorted file, and `Ctrl/Cmd+Z` undoes — the entire loop needs no mouse. Handlers live in the app shell and are wired to `useSessionFacade.ts` actions (`assignPhotoToFolder`, `navigatePhoto`, `jumpToNextUnsorted`, `undoLastOperation`).
+- **Full keyboard operation.** Keys `1`–`9` assign folders, `←`/`→` navigate, `Space` advances, `U` jumps to the next unsorted file, and `Ctrl/Cmd+Z` undoes — the entire loop needs no mouse. Handlers live in `ContentViewer` and `catalog-marks.utils.ts` and call the session actions (`assignPhotoToFolder`, `navigatePhoto`, `jumpToNextUnsorted`, `undoLastOperation`); rating, label and pick/reject are `Shift+0`–`Shift+9`, `P` and `X`.
 - **Shortcuts yield to text entry.** Keyboard shortcuts are ignored while typing in an input, so naming a folder never triggers a sort.
 - **Screen-reader affordances.** `aria-label`s on navigation and folder-action buttons, labelled `radiogroup`s for theme and language, and a visible focus ring (`focus-visible` / `outline-ring/50`) make state legible to assistive tech and keyboard users alike.
 - **Responsive by construction.** Desktop shows the folders panel, the viewer/grid canvas, and a details panel side by side; mobile stacks to a single column with a fixed bottom `MobileActionBar` (prev/next + one colored button per folder) and swipe navigation (50 px threshold). One codebase serves both.
-- **Light/dark theming with system awareness.** `ThemeProvider` (default dark, `storageKey "nata-sort-theme"`) plus a toggle and system option; tokens are defined in OKLCH in [`src/app/styles/globals.css`](../src/app/styles/globals.css) for both `:root` and `.dark`.
+- **Light/dark theming with system awareness.** `ThemeProvider` (default dark, `storageKey "nata-sort-theme"`) plus a light/dark choice in Settings (no system-follow option); the colour tokens are CSS custom properties in [`src/app/styles/tokens.css`](../src/app/styles/tokens.css), light on `:root` and dark on `[data-theme="dark"]`, with contrast pairs checked by `bun run check:contrast`.
 - **Localized UI.** The interface is bilingual: English by default (`lang="en"`) with Indonesian selectable in Settings; strings live in `locales/{en,id}.json` next to the code that uses them (registered by `src/app/i18n`), and the PWA manifest name is "NATA — Local Photo & Video Sorter." (Code, comments, README, and CHANGELOG remain English — see [Coding conventions](#coding-conventions).)
 
 ---
@@ -206,8 +207,8 @@ See [SECURITY.md](SECURITY.md) for the complete posture and audit results.
 
 - **A thin router.** There is one working screen: [`src/app/App.tsx`](../src/app/App.tsx) mounts React Router with the sorter feature's two routes (`/` and `/project/:projectId?`) plus a not-found page; routes are discovered from `src/features/*/routes.ts`. No navigation state to secure beyond that.
 - **No backend for the app.** Persistence is a local JSON file, not a server or an embedded DB engine. The only server is nginx serving static files, configured in the [`Dockerfile`](../Dockerfile) — nothing more.
-- **One controller, clear boundaries.** State orchestration lives in one hook, [`src/core/session/session.ts`](../src/core/session/session.ts); pure services are cleanly separated (`project-db.service.ts`, `metadata.ts`, `raw-decoder.ts`); small Zustand stores in `src/shared/stores` hold UI state, and `status.store.ts` holds only transient toasts (max 3, auto-expiring). Responsibilities don't smear across the codebase.
-- **Dependency hygiene as a security fix.** An earlier audit found the `shadcn` CLI wrongly listed under `dependencies`, dragging a large server-side tree into the *production* graph; it was moved to `devDependencies`, and the UI has since moved off shadcn/Radix to Base UI primitives (`@base-ui/react`) with in-house components. Build-only tooling (including `@modelcontextprotocol/sdk` for the MCP server) stays in `devDependencies`, and transitive advisories are pinned via `overrides` in `package.json`. Result: `bun audit` is kept clean. See [SECURITY.md](SECURITY.md).
+- **One engine, clear boundaries.** The sorter session lives in one framework-free engine, `createSession()` in [`src/core/session/session.ts`](../src/core/session/session.ts) (`src/core` has no React, zustand-react, i18next or DOM; `tsconfig.core.json` has no DOM lib, `bun run check:architecture` and oxlint enforce it). Outside code reaches it only through four doors (`@/core/ports`, `@/core/project`, `@/core/media`, `@/core/session`). The browser side is an adapter in `src/app` (`binding/useSessionFacade.ts`, `platform/*`, `session/*`), and `src/features/*` only draw. Pure services stay separate (`project-db.service.ts`, `metadata.ts`); small Zustand stores in `src/shared/stores` hold UI state, and `status.store.ts` holds only transient toasts (max 3, auto-expiring). Responsibilities don't smear across the codebase.
+- **Dependency hygiene as a security fix.** An earlier audit found the `shadcn` CLI wrongly listed under `dependencies`, dragging a large server-side tree into the *production* graph; it was moved to `devDependencies`, and the UI has since moved off shadcn/Radix to Base UI primitives (`@base-ui/react`) with in-house components. Build-only tooling (including `@modelcontextprotocol/sdk` and `ws` for the MCP server, which the build bundles into `dist/mcp`) stays in `devDependencies`, and transitive advisories are pinned via `overrides` in `package.json`. Result: `bun audit` is kept clean. See [SECURITY.md](SECURITY.md).
 - **Runtime image ships only what runs.** The Docker runtime stage carries only nginx, its config, and the built `dist` — no Node, no build toolchain, no dev dependencies.
 - **Small, obvious helpers.** File operations are pure functions with no component state (`fileExists`, `getUniqueFileName`, `writeFileTo`, `moveFileHandle`), and `moveFileHandle` prefers the native `handle.move()` and only falls back to copy-then-delete — the simplest correct thing.
 
@@ -221,7 +222,7 @@ See [SECURITY.md](SECURITY.md) for the complete posture and audit results.
 
 **How it shows up in this codebase.**
 
-- **Locked, multi-stage build.** The [`Dockerfile`](../Dockerfile) has two stages: (1) **build** on `oven/bun:1.4.5-alpine` (no Node) (`bun install --frozen-lockfile`, `overrides` live in `package.json`) → `bun run --bun build` → `/app/dist`; (2) **runtime** on `nginxinc/nginx-unprivileged:alpine` with the nginx config embedded as a heredoc and `dist` copied to `/usr/share/nginx/html`. The frozen `bun.lock` makes dependency resolution reproducible.
+- **Locked, multi-stage build.** The [`Dockerfile`](../Dockerfile) has two stages: (1) **build** on `oven/bun:1.4.5-alpine` (no Node) (`bun install --frozen-lockfile`, `overrides` live in `package.json`) → `bun run --bun build` (typecheck, `vite build`, MCP package) → `/app/dist`; (2) **runtime** on `nginxinc/nginx-unprivileged:alpine` with the nginx config embedded as a heredoc and `dist` copied to `/usr/share/nginx/html`. The frozen `bun.lock` makes dependency resolution reproducible.
 - **Runs as non-root with a healthcheck.** The runtime stage runs as the unprivileged `nginx` user of the `nginx-unprivileged` image, `EXPOSE 8080`, and a `HEALTHCHECK` hitting `/healthz` via `wget --spider`.
 - **Container hardening in [`docker-compose.yml`](../docker-compose.yml):** `read_only` root filesystem + `tmpfs /tmp`, `security_opt: no-new-privileges:true`, `cap_drop: ALL`, resource limits (1 CPU / 128 M, 32 M reservation), a healthcheck, `json-file` log rotation (10 m × 3), `restart: unless-stopped`, and port `8080:8080`.
 - **A deliberately tiny, correct server.** The nginx config in the [`Dockerfile`](../Dockerfile) serves hashed `/assets/*` immutably and HTML/`sw.js`/manifest with `no-cache`, sets correct `application/wasm` and `.webmanifest` MIME types, allows `GET`/`HEAD` only (`405` otherwise), serves `/.well-known/security.txt`, exposes `/healthz`, does SPA fallback (unknown navigation → `index.html`; missing asset → `404`), and gzip-compresses. There are no environment variables.
@@ -237,12 +238,12 @@ See [SECURITY.md](SECURITY.md) for the complete posture and audit results.
 
 **How it shows up in this codebase.**
 
-- **TypeScript throughout, with real domain types.** [`src/features/sorter/types/sorter.types.ts`](../src/features/sorter/types/sorter.types.ts) defines `PhotoFile`, `PhotoMetadata`, `SortFolder`, `SortedMapping`, `MoveMode`, `SortOperation`, and `ProjectState`; the DB layer narrows untrusted data through explicit type guards (`isValidState`, the `valueOk` predicates in `safeRecord`) rather than casting blindly.
-- **Clear module boundaries.** Controller (`core/session/session.ts`), services (`services/*`), config registry (`src/features/media/config/file-formats.ts`), stores (`src/shared/stores/*`), name-safety (`utils/folder-name.ts`), and UI (`components/*`) each own one concern. Pure file helpers carry no React state.
+- **TypeScript throughout, with real domain types.** [`src/core/project/project.types.ts`](../src/core/project/project.types.ts) defines `PhotoFile`, `SortFolder`, `SortedMapping`, `MoveMode`, `SortOperation`, and `ProjectState` (`PhotoMetadata` is in `src/core/media/types/media.types.ts`); the DB layer narrows untrusted data through explicit type guards (`isValidState`, the `valueOk` predicates in `safeRecord`) rather than casting blindly.
+- **Clear module boundaries.** Engine (`core/session/session.ts`), project files and database (`core/project/*`), config registry (`src/core/media/config/file-formats.ts`), browser adapter (`src/app/*`), stores (`src/shared/stores/*`), name-safety (`core/project/folders/folder-name.ts`), and UI (`src/features/*/components`) each own one concern. Pure file helpers carry no React state.
 - **Comments explain the *why*.** The most load-bearing decisions are documented in-place: why writes are serialized (`writeChain`), why the DB is treated as untrusted, why the `libRaw` worker is patched, why `createdName` is stored for undo, why Copy is the default. These are the comments a maintainer needs.
-- **A single source of truth for formats.** New formats are added declaratively in `src/features/media/config/file-formats.ts` (`PHOTO_FORMATS` with `extensions`/`mimeTypes`/`label`/`category`/`previewable`) and consumed via `isSupportedImage`, `isPreviewable`, `getFileFormatInfo` — you extend format support in one place.
-- **Lint and typecheck are part of the build.** `bun run build` typechecks then builds; `bun run lint` runs oxlint; `bun run check` adds the architecture, contrast, and token checks. These gates are non-optional in the [Definition of Done](#definition-of-done).
-- **Consistent design tokens.** UI styling flows from OKLCH tokens in [`src/app/styles/globals.css`](../src/app/styles/globals.css) and a derived radius scale, so components stay visually coherent without one-off values.
+- **A single source of truth for formats.** New formats are added declaratively in `src/core/media/config/file-formats.ts` (`PHOTO_FORMATS` with `extensions`/`mimeTypes`/`label`/`category`/`previewable`) and consumed via `isSupportedImage`, `isPreviewable`, `getFileFormatInfo` — you extend format support in one place.
+- **Lint and typecheck are part of the build.** `bun run build` typechecks (`bun check --no-script -b`: app, node, mcp and core projects) then builds; `bun run lint` runs oxlint; `bun run check` adds the architecture, contrast, token and coverage-guard checks. These gates are non-optional in the [Definition of Done](#definition-of-done).
+- **Consistent design tokens.** UI styling flows from the design tokens in [`src/app/styles/tokens.css`](../src/app/styles/tokens.css) (following the suite guide in `design-system/`), so components stay visually coherent without colour literals (`bun run check:tokens` fails on them).
 
 ---
 
@@ -253,15 +254,15 @@ These are the concrete house rules that operationalize Principle 10.
 | Area | Convention |
 | --- | --- |
 | **Language** | TypeScript everywhere. Prefer explicit domain types (`src/features/*/types`) over `any`; narrow untrusted data with type guards, not casts. |
-| **Runtime & package manager** | Node 22.23.4+, bun 1.4.5+ (`bun.lock`). Use `--frozen-lockfile` in CI/Docker. |
-| **Modules** | One concern per module. Controller logic in hooks, side-effectful IO in `services/*`, pure helpers stay pure and stateless. |
-| **State** | App/session state in `useSessionFacade`; small Zustand stores in `src/shared/stores` for cross-cutting UI state (toasts, view mode, PWA, settings). Don't scatter global state. |
+| **Runtime & package manager** | bun 1.4.5+ only (`bun.lock`; `bun test`, `bun check`, `bun fmt`; scripts are `.ts` files run with bun), Node 22.23.4+ for tooling that needs it, Node 24+ to run the packed MCP server. Use `--frozen-lockfile` in CI/Docker. |
+| **Modules** | One concern per module. Logic that is not about drawing lives in `src/core` (no React, DOM or i18next; imported only through `@/core/ports`, `@/core/project`, `@/core/media`, `@/core/session`); browser-only code in `src/app`; `src/features/*` is UI. Pure helpers stay pure and stateless. |
+| **State** | Session state in the engine (`createSession`), bound to React by `useSessionFacade`; small Zustand stores in `src/shared/stores` for cross-cutting UI state (toasts, view mode, PWA, settings). Don't scatter global state. |
 | **Comments** | Explain *why*, especially for non-obvious safety/perf decisions. Keep them accurate — a wrong comment is a bug. |
 | **Language of text** | Code, comments, README, CHANGELOG in **English**; user-facing UI copy is bilingual, English and Indonesian (`locales/en.json` + `locales/id.json`, rendered with `t()`). |
 | **UI components** | Compose the in-house primitives from `src/shared/components/ui/` (built on Base UI); style via OKLCH tokens and Tailwind utilities (`cn()` from `src/shared/lib/utils.ts`), not ad-hoc hex values. |
-| **Formats** | Add support declaratively in `src/features/media/config/file-formats.ts`; never hard-code extension checks elsewhere. |
+| **Formats** | Add support declaratively in `src/core/media/config/file-formats.ts`; never hard-code extension checks elsewhere. |
 | **Security invariants** | Never weaken the CSP or add `connect-src` egress for user content. Never `dangerouslySetInnerHTML` untrusted data. Render SVG only via `<img>`. Keep the operation log handle-free and serializable. |
-| **Filesystem writes** | Route DB writes through `project-db.service.ts` (the `enqueue`/`writeChain`), and shared-catalog writes through `catalog.service.ts`; never overwrite a user file — go through `getUniqueFileName`. |
+| **Filesystem writes** | Route DB writes through `src/core/project/db/project-db.service.ts` (the `enqueue`/`writeChain`), and shared-catalog writes through `catalog.service.ts`; never overwrite a user file — go through `getUniqueFileName`. |
 | **Resources** | Create object URLs deliberately and revoke them (`revokeAllUrls`, `recreatePreviewUrl`); terminate WASM workers after use. |
 | **Errors** | Wrap user-facing async in `try/catch/finally`, surface a status toast, clear loading state. Never let a single bad file abort the session. |
 | **Dependencies** | Keep the production graph minimal; build-only tools belong in `devDependencies`. Any new dependency must survive `bun audit`. |
@@ -289,8 +290,8 @@ A change is not done until all of the following hold. This is the shared checkli
 
 - [ ] **`bun audit` is clean** — "No known vulnerabilities found" for both the full tree and `--prod`. New advisories are fixed or pinned via `overrides`, and build-only tooling stays out of production `dependencies`.
 - [ ] **Build passes** — `bun run build` (typecheck + production build) succeeds with no type errors.
-- [ ] **Lint passes** — `bun run lint` (oxlint, warnings denied) is clean; `bun run check` (lint, typecheck, architecture, contrast, tokens) is the full gate.
-- [ ] **Tests pass** — `bun run test` (`bun test`) and, for UI changes, `bun run test:e2e` (Playwright).
+- [ ] **Lint passes** — `bun run lint` (oxlint, warnings denied) is clean; `bun run check` (lint, typecheck, architecture, contrast, tokens, coverage guard) is the full gate; `bun run format:check` is clean.
+- [ ] **Tests pass** — `bun run test` (`bun test --parallel`, happy-dom), `bun run test:coverage` then `bun run check:coverage` (every area stays at 100% of lines), and, for UI changes, `bun run test:e2e` (Playwright).
 - [ ] **Privacy preserved** — no new network egress of user content; `connect-src` unchanged; no telemetry/analytics added.
 - [ ] **Input still zero-trusted** — new external data (files, DB fields, names) is validated, bounded, and sanitized; no new prototype-pollution or unbounded-memory path.
 - [ ] **Security headers/CSP intact** — no weakening of the CSP or the header set; no inline script introduced; SVG/untrusted HTML still rendered inertly.

@@ -2,7 +2,7 @@
 
 How NATA is secured, the results of a full security audit, and how to report a vulnerability.
 
-Version 2.8.3 · Last updated 2026-12-13 · Status: Living document
+Version 2.10.0 · Last updated 2026-12-17 · Status: Living document
 
 > **Guiding principles.** This document and the codebase follow six code principles — **Clean Code**, **YAGNI**, **DRY**, **KISS**, **Semantic** naming/HTML, and **A11y** (accessibility). The security posture favors the smallest attack surface and least privilege (KISS/YAGNI), one canonical header definition mirrored across deployment targets (DRY), and clear, auditable controls (Clean Code). Full definitions: **[PRINCIPLES.md](PRINCIPLES.md)**.
 
@@ -126,15 +126,16 @@ All responses carry the full header set (verified live):
 
 | Control | Where | What it does |
 | --- | --- | --- |
-| **Untrusted-DB sanitization** | [`project-db.service.ts`](../src/features/sorter/services/project-db.service.ts) `sanitizeState`/`safeRecord` | On load, the DB's object maps are copied into **null-prototype** objects with `__proto__`/`constructor`/`prototype` keys dropped (prototype-pollution guard); collection sizes are bounded (100 000 mappings / metadata entries, 1 000 folders, 50 operations); `moveMode`/`currentIndex` are coerced to safe defaults. |
-| **Folder-name validation** | [`folder-name.utils.ts`](../src/features/sorter/utils/folder-name.utils.ts) `validateFolderName` | Defense-in-depth over the File System Access API's own rejection of path segments: blocks path separators, Windows-reserved punctuation, ASCII control chars, `.`/`..`, reserved device names (`CON`, `NUL`, `COM1`…), trailing dot/space, and names > 200 chars. |
-| **Header-only, bounded decoding** | [`metadata.service.ts`](../src/features/media/services/metadata.service.ts), [`raw-decoder.service.ts`](../src/features/media/services/raw-decoder.service.ts) | Images are parsed from the first **2 MB** only; full RAW sensor decode is skipped above **80 MB**; previews are re-encoded to **≤ 2048 px**; libraw decodes are killed after **20 s** and the worker is terminated. This bounds the DoS impact of a hostile file. |
+| **Untrusted-DB sanitization** | [`project-db.service.ts`](../src/core/project/db/project-db.service.ts) `sanitizeState`/`safeRecord` (engine code in `src/core`, shared by the tab and the MCP server without a tab) | On load, the DB's object maps are copied into **null-prototype** objects with `__proto__`/`constructor`/`prototype` keys dropped (prototype-pollution guard); collection sizes are bounded (100 000 mappings / metadata entries, 1 000 folders, 50 operations); folders with an implausible name (empty, over 255 characters, `.`/`..`, a path separator or control character) are dropped; `moveMode`/`currentIndex` are coerced to safe defaults. An unusable file is copied aside before a fresh database replaces it, and a database from a newer major version is never overwritten. |
+| **Folder-name validation** | [`folder-name.ts`](../src/core/project/folders/folder-name.ts) `validateFolderName` | Defense-in-depth over the File System Access API's own rejection of path segments: blocks path separators, Windows-reserved punctuation, ASCII control chars, `.`/`..`, reserved device names (`CON`, `NUL`, `COM1`…), trailing dot/space, and names > 200 chars. |
+| **Header-only, bounded decoding** | [`metadata.ts`](../src/core/media/metadata.ts), [`raw-decoder.ts`](../src/app/platform/raw-decoder.ts) | Images are parsed from the first **2 MB** only; full RAW sensor decode is skipped above **80 MB**; previews are re-encoded to **≤ 2048 px**; libraw decodes are killed after **20 s** and the worker is terminated. This bounds the DoS impact of a hostile file. |
 | **Patched image parser** | `exifreader ^4.56.0` (fixed since 4.39.0) | Fixes two DoS advisories in the EXIF parser that runs on untrusted images (see §5). |
 | **Output escaping** | React | All metadata and user text render through React's JSX escaping — no `dangerouslySetInnerHTML`, no `innerHTML`, no `eval` anywhere in `src/`. |
 | **SVG safety** | [`ContentViewer.tsx`](../src/features/sorter/components/ContentViewer.tsx) | SVGs render via `<img src="blob:…">`; scripts embedded in an SVG **do not execute** in the `<img>` context. |
+| **Engine without a browser** | [`src/core`](../src/core) | The engine has no DOM, no React and no network: it reaches the disk only through the `FolderPort` it is handed, so its file access is the one folder the user granted. `scripts/check-architecture.ts` and `tsconfig.core.json` (no DOM lib) keep browser globals out of it. |
 | **No secrets, no cookies** | — | The app stores no credentials and sets no cookies; there is nothing to steal via XSS beyond what the user already granted. |
-| **Blob-URL lifecycle** | [`useFileSystem.ts`](../src/features/sorter/hooks/useFileSystem.ts) | Object URLs are revoked on reload/unmount to prevent memory leaks. |
-| **Handle-free operation log** | [`sorter.types.ts`](../src/features/sorter/types/sorter.types.ts) | `SortOperation` intentionally stores no file handles, so the persisted log cannot smuggle live capabilities. |
+| **Blob-URL lifecycle** | [`session.ts`](../src/core/session/session.ts) events, [`useSessionFacade.ts`](../src/app/binding/useSessionFacade.ts), [`photo-url.utils.ts`](../src/features/sorter/utils/photo-url.utils.ts) | The engine never creates object URLs; it tells the app when one is no longer used (`photoUrlDropped`, `photoUrlsCleared`, `urlRevoked`) and the app revokes it, on close, on reload and on unmount, to prevent memory leaks. |
+| **Handle-free operation log** | [`project.types.ts`](../src/core/project/project.types.ts) | `SortOperation` intentionally stores no file handles, so the persisted log cannot smuggle live capabilities. |
 
 ---
 
@@ -177,7 +178,7 @@ The app deploys as **one container** via `docker compose` — no separate revers
 
 **Image (`Dockerfile`)**
 
-- Two stages: (1) build the SPA on `oven/bun:1.4.5-alpine` (bun only, no Node anywhere in the image chain, thrown away); (2) `nginxinc/nginx-unprivileged:stable-alpine` containing **only** the nginx config and the static `dist`.
+- Two stages: (1) build the SPA on `oven/bun:1.4.5-alpine` (bun only, no Node anywhere in the image chain, thrown away); (2) `nginxinc/nginx-unprivileged:alpine` containing **only** the nginx config and the static `dist`.
 - Runs as the unprivileged `nginx` user (no root), listening on `8080`.
 - No build toolchain and no frontend dependencies in the final image.
 - `HEALTHCHECK` uses BusyBox `wget --spider` against `/healthz`.
@@ -256,13 +257,14 @@ curl -sSD - http://localhost:8080/ -o /dev/null
 
 ## AI agent bridge (MCP)
 
-Optional and **off by default** (Settings > MCP). When on, the tab opens one WebSocket to `ws://127.0.0.1:<port>` (default 41174), where the MCP server listens. The AI agent starts that server from the config copied in Settings > MCP (`npx -y <origin>/mcp`), or from a clone with `node mcp/server.ts`. Nothing leaves the computer.
+Optional and **off by default** (Settings > MCP). When on, the tab opens one WebSocket to `ws://127.0.0.1:<port>` (default 41174), where the MCP server listens. The AI agent starts that server from the config copied in Settings > MCP (`npx -y <origin>/mcp`), or from a clone with `node mcp/server.ts` (Node 24 or newer). Nothing leaves the computer.
 
 - The server listens on `127.0.0.1` only and refuses any WebSocket handshake whose `Origin` is not NATA's (production domain and the dev port; `NATA_MCP_ORIGINS` adds more for tests). Only one tab is accepted at a time.
 - Messages from the server are untrusted input to the tab: they are validated (`parseServerMessage`), and every tool parameter is validated again before it reaches the app's own actions. Calls run one at a time and are refused with `BUSY` while a dialog is open.
 - Destructive actions (Cut, deleting a sort folder, sorting more than 20 photos) need the user's confirmation through MCP elicitation, asked by the server before it sends the call. A client that cannot ask, or a declined prompt, means `DENIED`; no parameter skips it. Undo and "never overwrite a file" still apply.
-- Every call is appended to `.nata-sort-mcp-log.jsonl` in the project folder (last 1,000 lines; no file contents).
+- Every call is appended to `.nata-sort-mcp-log.jsonl` in the project folder (last 1,000 lines; no file contents). There is one writer, `appendAudit` in [`src/core/project/audit.ts`](../src/core/project/audit.ts): the tab calls it with the browser's folder handle (`src/features/sorter/mcp/bridge.client.ts`), the server without a tab through `mcp/disk.ts` and a `node:fs` folder (`mcp/node-folder.ts`). It serializes writes (read, append, trim to 1,000 lines) and never throws, so a log that cannot be written does not fail the call.
 - Without a tab the server can only read a project folder on disk and write rating, label and flag to the shared catalog, with the catalog's write rules (re-read, three-way merge, `revision + 1`, `.bak`, atomic rename, validated).
 - Messages from the tab are limited to 2 MiB (`maxPayload`), and so are messages the tab accepts from the server.
+- **The published package has one runtime dependency, `ws`** (the WebSocket server of the bridge; version taken from the root `devDependencies`). `scripts/build-mcp.ts` bundles everything else (the MCP SDK, `zod`, the engine code) into `server.mjs` inside the `dist/mcp` tarball, so `npx` installs `ws` and nothing more (`engines.node >= 24`); the bundled dependencies' licenses ship as `THIRD-PARTY-LICENSES.md`. `ws` sits in the audited tree (`bun audit`); its default frame limit is 100 MiB, hence the explicit `maxPayload`.
 - Known limit: the tab trusts whoever answers on the configured loopback port. A hostile local process that binds the port first could send calls to the tab; it still cannot do more than the tools allow, and destructive tools are not confirmed by the tab itself.
 - **The MCP launcher runs code from the app's origin on every start (accepted).** The config copied from Settings > MCP is `npx -y <origin>/mcp`. The package's `bin` is a small launcher that downloads `/mcp` (https only, or http on this computer) at each start, takes `server.mjs` out of it, saves it in `~/.cache/creative-suite-mcp/nata-mcp/` and runs it with the user's rights; if the download fails it runs the last saved copy. Whoever controls that origin (or its TLS) can therefore run code on the user's computer. Accepted: the same origin already serves the app, the user chooses to paste the config, and a pinned copy would never get fixes. Anyone who wants no automatic update can run `node mcp/server.ts` from a clone instead.

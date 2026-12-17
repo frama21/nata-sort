@@ -4,7 +4,7 @@ The design decisions and rationale behind NATA, a 100% client-side photo
 & video sorter that runs entirely in a Chromium browser. This document explains
 *why* the code is shaped the way it is, not just what it does.
 
-Version 2.8.3 · Last updated 2026-12-13 · Status: Living document
+Version 2.10.0 · Last updated 2026-12-17 · Status: Living document
 
 > **Guiding principles.** This document and the codebase follow six code principles — **Clean Code**, **YAGNI**, **DRY**, **KISS**, **Semantic** naming/HTML, and **A11y** (accessibility). Every design decision here is weighed against them: the simplest workable mechanism (KISS), no speculative abstraction (YAGNI), and shared helpers over duplication (DRY). Full definitions: **[PRINCIPLES.md](PRINCIPLES.md)**.
 
@@ -41,11 +41,11 @@ any file ever leaving the machine.
 | # | Goal | How it shapes the design |
 |---|------|--------------------------|
 | G1 | **Privacy by construction** — nothing is uploaded, ever. | No backend for user data, no telemetry, no network egress. Everything runs against the [File System Access API](https://developer.mozilla.org/docs/Web/API/File_System_Access_API). |
-| G2 | **Fast, keyboard-driven sorting.** | Keys `1`–`9` assign folders; `Space`/arrows navigate; `U` jumps to the next unsorted; `Ctrl/Cmd+Z` undoes. See [`ContentViewer.tsx`](../src/features/sorter/components/ContentViewer.tsx). |
+| G2 | **Fast, keyboard-driven sorting.** | Each folder's key (default `1`–`9`) assigns to it; `Space`/arrows navigate; `U` jumps to the next unsorted; `Ctrl/Cmd+Z` undoes. See [`ContentViewer.tsx`](../src/features/sorter/components/ContentViewer.tsx). |
 | G3 | **Chronological review.** | Files are ordered by capture date (EXIF / QuickTime), not by name or filesystem order. |
 | G4 | **Safe file operations.** | Copy is the default; collisions never overwrite; every sort is undoable. |
 | G5 | **Resilient sessions.** | Work survives a reload: state is auto-persisted to a JSON DB *inside* the opened folder. |
-| G6 | **Broad format support.** | Standard raster, RAW (10 vendor groups), SVG, video, ICO, HEIC — see [`file-formats.ts`](../src/features/media/config/file-formats.ts). |
+| G6 | **Broad format support.** | Standard raster, RAW (10 vendor groups), SVG, video, ICO, HEIC — see [`file-formats.ts`](../src/core/media/config/file-formats.ts). |
 | G7 | **Installable & offline.** | PWA with a Workbox service worker precaching JS/CSS/HTML/WASM; updates wait for the user (a slim bar under the top bar, Reload / Later); install lives in Settings → About. |
 
 ### 1.2 Constraints
@@ -89,8 +89,8 @@ any file ever leaving the machine.
   load — every fallible subsystem degrades gracefully and returns a safe default.
 - **Untrusted-input mindset for local data too.** The DB file and user-entered
   folder names are treated as untrusted (they live in a folder anyone with write
-  access can tamper with). See [`project-db.service.ts`](../src/features/sorter/services/project-db.service.ts) and
-  [`folder-name.utils.ts`](../src/features/sorter/utils/folder-name.utils.ts).
+  access can tamper with). See [`project-db.service.ts`](../src/core/project/db/project-db.service.ts) and
+  [`folder-name.ts`](../src/core/project/folders/folder-name.ts).
 - **Stable keys over positional indices.** File *names* — not array positions —
   anchor every persisted relationship.
 - **Serializable state, ephemeral handles.** Anything written to disk holds no
@@ -116,8 +116,9 @@ that ships the app bundle and never receives user files.
 **Rationale.**
 - Zero network egress for user data is a *structural* guarantee, not a policy
   promise — the code simply has no upload path.
-- Enables the strict CSP (`connect-src 'self' blob: data:`) and cross-origin
-  isolation, because the app legitimately never talks to third-party origins.
+- Enables the strict CSP (`connect-src 'self' blob: data:`, plus the loopback WebSocket
+  of the opt-in MCP bridge, `ws://127.0.0.1:41174` / `ws://localhost:41174`) and
+  cross-origin isolation, because the app legitimately never talks to third-party origins.
 - Makes the PWA/offline story trivial: there is no server round-trip to be
   offline *from*.
 
@@ -134,46 +135,58 @@ bug).
 
 ---
 
-### ADR-2 — Hook-as-controller instead of a heavier state library
+### ADR-2 — A headless session as controller instead of a heavier state library
+
+> **Updated 2026-12-17.** This decision started as one ~2,000-line React hook
+> (`useFileSystem`). The same idea now lives in a framework-free session in the engine
+> (`src/core`); the hook is gone. The reasoning below still holds.
 
 **Context.** The app has substantial, interlocking runtime state: the photo list,
 current index, folders, the sort mapping, move mode, the operation log, an undo
 stack, RAW preview URLs, decode/metadata queues, and a set of directory handles.
 
-**Decision.** Concentrate all of it in a single controller hook,
-[`useFileSystem.ts`](../src/features/sorter/hooks/useFileSystem.ts) (~2,000 lines), which owns state
-via `useState`, side-effect-only data via `useRef`, and orchestration via
-`useEffect`/`useCallback`. [`SorterPage.tsx`](../src/features/sorter/pages/SorterPage.tsx) and
-`EditorView.tsx` are a thin composition layer that wires the hook's outputs into
-presentational components. The global Zustand stores in
+**Decision.** Concentrate all of it in one controller,
+[`createSession()`](../src/core/session/session.ts) (~1,580 lines, pure TypeScript, no React):
+immutable state in a tiny vanilla store (`set`, coalesced `subscribe`, and `watch(deps, run)` for what
+effects used to do), actions, and events for what only the platform can do (haptics, revoking
+blob URLs). Work in flight (directory handles, decode and metadata queues) lives in plain
+closure variables. [`useSessionFacade`](../src/app/binding/useSessionFacade.ts) is the only React
+part: one session per mounted page, state read with `useSyncExternalStore`, handed to
+[`SorterPage.tsx`](../src/features/sorter/pages/SorterPage.tsx) as the `session` prop, which
+`EditorView.tsx` wires into presentational components. The global Zustand stores in
 [`src/shared/stores`](../src/shared/stores) hold only cross-cutting UI state
 (toasts in [`status.store.ts`](../src/shared/stores/status.store.ts), view mode,
-settings dialog, PWA update, MCP, save activity), never the sort state.
+settings dialog, PWA update, MCP), never the sort state.
 
 **Rationale.**
 - The state is genuinely *local to one feature* — there is one view and one
   workflow. A global store (Redux/Zustand for everything) would add ceremony
   without decoupling anything.
-- Handles and queues (`rootDirHandleRef`, `folderDirHandlesRef`,
-  `rawDecodeQueueRef`, `metaQueueRef`) must **not** trigger re-renders, so they
-  live in refs. A reducer/store would push us toward serializing things that must
-  stay ephemeral.
+- Handles and queues (`rootHandle`, `folderDirHandles`, `rawDecodeQueue`,
+  `metaQueue`) must **not** trigger re-renders, so they stay outside the state. A
+  reducer/store would push us toward serializing things that must stay ephemeral.
+- With no React in it, the session runs without a DOM: the unit tests drive it
+  directly, and the engine code it uses is shared with the MCP server's tab-less mode
+  (`mcp/disk.ts` over `mcp/node-folder.ts`).
 - Zustand *is* used where a store earns its keep: cross-cutting toasts that must
-  be triggerable from non-React code (services call `addStatus`/`clearStatus`).
+  be triggerable from non-React code (the app turns engine notices into
+  `addStatus`/`clearStatus` calls).
 
 **Alternatives considered.**
 - *Redux Toolkit / Zustand for the whole app* — rejected: the state is not shared
-  across distant parts of a tree; the hook already provides a clean interface
+  across distant parts of a tree; the session already provides a clean interface
   (`FileSystemHook`).
-- *`useReducer`* — rejected: many transitions are async and touch refs/handles;
-  a reducer would fragment the async orchestration awkwardly.
+- *`useReducer`* — rejected: many transitions are async and touch handles; a
+  reducer would fragment the async orchestration awkwardly.
+- *One big React hook* — the original shape; moved into a session with no React
+  dependency.
 - *React Context provider* — unnecessary; the single consumer is the sorter page.
 
-**Trade-offs.** The hook is large and centralizes a lot. Mitigated by pure
-file helpers in [`file-ops.utils.ts`](../src/features/sorter/utils/file-ops.utils.ts)
+**Trade-offs.** The session is large and centralizes a lot. Mitigated by pure
+file helpers in [`file-ops.ts`](../src/core/project/files/file-ops.ts)
 (`getUniqueFileName`, `writeFileTo`, `moveFileHandle`, `applyAssign`) that are
 trivially testable in isolation, and by pushing
-DB/EXIF/RAW logic into services. See [TDD.md](TDD.md) for how the pure helpers
+DB/EXIF/catalog logic into the project and media engines. See [TDD.md](TDD.md) for how the pure helpers
 are unit-tested apart from React.
 
 ---
@@ -190,7 +203,7 @@ same way. Array indices (`PhotoFile.id`, `currentIndex`) are treated as
 *ephemeral view state* only.
 
 ```ts
-// src/features/sorter/types/sorter.types.ts
+// src/core/project/project.types.ts
 export interface SortedMapping {
   [photoKey: string]: string; // fileName -> folderId
 }
@@ -200,14 +213,14 @@ export interface SortedMapping {
 - Chronological ordering means index `N` is not stable between sessions; a name
   is.
 - On reload, restoring "which photos were sorted where" is a simple name lookup,
-  independent of scan order — see the restore loop in `loadDirectory`.
+  independent of scan order — see the restore step in the session's `openProject`.
 - The metadata cache reuses the same key, so a folder that was opened before
   loads its capture dates instantly.
 
 **Alternatives considered.**
 - *Index-based keys* — rejected: breaks the moment the list re-sorts or a file is
   removed; the DB `2.0` schema bump exists precisely to move away from this
-  (see the `DB_VERSION` comment in [`project-db.service.ts`](../src/features/sorter/services/project-db.service.ts)).
+  (see the `DB_VERSION` comment in [`project-db.service.ts`](../src/core/project/db/project-db.service.ts)).
 - *Content hash keys* — rejected: hashing every file on open is expensive and
   unnecessary for a single-folder, name-unique namespace.
 
@@ -232,7 +245,7 @@ the live `FileSystemFileHandle` on each record for convenience.
 `timestamp`, and **no handles or `File` objects**.
 
 ```ts
-// src/features/sorter/types/sorter.types.ts — "Intentionally holds NO FileSystem handles ...
+// src/core/project/project.types.ts — "Intentionally holds NO FileSystem handles ...
 // so it survives JSON.stringify intact."
 export interface SortOperation {
   photoName: string; folderId: string; folderName: string;
@@ -246,10 +259,11 @@ export interface SortOperation {
 - Keeping handles out of the log means the log can never leak a live capability
   or a stale reference — a security-relevant property (the log stores *what
   happened*, not *access to files*). See [SECURITY.md](SECURITY.md).
-- The undo stack (`UndoEntry`) *does* need to act on files, so it carries the
-  minimum needed to *re-derive* handles at undo time (`createdName`, `folderId`,
-  `photoIndex`) and re-acquires handles from the directory on demand — it never
-  caches a handle either.
+- The undo stack (`UndoEntry`) *does* need to act on files, so each of its items
+  carries the minimum needed to *re-derive* handles at undo time (`photoKey`,
+  `photoName`, `createdName`, `folderId`, `mode`; the entry adds an `anchorIndex`)
+  and re-acquires handles from the directory on demand — it never caches a handle
+  either. One entry covers one sort, a batch, or a reject (1..N items).
 
 **Alternatives considered.**
 - *Store handles for O(1) undo* — rejected: unserializable, and handles can go
@@ -269,7 +283,7 @@ Concurrent read-modify-writes interleave and silently drop updates
 (last-writer-wins on a stale read).
 
 **Decision.** Funnel **all** DB writes through one serialized promise chain in
-[`project-db.service.ts`](../src/features/sorter/services/project-db.service.ts). Every public DB function wraps its
+[`project-db.service.ts`](../src/core/project/db/project-db.service.ts). Every mutating DB function wraps its
 body in `enqueue()`.
 
 ```ts
@@ -294,7 +308,7 @@ const enqueue = <T>(task: () => Promise<T>): Promise<T> => {
 - *A mutex/lock library* — rejected: a two-line promise chain is simpler and has
   no dependency.
 - *Debounce writes* — used *additionally* for metadata (a 1500 ms debounce in the
-  hook) but insufficient alone for correctness: debouncing can still overlap and
+  session) but insufficient alone for correctness: debouncing can still overlap and
   drops intermediate operation records that must be logged.
 - *Web Locks API* — rejected: heavier, and cross-tab locking isn't the problem
   here (a single tab holds the directory handle).
@@ -313,7 +327,7 @@ shipped version — flaky (see [ADR-9](#adr-9--the-libraw-worker-patch)). But
 almost every camera embeds a full- or near-full-resolution JPEG preview inside
 the RAW.
 
-**Decision.** In [`raw-decoder.service.ts`](../src/features/media/services/raw-decoder.service.ts), prefer the
+**Decision.** In [`raw-decoder.ts`](../src/app/platform/raw-decoder.ts) (the browser's `DecoderPort`), prefer the
 **largest embedded JPEG preview**; only fall back to a full libraw decode when no
 *sharp* preview (≥ `SHARP_PREVIEW_MIN_WIDTH` = 800 px) exists, and skip the full
 decode entirely for files over `MAX_FULL_DECODE_BYTES` (80 MB).
@@ -358,19 +372,19 @@ for the metadata panel and — critically — a *capture date* is needed to orde
 files chronologically. Reading every full file up front would be prohibitively
 slow and memory-heavy.
 
-**Decision.** Extract metadata in three tiers:
-1. **Header-only reads.** [`metadata.service.ts`](../src/features/media/services/metadata.service.ts) reads
+**Decision.** Extract metadata in three tiers (RAW files get one more, on-demand `deep` pass for their true dimensions):
+1. **Header-only reads.** [`metadata.ts`](../src/core/media/metadata.ts) reads
    only the first `MAX_HEADER_BYTES` (2 MB) of images before parsing with
    ExifReader; video uses a chunked reader.
-2. **On-open capture-date pass, bounded-concurrency.** `loadDirectory` runs up to
+2. **On-open capture-date pass, bounded-concurrency.** the session's `openProject` runs up to
    8 concurrent workers to fill capture dates *only for files not already cached*,
    then sorts.
 3. **Lazy per-view extraction.** Full metadata for the metadata panel is
    extracted on demand for the current photo **and its two neighbors**
    (`currentIndex ± 1`), then cached.
 
-The result is cached in three places: an in-memory `Map` (`metadataByKey`), a
-ref (`metadataCacheRef`), and the persisted DB (`metadataCache`), so re-opening a
+The result is cached in three places: an in-memory `Map` (`metadataByKey`, the state the UI reads), a
+session variable (`metadataCache`), and the persisted DB (`metadataCache`), so re-opening a
 folder is effectively instant.
 
 **Rationale.**
@@ -391,42 +405,49 @@ avoid write amplification while navigating.
 
 ### ADR-8 — Explicit blob-URL lifecycle management
 
-**Context.** Each previewable file gets an `URL.createObjectURL(file)`; each
+**Context.** Each previewable file needs an `URL.createObjectURL(file)`; each
 decoded RAW gets its own object/data URL. Object URLs pin their backing blob in
 memory until explicitly revoked — a classic browser memory leak when navigating
 large folders or re-opening directories.
 
-**Decision.** Own the full lifecycle in [`useFileSystem.ts`](../src/features/sorter/hooks/useFileSystem.ts):
-create URLs on load, **revoke on reload and on unmount** via `revokeAllUrls()`,
-and revoke-then-recreate on demand when an `<img>` fails to decode
-(`recreatePreviewUrl`). The RAW decoder also revokes any superseded embedded
-preview when a full decode wins.
+**Decision.** Create photo URLs lazily and keep them bounded: `photoUrl()` in
+[`photo-url.utils.ts`](../src/features/sorter/utils/photo-url.utils.ts) mints a URL the
+first time a photo is shown and holds at most 400 in an LRU keyed by the `File` (so a
+re-read folder never gets a stale URL). The session never touches the DOM: it reports
+`photoUrlsCleared` (project closed or reloaded), `photoUrlDropped` (fresh URL on the next
+use, via `recreatePreviewUrl` when an `<img>` fails to decode) and `urlRevoked` (a RAW
+preview or thumbnail no longer used) as events, and
+[`useSessionFacade`](../src/app/binding/useSessionFacade.ts) revokes accordingly; `dispose()`
+on unmount does the same. The RAW decoder also revokes any superseded embedded preview
+when a full decode wins.
 
 ```ts
-const revokeAllUrls = useCallback(() => {
-  setPhotos((prev) => { prev.forEach((p) => p.url && URL.revokeObjectURL(p.url)); return prev; });
-  setRawPreviewUrls((prev) => { prev.forEach(URL.revokeObjectURL); return new Map(); });
-  rawPreviewKeysRef.current.clear();
-}, []);
-useEffect(() => () => revokeAllUrls(), [revokeAllUrls]); // revoke on unmount
+// photo-url.utils.ts
+export const revokeAllPhotoUrls = (): void => {
+  for (const url of urls.values()) URL.revokeObjectURL(url)
+  urls.clear()
+}
 ```
 
 **Rationale.**
-- Prevents unbounded memory growth across directory reloads.
-- `recreatePreviewUrl` handles the real-world case where a large image fails its
-  first decode: a fresh URL forces the browser to re-fetch/re-decode.
-- Non-previewable formats (RAW, HEIC) get `url: null` up front, so no URL is
-  minted for something that can't render in `<img>`.
+- Prevents unbounded memory growth: a folder of thousands of photos never holds
+  thousands of URLs, and nothing outlives a reload.
+- A fresh URL forces the browser to re-fetch/re-decode, which handles the real-world
+  case where a large image fails its first decode.
+- Non-previewable formats (RAW, HEIC) get no URL (`photoUrl()` returns `null`), so no
+  URL is minted for something that can't render in `<img>`.
 
 **Alternatives considered.**
+- *Mint a URL for every file on open* — the original approach; replaced by the lazy
+  LRU because it scales with the folder size.
 - *Rely on GC* — rejected: object URLs are not garbage-collected while the
   document lives; they must be revoked.
 - *Data URLs everywhere* — rejected: huge base64 strings for full-size photos;
   object URLs are cheaper for the source files (data URLs are used only for the
   *bounded, re-encoded* RAW previews).
 
-**Trade-offs.** The revoke bookkeeping (`rawPreviewKeysRef`, per-photo `url`)
-adds code; the payoff is a flat memory profile.
+**Trade-offs.** The revoke bookkeeping (the LRU, the session events, the RAW preview
+maps) adds code; the payoff is a flat memory profile.
 
 ---
 
@@ -440,7 +461,7 @@ value is stored under `.error`. The mismatch throws *"n is not a function"* insi
 hangs indefinitely.
 
 **Decision.** Monkey-patch each `LibRaw` instance's worker at construction time in
-[`raw-decoder.service.ts`](../src/features/media/services/raw-decoder.service.ts) via `patchLibRawWorker()`,
+[`raw-decoder.ts`](../src/app/platform/raw-decoder.ts) via `patchLibRawWorker()`,
 re-binding `onmessage`/`onerror` to settle the pending promise correctly, and
 layer three more guards on top: a 20 s `withTimeout`, an all-white-output
 sanity check, and `worker.terminate()` in a `finally` so decoding many RAWs
@@ -482,7 +503,7 @@ libraw is invoked rarely, minimizing exposure.
 **copy** (duplicate) or **cut** (move). Move is destructive: a wrong keypress
 relocates the original.
 
-**Decision.** Default to **Copy** (`useState<MoveMode>("copy")`, and the fresh DB
+**Decision.** Default to **Copy** (the session's initial state has `moveMode: "copy"`, and the fresh DB
 seeds `moveMode: "copy"`). Cut is opt-in and persisted per project. Even in Cut
 mode, every operation is reversible via the undo stack.
 
@@ -551,11 +572,12 @@ image stage, and Node appeared in three `FROM` lines (`node:22-slim`, twice
 `node:22-alpine`) for what is, at runtime, a static file host.
 
 **Decision.** Keep the single container, but serve it with the unprivileged
-`nginxinc/nginx-unprivileged:stable-alpine` image. The whole nginx config (security
+`nginxinc/nginx-unprivileged:alpine` image. The whole nginx config (security
 headers, `$cache_control` map, SPA fallback, 405 for non-GET/HEAD, `/healthz`) is a
 heredoc in the [`Dockerfile`](../Dockerfile), so the repo's only deploy files are
 `Dockerfile` and `docker-compose.yml`. The only other stage is the build stage on
-`oven/bun:1.4.5-alpine` (no Node image; `bun run --bun build`). `server/` is deleted.
+`oven/bun:1.4.5-alpine` (no Node image; `bun run --bun build`). `server/` is deleted. One extra `location = /mcp` serves the MCP server package that
+`bun run build` packs into `dist/mcp`.
 
 **Rationale.**
 - No runtime dependencies to audit: the final image holds nginx and `dist` only.
@@ -581,18 +603,19 @@ HTTPS. `TRUST_PROXY`, `PORT`, `HOST` and `STATIC_DIR` no longer exist.
 
 | Pattern | Where | Purpose |
 |---------|-------|---------|
-| **Controller Hook** | [`useFileSystem.ts`](../src/features/sorter/hooks/useFileSystem.ts) | One hook owns state + orchestration; components stay presentational. See [ADR-2](#adr-2--hook-as-controller-instead-of-a-heavier-state-library). |
-| **Service layer / Facade** | `services/{project-db,metadata,raw-decoder}.service.ts` | Encapsulate persistence, metadata, and RAW decode behind narrow, testable APIs. |
+| **Controller (headless session)** | [`createSession()`](../src/core/session/session.ts) | One session owns state + orchestration; components stay presentational. See [ADR-2](#adr-2--a-headless-session-as-controller-instead-of-a-heavier-state-library). |
+| **Engine doors / Facade** | `@/core/{project,media,session,ports}`; `app/binding/useSessionFacade.ts` | Encapsulate persistence, metadata and the session behind narrow, testable APIs; the facade flattens the session for the UI. |
+| **Ports & adapters** | `core/ports` (`FolderPort`, `KeyValuePort`, `RecordStorePort`, `DecoderPort`); `app/platform/*`, `mcp/node-folder.ts` | The engine asks the platform through ports; the browser and Node each supply their own. |
 | **Strategy** | `decodeRawImage` (embedded-first vs. full decode) | Pick the decode strategy by preview availability and file size. |
-| **Registry / Table-driven config** | [`file-formats.ts`](../src/features/media/config/file-formats.ts) `PHOTO_FORMATS` | Format support is data, not branching logic — extension→config lookup tables. |
-| **Producer/consumer queue** | `writeChain` in `project-db.service.ts`; `rawDecodeQueueRef`/`metaQueueRef` in the hook | Serialize writes; dedupe in-flight decode/extract work. |
-| **Command + Memento (undo)** | `UndoEntry` stack + `undoLastOperation` | Each sort records enough to reverse itself; undo replays the inverse operation. |
+| **Registry / Table-driven config** | [`file-formats.ts`](../src/core/media/config/file-formats.ts) `PHOTO_FORMATS` | Format support is data, not branching logic — extension→config lookup tables. |
+| **Producer/consumer queue** | `writeChain` in `project-db.service.ts`; `rawDecodeQueue`/`metaQueue` in the session | Serialize writes; dedupe in-flight decode/extract work. |
+| **Command + Memento (undo)** | `UndoEntry` stack + `undoLastOperation` (session) | Each sort records enough to reverse itself; undo replays the inverse operation. |
 | **Guard / Sanitizer** | `sanitizeState`, `safeRecord`, `validateFolderName` | Normalize untrusted input at the boundary; see [SECURITY.md](SECURITY.md). |
-| **Adapter** | `moveFileHandle` | Uses native `handle.move()` when present, else copy-then-delete. |
-| **Debounce** | `persistMetadata` (lodash.debounce, 1500 ms) | Coalesce metadata-cache writes during navigation. |
-| **Bounded concurrency (worker pool)** | capture-date pass in `loadDirectory` | Up to 8 cooperating async workers sharing a cursor. |
-| **Observer store** | [`status.store.ts`](../src/shared/stores/status.store.ts) (Zustand) | Transient toasts triggerable from outside React. |
-| **Error Boundary** | `GlobalErrorBoundary` in [`AppProviders.tsx`](../src/app/providers/AppProviders.tsx) | Contain render-time crashes below the theme provider. |
+| **Adapter (fallback)** | `moveFileHandle` | Uses native `handle.move()` when present, else copy-then-delete. |
+| **Debounce** | `persistMetadata` in the session (lodash.debounce, 1500 ms) | Coalesce metadata-cache writes during navigation. |
+| **Bounded concurrency (worker pool)** | capture-date pass in the session's `openProject` | Up to 8 cooperating async workers sharing a cursor. |
+| **Observer store** | [`status.store.ts`](../src/shared/stores/status.store.ts) (Zustand); the session's own `subscribe` | Transient toasts triggerable from outside React; session state change notifications. |
+| **Error Boundary** | `GlobalErrorBoundary` ([`src/app/errors`](../src/app/errors)), mounted in [`AppProviders.tsx`](../src/app/providers/AppProviders.tsx) | Contain render-time crashes below the theme provider. |
 
 ---
 
@@ -651,22 +674,22 @@ Access API.
 
 ### 5.3 Copy/Cut assignment + undo reversal
 
-**Assign (`assignPhotoToFolder`).**
-1. Resolve the target directory handle (from the folder or the handle ref).
-2. Compute a collision-free `createdName` via `getUniqueFileName`.
+**Assign (`assignPhotoToFolder`; a batch goes through the same path).**
+1. Resolve the target directory handle (from the folder or the session's handle map).
+2. `applyAssign` computes a collision-free `createdName` via `getUniqueFileName`.
 3. **Copy mode:** `writeFileTo(target, createdName, file)`.
    **Cut mode:** `moveFileHandle(...)`, then **re-acquire** the handle at its new
    location (`target.getFileHandle(createdName)`) so `PhotoFile.handle` is never
-   stale, and mark the photo `moved: true`.
+   stale; the new place is kept in `movedPaths`.
 4. Record a serializable `SortOperation`, update `sortedPhotos[photo.key] =
-   folderId`, push an `UndoEntry` (cap 20), advance `currentIndex`, and enqueue a
-   DB write.
+   folderId`, push an `UndoEntry` (cap `MAX_UNDO` = 20), advance `currentIndex`, and enqueue a
+   DB write. A photo whose copy/move is already in flight is skipped.
 5. On failure, log a `success: false` operation with the error message and still
    persist — the log reflects reality.
 
 **Undo (`undoLastOperation`).** Pop the last `UndoEntry` and apply the inverse:
 - **Cut:** re-acquire the moved file by `createdName` and move it **back** to the
-  root under its original `photoName`; restore the handle and clear `moved`.
+  root under its original `photoName`; restore the handle and the old path.
 - **Copy:** simply `removeEntry(createdName)` — delete the duplicate that was
   created.
 
@@ -776,15 +799,15 @@ NATA has three concurrency hotspots, each handled explicitly:
    error-tolerant: a failed task neither wedges the queue nor throws an unhandled
    rejection.
 
-2. **Duplicate/overlapping async work → dedupe sets.** The lazy metadata effect
-   and the RAW decode effect can both re-fire for the same file (React re-renders,
-   neighbor prefetch). Each guards with a ref-held set:
-   - `metaQueueRef` — a key currently being extracted is skipped.
-   - `rawDecodeQueueRef` + `rawPreviewKeysRef` + `failedRawDecodesRef` — a key
+2. **Duplicate/overlapping async work → dedupe sets.** The lazy metadata watcher
+   and the RAW decode watcher can both re-fire for the same file (state changes,
+   neighbor prefetch). Each guards with a set held in the session:
+   - `metaQueue` — a key currently being extracted is skipped.
+   - `rawDecodeQueue` + `rawPreviewKeys` + `failedRawDecodes` — a key
      already decoded, in-flight, or previously *failed* is not retried. A failed
      RAW is recorded so the spinner doesn't loop forever on an undecodable file.
-   - A `cancelled` flag in the metadata effect's cleanup drops results that arrive
-     after the effect re-runs (stale-closure guard).
+   - A `cancelled` flag in the metadata watcher's cleanup drops results that arrive
+     after the watcher re-runs (stale-closure guard).
 
 3. **Bounded parallelism on open.** The capture-date pass runs up to 8 async
    workers over a shared `cursor` — enough parallelism to hide I/O latency without
@@ -802,16 +825,19 @@ cached across a move (ties back to [ADR-4](#adr-4--fully-serializable-operation-
 The design assumes **every** external operation can fail, and none should crash
 the app or block the user:
 
-- **DB load is total, never throwing.** `loadProjectState` returns `null` (and
-  shows a toast) for a missing, corrupt-JSON, wrong-shape, or wrong-version file,
-  and the app starts fresh. On success it runs `sanitizeState`
-  ([SECURITY.md](SECURITY.md)) so nothing downstream must re-validate.
+- **DB load is total, never throwing.** `loadProjectState` returns `null` for a
+  missing, corrupt-JSON, wrong-shape, or older-version file, and the app starts
+  fresh; an unusable file is first copied aside (`.nata-sort-db.unreadable-<time>.json`)
+  with a visible notice. A file from a *newer* major version, or one that could not be
+  copied aside, is never replaced: the session works in memory and saves nothing to it.
+  On success it runs `sanitizeState` ([SECURITY.md](SECURITY.md)) so nothing downstream
+  must re-validate.
 - **Metadata extraction fails soft.** `extractMetadata` returns a default
   metadata object on any error; ordering then falls back to mtime. Video metadata
   degrades gracefully when the mediainfo WASM module isn't emitted at build time
   (a documented functional limitation — see [§9](#9-trade-offs--known-limitations)).
 - **RAW decode is quadruple-guarded.** worker patch + 20 s timeout + all-white
-  check + `failedRawDecodesRef`; on total failure the viewer shows a
+  check + `failedRawDecodes`; on total failure the viewer shows a
   "preview unavailable" state rather than a hang or crash.
 - **File operations report and persist failure.** A failed copy/move logs a
   `success: false` `SortOperation` (with the error message) and still writes the
@@ -821,7 +847,7 @@ the app or block the user:
   (`validFolderIds` filter), keeping state consistent with the filesystem.
 - **Preview decode retry.** An `<img>` that fails its first decode triggers
   `recreatePreviewUrl` to mint a fresh object URL and retry.
-- **Render crashes are contained.** The `GlobalErrorBoundary` in `AppProviders.tsx`
+- **Render crashes are contained.** The `GlobalErrorBoundary` (mounted in `AppProviders.tsx`)
   catches render-time exceptions of everything below it, and each route has its own
   error boundary.
 - **Browser capability check.** Missing `showDirectoryPicker` yields a clear
@@ -835,7 +861,7 @@ the app or block the user:
 ## 8. Extensibility: adding a new format
 
 Format support is **table-driven** — the registry
-[`file-formats.ts`](../src/features/media/config/file-formats.ts) is the single place to extend.
+[`file-formats.ts`](../src/core/media/config/file-formats.ts) is the single place to extend.
 
 **To add a format:**
 1. Add an entry to `PHOTO_FORMATS` with its `extensions`, optional `mimeTypes`,
@@ -865,8 +891,8 @@ Format support is **table-driven** — the registry
   shows a "preview unavailable" state instead of a broken image.
 
 **When extra code is warranted:** a genuinely new *decode path* (e.g. a new RAW
-engine or a client-side HEIC decoder) is a new service module plus a branch in the
-hook's decode effect — but the *registry entry above is still the entry point*.
+engine or a client-side HEIC decoder) is a new decoder module in the adapter plus a branch in the
+session's decode watcher (plus a `DecoderPort` method) — but the *registry entry above is still the entry point*.
 Set `previewable` honestly to match what the browser can actually render.
 
 **Security note.** SVGs are deliberately rendered via `<img src=blob:>` so any

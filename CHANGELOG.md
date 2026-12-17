@@ -6,6 +6,8 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
+- **The install dialog shows real-looking screenshots.** `public/screenshots/` holds four WebP images (sorting and grid view, on a 1280x800 desktop and a 390x844 phone at 2x) of a demo folder of generated landscapes with EXIF, replacing the two old PNGs of grey gradients. The manifest lists all four; `scripts/capture-screenshots.ts`, which only made the old ones, is gone.
+- **`PRODUCT_KNOWLEDGE.md` moved to `docs/`.** The README now opens with the NATA logo, a tagline and badges, like RONA's. Four empty folders left over from earlier moves were removed.
 - **`bun test` replaces Vitest, `happy-dom` replaces jsdom, `bun check` replaces `tsc`, `bun fmt` replaces
   Prettier.** The tests run in about 7 seconds instead of 19, the type check takes under a second, and every package
   script runs on bun (`[run] bun = true`), not on a Node found by shebang. The formatting options moved from

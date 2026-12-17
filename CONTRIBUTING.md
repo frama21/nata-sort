@@ -16,8 +16,9 @@ bun install
 bun run dev --port 5174   # http://localhost:5174
 ```
 
-bun is the package manager, the test runner (`bun test`), the type checker (`bun check`) and the formatter
-(`bun fmt`). Run scripts with `bun run <script>`.
+bun is the package manager, the test runner (`bun test`, with happy-dom), the type checker (`bun check`) and the
+formatter (`bun fmt`, options in `bunfig.toml`). Scripts are TypeScript files run with bun. Run package scripts
+with `bun run <script>`.
 
 ## Branches and commits
 
@@ -41,16 +42,19 @@ These are not style preferences. A change that breaks one is not merged.
   handles or `File` objects.
 - **Input is hostile.** Validate and bound files, database fields and folder names. No `dangerouslySetInnerHTML`
   on untrusted data. SVG is shown only through `<img>`.
-- **Layout.** Code is organised by feature: `app → features → shared`, imports in one direction only, and another
-  feature only through its `index.ts`. `bun run check:architecture` enforces this. See the README section
-  "Architecture" for adding or removing a feature.
+- **Layout.** Three layers: the engine `src/core` (pure TypeScript: no React, zustand's React binding, i18next
+  or DOM), the adapter `src/app`, and the UI in `src/features` and `src/shared`. Imports go one way, outside code
+  reaches the engine only through its doors (`@/core/ports`, `@/core/project`, `@/core/media`,
+  `@/core/session`), and another feature only through its `index.ts`. Sorting logic goes in `src/core`, not in
+  a component or a hook. `bun run check:architecture` and oxlint enforce this. See the README section
+  "Architecture" for the rules and for adding or removing a feature.
 - **UI text.** No hard-coded strings. Add each key to both `locales/en.json` and `locales/id.json` in the folder
   that uses it (a key used by several layers goes in the lowest one), and render it with `t()`. `src/app/i18n`
   registers every `locales/` folder by itself.
 - **UI look.** Components follow the suite guide in [`design-system/`](design-system/README.md). That folder is a
   synced copy: do not edit it here. If a component or pattern you need is missing from the guide, raise it so it
   is added to the guide first, then build it in `src/`. Restyling must not remove an existing feature.
-- **File formats** are added only in `src/features/media/config/file-formats.ts`.
+- **File formats** are added only in `src/core/media/config/file-formats.ts`.
 - **Resources.** Revoke blob URLs and terminate WASM workers when done. Wrap user-facing async work in
   `try/catch/finally` and tell the user (a toast or the status indicator) when it fails.
 - **Dependencies.** Keep production dependencies few. Build tools go in `devDependencies`. Pin vulnerable
@@ -66,12 +70,14 @@ These are not style preferences. A change that breaks one is not merged.
 
 ## Tests
 
-Tests live next to the feature they cover: `tests/unit-test/`, `tests/integration-test/` and
-`tests/e2e-test/` inside the feature folder. The MCP server's tests are in `mcp/tests/`.
+Tests live next to the code they cover: `tests/unit-test/`, `tests/integration-test/` and
+`tests/e2e-test/` inside the feature, `src/core/<engine>`, `src/app` or `src/shared` folder. The MCP server's
+tests are in `mcp/tests/`. The shared setup and test doubles are in `src/test/` (preloaded by `bunfig.toml`).
 
 | Command | Runs |
 | --- | --- |
-| `bun run test` | `bun test --parallel` over `src` and `mcp` (unit, integration, mcp); every line is covered, `bun run test:coverage` then `bun run check:coverage` keeps it so |
+| `bun run test` | `bun test --parallel` over `src` and `mcp` (unit, integration, mcp) |
+| `bun run test:coverage`, then `bun run check:coverage` | Every area of the code is at 100% line coverage (`scripts/coverage-baseline.json`); a drop fails. Add tests for new code |
 | `bun run test:unit`, `test:integration`, `test:mcp` | One of the three groups |
 | `bun run test:e2e` | Playwright on a production build (Chromium; `*.webkit.spec.ts` on WebKit iPhone 14) |
 
@@ -86,9 +92,10 @@ UI changes are also checked by hand in the browser at a desktop width (about 128
 
 Every item must pass:
 
-- [ ] `bun run check` (lint, typecheck, architecture, contrast, tokens)
+- [ ] `bun run check` (lint, typecheck, architecture, contrast, tokens, test:guards)
 - [ ] `bun run format:check`
-- [ ] `bun run test`, plus `bun run test:e2e` when a user flow changed
+- [ ] `bun run test` and `bun run test:coverage` then `bun run check:coverage`, plus `bun run test:e2e` when a
+      user flow changed
 - [ ] `bun run build`
 - [ ] `bun audit` reports no known vulnerabilities
 - [ ] New UI text exists in both `en.json` and `id.json`
@@ -101,7 +108,7 @@ Every item must pass:
 
 Versions follow [Semantic Versioning](https://semver.org). A release sets `version` in `package.json`, turns
 `[Unreleased]` into `[x.y.z] - YYYY-MM-DD` in the changelog, and updates the version in the headers of
-`docs/SECURITY.md` and `PRODUCT_KNOWLEDGE.md`.
+`docs/SECURITY.md` and `docs/PRODUCT_KNOWLEDGE.md`.
 
 ## License
 

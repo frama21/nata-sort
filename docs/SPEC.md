@@ -2,7 +2,7 @@
 
 The authoritative functional specification for NATA: a 100% client-side, browser-based photo and video sorter. This document defines *what* the application does — its scope, behaviours, limits, edge cases, and acceptance criteria — independent of implementation detail.
 
-Version 2.8.3 · Last updated 2026-12-13 · Status: Living document
+Version 2.10.0 · Last updated 2026-12-17 · Status: Living document
 
 > **Guiding principles.** This document and the codebase follow six code principles — **Clean Code**, **YAGNI**, **DRY**, **KISS**, **Semantic** naming/HTML, and **A11y** (accessibility). In this spec they appear as precise, bounded, testable requirements that specify only what the product needs (YAGNI) and call out accessible behavior (A11y). Full definitions and verification: **[PRINCIPLES.md](PRINCIPLES.md)**.
 
@@ -32,7 +32,7 @@ flowchart LR
 - Opening one local directory at a time and scanning its **top-level** images and videos.
 - Ordering files by capture date/time (with a robust fallback).
 - Creating sort sub-folders inside the opened directory and assigning files to them via **Copy** (duplicate) or **Cut** (move).
-- Undo of the most recent sort, filename-collision safety, keyboard/mouse/touch navigation, lazy metadata extraction, RAW/video preview, project persistence, offline PWA operation, theming, a responsive desktop/mobile layout, a single/grid view with a filter bar, and shared-catalog marks (rating, colour label, pick/reject flag) written to `.creative-suite.json` only through `catalog.service.ts`.
+- Undo of the most recent sort, filename-collision safety, keyboard/mouse/touch navigation, lazy metadata extraction, RAW/video preview, project persistence, offline PWA operation, theming, a responsive desktop/mobile layout, a single/grid view with multi-select and batch sort, a filter bar, shared-catalog marks (rating, colour label, pick/reject flag) written to `.creative-suite.json` only through `catalog.service.ts`, recent projects, and an opt-in MCP server for AI agents (§16).
 
 ### Out of scope
 
@@ -44,13 +44,13 @@ See [§13 Non-goals](#13-non-goals). Broadly: no uploading, no recursion into su
 - [SECURITY.md](SECURITY.md) — threat model, CSP, headers, and audit results.
 - [DEPLOYMENT.md](DEPLOYMENT.md) — container, server, and hosting.
 - Primary source of truth in code:
-  [src/features/sorter/hooks/useFileSystem.ts](../src/features/sorter/hooks/useFileSystem.ts),
-  [src/features/media/config/file-formats.ts](../src/features/media/config/file-formats.ts),
-  [src/features/sorter/services/project-db.service.ts](../src/features/sorter/services/project-db.service.ts),
-  [src/features/media/services/metadata.service.ts](../src/features/media/services/metadata.service.ts),
-  [src/features/media/services/raw-decoder.service.ts](../src/features/media/services/raw-decoder.service.ts),
-  [src/features/sorter/utils/folder-name.utils.ts](../src/features/sorter/utils/folder-name.utils.ts),
-  [src/features/sorter/types/sorter.types.ts](../src/features/sorter/types/sorter.types.ts).
+  [src/core/session/session.ts](../src/core/session/session.ts),
+  [src/core/media/config/file-formats.ts](../src/core/media/config/file-formats.ts),
+  [src/core/project/db/project-db.service.ts](../src/core/project/db/project-db.service.ts),
+  [src/core/media/metadata.ts](../src/core/media/metadata.ts),
+  [src/app/platform/raw-decoder.ts](../src/app/platform/raw-decoder.ts),
+  [src/core/project/folders/folder-name.ts](../src/core/project/folders/folder-name.ts),
+  [src/core/project/project.types.ts](../src/core/project/project.types.ts).
 
 ---
 
@@ -59,9 +59,9 @@ See [§13 Non-goals](#13-non-goals). Broadly: no uploading, no recursion into su
 | Term | Definition |
 | --- | --- |
 | **Opened folder / root** | The single directory the user selects with the OS folder picker. All scanning, sort sub-folders, and the project database live here. Represented by a `FileSystemDirectoryHandle`. |
-| **Photo / file / item** | Any supported image *or* video at the top level of the opened folder. In the UI these are all "foto". Internally modelled as a `PhotoFile`. |
+| **Photo / file / item** | Any supported image *or* video at the top level of the opened folder. In the UI these are all "photos". Internally modelled as a `PhotoFile`. |
 | **Sort folder** | A sub-folder created inside the opened folder that files are sorted into. Modelled as a `SortFolder` with a colour and an optional `1`–`9` shortcut. |
-| **Shortcut** | A key bound to one sort folder. New folders get the digits `1`–`9` by default; the key can be rebound (FR-SORT-1a). |
+| **Shortcut** | A key bound to one sort folder. The first nine folders get the digits `1`–`9` by default, later ones start without a key; any key can be rebound (FR-SORT-1a). |
 | **Copy mode** | Assigning a file duplicates it into the target folder; the original stays in the root. |
 | **Cut mode** | Assigning a file **moves** it into the target folder; it is removed from the root. |
 | **Key** | The stable identifier used for persisted mappings: the file **name** (e.g. `IMG_0421.CR2`). Not the array index. |
@@ -93,7 +93,7 @@ See [§13 Non-goals](#13-non-goals). Broadly: no uploading, no recursion into su
 
 ## 4. Supported file formats
 
-The format registry lives in [src/features/media/config/file-formats.ts](../src/features/media/config/file-formats.ts). A file is **supported** (i.e. shown in the sorter) if its lowercased extension matches any entry below. `previewable` indicates whether the browser can render it directly. Extension matching is case-insensitive.
+The format registry lives in [src/core/media/config/file-formats.ts](../src/core/media/config/file-formats.ts). A file is **supported** (i.e. shown in the sorter) if its lowercased extension matches any entry below. `previewable` indicates whether the browser can render it directly. Extension matching is case-insensitive.
 
 ### 4.1 Standard raster images
 
@@ -174,13 +174,15 @@ Requirements are grouped by feature area. Each area lists behaviour, limits, and
 - **FR-OPEN-2.** On selection, the app scans only the **top level** of the chosen folder (`dirHandle.values()`), non-recursively. Sub-folders are never descended into.
 - **FR-OPEN-3.** Only entries of kind `file` whose extension is supported ([§4](#4-supported-file-formats)) become items. Everything else (unsupported files, sub-directories, the database file) is skipped.
 - **FR-OPEN-4.** Reloading a (possibly different) folder resets the previous session: all blob URLs are revoked, the RAW decode queue, failed-decode set, metadata queue, and the undo stack are cleared, and error/operations state is reset.
-- **FR-OPEN-5.** Opening a folder initializes or loads the project database (see [§6](#6-project-persistence--database)) and restores prior state where valid.
+- **FR-OPEN-5.** Opening a folder initializes or loads the project database (see [§6](#6-state--persistence-model)) and restores prior state where valid.
+- **FR-OPEN-7.** Opened projects are remembered (up to 30, with the folder handle, in the browser's IndexedDB, never in the project database) and listed on the start screen; a project can be renamed (the name is NATA's only, the folder keeps its name) or removed from the list. Reopening one asks the browser for write permission again. An open project has its own URL (`/project/<id>`), so a reload offers to resume it.
+- **FR-OPEN-8.** When the window regains focus and `.nata-sort-db.json` was changed by something else, the project is reloaded in place (same photo, info toast); if a save is still running a banner lets the user reload or keep their own state.
 - **FR-OPEN-6.** If the user cancels the picker (`AbortError`), the app returns silently to the empty state — this is **not** an error.
-- **Edge cases:** an empty folder or a folder with no supported files yields `totalPhotos === 0` and keeps the empty/pick-folder state. A previously-recorded sort folder that no longer exists on disk is skipped with a warning toast, and mappings pointing at it are dropped on load.
+- **Edge cases:** an empty folder or a folder with no supported files yields `totalPhotos === 0` and keeps the empty/pick-folder state. A folder with no supported files also shows *"No supported photos found in "{name}"…"*. A previously-recorded sort folder that no longer exists on disk is skipped with a toast, and mappings pointing at it are dropped on load.
 
 ### 5.2 Chronological ordering
 
-- **FR-ORDER-1.** Items are ordered by **capture date/time, oldest first**. The sort key is the parsed capture date (`EXIF DateTimeOriginal` → `DateTimeDigitized` → `DateTime` for images; QuickTime creation date / mediainfo `Encoded/Recorded/Tagged/File-Modified` dates for video).
+- **FR-ORDER-1.** Items are ordered by **capture date/time, oldest first**. The sort key is the parsed capture date (`EXIF DateTimeOriginal` → `DateTimeDigitized` → `DateTime` for images; the QuickTime creation date, then mediainfo `Encoded/Recorded/Tagged/File-Modified` dates for video).
 - **FR-ORDER-2.** When no capture date can be parsed, the key falls back to the file's `lastModified` (filesystem mtime).
 - **FR-ORDER-3.** Ties are broken by file name (`localeCompare`) for a stable, deterministic order.
 - **FR-ORDER-4.** To build the ordering, capture dates are extracted **concurrently** (up to 8 workers) over files lacking cached metadata; progress is shown as *"Reading photo dates N/total…"*. Files already in the metadata cache are not re-read, making subsequent opens of the same folder effectively instant.
@@ -188,14 +190,15 @@ Requirements are grouped by feature area. Each area lists behaviour, limits, and
 
 ### 5.3 Sorting — Copy vs Cut mode
 
-- **FR-SORT-1.** Pressing a folder's shortcut (`1`–`9`), clicking its button in the sidebar `FolderManager`, or tapping it in the mobile action bar assigns the **current** file to that folder.
-- **FR-SORT-1a.** A folder's shortcut can be rebound: click its badge, then press any key. Reserved app keys (`U`, `P`, `X`, `Space`, arrows, `Esc`, `Enter`, `Tab`, `?`), modifier combinations, and keys already used by another folder are refused (`validateShortcut`).
+- **FR-SORT-1.** Pressing a folder's shortcut (`1`–`9` by default), clicking its button in the sidebar `FolderManager`, or tapping it in the mobile one-tap row assigns the **current** file to that folder. With a multi-selection in the grid, the same action files the **whole selection** as one batch (one undo entry).
+- **FR-SORT-1a.** A folder's shortcut can be rebound: click its badge, then press any key. Reserved app keys (`U`, `P`, `X`, `Space`, arrows, `Esc`, `Enter`, `Tab`, `?`), modifier combinations, and keys already used by another folder are refused (`validateShortcut`). A folder saved with `P` or `X` (now catalog keys) keeps existing but loses that shortcut on open, with a toast.
 - **FR-SORT-2.** The mode is a global toggle. **Default is Copy.**
   - **Copy:** the file is written (duplicated) into the target folder; the original remains in the root.
   - **Cut:** the file is moved into the target folder (native `handle.move()` when available, else copy-then-delete). Its handle is re-acquired at the new location so it is never stale (the old `moved` flag was removed in 2.1.0).
-- **FR-SORT-3.** A successful assignment: records the mapping `key -> folderId`, appends a success `SortOperation`, pushes an undo entry, auto-advances `currentIndex` to the next file (clamped to the last index), and persists the change to the database.
+- **FR-SORT-3.** A successful assignment: records the mapping `key -> folderId`, appends a success `SortOperation`, pushes an undo entry, auto-advances `currentIndex` to the next file in view (the filter applies; it stays on the last one), and persists the change to the database.
 - **FR-SORT-4.** Re-assigning an already-sorted file to a different folder overwrites its mapping and performs a fresh copy/move into the new target. (The prior copy is not automatically removed; the mapping reflects the latest target.)
 - **FR-SORT-5.** A failed assignment appends a failure `SortOperation` (with the error message), surfaces an error, does **not** advance, and still persists the failure to the operation log.
+- **FR-SORT-7.** A photo that is already being sorted is skipped, so key auto-repeat or a double click cannot run the same copy or move twice.
 - **FR-SORT-6.** Concurrent rapid assignments (e.g. holding a key) are safe: all database writes are funneled through a single serialized promise chain so updates cannot interleave or be dropped.
 - **Edge cases:** if the target folder handle cannot be resolved, the assignment aborts with *"Target folder not found"*. Assigning the last file advances to (stays on) the last index.
 
@@ -215,15 +218,15 @@ Requirements are grouped by feature area. Each area lists behaviour, limits, and
 - **FR-UNDO-3.** Undo removes the file's sorted mapping, pops the undo stack, restores `currentIndex` to the file's original position, and persists the reverted state.
 - **FR-UNDO-4.** The undo stack holds at most **20** entries (oldest dropped). It is **in-memory only** and is cleared on folder reload — undo does not survive a page reload.
 - **FR-UNDO-5.** Removing a sort folder drops any undo entries that target it, so undo can never reference a deleted folder.
-- **Edge cases:** if the target folder handle is gone, undo aborts with *"Target folder not found"* (`toast.targetFolderNotFound`). Undo with an empty stack is a no-op (`canUndo` is false).
+- **Edge cases:** if one file of an entry cannot be reversed (for example it was removed outside NATA), undo carries on with the others and reports *"Some undos failed ({count})"*. Undo with an empty stack is a no-op (`canUndo` is false), and a second `Ctrl/Cmd+Z` while one is running is ignored.
 
 ### 5.6 Navigation & jump-to-unsorted
 
-- **FR-NAV-1.** Navigation moves `currentIndex` within `[0, photos.length − 1]`, clamped at both ends.
+- **FR-NAV-1.** Navigation moves `currentIndex` within `[0, photos.length − 1]`, clamped at both ends. While a filter is on (§5.13), it steps over the photos in view only.
 - **FR-NAV-2.** `→` / Space / next-button / left-swipe advance; `←` / prev-button / right-swipe go back.
-- **FR-NAV-3.** `U` jumps to the **next unsorted** file, scanning forward and wrapping around the list; if all files are sorted it is a no-op.
+- **FR-NAV-3.** `U` jumps to the **next unsorted** file in view, scanning forward and wrapping around the list; if all files are sorted it is a no-op.
 - **FR-NAV-4.** Touch swipe (one finger, not zoomed) navigates past a **50 px** horizontal threshold or a quick flick; a shorter, slower movement snaps back.
-- **FR-NAV-5.** Keyboard shortcuts are ignored while focus is in an `<input>`, `<textarea>`, or a `contenteditable` element.
+- **FR-NAV-5.** Keyboard shortcuts are ignored while focus is in an `<input>`, `<textarea>`, or a `contenteditable` element, or inside an open modal dialog.
 - **FR-NAV-6.** On desktop, the prev button is disabled at index 0 and the next button is disabled at the last index.
 
 ### 5.7 Lazy metadata extraction & display
@@ -231,21 +234,21 @@ Requirements are grouped by feature area. Each area lists behaviour, limits, and
 - **FR-META-1.** Full metadata is extracted **lazily on demand** for the current file and its immediate neighbours (`currentIndex`, `+1`, `−1`), never for the whole list up front.
 - **FR-META-2.** For images, only the **first 2 MB** (`MAX_HEADER_BYTES`) of the file is read and parsed with ExifReader, so huge RAW/TIFF files are never fully loaded into memory for metadata.
 - **FR-META-3.** For video, `mediainfo.js` analyses the file via a chunked reader; General/Video/Audio tracks yield duration, fps, codecs, bitrate, and dimensions. Phone-recorded QuickTime `extra` tags are consulted for make/model/date.
-- **FR-META-4.** Extracted metadata is cached in memory (`metadataByKey`) and persisted to the database metadata cache (debounced, 1.5 s) so future opens are instant.
-- **FR-META-5.** The metadata panel displays, when available: camera make/model, lens, ISO, shutter speed, aperture, focal length, date taken, dimensions, and megapixels (images); duration, fps, video/audio codec, bitrate, and dimensions (video). Missing values render as `-`.
+- **FR-META-4.** Extracted metadata is cached in memory (`metadataByKey`) and persisted to the database metadata cache (debounced, 1.5 s, flushed when the project closes) so future opens are instant.
+- **FR-META-5.** The metadata panel displays, when available: camera make/model, lens, ISO, shutter speed, aperture, focal length, date taken, dimensions, and megapixels (images); duration, fps, video/audio codec, bitrate, and dimensions (video). Missing values render as *None* (localized). For a RAW file the true sensor dimensions come from a second, on-demand `libraw` pass (EXIF only holds the embedded thumbnail's size); *calculating* is shown until it finishes.
 - **FR-META-6.** All metadata and file-name text is auto-escaped by React on render; no metadata is ever interpreted as HTML.
 - **Degradation:** if metadata extraction throws, a default/placeholder metadata object (`fileSize`, `megapixels: 0`, `dimensions {0,0}`, `isVideo`) is used and ordering falls back to mtime. `mediainfo.js`'s WASM module is not emitted at build time, so **video metadata degrades gracefully** — the extractor catches the failure and returns defaults (functional, non-security note; see [SECURITY.md](SECURITY.md)).
 
 ### 5.8 RAW & video preview
 
-**RAW** ([src/features/media/services/raw-decoder.service.ts](../src/features/media/services/raw-decoder.service.ts)) — quality-first strategy, decoded on demand for the current RAW item only:
+**RAW** ([src/app/platform/raw-decoder.ts](../src/app/platform/raw-decoder.ts), the browser's `DecoderPort`) — quality-first strategy, decoded on demand for the current RAW item only:
 
 1. **Extract the largest embedded JPEG preview.** Scan for JPEG SOI markers (`FF D8 FF`), slice each candidate from its SOI to the next SOI (or EOF), capped at 40 MB (`MAX_CANDIDATE_BYTES`); validate up to the 6 largest candidates with `createImageBitmap`; pick the widest that actually decodes; re-encode it to a bounded JPEG (longest side ≤ **2048 px**, `MAX_PREVIEW_DIM`) so the cache stays small.
 2. If a **sharp** embedded preview (width ≥ **800 px**, `SHARP_PREVIEW_MIN_WIDTH`) is found, use it directly.
 3. Otherwise, if the file is ≤ **80 MB** (`MAX_FULL_DECODE_BYTES`), fall back to a full `libraw-wasm` sensor decode: half-size, AHD interpolation (`userQual: 3`), sRGB, camera white balance. Guarded by a **20 s** timeout (`LIBRAW_TIMEOUT_MS`), an upstream worker-hang patch (`patchLibRawWorker`), an all-white-output check, and worker termination after each decode.
 4. Last resort: use whatever validated embedded preview was found, even if small; otherwise the viewer shows "Preview unavailable".
 
-- **FR-RAW-1.** Only the currently-viewed RAW is decoded; decoding is queued per key and never runs twice concurrently for the same file.
+- **FR-RAW-1.** Only the currently-viewed RAW is decoded for the viewer (small RAW thumbnails for the grid and filmstrip are decoded separately); decoding is queued per key and never runs twice concurrently for the same file.
 - **FR-RAW-2.** A RAW that fails to decode is recorded in a failed-decode set and is **not** retried automatically while the folder stays open (the viewer offers a manual retry).
 - **FR-RAW-3.** Full sensor decode is **skipped** for files larger than 80 MB (embedded preview only).
 - **FR-RAW-4.** While decoding, the viewer shows a spinner with *"Decoding RAW…"*.
@@ -256,7 +259,7 @@ Requirements are grouped by feature area. Each area lists behaviour, limits, and
 
 ### 5.9 Project persistence / database
 
-See [§6](#6-project-persistence--database) for the full state & persistence model. Summary:
+See [§6](#6-state--persistence-model) for the full state & persistence model. Summary:
 
 - **FR-DB-1.** A single JSON file, `.nata-sort-db.json`, schema version `2.0`, is auto-created inside the opened folder on first open and updated after every state change.
 - **FR-DB-2.** Persisted: sort folders, the per-file sort mapping (keyed by file **name**), the move mode, `currentIndex`, a recent operation log (max 50), a per-file metadata cache, the last-written catalog collection snapshots (`collectionSnapshots`), stats, and a timestamp.
@@ -265,25 +268,33 @@ See [§6](#6-project-persistence--database) for the full state & persistence mod
 
 ### 5.10 PWA & offline
 
-- **FR-PWA-1.** The app is an installable PWA (standalone display, English manifest name *"NATA — Local Photo & Video Sorter"*, theme/background colour `#1C1C1C`, 192 & 512 px and maskable icons, install-dialog screenshots, `launch_handler: navigate-existing`).
+- **FR-PWA-1.** The app is an installable PWA (standalone display, English manifest name *"NATA — Local Photo & Video Sorter"*, theme/background colour `#1C1C1C`, 192 & 512 px and maskable icons, install-dialog screenshots under `public/screenshots/`, `launch_handler: navigate-existing`).
 - **FR-PWA-2.** A Workbox service worker precaches JS/CSS/HTML/WASM and other assets for offline use, with `maximumFileSizeToCacheInBytes` of 4 MB to cover the ~1.3 MB `libraw` WASM.
 - **FR-PWA-3.** Update strategy is `prompt`: a new SW waits, an update bar offers **Reload** / **Later**, and nothing reloads without the user. Reload is disabled while a save is running; only the clicked tab reloads, once.
-- **FR-PWA-4.** The service worker is registered by [pwa.store.ts](../src/shared/stores/pwa.store.ts) after the page loads, using the native API — no inline registration script is injected, preserving the strict CSP.
-- **FR-PWA-5.** Settings → About offers **Install app** only when the browser fired `beforeinstallprompt`, and a generic hint otherwise. The first-time "ready to work offline" message is shown once.
+- **FR-PWA-4.** The service worker is registered by `registerPwa()` in [pwa.store.ts](../src/shared/stores/pwa.store.ts) (called from `main.tsx`; production only), with the native `navigator.serviceWorker.register("/sw.js")` — no inline registration script is injected, preserving the strict CSP. An open tab checks for a new version hourly.
+- **FR-PWA-5.** Settings → About shows an **Install NATA** button until the app is installed; it opens the browser's install prompt when the browser fired `beforeinstallprompt`, and otherwise says where the browser's own install option is. The first-time "ready to work offline" message is shown once.
 - **Note:** offline covers the *application shell*. Opening a folder and processing files always works locally regardless of connectivity, because no network is involved in file handling.
 
 ### 5.11 Theming
 
-- **FR-THEME-1.** Light and dark themes are available in Settings → Appearance (there is no "follow the system" option; a stored `system` counts as dark). **Default theme is dark.**
-- **FR-THEME-2.** The chosen theme persists in `localStorage` under key `nata-sort-theme`.
+- **FR-THEME-1.** Light and dark themes are available in Settings → Appearance (there is no "follow the system" option; a stored `system` counts as dark), next to an accent colour (NATA, RONA, KALA) and a "Reduce motion" switch. **Default theme is dark.**
+- **FR-THEME-2.** The choices persist in `localStorage` under `nata-sort-theme`, `nata-sort-accent` and `nata-sort-reduce-motion`.
 - **FR-THEME-3.** Design tokens are CSS custom properties in [tokens.css](../src/app/styles/tokens.css) (light on `:root`, dark on `:root[data-theme="dark"]`); `theme-init.ts` applies the stored theme before first paint.
 
 ### 5.12 Responsive & mobile
 
-- **FR-RESP-1.** From 720 px up, the layout is a fixed-width (`w-60`) left panel holding `FolderManager`, `CatalogPanel`, `MetadataPanel`, `OperationLog`, and `Stats`, beside a canvas with the progress bar, the viewer (single) or grid, and the filmstrip.
-- **FR-RESP-2.** Below 720 px, everything stacks into a single column and a fixed bottom `MobileActionBar` shows prev/next controls plus one colour-coded button per sort folder.
-- **FR-RESP-3.** Swipe navigation is available on touch devices (50 px threshold). Desktop arrow buttons are hidden on mobile.
-- **FR-RESP-4.** Accessibility: navigation and folder-action buttons carry `aria-label`s, theme and language are labelled radio groups in Settings, the focus-visible ring is present, and the app is fully keyboard-operable.
+- **FR-RESP-1.** From 720 px up, the layout is a fixed-width (`w-60`) left panel holding `FolderManager` and `CatalogPanel`, beside a canvas with the progress bar, the viewer (single) or grid, and the filmstrip. A right-hand details panel (`MetadataPanel`, `OperationLog`, `Stats`) is docked from 1080 px; between 720 and 1079 px it floats over the canvas when opened from the Help menu.
+- **FR-RESP-2.** Below 720 px, everything stacks into a single column. A fixed bottom action bar offers Previous, Sort (opens the folders sheet), the Single/Grid switch and Next, with a one-tap row above it holding one colour-coded button per sort folder; the details open in a bottom sheet.
+- **FR-RESP-3.** Swipe navigation is available on touch devices (50 px threshold or a quick flick). Desktop arrow buttons are hidden on mobile; pinch-zoom and double-tap-to-reset work on touch, and a hover loupe on desktop.
+- **FR-RESP-4.** Accessibility: navigation and folder-action buttons carry `aria-label`s, theme and language are labelled radio groups in Settings, a two-tone focus-visible ring is present on every focusable element, and the app is fully keyboard-operable.
+
+### 5.13 Catalog marks, filter & grid
+
+- **FR-CAT-1.** Each file can carry a rating (0–5), a colour label (red, yellow, green, blue, purple) and a flag (pick or reject), set with the shortcuts in [§7](#7-keyboard-shortcuts) or the catalog panel (purple only from the panel). Choosing the value a file already has clears it. Marks work in the viewer, the grid and the filmstrip, and are stored in the shared catalog `.creative-suite.json` (schema v1, shared with RONA and KALA), never in the project database.
+- **FR-CAT-2.** The catalog is written only through `catalog.service.ts`: re-read, three-way merge, `revision + 1`, `.bak` copy. A catalog from a newer schema is read only; a damaged one is never overwritten, a banner offers restore from backup or a fresh start. If the catalog cannot be written, sorting still works.
+- **FR-CAT-3.** On open, files that were moved or renamed outside NATA are found again by fingerprint (size plus three 64 KB samples); an ambiguous match asks the user. Each sort folder is a collection in the catalog; when another app changed one, NATA asks before it applies the change to the disk.
+- **FR-CAT-4.** The filter bar (minimum rating, labels, flag, unsorted only, with a result count and Reset) narrows the grid and filmstrip. It is kept per project on this device, never in the catalog. A photo that just left the filter by being marked stays in view until the user moves on.
+- **FR-CAT-5.** The grid selects with click, `Shift`+click (range) and `Ctrl/Cmd+A` (all); `Esc` clears the selection. Sorting with a selection is one batch (FR-SORT-1). The grid and filmstrip are virtualized.
 
 ---
 
@@ -291,7 +302,7 @@ See [§6](#6-project-persistence--database) for the full state & persistence mod
 
 ### 6.1 Runtime state (in-memory)
 
-Owned by the controller hook [src/features/sorter/hooks/useFileSystem.ts](../src/features/sorter/hooks/useFileSystem.ts):
+Owned by the session engine, `createSession()` in [src/core/session/session.ts](../src/core/session/session.ts) (plain TypeScript; the React binding is `useSessionFacade`), as `SessionState`. The main fields:
 
 | State | Meaning | Persisted? |
 | --- | --- | --- |
@@ -304,10 +315,11 @@ Owned by the controller hook [src/features/sorter/hooks/useFileSystem.ts](../src
 | `undoStack: UndoEntry[]` | Reversible actions (max 20). | **No** (in-memory only) |
 | `rawPreviewUrls`, `isDecodingRaw` | RAW preview cache & decode flag. | No |
 | `metadataByKey`, metadata cache | Lazily-extracted metadata. | Yes (metadata cache) |
+| `filter`, `selectedKeys` | The catalog filter (per project, kept on this device) and the grid selection. | Filter on this device only; selection no |
 
 ### 6.2 Persisted schema — `.nata-sort-db.json`
 
-Written inside the opened folder (older names are read as a fallback). Schema `version: "2.0"`. Shape (`CompleteProjectState`, see [src/features/sorter/services/project-db.service.ts](../src/features/sorter/services/project-db.service.ts) and [src/features/sorter/types/sorter.types.ts](../src/features/sorter/types/sorter.types.ts)):
+Written inside the opened folder (older names are read as a fallback). Schema `version: "2.0"`. Shape (`CompleteProjectState`, see [src/core/project/db/project-db.service.ts](../src/core/project/db/project-db.service.ts) and [src/core/project/project.types.ts](../src/core/project/project.types.ts)):
 
 ```jsonc
 {
@@ -323,7 +335,7 @@ Written inside the opened folder (older names are read as a fallback). Schema `v
       "mode": "copy", "success": true, "timestamp": 0 }
   ],
   "metadataCache": { "IMG_0421.CR2": { "fileSize": 0, "megapixels": 0, "dimensions": { "width": 0, "height": 0 }, "isVideo": false } },
-  "collectionSnapshots": { "uuid": { "fileIds": [] } }, // optional; what NATA last wrote to the shared catalog
+  "collectionSnapshots": { "uuid": { "name": "Keep", "fileIds": [] } }, // optional; what NATA last wrote to the shared catalog
   "stats": { "totalPhotos": 0, "sortedCount": 0, "successOperations": 0, "failedOperations": 0 },
   "timestamp": 0
 }
@@ -339,7 +351,7 @@ Key facts:
 
 ### 6.3 Load, validation, sanitization & reset
 
-The database file lives in a user-writable folder and is therefore treated as **untrusted input**. On load ([src/features/sorter/services/project-db.service.ts](../src/features/sorter/services/project-db.service.ts)):
+The database file lives in a user-writable folder and is therefore treated as **untrusted input**. On load ([src/core/project/db/project-db.service.ts](../src/core/project/db/project-db.service.ts)):
 
 ```mermaid
 flowchart TD
@@ -362,7 +374,8 @@ flowchart TD
 | Prototype-pollution keys | `__proto__`, `constructor`, `prototype` stripped via `safeRecord()` into null-prototype objects. |
 | `sortedPhotos` size | ≤ 100 000 entries (`MAX_SORTED_ENTRIES`); non-string values dropped. |
 | `metadataCache` size | ≤ 100 000 entries (`MAX_METADATA_ENTRIES`); non-object values dropped. |
-| `folders` count | ≤ 1 000 (`MAX_FOLDERS`); entries lacking string `id`/`name` dropped. |
+| `folders` count | ≤ 1 000 (`MAX_FOLDERS`); entries lacking string `id`/`name`, or whose name is not one plain segment (empty, `.`/`..`, > 255 characters, a separator or control character), dropped; colours normalized (old Tailwind classes mapped). |
+| `collectionSnapshots` | ≤ 1 000 snapshots (`MAX_FOLDERS`), each with a string `name` and ≤ 100 000 string `fileIds` (`MAX_COLLECTION_FILES`); others dropped. |
 | `operations` | Sliced to the last 50. |
 | `moveMode` | Coerced to `"cut"` only if exactly `"cut"`, else `"copy"`. |
 | `currentIndex` | Coerced to a finite, non-negative integer, else `0`. |
@@ -377,7 +390,7 @@ flowchart TD
 
 ## 7. Keyboard shortcuts
 
-Sort, navigation and undo shortcuts are handled in [src/features/sorter/components/ContentViewer.tsx](../src/features/sorter/components/ContentViewer.tsx) and catalog marks in [catalog-marks.utils.ts](../src/features/sorter/utils/catalog-marks.utils.ts); all are **ignored while typing** in an `<input>`, `<textarea>`, or `contenteditable` element.
+Sort, navigation and undo shortcuts are handled in [src/features/sorter/components/ContentViewer.tsx](../src/features/sorter/components/ContentViewer.tsx) and catalog marks in [catalog-marks.utils.ts](../src/features/sorter/utils/catalog-marks.utils.ts); all are **ignored while typing** in an `<input>`, `<textarea>`, or `contenteditable` element, and inside an open modal dialog. The full list is in Settings → Shortcuts (also opened with `?`).
 
 | Key | Action | Notes |
 | --- | --- | --- |
@@ -387,11 +400,14 @@ Sort, navigation and undo shortcuts are handled in [src/features/sorter/componen
 | `Space` | Next file | `preventDefault` (no page scroll). |
 | `U` / `u` | Jump to next unsorted file | Wraps around; no-op if all sorted. |
 | `Ctrl+Z` / `Cmd+Z` | Undo last sort | `preventDefault`; no-op if the undo stack is empty. |
-| `P` / `X` | Mark the current file Pick / Reject | Catalog flag. |
+| `P` / `X` | Mark the current file Pick / Reject | Catalog flag; pressing it again clears it. |
 | `Shift+0`–`Shift+5` | Set rating 0–5 | Catalog rating. |
-| `Shift+6`–`Shift+9` | Set colour label red / yellow / green / blue | Catalog label. |
+| `Shift+6`–`Shift+9` | Set colour label red / yellow / green / blue | Catalog label (purple from the panel). |
+| `Ctrl/Cmd+A` | Select all (grid) | `Shift`+click selects a range; `Esc` clears the selection. |
+| `?` | Open the shortcut guide | Settings → Shortcuts. |
+| `Ctrl/Cmd+,` | Open Settings | |
 
-Additional (non-keyboard) input methods: click folder buttons in the sidebar/mobile bar to assign; click desktop chevrons or swipe (≥ 50 px) to navigate.
+Additional (non-keyboard) input methods: click folder buttons in the sidebar/mobile one-tap row to assign; click desktop chevrons or swipe (≥ 50 px) to navigate. Arrow-up and arrow-down are reserved (not usable as folder keys). The Shortcuts tab is not offered in the phone layout.
 
 ---
 
@@ -410,7 +426,7 @@ Additional (non-keyboard) input methods: click folder buttons in the sidebar/mob
 
 | State | Trigger | Presentation |
 | --- | --- | --- |
-| **Empty / pick-folder** | `totalPhotos === 0` | Welcome view with an "Open folder" button and drop hint, and a note that Chrome/Edge/Opera is required and files never leave the device. |
+| **Empty / pick-folder** | `totalPhotos === 0` | Welcome view with an "Open folder" button and drop hint, a note that Chrome/Edge/Opera is required and files never leave the device, and the recent projects. |
 | **Loading** | Directory scan / date extraction in progress | Button shows a loading label; status messages show *"Loading project folder…"* and *"Reading photo dates N/total…"*. |
 | **Viewer — image** | Current item is a previewable image | `<img>` with a spinner until loaded; badge shows format label and the folder or unsorted status. |
 | **Viewer — video** | Current item is a video | Native `<video controls>`. |
@@ -419,6 +435,7 @@ Additional (non-keyboard) input methods: click folder buttons in the sidebar/mob
 | **All sorted** | `totalPhotos > 0 && unsortedCount === 0` | Success banner: *"All N photos are sorted"*. |
 | **Error** | Recoverable error | Error message; toasts via the status store. |
 | **Fatal error** | Uncaught render error | `GlobalErrorBoundary` fallback (the app is wrapped in it in `AppProviders`). |
+| **Filter matches nothing** | A filter is on and no photo passes | "No photos match" with a Reset action; the photos are untouched. |
 
 ---
 
@@ -451,11 +468,13 @@ All user-facing copy is localized (English and Indonesian, `locales/{en,id}.json
 | Folder add | Duplicate | *"Folder "{name}" already exists"* |
 | Folder add | Create failed | *"Failed to create folder: {error}"* |
 | Folder remove | Delete failed | *"Failed to delete folder: {error}"* |
+| Folder remove | Other files inside | *"Folder "{name}" still holds {count} other items, so it was kept on disk"* |
+| Folder add | Directory already exists | *"A folder named "{name}" already exists in the project"* |
 | Sort | Missing target folder | *"Target folder not found"* |
 | Sort | Copy/move failed | *"Failed to process the file"* / *"Failed to process {count} files"* (toast). |
-| Undo | Target folder missing | *"Target folder not found"* |
+| Undo | Part of the entry failed | *"Some undos failed ({count})"* |
 | Undo | Reversal failed | *"Could not undo the last action"* |
-| DB | Corrupt JSON | *"Database corrupt, rebuilt"* |
+| DB | Corrupt JSON | *"Database corrupt, rebuilt"* (and the toast names the copy kept aside) |
 | DB | Invalid shape | *"Invalid database format, rebuilt"* |
 | DB | Version mismatch | *"Database version {version} incompatible, rebuilt"* |
 | DB | Save failed | *"Failed to save data"* / *"Failed to update folders"* / *"Failed to update mode"* |
@@ -464,7 +483,7 @@ All user-facing copy is localized (English and Indonesian, `locales/{en,id}.json
 
 ## 12. Folder-name validation
 
-User-entered sort-folder names are validated by [src/features/sorter/utils/folder-name.utils.ts](../src/features/sorter/utils/folder-name.utils.ts) (`validateFolderName`) as **defense-in-depth** on top of the File System Access API's own path-segment rejection. A name is rejected if it:
+User-entered sort-folder names are validated by [src/core/project/folders/folder-name.ts](../src/core/project/folders/folder-name.ts) (`validateFolderName`) as **defense-in-depth** on top of the File System Access API's own path-segment rejection. A name is rejected if it:
 
 - is empty (after trim), or exceeds **200** characters;
 - equals `.` or `..`;
@@ -483,12 +502,12 @@ NATA deliberately does **not**:
 1. **Upload or transmit** files, metadata, or telemetry anywhere. There is no backend for user data and no network egress of file contents.
 2. **Recurse** into sub-folders — only the top level of the opened folder is scanned.
 3. **Edit, rename, rotate, crop, or transcode** files. The only mutations are copy/move into sort folders and creation/removal of sort folders.
-4. **Delete source files** except as the removal side of a Cut move (or removing a sort folder the user explicitly deletes).
+4. **Delete source files** except as the removal side of a Cut move, or the copies NATA itself put in a sort folder the user explicitly removes (a Cut file is moved back to the opened folder; other files in that folder are left alone).
 5. **Support non-Chromium browsers.** Firefox/Safari lack `showDirectoryPicker` and are unsupported.
 6. **Provide multi-folder, multi-tab, or cloud sync** sessions. One opened folder at a time; state lives only in that folder's database.
 7. **Guarantee playback** of every video container/codec — that depends on the OS/browser decoders.
 8. **Persist the undo stack** across reloads — undo is a within-session convenience only.
-9. **Act as a general file manager** (no search or batch tools beyond sorting and the catalog marks; rating, colour label and pick/reject flag were added in 2.8.0, so "no ratings" was removed then).
+9. **Act as a general file manager** (no search, keywords or tags; rating, colour label and pick/reject flag were added in 2.8.0, so "no ratings" was removed then).
 10. **Impersonate** any device or produce authoritative records; the operation log is a convenience audit trail, not a tamper-proof ledger.
 
 ---
@@ -512,7 +531,7 @@ Each feature is accepted when its criteria hold. IDs cross-reference [§5](#5-fu
 ### Sorting — Copy/Cut (5.3)
 
 - [ ] Default mode is **Copy**; a copied file appears in the target folder while the original remains in the root.
-- [ ] In **Cut** mode the file is moved (absent from the root, present in the target), flagged `moved`, and its handle re-acquired.
+- [ ] In **Cut** mode the file is moved (absent from the root, present in the target) and its handle re-acquired.
 - [ ] A successful sort auto-advances to the next file and persists to the DB; a failed sort logs a failure and does **not** advance.
 - [ ] Holding a shortcut key does not drop or interleave DB writes.
 
@@ -537,7 +556,7 @@ Each feature is accepted when its criteria hold. IDs cross-reference [§5](#5-fu
 ### Metadata (5.7)
 
 - [ ] Metadata is extracted for the current file and its neighbours only, reading ≤ 2 MB for images.
-- [ ] The panel shows available EXIF/video fields; missing fields show `-`.
+- [ ] The panel shows available EXIF/video fields; missing fields show *None*.
 - [ ] Extraction failure yields default metadata without crashing; video metadata degrades gracefully if the mediainfo WASM is unavailable.
 
 ### RAW & video preview (5.8)
@@ -557,12 +576,18 @@ Each feature is accepted when its criteria hold. IDs cross-reference [§5](#5-fu
 ### PWA & offline (5.10)
 
 - [ ] The app installs as a PWA and its shell loads offline via the service worker.
-- [ ] A new version waits for **Reload**; the SW is registered without an inline script (CSP intact).
+- [ ] A new version waits for **Reload** or **Later**; the SW is registered without an inline script (CSP intact).
+
+### Catalog marks, filter & grid (5.13)
+
+- [ ] `Shift+1`–`Shift+5`, `Shift+6`–`Shift+9`, `P` and `X` set the mark and write `.creative-suite.json`; the same key again clears it; nothing is written to `.nata-sort-db.json`.
+- [ ] The filter bar narrows grid and filmstrip, and `←`/`→`/`U` stay inside the filtered view.
+- [ ] Sorting a multi-selection files all of it in one batch and one `Ctrl/Cmd+Z` undoes it.
 
 ### Theming & responsive (5.11 / 5.12)
 
 - [ ] Theme defaults to dark, toggles between light and dark, and persists under `nata-sort-theme`.
-- [ ] From 720 px the left panel sits beside the canvas; below it the layout stacks with a fixed bottom action bar and swipe navigation.
+- [ ] From 720 px the left panel sits beside the canvas (details panel docked from 1080 px); below it the layout stacks with a fixed bottom action bar and swipe navigation.
 - [ ] Navigation and folder buttons expose `aria-label`s and the app is fully keyboard-operable.
 
 ---
@@ -571,27 +596,41 @@ Each feature is accepted when its criteria hold. IDs cross-reference [§5](#5-fu
 
 | Constant | Value | Where | Meaning |
 | --- | --- | --- | --- |
-| `MAX_UNDO` | 20 | [sorter.constants.ts](../src/features/sorter/constants/sorter.constants.ts) | Max reversible sorts (in-memory). |
-| `METADATA_CONCURRENCY` | 8 | [sorter.constants.ts](../src/features/sorter/constants/sorter.constants.ts) | Parallelism for chronological ordering. |
-| `METADATA_PERSIST_DEBOUNCE_MS` | 1500 ms | [sorter.constants.ts](../src/features/sorter/constants/sorter.constants.ts) | Debounce for metadata-cache writes. |
+| `MAX_UNDO` | 20 | [project.constants.ts](../src/core/project/project.constants.ts) | Max reversible sorts (in-memory). |
+| `METADATA_CONCURRENCY` | 8 | [project.constants.ts](../src/core/project/project.constants.ts) | Parallelism for chronological ordering. |
+| `METADATA_PERSIST_DEBOUNCE_MS` | 1500 ms | [project.constants.ts](../src/core/project/project.constants.ts) | Debounce for metadata-cache writes. |
 | Swipe threshold | 50 px | [useZoomPan.ts](../src/features/sorter/hooks/useZoomPan.ts) | Minimum horizontal swipe to navigate. |
 | Image decode retries | 2 | [ContentViewer.tsx](../src/features/sorter/components/ContentViewer.tsx) | Object-URL recreation retries. |
-| `MAX_HEADER_BYTES` | 2 MB | [metadata.service.ts](../src/features/media/services/metadata.service.ts) | Image header slice for EXIF. |
-| `MAX_FULL_DECODE_BYTES` | 80 MB | [raw-decoder.service.ts](../src/features/media/services/raw-decoder.service.ts) | Above this, skip full RAW decode. |
-| `SHARP_PREVIEW_MIN_WIDTH` | 800 px | [raw-decoder.service.ts](../src/features/media/services/raw-decoder.service.ts) | Embedded preview "sharp" threshold. |
-| `MAX_CANDIDATE_BYTES` | 40 MB | [raw-decoder.service.ts](../src/features/media/services/raw-decoder.service.ts) | Cap per embedded-JPEG candidate. |
-| `MAX_PREVIEW_DIM` | 2048 px | [raw-decoder.service.ts](../src/features/media/services/raw-decoder.service.ts) | Cached preview longest side. |
-| `LIBRAW_TIMEOUT_MS` | 20 000 ms | [raw-decoder.service.ts](../src/features/media/services/raw-decoder.service.ts) | Per-libraw-op timeout. |
-| `DB_VERSION` | `"2.0"` | [project-db.service.ts](../src/features/sorter/services/project-db.service.ts) | DB schema version. |
-| `MAX_OPERATIONS` | 50 | [project-db.service.ts](../src/features/sorter/services/project-db.service.ts) | Persisted operation-log length. |
-| `MAX_SORTED_ENTRIES` | 100 000 | [project-db.service.ts](../src/features/sorter/services/project-db.service.ts) | Mapping size bound on load. |
-| `MAX_METADATA_ENTRIES` | 100 000 | [project-db.service.ts](../src/features/sorter/services/project-db.service.ts) | Metadata-cache size bound on load. |
-| `MAX_FOLDERS` | 1 000 | [project-db.service.ts](../src/features/sorter/services/project-db.service.ts) | Folder count bound on load. |
-| Folder name max length | 200 | [folder-name.utils.ts](../src/features/sorter/utils/folder-name.utils.ts) | Max folder-name characters. |
+| `MAX_HEADER_BYTES` | 2 MB | [metadata.ts](../src/core/media/metadata.ts) | Image header slice for EXIF. |
+| `MAX_FULL_DECODE_BYTES` | 80 MB | [raw-decoder.ts](../src/app/platform/raw-decoder.ts) | Above this, skip full RAW decode. |
+| `SHARP_PREVIEW_MIN_WIDTH` | 800 px | [raw-decoder.ts](../src/app/platform/raw-decoder.ts) | Embedded preview "sharp" threshold. |
+| `MAX_CANDIDATE_BYTES` | 40 MB | [raw-decoder.ts](../src/app/platform/raw-decoder.ts) | Cap per embedded-JPEG candidate. |
+| `MAX_PREVIEW_DIM` | 2048 px | [raw-decoder.ts](../src/app/platform/raw-decoder.ts) | Cached preview longest side. |
+| `LIBRAW_TIMEOUT_MS` | 20 000 ms | [raw-decoder.ts](../src/app/platform/raw-decoder.ts) | Per-libraw-op timeout. |
+| `DB_VERSION` | `"2.0"` | [project-db.service.ts](../src/core/project/db/project-db.service.ts) | DB schema version. |
+| `MAX_OPERATIONS` | 50 | [project-db.service.ts](../src/core/project/db/project-db.service.ts) | Persisted operation-log length. |
+| `MAX_SORTED_ENTRIES` | 100 000 | [project-db.service.ts](../src/core/project/db/project-db.service.ts) | Mapping size bound on load. |
+| `MAX_METADATA_ENTRIES` | 100 000 | [project-db.service.ts](../src/core/project/db/project-db.service.ts) | Metadata-cache size bound on load. |
+| `MAX_COLLECTION_FILES` | 100 000 | [project-db.service.ts](../src/core/project/db/project-db.service.ts) | File ids per collection snapshot on load. |
+| `MAX_FOLDERS` | 1 000 | [project-db.service.ts](../src/core/project/db/project-db.service.ts) | Folder count bound on load. |
+| Folder name max length | 200 | [folder-name.ts](../src/core/project/folders/folder-name.ts) | Max folder-name characters. |
 | Status toasts kept | 3 | [status.store.ts](../src/shared/stores/status.store.ts) | Max concurrent toasts. |
 | `SUCCESS_MS` | 3 s | [status.store.ts](../src/shared/stores/status.store.ts) | Activity-message success auto-dismiss. |
 | PWA cache file cap | 4 MB | vite PWA config | Covers ~1.3 MB libraw WASM. |
-| Folder colours | 8 | [sorter.constants.ts](../src/features/sorter/constants/sorter.constants.ts) | `bg-folder-1` … `bg-folder-8` (legacy Tailwind palette classes in old DBs are mapped on load). |
+| `MAX_RECENT` | 30 | [recent-projects.ts](../src/core/project/recent/recent-projects.ts) | Recent projects kept. |
+| Folder colours | 8 | [project.constants.ts](../src/core/project/project.constants.ts) | `bg-folder-1` … `bg-folder-8` (legacy Tailwind palette classes in old DBs are mapped on load). |
+
+---
+
+## 16. AI-agent (MCP) server
+
+NATA ships an optional [MCP](https://modelcontextprotocol.io) server so an AI agent can sort through the open tab. It is off by default and desktop only (Settings → MCP, switch "Allow AI agents to control NATA"); nothing is uploaded.
+
+- **FR-MCP-1.** The server (`mcp/server.ts`, packed by `bun run build` as `dist/mcp` and served at `/mcp`; run with `npx -y <app address>/mcp`) needs Node 24+ and declares `ws` as its one runtime dependency. It reaches the tab over a loopback WebSocket on port `41174` (`NATA_MCP_PORT` to change it); only NATA's own origins (and `NATA_MCP_ORIGINS`) may connect, one tab at a time. The CSP `connect-src` allows exactly `ws://127.0.0.1:41174` and `ws://localhost:41174`.
+- **FR-MCP-2.** Tools: `get_status`, `list_folders`, `list_photos`, `set_marks`, `plan_sort`, `sort_photos`, `set_move_mode`, `create_folder`, `delete_folder`, `undo`; resource `nata://project`; prompts "Sort by rating" and "Separate rejected photos". Calls act through the open tab like the buttons and shortcuts, so the screen updates and Undo works.
+- **FR-MCP-3.** Cut, deleting a sort folder and sorting more than 20 photos at once need the user's confirmation (an MCP elicitation prompt in the agent); if the agent cannot ask, they are refused. A call times out after 120 s (`MCP_CALL_TIMEOUT_MS`).
+- **FR-MCP-4.** Every call is logged in `.nata-sort-mcp-log.jsonl` in the project folder (the last 1 000 lines).
+- **FR-MCP-5.** Without a tab, `list_folders`, `list_photos` and `set_marks` also work on a project folder on disk (`project_path`); marks are written to the shared catalog with the same engine code as the app. Sorting always needs the tab.
 
 ---
 

@@ -1,12 +1,35 @@
-# NATA
+<div align="center">
 
-A fast, **100% client-side** photo & video sorter that runs in the browser. Open
-a local folder, preview each file, and copy/move it into sort sub-folders with
-single-key shortcuts. Nothing is uploaded — all processing happens locally via
-the [File System Access API](https://developer.mozilla.org/en-US/docs/Web/API/File_System_API).
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/svg/nata-horizontal-reversed.svg">
+    <img src="docs/brand/svg/nata-horizontal-color.svg" alt="NATA" width="320">
+  </picture>
+</h1>
 
-> Requires a Chromium-based browser (Chrome / Edge / Opera). The File System
-> Access API is not available in Firefox/Safari.
+**A fast photo & video sorter. In your browser. Nothing leaves your device.**
+
+Open a local folder, preview each file, and copy or move it into sort folders with single-key shortcuts. 100% client-side: no uploads, no cloud, no account.
+
+`v2.10.0` · `React 19` · `TypeScript 7` · `Vite 8` · `Tailwind CSS 4` · `Zustand 5` · `File System Access API` · `libraw-wasm` · `PWA`
+
+</div>
+
+---
+
+## Welcome
+
+NATA runs entirely in the browser, on desktop, tablet and phone. It scans the top level of a folder you pick, shows photos (including RAW) and videos in capture order, and sorts them into sub-folders with the keys `1`–`9` or a tap. Copy is the default, nothing is overwritten, and every sort can be undone. Ratings, labels and flags go into a small shared catalog that RONA and KALA read too.
+
+> Requires a Chromium-based browser (Chrome / Edge / Opera). The File System Access API is not available in Firefox or Safari.
+
+### If you're here to…
+
+- **use it:** run it locally ([Getting started](#getting-started)), or install the deployed PWA from the browser's _Install_ / _Add to Home Screen_. It works offline after the first load.
+- **understand it:** read [Architecture](#architecture) and the [docs](#documentation).
+- **contribute:** start with [CONTRIBUTING.md](CONTRIBUTING.md): structure, how to add a feature, testing, and the real pitfalls.
+
+---
 
 ## Features
 
@@ -114,7 +137,7 @@ It needs Node 24 on that computer.
 1. Open NATA, go to **Settings > MCP** and press **Copy config** under **Connect an AI agent**, then paste it into
    your agent's MCP config. The config is generated from the app's own address and runs
    `npx -y <app address>/mcp`, a small launcher that fetches the latest server on each start, so nothing needs
-   installing. This `mcpServers` form works as is in most agents (for example Claude Code in `.mcp.json`, Claude
+   installing (the package's one dependency is `ws`; npx installs it). This `mcpServers` form works as is in most agents (for example Claude Code in `.mcp.json`, Claude
    Desktop, Cursor, Windsurf and Gemini CLI):
 
    ```json
@@ -205,12 +228,13 @@ reloads the project in place when the window comes back and says so; if it has u
 ## Tech stack
 
 React 19 · TypeScript (strict) · Vite · React Router · Tailwind CSS v4 · Zustand · i18next ·
-ExifReader · mediainfo.js · libraw-wasm · vite-plugin-pwa. UI primitives live in
-`src/shared/components/ui`: Dialog, Tooltip, Menu, Checkbox and Switch are built on
+ExifReader · mediainfo.js · libraw-wasm · vite-plugin-pwa. The sorting logic is a headless engine in `src/core`
+(plain TypeScript, no React or DOM; see [Architecture](#architecture)). UI primitives live in
+`src/shared/components/ui`: Dialog, Tooltip, Menu, Select, Tabs, Switch, Radio and Popover are built on
 [Base UI](https://base-ui.com) (`@base-ui/react`), styled to the suite guide in
 [`design-system/`](design-system/README.md); the rest are small in-house components, with no Radix or
-shadcn dependency. Tests: `bun test` + React Testing Library +
-Playwright. Production server: nginx, configured inside the
+shadcn dependency. The toolchain is bun only: `bun test` (happy-dom) + React Testing Library + Playwright,
+`bun check` for types, `bun fmt` for formatting. Production server: nginx, configured inside the
 [`Dockerfile`](Dockerfile) (see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)).
 
 ## Getting started
@@ -222,40 +246,55 @@ bun install
 bun run dev --port 5174      # start the dev server (5174 is NATA's port in the suite and the MCP origin)
 bun run build                # typecheck + production build + MCP package (dist/mcp)
 bun run preview              # preview the production build
-bun run check                # lint + typecheck + architecture + contrast + tokens
+bun run check                # lint + typecheck + architecture + contrast + tokens + test:guards
 bun run lint                 # oxlint (JSDoc, React rules, import boundaries; warnings fail)
 bun run format:check         # bun fmt --check
-bun run typecheck            # bun check (TypeScript project references)
+bun run typecheck            # bun check --no-script -b (4 TypeScript projects: app, node, mcp, core)
 bun run check:architecture   # module boundaries on resolved paths + import cycles
-bun run test                 # bun test (see Testing)
+bun run test                 # bun test --parallel (see Testing)
+bun run test:coverage        # the same tests with coverage, then `bun run check:coverage` (every area 100)
 bun run mcp                  # run the MCP server from source
 ```
 
-`bun run test` runs `bun test` over `src` and `mcp`; Playwright specs run with `bun run test:e2e`.
+`bun run test` runs `bun test --parallel` over `src` and `mcp`; Playwright specs run with `bun run test:e2e`.
 How to propose a change: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Architecture
 
-The code is organized by feature. A feature owns its UI, logic, routes, and
-tests, so you can change or delete it mostly inside its own folder.
+The code has three layers. The **engine** (`src/core`) holds the sorting logic and knows no UI. The **app**
+(`src/app`) connects the engine to the browser. **Features** (`src/features`) are the UI, and a feature owns its
+components, routes and tests, so you can change or delete it mostly inside its own folder.
 
 ```text
 src/
-├── app/        # composition: providers, router + route discovery, layout, error boundary, styles, i18n setup
+├── core/       # the engine: pure TypeScript, no React, DOM or translations. Outside code imports only
+│   │           # its doors: @/core/ports, @/core/project, @/core/media, @/core/session
+│   ├── ports/  # what the engine needs from the platform: FolderPort, KeyValuePort, RecordStorePort,
+│   │           # DecoderPort, Notice/CoreError, configureCore
+│   ├── project/# project database, shared catalog (.creative-suite.json), collections, file operations,
+│   │           # recent projects, name validation, the MCP audit log
+│   ├── media/  # format registry (config/file-formats.ts) and metadata extraction
+│   └── session/# createSession(): the whole sorter session (state, subscribe, actions, events)
+├── app/        # the adapter and composition: providers, router + route discovery, layout, i18n setup,
+│   │           # browser ports (platform/), session wiring (binding/, session/, routes/SessionBound.tsx)
 ├── features/
-│   ├── sorter/ # the sorting workspace (route "/"): controller hook, components, project DB
-│   └── media/  # format registry, metadata extraction, RAW decoding (no routes, public API in index.ts)
-├── shared/     # business-agnostic building blocks: UI primitives, small Zustand stores, the shared
-│               # catalog (.creative-suite.json), read-only RONA/KALA DB readers, cn(), route types
-└── test/       # global test setup and test doubles (in-memory File System Access handles)
+│   ├── sorter/ # the sorting workspace (route "/"): UI components, hooks, MCP bridge client
+│   └── media/  # display formatters (size, date, duration, bitrate); public API in index.ts
+├── shared/     # business-agnostic building blocks: UI primitives, small Zustand stores, cn(), route types
+└── test/       # global test setup (bunfig.toml preload) and test doubles (in-memory File System Access handles)
 mcp/            # the MCP server (Node) and its tests; packaged into dist/mcp by the build
 oxlint/         # custom oxlint rules (plugin.ts)
-scripts/        # build and check scripts (architecture, contrast, tokens, MCP package)
+scripts/        # build and check scripts (architecture, contrast, tokens, coverage, MCP package)
 design-system/  # suite guide copied by the sync script; reference only (see Documentation)
 ```
 
-Each feature uses only the folders it needs (`components/`, `hooks/`, `pages/`,
-`services/`, `types/`, `utils/`, `config/`, `tests/`). It may also have:
+`createSession()` is the one place the sorter's state and actions live. `SorterPage` receives it as a `session`
+prop from `app/routes/SessionBound.tsx`, and the UI reads it through `app/binding/useSessionFacade.ts`. The same
+engine runs outside the browser: `mcp/node-folder.ts` is a `FolderPort` over `node:fs`, so the MCP server without
+a tab (`mcp/disk.ts`) writes the catalog and the audit log with the same code as the app.
+
+Each feature uses only the folders it needs (`components/`, `hooks/`, `pages/`, `services/`, `types/`,
+`utils/`, `constants/`, `tests/`). It may also have:
 
 - **`routes.ts`** declares the feature's pages. It is found automatically, see below.
 - **`index.ts`** is the feature's public API. Only `media` and `sorter` have one,
@@ -266,14 +305,17 @@ Each feature uses only the folders it needs (`components/`, `hooks/`, `pages/`,
 
 | From | May import | Must not import |
 | --- | --- | --- |
-| `app/` | `shared/`, feature routes (via discovery) | feature internals |
-| `features/<name>/` | its own files (relative paths), `shared/`, another feature's `index.ts` (`@/features/<other>`) | `app/`, another feature's internal files |
-| `shared/` | `shared/`, packages | `app/`, `features/` |
+| `core/` | `core/`, packages | everything outside `core/`; React, `zustand` (use `zustand/vanilla`), i18next; DOM globals |
+| `app/` | `core/` doors, `shared/`, feature routes (via discovery), a feature's `index.ts` | feature internals, core internals |
+| `features/<name>/` | its own files (relative paths), `core/` doors, `shared/`, another feature's `index.ts` (`@/features/<other>`) | `app/`, another feature's internal files, core internals |
+| `shared/` | `shared/`, `core/` doors, packages | `app/`, `features/`, core internals |
 
-These rules are enforced in two places:
+A door is `core/<engine>/index.ts`. These rules are enforced in three places:
 
+- **`tsconfig.core.json`** has no DOM lib, so an engine file that names `document` or `window` does not
+  compile.
 - **oxlint** (`no-restricted-imports`, in `.oxlintrc.json`) checks alias imports and gives feedback in
-  the editor. It generates one rule block per folder in `src/features`.
+  the editor. It has one rule block for `core`, `app`, `shared` and each feature.
 - **`bun run check:architecture`** checks the resolved paths, so relative escapes
   like `../other-feature/...` are caught too. It also reports import cycles and
   unresolved imports. Test files may import the internals they test.
@@ -290,6 +332,7 @@ export const routes: FeatureRoute[] = [
     lazy: () => import("./pages/AboutPage").then(m => ({ Component: m.AboutPage })),
     title: "about.title", // i18n key of the document title
     nav: { label: "nav.about", order: 10 } // optional link in the main navigation (i18n key)
+    // optional: screen (routes sharing it stay mounted), session: true (the page gets the open project)
   }
 ]
 ```
@@ -306,6 +349,8 @@ export const routes: FeatureRoute[] = [
   an open project lives at its own URL (its id in the recent list), a refresh reopens it (or asks for
   folder access with one click when the browser dropped it), Back asks before closing it, and an unknown
   id or a bare `/project` goes to `/`.
+- **Session:** a route with `session: true` gets the open project as a `session` prop; the app creates it when the page
+  mounts and disposes it when it unmounts (`SessionBound`). Routes that share a `screen` share one session.
 - **Not supported yet:** nested routes, per-route layouts, and auth guards. Add
   them to `FeatureRoute` when a feature needs them.
 
@@ -324,22 +369,24 @@ routes with no registry to edit. A dev server picks this up on restart.
 
 Delete its folder, then run `bun run typecheck && bun run check:architecture && bun run test`.
 
-- **No dependents:** removing `sorter` needs no other change. It was verified this way,
-  including the build and the remaining tests.
-- **Has dependents:** `sorter` depends on `media`, so deleting `media` fails at
-  `bun check` and `check:architecture` with "unresolved import". It never fails
-  silently at runtime. Each feature README lists its dependencies.
+- **Has dependents:** both features have consumers. `sorter` uses `media`, and the app's Settings imports
+  `ShortcutsList` and `DB_VERSION` from `sorter`, so deleting either fails at `bun check` and
+  `check:architecture` with "unresolved import". It never fails silently at runtime. Each feature README
+  lists its dependencies.
+- **No dependents:** a feature nothing imports (and whose routes nothing links to) can be deleted with no
+  other change.
 
 ## Testing
 
 | Command | Runs |
 | --- | --- |
-| `bun run test` | `bun test`: unit + integration + mcp |
+| `bun run test` | `bun test --parallel` (happy-dom): unit + integration + mcp |
 | `bun run test:unit` | `src/**/tests/unit-test/**/*.test.ts(x)` |
 | `bun run test:integration` | `src/**/tests/integration-test/**/*.test.ts(x)` |
 | `bun run test:mcp` | `mcp/tests/**/*.test.ts` (the MCP server) |
 | `bun run test:e2e` | Playwright on a production build (`src/**/tests/e2e-test/*.spec.ts`, Chromium; `*.webkit.spec.ts` on WebKit iPhone 14) |
-| `bun run test:all` | `bun test`, then Playwright |
+| `bun run test:all` | `bun run test`, then Playwright |
+| `bun run test:coverage` | The same tests with coverage; `bun run check:coverage` fails if any area drops below its baseline (`scripts/coverage-baseline.json`, every area is 100) |
 
 - **Folder picker in E2E:** Playwright can't drive the native folder picker.
   Instead, the E2E suite points `showDirectoryPicker()` at a folder in the
@@ -347,15 +394,17 @@ Delete its folder, then run `bun run typecheck && bun run check:architecture && 
   handles, so copy, move, undo, and the project database run against actual
   files.
 - **Unit and integration tests** use the in-memory handles in
-  `src/test/global-mocks/file-system.ts`.
+  `src/test/global-mocks/file-system.ts`. `bunfig.toml` preloads the shared setup in `src/test/`.
+- **Where tests live:** next to the code they cover (`tests/unit-test/` and friends), in `src/core/**`, `src/app`,
+  `src/features/*` and `src/shared`, plus `mcp/tests/`.
 
 ## Run with Docker
 
 Deployment is a **single container** driven by `docker compose`. A two-stage
 `Dockerfile` builds the app with bun on `oven/bun:1.4.5-alpine` (no Node
 appears), then an unprivileged `nginx` runtime serves the static output. The
-whole nginx config lives in the `Dockerfile` (the repo's only deploy files are
-`Dockerfile` and `docker-compose.yml`): strict CSP + security headers,
+whole nginx config lives in the `Dockerfile` (the deploy files are
+`Dockerfile` and `docker-compose.yml`, plus `firebase.json` for Firebase Hosting): strict CSP + security headers,
 cross-origin isolation, SPA routing, immutable asset caching, and correct
 PWA/WASM MIME types. The final image contains only nginx and the built assets —
 no Node, no toolchain — and it runs as a **non-root** user.
@@ -422,9 +471,8 @@ A full security policy, threat model, and audit report is in
 ## Documentation
 
 Detailed project documentation lives in [`docs/`](docs/). At the root:
-[CONTRIBUTING.md](CONTRIBUTING.md) (how to contribute), [CHANGELOG.md](CHANGELOG.md) (release
-history), and [PRODUCT_KNOWLEDGE.md](PRODUCT_KNOWLEDGE.md) (a full product and code reference, in
-Indonesian).
+[CONTRIBUTING.md](CONTRIBUTING.md) (how to contribute) and [CHANGELOG.md](CHANGELOG.md) (release
+history). The full product and code reference, in Indonesian, is [PRODUCT_KNOWLEDGE.md](docs/PRODUCT_KNOWLEDGE.md).
 
 | Document | Purpose |
 | --- | --- |
