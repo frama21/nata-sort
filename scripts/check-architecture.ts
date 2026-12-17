@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Checks module boundaries on resolved paths (so relative imports can't sneak
 // around the ESLint alias rules) and reports runtime import cycles.
-// Usage: node scripts/check-architecture.ts   (exit 1 on any violation)
+// Usage: bun scripts/check-architecture.ts   (exit 1 on any violation)
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs"
 import { dirname, join, relative, resolve, sep } from "node:path"
 

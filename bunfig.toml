@@ -1,0 +1,40 @@
+# `bun run`: scripts and the tools they start (vite, tsc, playwright, ...) run on bun, not on a Node they would find by shebang.
+[run]
+bun = true
+
+# `bun test`: the Vite-only spellings first, then the shared setup (jest-dom matchers, English catalogue).
+[test]
+preload = ["./src/test/vite-syntax.ts", "./src/test/dom-setup.ts", "./src/test/setup.ts"]
+# Playwright specs share the `.spec` suffix bun test looks for; they run under `playwright test`.
+pathIgnorePatterns = ["e2e/**", "**/e2e-test/**", "design-system/**"]
+# What `bun test --coverage` counts: the app code, not the tests or their helpers; scripts/check-coverage.ts applies the same filter.
+coverageSkipTestFiles = true
+coverageReporter = ["lcov"]
+coveragePathIgnorePatterns = ["**/tests/**", "src/test/**", "**/*.d.ts", "**/index.ts"]
+
+# `bun fmt` (the formatter): the options and the files it leaves alone.
+[fmt]
+semi = false
+printWidth = 115
+singleQuote = false
+arrowParens = "avoid"
+trailingComma = "none"
+endOfLine = "auto"
+tabWidth = 2
+ignorePatterns = [
+  # Dependencies & build output
+  "node_modules/**",
+  "dist/**",
+  "coverage/**",
+  "playwright-report/**",
+  "test-results/**",
+  "bun.lock",
+  # Prose docs (README, CHANGELOG, docs/) are hand-formatted with tables and mermaid diagrams
+  "**/*.md",
+  # Suite design-system guide, copied by the sync script; must stay byte-identical
+  "design-system/**",
+  # Tooling / local state
+  ".claude/**",
+  ".firebase/**",
+  "firebase-debug.log"
+]

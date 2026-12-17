@@ -1,4 +1,9 @@
 {
+  // Nothing is compiled from here; `bun test` reads the alias and JSX mode from this file (the projects below keep their own).
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "paths": { "@/*": ["./src/*"], "@assets/*": ["./assets/*"], "@public/*": ["./public/*"] }
+  },
   "files": [],
   "references": [
     { "path": "./tsconfig.app.json" },

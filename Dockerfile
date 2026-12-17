@@ -5,7 +5,7 @@
 #
 # Two stages, no Node anywhere:
 #   1. build   — oven/bun:1.4.5-alpine compiles the SPA (thrown away).
-#                `--bun` runs every script and tool (`node …`, tsc, vite) on bun.
+#                `--bun` runs every script and tool (`node …`, vite) on bun.
 #   2. runtime — unprivileged nginx serving the static build. The whole nginx
 #                config (security headers, caching, SPA fallback) lives below.
 # ============================================================
@@ -22,7 +22,7 @@ COPY package.json bun.lock ./
 RUN --mount=type=cache,id=bun-cache,target=/root/.bun/install/cache \
     bun install --frozen-lockfile
 
-# Build the production bundle (tsc -b && vite build → /app/dist).
+# Build the production bundle (bun check && vite build → /app/dist).
 COPY . .
 RUN bun run --bun build
 
