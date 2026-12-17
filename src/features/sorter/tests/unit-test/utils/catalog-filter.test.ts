@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from "bun:test"
 
+import { stubGlobal } from "@/test/globals"
+
 import type { PhotoFile } from "../../../types/sorter.types"
 import {
   NO_FILTER,
@@ -68,6 +70,15 @@ describe("saved filter", () => {
     )
     expect(loadFilter("p1")).toEqual(f({ labels: ["red"] }))
     localStorage.setItem("nata.filter.p1", "{bad")
+    expect(loadFilter("p1")).toEqual(NO_FILTER)
+  })
+
+  it("does not fail when the browser blocks storage", () => {
+    const blocked = () => {
+      throw new DOMException("blocked", "SecurityError")
+    }
+    stubGlobal("localStorage", { getItem: blocked, setItem: blocked, removeItem: blocked })
+    expect(() => saveFilter("p1", f({ rating: 2 }))).not.toThrow()
     expect(loadFilter("p1")).toEqual(NO_FILTER)
   })
 })

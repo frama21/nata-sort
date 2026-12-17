@@ -182,3 +182,23 @@ describe("recoverCatalog", () => {
     expect(quarantined(root)).toEqual([])
   })
 })
+
+describe("catalog service: the backup and read errors", () => {
+  it("hasValidBackup is true only for a valid backup", async () => {
+    const root = makeDir()
+    expect(await hasValidBackup(asHandle(root))).toBe(false) // no backup file
+    root.files.set(".creative-suite.json.bak", new File(["{ damaged"], ".creative-suite.json.bak"))
+    expect(await hasValidBackup(asHandle(root))).toBe(false)
+    await updateCatalog(asHandle(root), c => c)
+    await updateCatalog(asHandle(root), c => c) // the second write keeps the first as the backup
+    expect(await hasValidBackup(asHandle(root))).toBe(true)
+  })
+
+  it("readCatalog passes on an error that is not a missing file", async () => {
+    const root = makeDir()
+    root.getFileHandle = async () => {
+      throw new DOMException("denied", "NotAllowedError")
+    }
+    await expect(readCatalog(asHandle(root))).rejects.toThrow("denied")
+  })
+})

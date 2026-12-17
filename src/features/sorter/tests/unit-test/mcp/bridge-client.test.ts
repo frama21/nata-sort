@@ -218,6 +218,134 @@ describe("tab bridge client", () => {
   })
 })
 
+describe("tab bridge client: calls with progress, failures and a refused socket", () => {
+  let root: MemoryDirectoryHandle
+  const statuses: string[] = []
+  const start = (hostOver: object = {}) =>
+    startBridge({
+      port: 41174,
+      // descriptors, not values: a getter that throws must only fire when the call reads it
+      host: () =>
+        Object.defineProperties(Object.create(host), Object.getOwnPropertyDescriptors(hostOver)) as ReturnType<
+          BridgeOptions["host"]
+        >,
+      root: () => root.asHandle(),
+      onStatus: s => statuses.push(s),
+      onConnected: () => {},
+      onDisconnected: () => {}
+    })
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    FakeSocket.all = []
+    statuses.length = 0
+    root = new MemoryDirectoryHandle("Trip")
+    stubGlobal("WebSocket", FakeSocket)
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    unstubAllGlobals()
+  })
+
+  it("reports a sort's progress between 0 and 1 with a message", async () => {
+    start({
+      folders: [{ id: "f1", name: "Good" }],
+      sortPhotosTo: async (
+        _keys: string[],
+        _id: string,
+        _mode: string,
+        onProgress: (d: number, t: number) => void
+      ) => {
+        onProgress(1, 2)
+        onProgress(5, 2) // more than total: clamped
+        onProgress(-1, 2) // negative: clamped
+        onProgress(0, 0) // nothing to do
+        return { ok: 1, failed: 0 }
+      }
+    })
+    const ws = FakeSocket.all[0]
+    ws.open()
+    ws.receive({ type: "call", id: "7", method: "sort_photos", params: { photos: ["a.jpg"], folder: "Good" } })
+    await flush()
+    expect(ws.sent.filter(m => m.type === "progress").map(m => [m.progress, m.message])).toEqual([
+      [0.5, "1 of 2"],
+      [1, "5 of 2"],
+      [0, "-1 of 2"],
+      [1, "0 of 0"]
+    ])
+    expect(ws.sent.find(m => m.id === "7" && m.type === "result")).toMatchObject({
+      ok: true,
+      data: { sorted: 1, failed: 0 }
+    })
+  })
+
+  it("answers an unexpected error as FAILED with its message, or a generic one", async () => {
+    const throwing = (value: unknown) => ({
+      get photos(): never {
+        throw value
+      }
+    })
+    start(throwing(new Error("disk exploded")))
+    const ws = FakeSocket.all[0]
+    ws.open()
+    ws.receive({ type: "call", id: "1", method: "get_status", params: {} })
+    await flush()
+    expect(ws.sent.find(m => m.id === "1")).toMatchObject({
+      ok: false,
+      error: { code: "FAILED", message: "disk exploded" }
+    })
+
+    FakeSocket.all = []
+    start(throwing("just text"))
+    const next = FakeSocket.all[0]
+    next.open()
+    next.receive({ type: "call", id: "2", method: "get_status", params: {} })
+    await flush()
+    expect(next.sent.find(m => m.id === "2")).toMatchObject({
+      ok: false,
+      error: { code: "FAILED", message: "Unknown error" }
+    })
+  })
+
+  it("answers without a log when no project folder is open", async () => {
+    startBridge({
+      port: 41174,
+      host: () => host,
+      root: () => null,
+      onStatus: () => {},
+      onConnected: () => {},
+      onDisconnected: () => {}
+    })
+    const ws = FakeSocket.all[0]
+    ws.open()
+    ws.receive({ type: "call", id: "1", method: "get_status", params: {} })
+    await flush()
+    expect(ws.sent.find(m => m.id === "1")).toMatchObject({ ok: true })
+    expect(root.files.size).toBe(0)
+  })
+
+  it("keeps trying when the browser refuses to open the socket", async () => {
+    let attempts = 0
+    stubGlobal(
+      "WebSocket",
+      class {
+        static OPEN = 1
+        constructor() {
+          attempts++
+          throw new DOMException("blocked by CSP", "SecurityError")
+        }
+      }
+    )
+    const handle = start()
+    expect(statuses).toEqual(["waiting"])
+    await advanceTimers(1100)
+    expect(attempts).toBe(2)
+    handle.stop()
+    await advanceTimers(60_000)
+    expect(attempts).toBe(2)
+  })
+})
+
 describe("audit log", () => {
   it("keeps the last 1,000 lines", async () => {
     const dir = new MemoryDirectoryHandle()
@@ -248,5 +376,8 @@ describe("audit log", () => {
     })
     expect(summarize({ total: 3, photos: [{ name: "a" }], nested: { a: 1 } })).toBe('{"total":3}')
     expect(summarize({ s: "y".repeat(300) }).length).toBe(120)
+    expect(summarize("plain")).toBe("plain")
+    expect(summarize(undefined)).toBe("")
+    expect([compactParams(5), compactParams(null), compactParams(true)]).toEqual([5, null, true])
   })
 })

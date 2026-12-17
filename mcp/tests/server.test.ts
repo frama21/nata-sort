@@ -328,3 +328,137 @@ describe("confirmation", () => {
     ).toMatch(/^INVALID/)
   })
 })
+
+describe("reads through the tab", () => {
+  it("get_status adds the tab's own answer to the bridge state", async () => {
+    handler = () => ({ project: "Trip", photos: 4 })
+    await connectClient()
+    await startTab()
+    expect((await call("get_status")).data).toEqual({
+      tab_connected: true,
+      bridge: { connected: true, app_version: "9.9.9", project: "Trip" },
+      source: "tab",
+      project: "Trip",
+      photos: 4
+    })
+    // the folder name of the open project selects the tab too
+    expect((await call("get_status", { project_path: "/anywhere/Trip" })).data?.source).toBe("tab")
+  })
+
+  it("passes list_photos and set_marks on without the project_path", async () => {
+    handler = () => ({ total: 0 })
+    await connectClient()
+    await startTab()
+    await call("list_photos", { project_path: "/x/Trip", min_rating: 2 })
+    await call("set_marks", { project_path: "/x/Trip", photos: ["a.jpg"], rating: 3 })
+    expect(calls).toEqual([
+      { method: "list_photos", params: { min_rating: 2 } },
+      { method: "set_marks", params: { photos: ["a.jpg"], rating: 3 } }
+    ])
+  })
+
+  it("reads another folder from disk even while a tab is open", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "nata-srv-"))
+    cleanup.push(() => rm(dir, { recursive: true, force: true }))
+    await writeFile(join(dir, "a.jpg"), "aaaa")
+    await connectClient()
+    await startTab()
+    const status = (await call("get_status", { project_path: dir })).data
+    expect(status).toMatchObject({ tab_connected: true, source: "disk", photos: 1, sorted: 0, unsorted: 1 })
+    expect(calls).toEqual([])
+  })
+})
+
+describe("reads from disk", () => {
+  let dir: string
+  beforeEach(async () => {
+    dir = await mkdtemp(join(tmpdir(), "nata-srv-"))
+    cleanup.push(() => rm(dir, { recursive: true, force: true }))
+    await writeFile(join(dir, "a.jpg"), "aaaa")
+    await writeFile(join(dir, "b.jpg"), "bbbb")
+    await writeFile(
+      join(dir, ".nata-sort-db.json"),
+      JSON.stringify({
+        version: "2.0",
+        folders: [
+          { id: "f1", name: "Keep", shortcut: "1", color: "red", createdAt: 1 },
+          { id: "f2", name: "Maybe", shortcut: null, color: "blue", createdAt: 2 }
+        ],
+        sortedPhotos: { "a.jpg": "f1" },
+        moveMode: "copy",
+        currentIndex: 0,
+        operations: [],
+        stats: {},
+        timestamp: 1
+      })
+    )
+  })
+
+  it("get_status counts the project folder", async () => {
+    await connectClient()
+    expect((await call("get_status", { project_path: dir })).data).toMatchObject({
+      tab_connected: false,
+      bridge: { connected: false },
+      source: "disk",
+      photos: 2,
+      sorted: 1,
+      unsorted: 1,
+      folders: 2,
+      move_mode: "copy"
+    })
+  })
+
+  it("list_folders pages the sort folders", async () => {
+    await connectClient()
+    expect((await call("list_folders", { project_path: dir, limit: 1, offset: 1 })).data).toEqual({
+      source: "disk",
+      total: 2,
+      offset: 1,
+      folders: [{ name: "Maybe", photos: 0 }]
+    })
+    expect((await call("list_folders", { project_path: dir })).data?.folders).toEqual([
+      { name: "Keep", photos: 1 },
+      { name: "Maybe", photos: 0 }
+    ])
+  })
+
+  it("filters list_photos by folder, label and flag", async () => {
+    await connectClient()
+    await call("set_marks", { project_path: dir, photos: ["b.jpg"], label: "blue", flag: "reject" })
+    const names = async (args: Record<string, unknown>) => {
+      const { data } = await call("list_photos", { project_path: dir, ...args })
+      return (data!.photos as { name: string }[]).map(p => p.name)
+    }
+    expect(await names({ folder: "keep" })).toEqual(["a.jpg"])
+    expect(await names({ unsorted: true })).toEqual(["b.jpg"])
+    expect(await names({ label: "blue" })).toEqual(["b.jpg"])
+    expect(await names({ flag: "reject" })).toEqual(["b.jpg"])
+    expect(await names({ flag: "none" })).toEqual(["a.jpg"])
+  })
+
+  it("answers NO_PROJECT without a source: a tab with no project, or no tab at all", async () => {
+    await connectClient()
+    expect((await call("list_folders")).error).toMatch(/^NO_TAB/)
+    expect((await call("get_status")).data).toMatchObject({ tab_connected: false, hint: expect.any(String) })
+    await startTab(null)
+    expect((await call("list_folders")).error).toMatch(/^NO_PROJECT/)
+    expect((await call("set_marks", { photos: ["a.jpg"], rating: 1 })).error).toMatch(/^NO_PROJECT/)
+  })
+
+  it("reports a failed audit log but still marks the photos", async () => {
+    await mkdir(join(dir, ".nata-sort-mcp-log.jsonl")) // a folder where the log should be
+    await connectClient()
+    const r = await call("set_marks", { project_path: dir, photos: ["a.jpg"], rating: 2 })
+    expect(r.data).toMatchObject({ updated: 1 })
+  })
+
+  it("exposes the project last read from disk as a resource", async () => {
+    await connectClient()
+    await call("list_photos", { project_path: dir })
+    const res = await client.readResource({ uri: "nata://project" })
+    expect(JSON.parse(String((res.contents[0] as { text: string }).text))).toMatchObject({
+      source: "disk",
+      photos: 2
+    })
+  })
+})

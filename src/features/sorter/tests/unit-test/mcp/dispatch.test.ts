@@ -231,6 +231,53 @@ describe("folders, mode and undo", () => {
   })
 })
 
+describe("hostile parameters and failing actions", () => {
+  it.each([["text"], [5], [null], [["a.jpg"]]])("refuses where = %j", async where => {
+    const message = await fails(run(makeHost(), "plan_sort", { where, folder: "Good" }), "INVALID")
+    expect(message).toBe("where must be an object")
+  })
+
+  it("refuses names that are not text or too long, and a folder name over 200 characters", async () => {
+    const host = makeHost()
+    await fails(run(host, "plan_sort", { photos: [5], folder: "Good" }), "INVALID")
+    await fails(run(host, "plan_sort", { photos: ["a.jpg"], folder: "g".repeat(201) }), "INVALID")
+    await fails(run(host, "plan_sort", { photos: ["a.jpg"], folder: 5 }), "INVALID")
+    await fails(run(host, "plan_sort", { photos: "a.jpg", folder: "Good" }), "INVALID")
+  })
+
+  it("names the first five missing photos and counts the rest", async () => {
+    const photos = ["m1", "m2", "m3", "m4", "m5", "m6", "m7"]
+    const message = await fails(run(makeHost(), "plan_sort", { photos, folder: "Good" }), "NOT_FOUND")
+    expect(message).toBe('No photo named "m1", "m2", "m3", "m4", "m5" and 2 more')
+  })
+
+  it("plans each photo once when a name is repeated", async () => {
+    expect(await run(makeHost(), "plan_sort", { photos: ["b.jpg", "b.jpg"], folder: "Good" })).toMatchObject({
+      matched: 1,
+      will_sort: 1
+    })
+  })
+
+  it("delete_folder is FAILED when NATA could not delete it", async () => {
+    await fails(
+      run(makeHost({ removeFolder: vi.fn(async () => false) }), "delete_folder", { name: "Good" }),
+      "FAILED"
+    )
+  })
+
+  it("reports progress as 1 when there is nothing to count", async () => {
+    const progress = vi.fn()
+    const host = makeHost({
+      sortPhotosTo: vi.fn(async (_keys, _folder, _mode, onProgress) => {
+        onProgress?.(0, 0)
+        return { ok: 1, failed: 0 }
+      })
+    })
+    await runCall(host, "sort_photos", { photos: ["b.jpg"], folder: "Good" }, progress)
+    expect(progress).toHaveBeenCalledWith(1, "0 of 0")
+  })
+})
+
 describe("BUSY", () => {
   it.each<[string, Partial<McpHost>]>([
     ["loading", { isLoading: true }],
