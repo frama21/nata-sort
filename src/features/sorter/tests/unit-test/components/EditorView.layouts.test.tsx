@@ -75,6 +75,20 @@ describe("EditorView: phone", () => {
     expect(fs.setFilter).toHaveBeenCalled()
   })
 
+  it("in the grid shows no marks or folder buttons until photos are selected, then a dock with both", () => {
+    useViewMode.setState({ viewMode: "grid" })
+    const { unmount } = setup({}, 400)
+    expect(document.querySelector("[data-slot=selection-dock]")).toBeNull()
+    unmount() // leaving the editor returns to the single view
+    useViewMode.setState({ viewMode: "grid" })
+    const { fs } = setup({ selectedKeys: new Set(["b.jpg"]) }, 400)
+    const dock = within(document.querySelector<HTMLElement>("[data-slot=selection-dock]")!)
+    fireEvent.click(dock.getByRole("radio", { name: "2 stars" }))
+    expect(fs.applyCatalogAction).toHaveBeenCalledWith({ kind: "rating", value: 2 })
+    fireEvent.click(dock.getByRole("button", { name: "Sort to Keep" }))
+    expect(fs.batchAssignToFolder).toHaveBeenCalledWith("f1")
+  })
+
   it("steps and switches the view from the action bar", () => {
     const { fs } = setup({ currentIndex: 1 }, null)
     const bar = within(screen.getByRole("navigation", { name: "Actions" }))

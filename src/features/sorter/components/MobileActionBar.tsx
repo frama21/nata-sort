@@ -24,29 +24,31 @@ import type { MoveMode, SortFolder } from "@/core/project"
  * Without folders it says so and offers to add one.
  * @returns The row.
  */
-const OneTapSort = ({
+export const OneTapSort = ({
   folders,
   moveMode,
   onSortTo,
   onOpenFolders,
   animation,
-  floating = false
+  inline = false
 }: {
   folders: SortFolder[]
   moveMode: MoveMode
   onSortTo: (folderId: string) => void
   onOpenFolders: () => void
-  animation: string
-  /** The grid's selection: the buttons float over the grid above the bar, with no band behind them. */
-  floating?: boolean
+  animation?: string
+  /** Inside the selection dock (the grid's selection): a plain row, not the fixed band above the bar. */
+  inline?: boolean
 }) => {
   const { t } = useTranslation()
   return (
     <div
       data-slot="one-tap-sort"
       className={cn(
-        "fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-(--z-panel) flex touch-pan-x snap-x snap-mandatory scroll-px-3 items-center gap-2 overflow-x-auto overscroll-x-contain px-3 [scrollbar-width:none] min-[720px]:hidden",
-        floating ? "py-2" : "border-t border-border bg-surface py-1.5",
+        "flex touch-pan-x snap-x snap-mandatory scroll-px-3 items-center gap-2 overflow-x-auto overscroll-x-contain [scrollbar-width:none]",
+        inline
+          ? "py-1.5"
+          : "fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-(--z-panel) border-t border-border bg-surface px-3 py-1.5 min-[720px]:hidden",
         animation
       )}
     >
@@ -65,10 +67,7 @@ const OneTapSort = ({
           <Button
             key={folder.id}
             variant="tonal"
-            className={cn(
-              "h-11 shrink-0 snap-start gap-2 px-3 text-sm",
-              floating && "border border-border bg-surface-raised shadow-e2"
-            )}
+            className="h-11 shrink-0 snap-start gap-2 px-3 text-sm"
             aria-label={t("mobile.sortToAria", { name: folder.name })}
             onClick={() => onSortTo(folder.id)}
           >
@@ -123,19 +122,18 @@ export const MobileActionBar = ({
   const { t } = useTranslation()
   const animation = leaving ? "animate-fade-out" : "animate-slide-in-bottom"
 
-  // The grid is for acting on many photos at once: with nothing selected there are no folder buttons; once photos are
-  // selected they float above the bar, and a tap sorts every selected photo. The single view keeps its one-tap row.
+  // The single view has its one-tap folder row above the bar. The grid has none: its selection has a dock of its own
+  // (SelectionDock, in the canvas) with the marks and the folders, which acts on every selected photo.
   const oneTap =
-    viewMode === "grid" && selectedCount === 0 ? null : (
+    viewMode === "single" ? (
       <OneTapSort
         folders={folders}
         moveMode={moveMode}
         onSortTo={onSortTo}
         onOpenFolders={onOpenFolders}
         animation={animation}
-        floating={viewMode === "grid"}
       />
-    )
+    ) : null
 
   if (selectedCount > 0) {
     return (

@@ -18,7 +18,7 @@ const LABEL_COLORS: LabelColor[] = ["red", "yellow", "green", "blue", "purple"]
  * @param props.marks Rating, label and flag of the photo in view.
  * @param props.writable False while the shared catalog is read-only or damaged: the controls are disabled.
  * @param props.onAction Called with the action to apply (a repeat of the current value clears it).
- * @param props.shown How many photos are in view.
+ * @param props.shown How many photos are in view (optional, with `total` and `onReset`).
  * @param props.total How many photos the folder has.
  * @param props.onReset Called by Reset; shown only while `shown` differs from `total`.
  * @param props.className Extra classes for the row.
@@ -36,9 +36,10 @@ export const MarksBar = ({
   marks: Marks
   writable: boolean
   onAction: (action: CatalogAction) => void
-  shown: number
-  total: number
-  onReset: () => void
+  /** With `total` and `onReset`: while fewer photos are in view than the folder has, the count and Reset show at the end. */
+  shown?: number
+  total?: number
+  onReset?: () => void
   className?: string
 }) => {
   const { t } = useTranslation()
@@ -113,7 +114,9 @@ export const MarksBar = ({
         />
       </Group>
 
-      {shown !== total && <FilterSummary filtering shown={shown} total={total} onReset={onReset} />}
+      {shown !== undefined && total !== undefined && onReset && shown !== total && (
+        <FilterSummary filtering shown={shown} total={total} onReset={onReset} />
+      )}
     </div>
   )
 }

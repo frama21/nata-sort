@@ -16,6 +16,7 @@ import { useMediaQuery } from "@/shared/lib/useMediaQuery"
 import { ContentViewer } from "./ContentViewer"
 import { FilterBar, FilterSummary } from "./FilterBar"
 import { MarksBar } from "./MarksBar"
+import { SelectionDock } from "./SelectionDock"
 import { photoUrl } from "../utils/photo-url.utils"
 import { Filmstrip } from "./Filmstrip"
 import { GridView } from "./GridView"
@@ -114,6 +115,9 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
   const viewPos = visible.indexOf(fs.currentIndex) // -1 when the current photo is out of view
   const noMatch = totalPhotos > 0 && visible.length === 0
   const resetFilter = () => fs.setFilter(NO_FILTER)
+  // The photo that decides a toggle of the selection's marks: the one in view if it is selected, else the first selected.
+  const selectedPhotos = fs.photos.filter(p => fs.selectedKeys.has(p.key))
+  const selectionLead = selectedPhotos.find(p => p.key === baseCurrentPhoto?.key) ?? selectedPhotos[0]
   // Single view: on a phone there is no catalog panel beside the photo, so the row above the strip marks the photo
   // (rating, label, flag). From 720 px up the left panel has those, so nothing repeats them here: only, while a
   // filter set in the grid narrows the view, its count and Reset (the filter itself is the grid's).
@@ -344,6 +348,19 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
                   />
                 )}
               </div>
+              {/* A phone's selection: its marks and folder buttons, acting on every selected photo (the grid has no
+                  folder row of its own until something is selected). */}
+              {!isMid && selectedCount > 0 && (
+                <SelectionDock
+                  marks={(selectionLead && fs.catalogMarks.get(selectionLead.key)) || NO_MARKS}
+                  writable={fs.catalogWritable}
+                  onMark={fs.applyCatalogAction}
+                  folders={fs.folders}
+                  moveMode={fs.moveMode}
+                  onSortTo={folderId => assignToFolder(fs.currentIndex, folderId)}
+                  onOpenFolders={() => setSheet("folders")}
+                />
+              )}
             </>
           )}
           <ShortcutHelp />

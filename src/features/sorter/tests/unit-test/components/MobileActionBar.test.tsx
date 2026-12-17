@@ -99,20 +99,16 @@ describe("MobileActionBar", () => {
     expect(container.querySelector(".animate-fade-out")).not.toBeNull()
   })
 
-  it("in the grid shows no folder buttons until photos are selected", () => {
+  it("in the grid has no folder buttons, with or without a selection: the selection has its own dock", () => {
     setup({ viewMode: "grid" })
     expect(screen.queryByRole("button", { name: "Sort to Keep" })).toBeNull()
     expect(screen.getByRole("navigation", { name: "Actions" })).toBeInTheDocument()
   })
 
-  it("in the grid, with a selection, floats the folder buttons over the grid and sorts the selection from them", async () => {
+  it("with a selection in the grid shows the count, Sort and Cancel only", async () => {
     const { props, user } = setup({ viewMode: "grid", selectedCount: 3 })
     expect(screen.getByText("3 selected")).toBeInTheDocument()
-    const row = document.querySelector("[data-slot=one-tap-sort]")!
-    expect(row.className).not.toContain("bg-surface")
-    expect(row.className).not.toContain("border-t")
-    await user.click(screen.getByRole("button", { name: "Sort to Trash" }))
-    expect(props.onSortTo).toHaveBeenCalledWith("f2")
+    expect(document.querySelector("[data-slot=one-tap-sort]")).toBeNull()
     await user.click(screen.getByRole("button", { name: "Cancel" }))
     expect(props.onClearSelection).toHaveBeenCalledOnce()
   })
