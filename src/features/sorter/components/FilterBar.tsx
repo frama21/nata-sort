@@ -6,10 +6,10 @@ import { useTranslation } from "react-i18next"
 
 import { Button } from "@/shared/components/ui/button"
 import { SwatchRadio } from "@/shared/components/ui/swatch-radio"
-import type { Rating } from "@/shared/lib/catalog"
+import type { Rating } from "@/core/project"
 import { cn } from "@/shared/lib/utils"
 
-import { LABELS, NO_FILTER, isFiltering, type CatalogFilter } from "../utils/catalog-filter.utils"
+import { LABELS, NO_FILTER, isFiltering, type CatalogFilter } from "@/core/session"
 
 // design-system/components/FilterBar ("Isi dan perilaku (NATA grid dan filmstrip)"): one 40 px row of 28 px chips
 // 8 px apart, scrolling sideways on a phone without a scrollbar. Rating, Label and Flag open a menu, "Unsorted" is a

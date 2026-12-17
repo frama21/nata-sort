@@ -4,7 +4,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { afterEach, beforeEach, describe, expect, it } from "bun:test"
 
-import { catalogStatus, type Catalog } from "../../src/shared/lib/catalog/catalog.ts"
+import { catalogStatus, type Catalog } from "../../src/core/project/catalog/catalog.ts"
 import { LOG_FILE, LOG_MAX_LINES, appendAudit, readProject, setMarksOnDisk, validPhotoName } from "../disk.ts"
 
 let dir: string

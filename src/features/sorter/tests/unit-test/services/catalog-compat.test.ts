@@ -3,9 +3,10 @@
 import "@/test/node-env"
 import { describe, expect, it } from "bun:test"
 
-import type { Catalog } from "@/shared/lib/catalog"
+import type { Catalog } from "@/core/project"
 import { CATALOG_FILENAME, updateCatalog } from "../../../services/catalog.service"
-import { writeMarks, NO_MARKS } from "../../../utils/catalog-marks.utils"
+import { NO_MARKS } from "@/core/project"
+import { writeMarks } from "../../../utils/catalog-marks.utils"
 import { syncFolderCollections } from "../../../utils/catalog-collections.utils"
 import { trackMoves } from "../../../utils/catalog-track.utils"
 import type { SortFolder } from "../../../types/sorter.types"

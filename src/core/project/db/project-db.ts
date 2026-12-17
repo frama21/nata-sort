@@ -1,7 +1,7 @@
 // Read-only reader of the other apps' project databases (design-system/lib/project-db-reference.ts, E3-1).
 // It only reads: no write, lock or change of another app's database. Unknown keys are ignored and it never throws.
 // The contract is the design system's fixtures (design-system/lib/project-db-fixtures/cases.json), run by a unit test.
-import type { LabelColor } from "../catalog"
+import type { LabelColor } from "../catalog/catalog"
 
 export type DbApp = "nata" | "rona" | "kala"
 

@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { describe, expect, it } from "bun:test"
 
-import { PROJECT_DB_FILES, readProjectDb, type DbApp, type ProjectDbView } from "@/shared/lib/project-db"
+import { PROJECT_DB_FILES, readProjectDb, type DbApp, type ProjectDbView } from "@/core/project"
 
 // The contract is the design system's fixtures: every case must give the same status and view.
 const DIR = join(process.cwd(), "design-system/lib/project-db-fixtures")

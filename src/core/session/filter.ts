@@ -1,8 +1,8 @@
 // The view filter of design-system/components/FilterBar ("Isi dan perilaku (NATA grid dan filmstrip)"): it only
-// narrows what is shown. The filter is kept per project on this device (localStorage), never in the catalog.
-import type { Flag, LabelColor, Rating } from "@/shared/lib/catalog"
-import type { PhotoFile, SortedMapping } from "../types/sorter.types"
-import { NO_MARKS, type Marks } from "./catalog-marks.utils"
+// narrows what is shown. The filter is kept per project on this device (the key-value port), never in the catalog.
+import type { Flag, LabelColor, Rating } from "../project/catalog/catalog"
+import { NO_MARKS, type Marks } from "../project/catalog/marks"
+import { coreConfig } from "../ports/config"
 
 export interface CatalogFilter {
   /** At least this many stars; 0 is any. */
@@ -54,10 +54,10 @@ export const matchesFilter = (f: CatalogFilter, marks: Marks, sorted: boolean): 
  * @returns Ascending indices.
  */
 export const visibleIndices = (
-  photos: readonly PhotoFile[],
+  photos: readonly { key: string }[],
   f: CatalogFilter,
   marks: ReadonlyMap<string, Marks>,
-  sorted: SortedMapping,
+  sorted: Readonly<Record<string, unknown>>,
   pinned: ReadonlySet<string> = new Set()
 ): number[] => {
   const all = !isFiltering(f)
@@ -87,7 +87,7 @@ const storageKey = (projectId: string) => `nata.filter.${projectId}`
  */
 export const loadFilter = (projectId: string): CatalogFilter => {
   try {
-    const raw: unknown = JSON.parse(localStorage.getItem(storageKey(projectId)) ?? "null")
+    const raw: unknown = JSON.parse(coreConfig().keyValue.getItem(storageKey(projectId)) ?? "null")
     if (typeof raw !== "object" || raw === null) return NO_FILTER
     const r = raw as Record<string, unknown>
     const rating =
@@ -110,8 +110,8 @@ export const loadFilter = (projectId: string): CatalogFilter => {
  */
 export const saveFilter = (projectId: string, f: CatalogFilter) => {
   try {
-    if (isFiltering(f)) localStorage.setItem(storageKey(projectId), JSON.stringify(f))
-    else localStorage.removeItem(storageKey(projectId))
+    if (isFiltering(f)) coreConfig().keyValue.setItem(storageKey(projectId), JSON.stringify(f))
+    else coreConfig().keyValue.removeItem(storageKey(projectId))
   } catch {
     // Storage is blocked: the filter just lasts for this session.
   }

@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "bun:test"
 
 import { FilterBar } from "../../../components/FilterBar"
-import { NO_FILTER, type CatalogFilter } from "../../../utils/catalog-filter.utils"
+import { NO_FILTER, type CatalogFilter } from "@/core/session"
 
 const setup = (filter: CatalogFilter = NO_FILTER, shown = 240, total = 240) => {
   const onChange = vi.fn()

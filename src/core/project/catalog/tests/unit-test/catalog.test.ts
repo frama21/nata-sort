@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { describe, expect, it } from "bun:test"
 
-import { catalogStatus, mergeCatalog, type Catalog, type CatalogStatus } from "@/shared/lib/catalog"
+import { catalogStatus, mergeCatalog, type Catalog, type CatalogStatus } from "@/core/project"
 
 // The contract is the design system's fixture set, read in place (never copied) so it cannot drift.
 const DIR = join(process.cwd(), "design-system/lib/catalog-fixtures")

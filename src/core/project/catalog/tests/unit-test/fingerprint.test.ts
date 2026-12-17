@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { describe, expect, it } from "bun:test"
 
-import { fingerprint, fingerprintOffsets, fullHash } from "@/shared/lib/catalog"
+import { fingerprint, fingerprintOffsets, fullHash } from "@/core/project"
 
 // The contract is the design system's fixture, read in place so it cannot drift.
 const { generator, cases } = JSON.parse(

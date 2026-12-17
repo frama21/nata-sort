@@ -34,8 +34,9 @@ import { Stats } from "./Stats"
 import { StatusBar } from "./StatusBar"
 
 import type { FileSystemHook } from "../hooks/useFileSystem"
-import { NO_FILTER, stepVisible } from "../utils/catalog-filter.utils"
-import { NO_MARKS, catalogShortcut } from "../utils/catalog-marks.utils"
+import { NO_FILTER, stepVisible } from "@/core/session"
+import { NO_MARKS } from "@/core/project"
+import { catalogShortcut } from "../utils/catalog-marks.utils"
 
 interface EditorViewProps {
   fs: FileSystemHook

@@ -8,7 +8,7 @@ import {
   mergeCatalog,
   type Catalog,
   type CatalogStatus
-} from "@/shared/lib/catalog"
+} from "@/core/project"
 
 export const CATALOG_FILENAME = ".creative-suite.json"
 const BACKUP_FILENAME = ".creative-suite.json.bak"

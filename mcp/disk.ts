@@ -7,7 +7,7 @@ import { openAsBlob, readFileSync } from "node:fs"
 import { appendFile, readdir, readFile, realpath, rename, stat, writeFile } from "node:fs/promises"
 import { basename, join, resolve } from "node:path"
 
-import { isSupportedImage } from "../src/features/media/config/file-formats.ts"
+import { isSupportedImage } from "../src/core/media/config/file-formats.ts"
 import {
   CATALOG_SCHEMA_VERSION,
   catalogStatus,
@@ -18,9 +18,9 @@ import {
   type Flag,
   type LabelColor,
   type Rating
-} from "../src/shared/lib/catalog/catalog.ts"
-import { fingerprint } from "../src/shared/lib/catalog/fingerprint.ts"
-import { PROJECT_DB_FILES, readProjectDb } from "../src/shared/lib/project-db/project-db.ts"
+} from "../src/core/project/catalog/catalog.ts"
+import { fingerprint } from "../src/core/project/catalog/fingerprint.ts"
+import { PROJECT_DB_FILES, readProjectDb } from "../src/core/project/db/project-db.ts"
 import { ToolError } from "./errors.ts"
 
 const CATALOG_FILE = ".creative-suite.json"

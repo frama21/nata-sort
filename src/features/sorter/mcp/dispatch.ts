@@ -5,8 +5,8 @@ import type { McpErrorCode } from "../../../../design-system/lib/mcp-bridge"
 import { isModalOpen } from "@/shared/lib/modal"
 import type { FileSystemHook } from "../hooks/useFileSystem"
 import type { MoveMode, PhotoFile } from "../types/sorter.types"
-import { matchesFilter, type CatalogFilter } from "../utils/catalog-filter.utils"
-import { NO_MARKS, type Marks } from "../utils/catalog-marks.utils"
+import { matchesFilter, type CatalogFilter } from "@/core/session"
+import { NO_MARKS, type Marks } from "@/core/project"
 import { validateFolderName } from "../utils/folder-name.utils"
 
 /** The part of the sorter the bridge may use. */

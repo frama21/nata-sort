@@ -1,7 +1,7 @@
 import "@/test/node-env"
 import { describe, expect, it } from "bun:test"
 
-import { catalogStatus, type Catalog } from "@/shared/lib/catalog"
+import { catalogStatus, type Catalog } from "@/core/project"
 import {
   CATALOG_FILENAME,
   hasValidBackup,

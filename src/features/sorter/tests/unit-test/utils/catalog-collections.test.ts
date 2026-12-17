@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test"
 
-import { fingerprint, type Catalog } from "@/shared/lib/catalog"
+import { fingerprint, type Catalog } from "@/core/project"
 import { CATALOG_FILENAME, readCatalog, updateCatalog } from "../../../services/catalog.service"
 import {
   applyCollectionPlan,

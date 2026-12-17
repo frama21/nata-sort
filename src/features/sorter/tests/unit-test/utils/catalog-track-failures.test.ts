@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "bun:test"
 
-import { fingerprint, type Catalog, type CatalogFile } from "@/shared/lib/catalog"
+import { fingerprint, type Catalog, type CatalogFile } from "@/core/project"
 import { readCatalog, updateCatalog } from "../../../services/catalog.service"
 import { reconcileOnOpen, resolveAmbiguity, trackMoves } from "../../../utils/catalog-track.utils"
 import { asHandle, bytes, makeDir, type FakeDir } from "./fake-fs"

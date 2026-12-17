@@ -3,8 +3,7 @@ import ExifReader from "exifreader"
 import i18n from "i18next"
 import mediaInfoFactory from "mediainfo.js"
 
-import type { PhotoMetadata } from "../types/media.types"
-import { getFileFormatInfo } from "../config/file-formats"
+import { getFileFormatInfo, type PhotoMetadata } from "@/core/media"
 import { getRawDimensions } from "./raw-decoder.service"
 
 /**

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "bun:test"
 
-import type { Catalog } from "@/shared/lib/catalog"
+import type { Catalog } from "@/core/project"
 import { readCatalog, updateCatalog } from "../../../services/catalog.service"
 import {
   applyCollectionPlan,

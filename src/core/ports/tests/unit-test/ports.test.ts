@@ -1,8 +1,10 @@
 import "@/test/node-env"
-import { afterEach, describe, expect, it } from "bun:test"
+import { afterEach, beforeEach, describe, expect, it } from "bun:test"
 
 import { CoreError, configureCore, coreConfig, memoryKeyValue, notify, resetCore, type Notice } from "@/core/ports"
 
+// The test preload hands the engine the browser's ports; these tests want the defaults.
+beforeEach(resetCore)
 afterEach(resetCore)
 
 describe("configureCore", () => {

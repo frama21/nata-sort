@@ -3,7 +3,7 @@
 // writes a folder's collection from what is on disk; on open it compares the catalog with the last collection it
 // wrote (kept in its own DB) and, after the user confirms, makes the disk follow what another app changed.
 import { isSupportedImage } from "@/features/media"
-import { fingerprint, fullHash, type Catalog, type CatalogFile } from "@/shared/lib/catalog"
+import { fingerprint, fullHash, type Catalog, type CatalogFile } from "@/core/project"
 import { inOrder, readCatalog, updateCatalog, type CatalogWrite } from "../services/catalog.service"
 import type { MoveMode } from "../types/sorter.types"
 import { validateFolderName } from "./folder-name.utils"

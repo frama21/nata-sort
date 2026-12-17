@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test"
 
-import { matchCatalog, type CatalogFile, type MatchCandidate } from "@/shared/lib/catalog"
+import { matchCatalog, type CatalogFile, type MatchCandidate } from "@/core/project"
 
 const entry = (path: string, fp: string, size = 10): CatalogFile => ({
   path,

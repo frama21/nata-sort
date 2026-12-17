@@ -9,7 +9,7 @@ import {
   type CatalogFile,
   type CatalogStatus,
   type MatchCandidate
-} from "@/shared/lib/catalog"
+} from "@/core/project"
 import { inOrder, readCatalog, updateCatalog, type CatalogWrite } from "../services/catalog.service"
 
 /** One file that moved: its path relative to the project folder before and after, and the file (at its new place). */

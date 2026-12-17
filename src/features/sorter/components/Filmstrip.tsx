@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next"
 import { useVirtualizer } from "@tanstack/react-virtual"
 
 import { Thumbnail } from "./Thumbnail"
-import type { Marks } from "../utils/catalog-marks.utils"
+import type { Marks } from "@/core/project"
 import { ScrollArea } from "@/shared/components/ui/scroll-area"
 import { cn } from "@/shared/lib/utils"
 import { useMediaQuery } from "@/shared/lib/useMediaQuery"

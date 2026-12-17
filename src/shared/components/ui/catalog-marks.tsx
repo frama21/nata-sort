@@ -2,7 +2,7 @@ import { Flag as FlagIcon, X } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { WithTooltip } from "@/shared/components/ui/tooltip"
-import type { Flag, LabelColor, Rating } from "@/shared/lib/catalog"
+import type { Flag, LabelColor, Rating } from "@/core/project"
 import { cn } from "@/shared/lib/utils"
 
 // design-system/components/CatalogMarks and the chips of MediaThumbnail: rating, color label and flag from the

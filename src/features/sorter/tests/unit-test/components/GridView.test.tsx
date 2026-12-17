@@ -5,7 +5,7 @@ import { stubGetter, stubGlobal } from "@/test/globals"
 import { makePhoto } from "@/test/sorter-views-fakes"
 
 import { GridView } from "../../../components/GridView"
-import type { Marks } from "../../../utils/catalog-marks.utils"
+import type { Marks } from "@/core/project"
 
 stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:x", revokeObjectURL: () => {} }))
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test"
 
-import { getFileFormatInfo, isPreviewable, isSupportedImage } from "../../../config/file-formats"
+import { getFileFormatInfo, isPreviewable, isSupportedImage } from "@/core/media"
 
 describe("file format registry", () => {
   it.each(["photo.jpg", "PHOTO.JPG", "clip.mp4", "IMG_0001.CR3", "scan.dng", "logo.svg"])("supports %s", name => {

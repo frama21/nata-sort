@@ -9,7 +9,7 @@ import { useViewMode } from "@/shared/stores/view-mode.store"
 import { EditorView } from "../../../components/EditorView"
 import type { FileSystemHook } from "../../../hooks/useFileSystem"
 import type { SortFolder } from "../../../types/sorter.types"
-import { NO_FILTER } from "../../../utils/catalog-filter.utils"
+import { NO_FILTER } from "@/core/session"
 
 stubGlobal(
   "URL",

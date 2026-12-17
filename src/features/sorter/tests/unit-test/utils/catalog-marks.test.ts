@@ -1,16 +1,10 @@
 import { describe, expect, it } from "bun:test"
 
-import type { Catalog } from "@/shared/lib/catalog"
-import { catalogStatus } from "@/shared/lib/catalog"
+import type { Catalog } from "@/core/project"
+import { catalogStatus } from "@/core/project"
 import { CATALOG_FILENAME, updateCatalog } from "../../../services/catalog.service"
-import {
-  NO_MARKS,
-  applyAction,
-  catalogAction,
-  catalogShortcut,
-  loadMarks,
-  writeMarks
-} from "../../../utils/catalog-marks.utils"
+import { NO_MARKS, applyAction } from "@/core/project"
+import { catalogAction, catalogShortcut, loadMarks, writeMarks } from "../../../utils/catalog-marks.utils"
 import type { SortFolder } from "../../../types/sorter.types"
 import { releaseCatalogShortcuts } from "../../../utils/shortcut.utils"
 import { asHandle, bytes, makeDir } from "./fake-fs"

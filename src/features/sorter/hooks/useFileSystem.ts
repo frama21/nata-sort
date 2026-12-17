@@ -55,15 +55,8 @@ import {
   type CollectionPlan,
   type CollectionSnapshot
 } from "../utils/catalog-collections.utils"
-import {
-  NO_MARKS,
-  applyAction,
-  loadMarks,
-  marksOf,
-  writeMarks,
-  type CatalogAction,
-  type Marks
-} from "../utils/catalog-marks.utils"
+import { NO_MARKS, applyAction, marksOf, type CatalogAction, type Marks } from "@/core/project"
+import { loadMarks, writeMarks } from "../utils/catalog-marks.utils"
 import {
   NO_FILTER,
   isFiltering,
@@ -72,7 +65,7 @@ import {
   stepVisible,
   visibleIndices,
   type CatalogFilter
-} from "../utils/catalog-filter.utils"
+} from "@/core/session"
 import { releaseCatalogShortcuts, validateShortcut } from "../utils/shortcut.utils"
 import {
   FOLDER_COLORS,

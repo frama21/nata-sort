@@ -1,8 +1,8 @@
+import "@/test/node-env"
 import { beforeEach, describe, expect, it } from "bun:test"
 
-import { stubGlobal } from "@/test/globals"
-
-import type { PhotoFile } from "../../../types/sorter.types"
+import { NO_MARKS, type Marks } from "@/core/project"
+import { configureCore, memoryKeyValue, resetCore, type KeyValuePort } from "@/core/ports"
 import {
   NO_FILTER,
   isFiltering,
@@ -12,10 +12,9 @@ import {
   stepVisible,
   visibleIndices,
   type CatalogFilter
-} from "../../../utils/catalog-filter.utils"
-import { NO_MARKS, type Marks } from "../../../utils/catalog-marks.utils"
+} from "@/core/session"
 
-const photos = ["a", "b", "c", "d"].map(k => ({ key: k, name: k }) as PhotoFile)
+const photos = ["a", "b", "c", "d"].map(k => ({ key: k, name: k }))
 const marks = new Map<string, Marks>([
   ["a", { rating: 5, colorLabel: "red", flag: "pick" }],
   ["b", { rating: 2, colorLabel: "green", flag: "reject" }],
@@ -53,31 +52,46 @@ describe("catalog filter", () => {
 })
 
 describe("saved filter", () => {
-  beforeEach(() => localStorage.clear())
+  let store: KeyValuePort & { size: () => number }
+  beforeEach(() => {
+    resetCore()
+    const inner = memoryKeyValue()
+    const keys = new Set<string>()
+    store = {
+      getItem: k => inner.getItem(k),
+      setItem: (k, v) => {
+        keys.add(k)
+        inner.setItem(k, v)
+      },
+      removeItem: k => {
+        keys.delete(k)
+        inner.removeItem(k)
+      },
+      size: () => keys.size
+    }
+    configureCore({ keyValue: store })
+  })
 
   it("is kept per project and gone when no chip is on", () => {
     saveFilter("p1", f({ rating: 4, labels: ["blue"], unsorted: true }))
     expect(loadFilter("p1")).toEqual(f({ rating: 4, labels: ["blue"], unsorted: true }))
     expect(loadFilter("p2")).toEqual(NO_FILTER)
     saveFilter("p1", NO_FILTER)
-    expect(localStorage.length).toBe(0)
+    expect(store.size()).toBe(0)
   })
 
   it("ignores damaged data", () => {
-    localStorage.setItem(
-      "nata.filter.p1",
-      JSON.stringify({ rating: 99, labels: ["x", "red"], flag: "zzz", unsorted: 1 })
-    )
+    store.setItem("nata.filter.p1", JSON.stringify({ rating: 99, labels: ["x", "red"], flag: "zzz", unsorted: 1 }))
     expect(loadFilter("p1")).toEqual(f({ labels: ["red"] }))
-    localStorage.setItem("nata.filter.p1", "{bad")
+    store.setItem("nata.filter.p1", "{bad")
     expect(loadFilter("p1")).toEqual(NO_FILTER)
   })
 
-  it("does not fail when the browser blocks storage", () => {
+  it("does not fail when the platform blocks storage", () => {
     const blocked = () => {
-      throw new DOMException("blocked", "SecurityError")
+      throw new Error("blocked")
     }
-    stubGlobal("localStorage", { getItem: blocked, setItem: blocked, removeItem: blocked })
+    configureCore({ keyValue: { getItem: blocked, setItem: blocked, removeItem: blocked } })
     expect(() => saveFilter("p1", f({ rating: 2 }))).not.toThrow()
     expect(loadFilter("p1")).toEqual(NO_FILTER)
   })

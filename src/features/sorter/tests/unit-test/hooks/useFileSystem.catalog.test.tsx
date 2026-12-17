@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it } from "bun:test"
-import { fingerprint } from "@/shared/lib/catalog"
+import { fingerprint } from "@/core/project"
 import { stubGetter, stubGlobal } from "@/test/globals"
 import { waitUntil } from "@/test/wait"
 import {
@@ -19,7 +19,7 @@ import {
 
 await installHookFakes()
 const { useFileSystem } = await import("../../../hooks/useFileSystem")
-const { NO_FILTER } = await import("../../../utils/catalog-filter.utils")
+const { NO_FILTER } = await import("@/core/session")
 
 const CAT = ".creative-suite.json"
 const BAK = ".creative-suite.json.bak"

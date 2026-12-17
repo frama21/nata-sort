@@ -5,6 +5,7 @@
 export interface KeyValuePort {
   getItem(key: string): string | null
   setItem(key: string, value: string): void
+  removeItem(key: string): void
 }
 
 /**
@@ -17,6 +18,9 @@ export const memoryKeyValue = (): KeyValuePort => {
     getItem: key => items.get(key) ?? null,
     setItem: (key, value) => {
       items.set(key, value)
+    },
+    removeItem: key => {
+      items.delete(key)
     }
   }
 }
