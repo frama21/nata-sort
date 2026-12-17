@@ -13,7 +13,6 @@ import {
 
 import { Button } from "@/shared/components/ui/button"
 import { ActionBar, ActionBarItem } from "@/shared/components/ui/action-bar"
-import { DropdownMenu } from "@/shared/components/ui/dropdown-menu"
 import type { ViewMode } from "@/shared/stores/view-mode.store"
 import { cn } from "@/shared/lib/utils"
 import { FolderDot } from "./FolderDot"
@@ -30,20 +29,24 @@ const OneTapSort = ({
   moveMode,
   onSortTo,
   onOpenFolders,
-  animation
+  animation,
+  floating = false
 }: {
   folders: SortFolder[]
   moveMode: MoveMode
   onSortTo: (folderId: string) => void
   onOpenFolders: () => void
   animation: string
+  /** The grid's selection: the buttons float over the grid above the bar, with no band behind them. */
+  floating?: boolean
 }) => {
   const { t } = useTranslation()
   return (
     <div
       data-slot="one-tap-sort"
       className={cn(
-        "fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-(--z-panel) flex touch-pan-x snap-x snap-mandatory scroll-px-3 items-center gap-2 overflow-x-auto overscroll-x-contain border-t border-border bg-surface px-3 py-1.5 [scrollbar-width:none] min-[720px]:hidden",
+        "fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-(--z-panel) flex touch-pan-x snap-x snap-mandatory scroll-px-3 items-center gap-2 overflow-x-auto overscroll-x-contain px-3 [scrollbar-width:none] min-[720px]:hidden",
+        floating ? "py-2" : "border-t border-border bg-surface py-1.5",
         animation
       )}
     >
@@ -62,7 +65,10 @@ const OneTapSort = ({
           <Button
             key={folder.id}
             variant="tonal"
-            className="h-11 shrink-0 snap-start gap-2 px-3 text-sm"
+            className={cn(
+              "h-11 shrink-0 snap-start gap-2 px-3 text-sm",
+              floating && "border border-border bg-surface-raised shadow-e2"
+            )}
             aria-label={t("mobile.sortToAria", { name: folder.name })}
             onClick={() => onSortTo(folder.id)}
           >
@@ -87,7 +93,6 @@ interface MobileActionBarProps {
   /** Opens the folders sheet, where each folder has its Sort button and the first folder is created. */
   onOpenFolders: () => void
   onToggleView: () => void
-  onAssignFolder: (folderId: string) => void
   /** One-tap sort: the photo being viewed, or the whole selection when something is selected. */
   onSortTo: (folderId: string) => void
   onClearSelection: () => void
@@ -111,7 +116,6 @@ export const MobileActionBar = ({
   onNavigate,
   onOpenFolders,
   onToggleView,
-  onAssignFolder,
   onSortTo,
   onClearSelection,
   leaving = false
@@ -119,18 +123,21 @@ export const MobileActionBar = ({
   const { t } = useTranslation()
   const animation = leaving ? "animate-fade-out" : "animate-slide-in-bottom"
 
-  const oneTap = (
-    <OneTapSort
-      folders={folders}
-      moveMode={moveMode}
-      onSortTo={onSortTo}
-      onOpenFolders={onOpenFolders}
-      animation={animation}
-    />
-  )
+  // The grid is for acting on many photos at once: with nothing selected there are no folder buttons; once photos are
+  // selected they float above the bar, and a tap sorts every selected photo. The single view keeps its one-tap row.
+  const oneTap =
+    viewMode === "grid" && selectedCount === 0 ? null : (
+      <OneTapSort
+        folders={folders}
+        moveMode={moveMode}
+        onSortTo={onSortTo}
+        onOpenFolders={onOpenFolders}
+        animation={animation}
+        floating={viewMode === "grid"}
+      />
+    )
 
   if (selectedCount > 0) {
-    const verb = moveMode === "cut" ? t("batch.verbMove") : t("batch.verbCopy")
     return (
       <>
         {oneTap}
@@ -141,26 +148,8 @@ export const MobileActionBar = ({
           <span className="grid place-items-center text-sm font-medium tabular-nums">
             {t("editor.selectedCount", { count: selectedCount })}
           </span>
-          {folders.length > 0 ? (
-            <DropdownMenu
-              side="top"
-              label={t("batch.toFolder", { verb })}
-              trigger={
-                <ActionBarItem
-                  primary
-                  icon={moveMode === "cut" ? <Scissors /> : <Copy />}
-                  label={t("batch.toFolder", { verb })}
-                />
-              }
-              items={folders.map(folder => ({
-                label: folder.name,
-                icon: <FolderDot color={folder.color} />,
-                onSelect: () => onAssignFolder(folder.id)
-              }))}
-            />
-          ) : (
-            <ActionBarItem primary icon={<FolderOpen />} label={t("mobile.sort")} onClick={onOpenFolders} />
-          )}
+          {/* The same Sort as the bar's: the folders sheet, where the move mode (Copy or Cut) is changed. */}
+          <ActionBarItem primary icon={<FolderOpen />} label={t("mobile.sort")} onClick={onOpenFolders} />
           <ActionBarItem icon={<X />} label={t("batch.cancel")} onClick={onClearSelection} />
         </ActionBar>
       </>

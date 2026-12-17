@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react"
+import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "bun:test"
 
@@ -25,7 +25,6 @@ const setup = (over: Partial<Parameters<typeof MobileActionBar>[0]> = {}) => {
     onNavigate: vi.fn(),
     onOpenFolders: vi.fn(),
     onToggleView: vi.fn(),
-    onAssignFolder: vi.fn(),
     onSortTo: vi.fn(),
     onClearSelection: vi.fn(),
     ...over
@@ -92,7 +91,6 @@ describe("MobileActionBar", () => {
         onNavigate={() => {}}
         onOpenFolders={() => {}}
         onToggleView={() => {}}
-        onAssignFolder={() => {}}
         onSortTo={() => {}}
         onClearSelection={() => {}}
         leaving
@@ -101,25 +99,40 @@ describe("MobileActionBar", () => {
     expect(container.querySelector(".animate-fade-out")).not.toBeNull()
   })
 
-  it("with a selection shows the count, assigns to a folder from the menu and clears", async () => {
-    const { props, user } = setup({ selectedCount: 3 })
+  it("in the grid shows no folder buttons until photos are selected", () => {
+    setup({ viewMode: "grid" })
+    expect(screen.queryByRole("button", { name: "Sort to Keep" })).toBeNull()
+    expect(screen.getByRole("navigation", { name: "Actions" })).toBeInTheDocument()
+  })
+
+  it("in the grid, with a selection, floats the folder buttons over the grid and sorts the selection from them", async () => {
+    const { props, user } = setup({ viewMode: "grid", selectedCount: 3 })
     expect(screen.getByText("3 selected")).toBeInTheDocument()
-    const trigger = screen.getByRole("button", { name: "Copy to folder" })
-    fireEvent.pointerDown(trigger)
-    await user.click(trigger)
-    await user.click(await screen.findByRole("menuitem", { name: "Trash" }))
-    expect(props.onAssignFolder).toHaveBeenCalledWith("f2")
+    const row = document.querySelector("[data-slot=one-tap-sort]")!
+    expect(row.className).not.toContain("bg-surface")
+    expect(row.className).not.toContain("border-t")
+    await user.click(screen.getByRole("button", { name: "Sort to Trash" }))
+    expect(props.onSortTo).toHaveBeenCalledWith("f2")
     await user.click(screen.getByRole("button", { name: "Cancel" }))
     expect(props.onClearSelection).toHaveBeenCalledOnce()
   })
 
-  it("with a selection in cut mode the folder action says Move", () => {
-    setup({ selectedCount: 2, moveMode: "cut" })
-    expect(screen.getByRole("button", { name: "Move to folder" })).toBeInTheDocument()
+  it("keeps the single view's folder row as a band behind its buttons", () => {
+    setup({ viewMode: "single" })
+    const row = document.querySelector("[data-slot=one-tap-sort]")!
+    expect(row.className).toContain("bg-surface")
+    expect(row.className).toContain("border-t")
+  })
+
+  it("with a selection the bar's middle action is Sort, the folders sheet where the move mode changes", async () => {
+    const { props, user } = setup({ viewMode: "grid", selectedCount: 2, moveMode: "cut" })
+    expect(screen.queryByRole("button", { name: /to folder/ })).toBeNull()
+    await user.click(screen.getByRole("button", { name: "Sort" }))
+    expect(props.onOpenFolders).toHaveBeenCalledOnce()
   })
 
   it("with a selection and no folders the main action opens the folders sheet", async () => {
-    const { props, user } = setup({ selectedCount: 2, folders: [] })
+    const { props, user } = setup({ viewMode: "grid", selectedCount: 2, folders: [] })
     await user.click(screen.getByRole("button", { name: "Sort" }))
     expect(props.onOpenFolders).toHaveBeenCalledOnce()
   })

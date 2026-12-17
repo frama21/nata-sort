@@ -427,7 +427,6 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
         onNavigate={fs.navigatePhoto}
         onOpenFolders={() => setSheet(s => (s === "folders" ? null : "folders"))}
         onToggleView={() => setViewMode(viewMode === "grid" ? "single" : "grid")}
-        onAssignFolder={fs.batchAssignToFolder}
         onSortTo={folderId => assignToFolder(fs.currentIndex, folderId)}
         onClearSelection={fs.clearSelection}
         leaving={closing}
