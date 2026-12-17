@@ -18,13 +18,15 @@ interface GridViewProps {
   onSelect: (index: number, mode: "toggle" | "range") => void
 }
 
-/** Columns by viewport width (Tailwind sm, md, lg and xl). */
+/**
+ * Columns by viewport width (design-system MediaThumbnail, NATA grid): few, so every picture is big enough to judge
+ * (about 130 px or more), and all cells the same size.
+ */
 const useColumns = (): number => {
   const xl = useMediaQuery("(min-width: 1280px)")
-  const lg = useMediaQuery("(min-width: 1024px)")
   const md = useMediaQuery("(min-width: 768px)")
   const sm = useMediaQuery("(min-width: 640px)")
-  return xl ? 8 : lg ? 6 : md ? 5 : sm ? 4 : 3
+  return xl ? 5 : md ? 4 : sm ? 3 : 2
 }
 
 /**
@@ -74,10 +76,7 @@ export const GridView = ({
   if (total === 0) return null
 
   return (
-    <ScrollArea
-      viewportRef={viewportRef}
-      className="h-[72dvh] animate-fade-in min-[720px]:h-auto min-[720px]:min-h-0 min-[720px]:flex-1"
-    >
+    <ScrollArea viewportRef={viewportRef} className="min-h-0 flex-1 animate-fade-in">
       <div className="relative w-full" style={{ height: virtualizer.getTotalSize() }}>
         {virtualizer.getVirtualItems().map(row => (
           <div

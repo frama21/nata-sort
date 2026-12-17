@@ -32,7 +32,7 @@ const setup = (over: Partial<Parameters<typeof GridView>[0]> = {}) => {
   return { props, ...render(<GridView {...props} />) }
 }
 
-/** A desktop-wide viewport: 8 columns, so six photos are one row. */
+/** A viewport of the given width, for the column count. */
 const stubWidth = (px: number) =>
   stubGlobal("matchMedia", (query: string) => {
     const min = Number(/min-width: (\d+)px/.exec(query)?.[1] ?? 0)
@@ -56,11 +56,11 @@ describe("GridView", () => {
 
   it("lays the photos out in as many columns as the width allows", () => {
     for (const [px, cols] of [
-      [1400, 8],
-      [1100, 6],
-      [800, 5],
-      [700, 4],
-      [400, 3]
+      [1400, 5],
+      [1100, 4],
+      [800, 4],
+      [700, 3],
+      [400, 2]
     ] as const) {
       stubWidth(px)
       const { container, unmount } = setup({ photos: Array.from({ length: 9 }, (_, i) => makePhoto(`q${i}.jpg`)) })

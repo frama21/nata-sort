@@ -14,7 +14,8 @@ import { useViewMode } from "@/shared/stores/view-mode.store"
 import { useMediaQuery } from "@/shared/lib/useMediaQuery"
 
 import { ContentViewer } from "./ContentViewer"
-import { FilterBar } from "./FilterBar"
+import { FilterBar, FilterSummary } from "./FilterBar"
+import { MarksBar } from "./MarksBar"
 import { photoUrl } from "../utils/photo-url.utils"
 import { Filmstrip } from "./Filmstrip"
 import { GridView } from "./GridView"
@@ -34,7 +35,7 @@ import { Stats } from "./Stats"
 import { StatusBar } from "./StatusBar"
 
 import type { FileSystemHook } from "../types/file-system.types"
-import { NO_FILTER, stepVisible } from "@/core/session"
+import { NO_FILTER, isFiltering, stepVisible } from "@/core/session"
 import { NO_MARKS } from "@/core/project"
 import { catalogShortcut } from "../utils/catalog-marks.utils"
 
@@ -113,15 +114,26 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
   const viewPos = visible.indexOf(fs.currentIndex) // -1 when the current photo is out of view
   const noMatch = totalPhotos > 0 && visible.length === 0
   const resetFilter = () => fs.setFilter(NO_FILTER)
-  const filterBar = (
-    <FilterBar
-      filter={fs.filter}
-      onChange={fs.setFilter}
-      shown={visible.length}
-      total={totalPhotos}
-      className="mt-auto"
-    />
-  )
+  // Single view: on a phone there is no catalog panel beside the photo, so the row above the strip marks the photo
+  // (rating, label, flag). From 720 px up the left panel has those, so nothing repeats them here: only, while a
+  // filter set in the grid narrows the view, its count and Reset (the filter itself is the grid's).
+  const filterBar = isMid
+    ? isFiltering(fs.filter) && (
+        <div className="mt-auto flex min-h-10 shrink-0 items-center">
+          <FilterSummary filtering shown={visible.length} total={totalPhotos} onReset={resetFilter} />
+        </div>
+      )
+    : currentPhoto && (
+        <MarksBar
+          marks={fs.catalogMarks.get(currentPhoto.key) ?? NO_MARKS}
+          writable={fs.catalogWritable}
+          onAction={fs.applyCatalogAction}
+          shown={visible.length}
+          total={totalPhotos}
+          onReset={resetFilter}
+          className="mt-auto"
+        />
+      )
   const noMatchState = (
     <EmptyState
       icon={<SearchX />}
@@ -199,8 +211,9 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
         onUndo={fs.undoLastOperation}
         onJumpUnsorted={fs.jumpToNextUnsorted}
       />
-      {/* NATA gives marks while sorting, so the catalog sits under the folders (design-system MetadataPanel). */}
-      {currentPhoto && (
+      {/* NATA gives marks while sorting, so the catalog sits under the folders (design-system MetadataPanel). On a
+          phone the marks are the icon rows above the strip, so the folders sheet is only the folders. */}
+      {isMid && currentPhoto && (
         <CatalogPanel
           marks={fs.catalogMarks.get(currentPhoto.key) ?? NO_MARKS}
           writable={fs.catalogWritable}
@@ -222,7 +235,9 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
     <div
       inert={closing}
       className={cn(
-        "flex min-h-full flex-col min-[720px]:h-full min-[720px]:min-h-0",
+        // The grid fills the screen on a phone too (no blank band under it); the single view may be taller than it.
+        "flex flex-col min-[720px]:h-full min-[720px]:min-h-0",
+        viewMode === "grid" ? "h-full min-h-0" : "min-h-full",
         closing && "animate-fade-out"
       )}
     >
@@ -232,7 +247,12 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
         onDismiss={fs.dismissCatalogDamage}
       />
       <ExternalChangeBanner show={fs.externalChange} onReload={fs.reloadExternal} onKeep={fs.keepMine} />
-      <div className="relative flex flex-1 flex-col min-[720px]:min-h-0 min-[720px]:flex-row">
+      <div
+        className={cn(
+          "relative flex flex-1 flex-col min-[720px]:min-h-0 min-[720px]:flex-row",
+          viewMode === "grid" && "min-h-0"
+        )}
+      >
         {isMid && (
           <nav
             aria-label={t("folder.title")}
@@ -248,7 +268,8 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
         {/* Canvas: selection controls, progress, viewer / grid, filmstrip */}
         <div
           className={cn(
-            "flex min-w-0 flex-1 flex-col gap-3 bg-canvas p-3 pb-[calc(7rem+env(safe-area-inset-bottom))] min-[720px]:min-h-0 min-[720px]:overflow-y-auto min-[720px]:overscroll-contain min-[720px]:pb-3 animate-rise"
+            "flex min-w-0 flex-1 flex-col gap-3 bg-canvas p-3 pb-[calc(7rem+env(safe-area-inset-bottom))] min-[720px]:min-h-0 min-[720px]:overflow-y-auto min-[720px]:overscroll-contain min-[720px]:pb-3 animate-rise",
+            viewMode === "grid" && "min-h-0"
           )}
         >
           <ProgressBar current={fs.currentIndex} total={totalPhotos} sorted={sortedCount} />
@@ -290,7 +311,7 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
                 total={totalPhotos}
                 className="-my-1"
               />
-              <div className="relative flex min-h-0 flex-col min-[720px]:flex-1">
+              <div className="relative flex min-h-0 flex-1 flex-col">
                 {noMatch ? (
                   noMatchState
                 ) : (
@@ -371,8 +392,9 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
           <Dialog modal={false} open={sheet === "folders"} onOpenChange={open => !open && setSheet(null)}>
             <DialogContent
               side="dock"
-              dialogClassName="bottom-[calc(3.5rem+env(safe-area-inset-bottom))] pb-0"
-              className="h-full content-start gap-0 overflow-y-auto overscroll-contain p-0"
+              // As tall as the folders need, up to the dock's usual share of the screen (it scrolls beyond that).
+              dialogClassName="bottom-[calc(3.5rem+env(safe-area-inset-bottom))] h-auto max-h-[60dvh] pb-0 [@media(max-height:759px)]:h-auto [@media(max-height:759px)]:max-h-[50dvh]"
+              className="content-start gap-0 overflow-y-auto overscroll-contain p-0"
             >
               <DialogHeader className="sr-only">
                 <DialogTitle>{t("folder.title")}</DialogTitle>

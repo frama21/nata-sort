@@ -1,73 +1,22 @@
-import { type ReactNode } from "react"
-import { Menu } from "@base-ui/react/menu"
-import { Popover } from "@base-ui/react/popover"
-import { Check } from "lucide-react"
+import { Flag, FlagOff, Star, X } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/shared/components/ui/button"
 import { SwatchRadio } from "@/shared/components/ui/swatch-radio"
 import type { Rating } from "@/core/project"
 import { cn } from "@/shared/lib/utils"
+import { Group, IconButton } from "./IconGroup"
 
 import { FILTER_LABELS, NO_FILTER, isFiltering, type CatalogFilter } from "@/core/session"
 
-// design-system/components/FilterBar ("Isi dan perilaku (NATA grid dan filmstrip)"): one 40 px row of 28 px chips
-// 8 px apart, scrolling sideways on a phone without a scrollbar. Rating, Label and Flag open a menu, "Unsorted" is a
-// toggle; at the right the result count and, while a chip is on, a text "Reset".
+// design-system/components/FilterBar ("Isi dan perilaku (NATA grid dan filmstrip)"): one 40 px row that wraps to a second
+// line on a phone instead of scrolling. Rating, Label and Flag are rows of icons you tap directly (no menus), "Unsorted" is a
+// chip; at the right the result count and, while a filter is on, a text "Reset".
 
 const CHIP =
-  "focus-ring inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-md border px-2 text-[13px] whitespace-nowrap transition-colors duration-(--dur-fast) ease-(--ease-out) pointer-coarse:h-11"
+  "focus-ring inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-md border px-2 text-[13px] whitespace-nowrap transition-colors duration-(--dur-fast) ease-(--ease-out) pointer-coarse:h-10"
 const chipTone = (on: boolean) =>
   on ? "border-(--accent-strong) bg-accent-soft text-foreground" : "border-border bg-surface text-muted-foreground"
-
-const POPUP =
-  "origin-(--transform-origin) rounded-lg border border-border bg-surface-raised p-1 text-foreground shadow-e1 transition-[opacity,scale] duration-(--dur-base) ease-(--ease-out) outline-none data-ending-style:scale-[calc(1-0.05*var(--motion))] data-ending-style:opacity-0 data-starting-style:scale-[calc(1-0.05*var(--motion))] data-starting-style:opacity-0"
-
-/** A chip that opens a menu of one choice among `options`. */
-const ChoiceChip = ({
-  name,
-  active,
-  shown,
-  value,
-  options,
-  onChange
-}: {
-  /** The chip's name, also the menu's. */
-  name: string
-  active: boolean
-  /** What the chip shows (the name until a choice is made). */
-  shown: ReactNode
-  value: string
-  options: { value: string; label: string }[]
-  onChange: (value: string) => void
-}) => (
-  <Menu.Root>
-    <Menu.Trigger aria-label={name} aria-pressed={active} className={cn(CHIP, chipTone(active))}>
-      {shown}
-    </Menu.Trigger>
-    <Menu.Portal>
-      <Menu.Positioner side="bottom" align="start" sideOffset={4} collisionPadding={8} className="z-(--z-popover)">
-        <Menu.Popup aria-label={name} className={cn(POPUP, "min-w-36")}>
-          <Menu.RadioGroup value={value} onValueChange={v => onChange(String(v))}>
-            {options.map(o => (
-              <Menu.RadioItem
-                key={o.value}
-                value={o.value}
-                closeOnClick
-                className="flex h-8 cursor-default items-center gap-2 rounded-md px-2 text-sm outline-none select-none data-highlighted:bg-surface-hover pointer-coarse:h-11"
-              >
-                <span className="flex-1">{o.label}</span>
-                <Menu.RadioItemIndicator>
-                  <Check aria-hidden className="size-4" />
-                </Menu.RadioItemIndicator>
-              </Menu.RadioItem>
-            ))}
-          </Menu.RadioGroup>
-        </Menu.Popup>
-      </Menu.Positioner>
-    </Menu.Portal>
-  </Menu.Root>
-)
 
 /**
  * The filter row above the grid and the filmstrip. It only narrows the view, so a count of what is in view always
@@ -101,97 +50,68 @@ export const FilterBar = ({
     all: t("filter.all"),
     pick: t("catalog.pick"),
     reject: t("catalog.reject"),
-    none: t("filter.flagNone")
+    none: t("catalog.flagNone")
   }
   return (
     <div
       role="toolbar"
       aria-label={t("filter.aria")}
       data-slot="filter-bar"
-      className={cn(
-        "flex min-h-10 shrink-0 items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
-        className
-      )}
+      className={cn("flex min-h-10 shrink-0 flex-wrap items-center gap-2", className)}
     >
-      <ChoiceChip
-        name={t("catalog.fieldRating")}
-        active={filter.rating > 0}
-        shown={filter.rating > 0 ? t("filter.ratingActive", { count: filter.rating }) : t("catalog.fieldRating")}
-        value={String(filter.rating)}
-        options={[0, 1, 2, 3, 4, 5].map(n => ({
-          value: String(n),
-          label:
-            n === 0 ? t("filter.all") : t(n === 5 ? "filter.ratingExact" : "filter.ratingAtLeast", { count: n })
-        }))}
-        onChange={v => set({ rating: Number(v) as Rating })}
-      />
-
-      <Popover.Root>
-        <Popover.Trigger
-          aria-label={t("catalog.fieldLabel")}
-          aria-pressed={filter.labels.length > 0}
-          className={cn(CHIP, chipTone(filter.labels.length > 0))}
-        >
-          {filter.labels.length > 0 ? (
-            <span
-              className="inline-flex gap-0.5"
-              aria-label={filter.labels.map(l => t(`catalog.color.${l}`)).join(", ")}
-            >
-              {filter.labels.map(l => (
-                <span
-                  key={l}
-                  aria-hidden
-                  // Any custom colour is one chip: its dot is the rainbow ring, not a single colour.
-                  className={cn("size-2.5 rounded-full", l === "custom" && "swatch-rainbow [--ring-w:2px]")}
-                  style={l === "custom" ? undefined : { backgroundColor: `var(--label-${l})` }}
-                />
-              ))}
-            </span>
-          ) : (
-            t("catalog.fieldLabel")
-          )}
-        </Popover.Trigger>
-        <Popover.Portal>
-          <Popover.Positioner
-            side="bottom"
-            align="start"
-            sideOffset={4}
-            collisionPadding={8}
-            className="z-(--z-popover)"
+      {/* At least n stars: tap star n to filter, the same star again to clear. */}
+      <Group name={t("catalog.fieldRating")} role="radiogroup">
+        {[1, 2, 3, 4, 5].map(n => (
+          <IconButton
+            key={n}
+            radio
+            on={filter.rating === n}
+            name={t(n === 5 ? "filter.ratingExact" : "filter.ratingAtLeast", { count: n })}
+            onClick={() => set({ rating: (filter.rating === n ? 0 : n) as Rating })}
           >
-            <Popover.Popup aria-label={t("catalog.fieldLabel")} className={cn(POPUP, "p-3")}>
-              {/* Several colours can be on at once: each circle toggles. */}
-              <div role="group" aria-label={t("catalog.fieldLabel")} className="flex items-center gap-1">
-                {FILTER_LABELS.map(l => {
-                  const on = filter.labels.includes(l)
-                  return (
-                    <SwatchRadio
-                      key={l}
-                      size="md"
-                      selected={on}
-                      aria-label={t(`catalog.color.${l}`)}
-                      onClick={() =>
-                        set({ labels: on ? filter.labels.filter(x => x !== l) : [...filter.labels, l] })
-                      }
-                      custom={l === "custom"}
-                      style={l === "custom" ? undefined : { background: `var(--label-${l})` }}
-                    />
-                  )
-                })}
-              </div>
-            </Popover.Popup>
-          </Popover.Positioner>
-        </Popover.Portal>
-      </Popover.Root>
+            <Star aria-hidden className={cn("size-3.5", n <= filter.rating && "fill-current")} />
+          </IconButton>
+        ))}
+      </Group>
 
-      <ChoiceChip
-        name={flagName}
-        active={filter.flag !== "all"}
-        shown={filter.flag === "all" ? flagName : flagLabel[filter.flag]}
-        value={filter.flag}
-        options={(["all", "pick", "reject", "none"] as const).map(v => ({ value: v, label: flagLabel[v] }))}
-        onChange={v => set({ flag: v as CatalogFilter["flag"] })}
-      />
+      {/* One of No flag, Picked, Rejected (the catalog panel's order); the active one again shows all. */}
+      <Group name={flagName} role="radiogroup">
+        {(
+          [
+            ["none", FlagOff],
+            ["pick", Flag],
+            ["reject", X]
+          ] as const
+        ).map(([value, Icon]) => (
+          <IconButton
+            key={value}
+            radio
+            on={filter.flag === value}
+            name={flagLabel[value]}
+            onClick={() => set({ flag: filter.flag === value ? "all" : value })}
+          >
+            <Icon aria-hidden className="size-3.5" />
+          </IconButton>
+        ))}
+      </Group>
+
+      {/* Several colours can be on at once: each circle toggles. */}
+      <Group name={t("catalog.fieldLabel")} role="group">
+        {FILTER_LABELS.map(l => {
+          const on = filter.labels.includes(l)
+          return (
+            <SwatchRadio
+              key={l}
+              size="sm"
+              selected={on}
+              aria-label={t(`catalog.color.${l}`)}
+              onClick={() => set({ labels: on ? filter.labels.filter(x => x !== l) : [...filter.labels, l] })}
+              custom={l === "custom"}
+              style={l === "custom" ? undefined : { background: `var(--label-${l})` }}
+            />
+          )
+        })}
+      </Group>
 
       <button
         type="button"
@@ -202,16 +122,46 @@ export const FilterBar = ({
         {t("filter.unsorted")}
       </button>
 
-      <span className="ml-auto flex shrink-0 items-center gap-2 pl-2">
-        <span className="text-xs text-muted-foreground tabular-nums" aria-live="polite">
-          {t("filter.count", { shown, total })}
-        </span>
-        {filtering && (
-          <Button variant="text" size="small" onClick={() => onChange(NO_FILTER)}>
-            {t("filter.reset")}
-          </Button>
-        )}
-      </span>
+      <FilterSummary filtering={filtering} shown={shown} total={total} onReset={() => onChange(NO_FILTER)} />
     </div>
+  )
+}
+
+/**
+ * The result count and, while a filter narrows the view, a text "Reset". On a phone the count shows only while a
+ * filter is on, so the chips keep two lines.
+ * @param props The component props.
+ * @param props.filtering Whether a filter is on.
+ * @param props.shown How many photos are in view.
+ * @param props.total How many photos the folder has.
+ * @param props.onReset Called by Reset.
+ * @returns The summary, at the right of its row.
+ */
+export const FilterSummary = ({
+  filtering,
+  shown,
+  total,
+  onReset
+}: {
+  filtering: boolean
+  shown: number
+  total: number
+  onReset: () => void
+}) => {
+  const { t } = useTranslation()
+  return (
+    <span className="ml-auto flex shrink-0 items-center gap-2 pl-2">
+      <span
+        className={cn("text-xs text-muted-foreground tabular-nums", !filtering && "max-[639px]:hidden")}
+        aria-live="polite"
+      >
+        {t("filter.count", { shown, total })}
+      </span>
+      {filtering && (
+        <Button variant="text" size="small" onClick={onReset}>
+          {t("filter.reset")}
+        </Button>
+      )}
+    </span>
   )
 }

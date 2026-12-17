@@ -43,16 +43,21 @@ test.beforeEach(async ({ page }) => {
   await expect(page.getByRole("img", { name: "photo_1.png" })).toBeVisible()
 })
 
+// The filter lives in the grid (rows of icons); the single view only repeats its count and Reset while it is on.
 const bar = (page: import("@playwright/test").Page) => page.getByRole("toolbar", { name: "Filter" })
+const toGrid = (page: import("@playwright/test").Page) => page.getByRole("radio", { name: "Grid" }).click()
+const toSingle = (page: import("@playwright/test").Page) => page.getByRole("radio", { name: "Single" }).click()
 
 test("a rating filter narrows the view: the current photo follows, arrows stay inside, the count shows", async ({
   page
 }) => {
+  await toGrid(page)
   await expect(bar(page)).toContainText("3 of 3")
-  await bar(page).getByRole("button", { name: "Rating" }).click()
-  await page.getByRole("menuitemradio", { name: "3+ stars" }).click()
-
+  await bar(page).getByRole("radio", { name: "3+ stars" }).click()
   await expect(bar(page)).toContainText("1 of 3")
+  await toSingle(page)
+
+  await expect(page.getByText("1 of 3")).toBeVisible()
   await expect(page.getByRole("img", { name: "photo_2.png" })).toBeVisible() // the current photo moved into view
   await page.keyboard.press("ArrowRight")
   await expect(page.getByRole("img", { name: "photo_2.png" })).toBeVisible() // nothing else to go to
@@ -61,13 +66,13 @@ test("a rating filter narrows the view: the current photo follows, arrows stay i
 
   // Clearing its rating takes it out of the filter, but it stays until you move on.
   await page.keyboard.press("Shift+3")
-  await expect(bar(page)).toContainText("1 of 3")
+  await expect(page.getByText("1 of 3")).toBeVisible()
   await expect(page.getByRole("img", { name: "photo_2.png" })).toBeVisible()
 })
 
 test("no match shows the empty state, and Reset brings every photo back", async ({ page }) => {
-  await bar(page).getByRole("button", { name: "Flag" }).click()
-  await page.getByRole("menuitemradio", { name: "Picked" }).click()
+  await toGrid(page)
+  await bar(page).getByRole("radio", { name: "Picked" }).click()
   await expect(page.getByRole("heading", { name: "No photos match" })).toBeVisible()
   await expect(bar(page)).toContainText("0 of 3")
 
@@ -77,20 +82,24 @@ test("no match shows the empty state, and Reset brings every photo back", async 
 })
 
 test("Unsorted follows the sorting, and the grid shows only what is in view", async ({ page }) => {
+  await toGrid(page)
   await bar(page).getByRole("button", { name: "Unsorted" }).click()
+  await toSingle(page)
   await page.keyboard.press("1") // sorts photo_1 into Keep (shortcut 1) and moves on
   await expect(page.getByRole("img", { name: "photo_2.png" })).toBeVisible()
-  await expect(bar(page)).toContainText("2 of 3")
+  await expect(page.getByText("2 of 3")).toBeVisible()
 
-  await page.getByRole("radio", { name: "Grid" }).click()
+  await toGrid(page)
   await expect(bar(page)).toContainText("2 of 3")
   await expect(page.getByRole("button", { name: /photo_1\.png/ })).toHaveCount(0)
 })
 
 test("the filter is kept for the project and gone for another one", async ({ page }) => {
+  await toGrid(page)
   await bar(page).getByRole("button", { name: "Unsorted" }).click()
   await page.getByRole("button", { name: "Close project" }).click()
   await page.getByRole("button", { name: "Open folder" }).click()
   await expect(page.getByRole("button", { name: "Sort to Keep" }).first()).toBeVisible()
+  await toGrid(page)
   await expect(bar(page).getByRole("button", { name: "Unsorted" })).toHaveAttribute("aria-pressed", "true")
 })

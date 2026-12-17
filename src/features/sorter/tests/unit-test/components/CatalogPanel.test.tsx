@@ -49,7 +49,7 @@ describe("CatalogPanel", () => {
 
   it("'None' repeats the current flag to clear it, and the chosen flag itself does nothing", async () => {
     const { onAction, user } = setup({ rating: 0, colorLabel: null, flag: "reject" })
-    await user.click(screen.getByRole("radio", { name: "None" }))
+    await user.click(screen.getByRole("radio", { name: "No flag" }))
     expect(onAction).toHaveBeenCalledWith({ kind: "flag", value: "reject" })
     onAction.mockClear()
     await user.click(screen.getByRole("radio", { name: "Rejected" }))

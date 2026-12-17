@@ -47,7 +47,7 @@ interface ThumbnailProps {
   rawPreviewUrl?: string | null
   /** Rating, label and flag from the shared catalog; no data shows no chips. */
   marks?: Marks
-  /** "sm" for the filmstrip (72 px high, 48 px on phones), "md" for the grid. */
+  /** "sm" for the filmstrip (96 px high, 64 px on phones: NATA's larger items), "md" for the grid (every cell 3:2). */
   size?: "sm" | "md"
   onOpen: (index: number) => void
   /**
@@ -118,7 +118,7 @@ export const Thumbnail = ({
     <div
       className={cn(
         "flex shrink-0 flex-col gap-1",
-        size === "sm" ? "h-18 w-27 max-sm:h-12 max-sm:w-18" : "w-full"
+        size === "sm" ? "h-24 w-36 max-sm:h-16 max-sm:w-24" : "w-full"
       )}
     >
       <div

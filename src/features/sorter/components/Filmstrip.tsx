@@ -24,7 +24,7 @@ interface FilmstripProps {
 /**
  * The strip of thumbnails under the canvas (design-system/components/Filmstrip): it is for moving between
  * photos. A click or tap goes to that photo, and the check button of an item (NATA exception) selects it; the one being viewed has a 2 px accent
- * outline. It is 88 px high (64 px on phones) and as wide as the canvas column (it cancels the column's 12 px
+ * outline. It is 112 px high (80 px on phones: NATA exception, larger items than the suite's 88 and 64) and as wide as the canvas column (it cancels the column's 12 px
  * padding), sits at the bottom of it with a line above only, scrolls sideways, and keeps the current photo centred.
  * The arrow keys move between photos through the viewer's own key handling.
  * @returns The strip.
@@ -43,8 +43,8 @@ export const Filmstrip = ({
 }: FilmstripProps) => {
   const { t } = useTranslation()
   const viewportRef = useRef<HTMLDivElement>(null)
-  // 108 px items (72 px on phones) and an 8 px gap: only the ones near the viewport are in the DOM.
-  const item = useMediaQuery("(min-width: 640px)") ? 108 : 72
+  // 144 px items (96 px on phones) and an 8 px gap: only the ones near the viewport are in the DOM.
+  const item = useMediaQuery("(min-width: 640px)") ? 144 : 96
   // oxlint-disable-next-line react/incompatible-library -- the virtualizer is read inline each render, never memoized
   const virtualizer = useVirtualizer({
     horizontal: true,
@@ -75,7 +75,7 @@ export const Filmstrip = ({
       viewportRef={viewportRef}
       viewportClassName="max-[719px]:[scrollbar-width:none]"
       className={cn(
-        "-mx-3 mt-auto h-22 w-[calc(100%+1.5rem)] touch-pan-x animate-fade-in border-t border-border bg-surface max-sm:h-16 min-[720px]:-mb-3",
+        "-mx-3 mt-auto h-28 w-[calc(100%+1.5rem)] touch-pan-x animate-fade-in border-t border-border bg-surface max-sm:h-20 min-[720px]:-mb-3",
         className
       )}
     >

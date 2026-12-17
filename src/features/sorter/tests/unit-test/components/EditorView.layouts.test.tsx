@@ -59,6 +59,22 @@ describe("EditorView: phone", () => {
     expect(screen.getByRole("navigation", { name: "Actions" })).toBeInTheDocument()
   })
 
+  it("marks the photo in view with icon rows above the strip, since no catalog panel is beside it", () => {
+    const { fs } = setup({}, 400)
+    const bar = within(screen.getByRole("toolbar", { name: "Catalog" }))
+    fireEvent.click(bar.getByRole("radio", { name: "4 stars" }))
+    expect(fs.applyCatalogAction).toHaveBeenCalledWith({ kind: "rating", value: 4 })
+    fireEvent.click(bar.getByRole("radio", { name: "Picked" }))
+    expect(fs.applyCatalogAction).toHaveBeenLastCalledWith({ kind: "flag", value: "pick" })
+    expect(screen.queryByRole("toolbar", { name: "Filter" })).toBeNull()
+  })
+
+  it("shows the filter's count and Reset in the single view while a grid filter narrows it", () => {
+    const { fs } = setup({ visible: [0, 1] }, 400)
+    fireEvent.click(screen.getByRole("button", { name: "Reset" }))
+    expect(fs.setFilter).toHaveBeenCalled()
+  })
+
   it("steps and switches the view from the action bar", () => {
     const { fs } = setup({ currentIndex: 1 }, null)
     const bar = within(screen.getByRole("navigation", { name: "Actions" }))

@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next"
-import { Flag, Star, X } from "lucide-react"
+import { Flag, FlagOff, Star, X } from "lucide-react"
 
 import { CatalogMarks } from "@/shared/components/ui/catalog-marks"
 import { SegmentedControl } from "@/shared/components/ui/segmented-control"
@@ -81,7 +81,15 @@ export const CatalogPanel = ({ marks, writable, onAction }: CatalogPanelProps) =
               onAction({ kind: "flag", value: value === "none" ? (current as "pick" | "reject") : value })
             }}
             options={[
-              { value: "none", label: t("catalog.flagNone") },
+              {
+                value: "none",
+                label: (
+                  <>
+                    <FlagOff aria-hidden className="size-4" />
+                    {t("catalog.flagNone")}
+                  </>
+                )
+              },
               {
                 value: "pick",
                 label: (

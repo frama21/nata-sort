@@ -30,57 +30,71 @@ describe("FilterBar", () => {
     expect(onChange).toHaveBeenCalledWith({ ...NO_FILTER, unsorted: true })
   })
 
-  it("picks a minimum rating from a menu and shows it on the chip", async () => {
+  it("has five stars: tap n for n or more stars, the same star again clears", async () => {
     const onChange = setup()
-    await userEvent.click(screen.getByRole("button", { name: "Rating" }))
-    await userEvent.click(await screen.findByRole("menuitemradio", { name: "3+ stars" }))
+    expect(screen.getAllByRole("radio", { name: /stars$/ })).toHaveLength(5)
+    await userEvent.click(screen.getByRole("radio", { name: "3+ stars" }))
     expect(onChange).toHaveBeenCalledWith({ ...NO_FILTER, rating: 3 })
+    await userEvent.click(screen.getByRole("radio", { name: "5 stars" }))
+    expect(onChange).toHaveBeenLastCalledWith({ ...NO_FILTER, rating: 5 })
   })
 
-  it("shows the active rating as '★ 3+'", () => {
-    setup({ ...NO_FILTER, rating: 3 })
-    expect(screen.getByRole("button", { name: "Rating" })).toHaveTextContent("★ 3+")
+  it("marks the active rating: the stars up to it are filled and only it is checked", async () => {
+    const onChange = setup({ ...NO_FILTER, rating: 3 })
+    expect(screen.getByRole("radio", { name: "3+ stars" })).toHaveAttribute("aria-checked", "true")
+    expect(screen.getByRole("radio", { name: "4+ stars" })).toHaveAttribute("aria-checked", "false")
+    const filled = (name: string) =>
+      screen.getByRole("radio", { name }).querySelector("svg")!.classList.contains("fill-current")
+    expect(filled("2+ stars")).toBe(true)
+    expect(filled("3+ stars")).toBe(true)
+    expect(filled("4+ stars")).toBe(false)
+    await userEvent.click(screen.getByRole("radio", { name: "3+ stars" }))
+    expect(onChange).toHaveBeenCalledWith({ ...NO_FILTER, rating: 0 })
   })
 
-  it("picks a flag from a menu", async () => {
+  it("has No flag, Picked and Rejected as icons, in the catalog panel's order; the active one again shows all", async () => {
     const onChange = setup()
-    await userEvent.click(screen.getByRole("button", { name: "Flag" }))
-    await userEvent.click(await screen.findByRole("menuitemradio", { name: "No flag" }))
-    expect(onChange).toHaveBeenCalledWith({ ...NO_FILTER, flag: "none" })
+    const names = [...screen.getByRole("radiogroup", { name: "Flag" }).querySelectorAll("[role=radio]")].map(r =>
+      r.getAttribute("aria-label")
+    )
+    expect(names).toEqual(["No flag", "Picked", "Rejected"])
+    await userEvent.click(screen.getByRole("radio", { name: "Picked" }))
+    expect(onChange).toHaveBeenLastCalledWith({ ...NO_FILTER, flag: "pick" })
+    await userEvent.click(screen.getByRole("radio", { name: "Rejected" }))
+    expect(onChange).toHaveBeenLastCalledWith({ ...NO_FILTER, flag: "reject" })
+    await userEvent.click(screen.getByRole("radio", { name: "No flag" }))
+    expect(onChange).toHaveBeenLastCalledWith({ ...NO_FILTER, flag: "none" })
   })
 
-  it("lets several labels be chosen", async () => {
+  it("marks the active flag, and clears it when tapped again", async () => {
+    const onChange = setup({ ...NO_FILTER, flag: "reject" })
+    expect(screen.getByRole("radio", { name: "Rejected" })).toHaveAttribute("aria-checked", "true")
+    expect(screen.getByRole("radio", { name: "Picked" })).toHaveAttribute("aria-checked", "false")
+    await userEvent.click(screen.getByRole("radio", { name: "Rejected" }))
+    expect(onChange).toHaveBeenCalledWith(NO_FILTER)
+  })
+
+  it("lets several labels be chosen, each circle toggling", async () => {
     const onChange = setup({ ...NO_FILTER, labels: ["red"] })
-    await userEvent.click(screen.getByRole("button", { name: "Label" }))
-    await userEvent.click(await screen.findByRole("radio", { name: "Green" }))
+    await userEvent.click(screen.getByRole("radio", { name: "Green" }))
     expect(onChange).toHaveBeenCalledWith({ ...NO_FILTER, labels: ["red", "green"] })
     await userEvent.click(screen.getByRole("radio", { name: "Red" }))
     expect(onChange).toHaveBeenLastCalledWith(NO_FILTER)
   })
 
-  it("has a Custom chip after the five presets, for any hex label", async () => {
+  it("has a Custom circle after the five presets, for any hex label", async () => {
     const onChange = setup()
-    await userEvent.click(screen.getByRole("button", { name: "Label" }))
-    const radios = await screen.findAllByRole("radio")
-    expect(radios.map(r => r.getAttribute("aria-label"))).toEqual([
-      "Red",
-      "Yellow",
-      "Green",
-      "Blue",
-      "Purple",
-      "Custom"
-    ])
+    const group = screen.getByRole("group", { name: "Label" })
+    const names = [...group.querySelectorAll("[role=radio]")].map(r => r.getAttribute("aria-label"))
+    expect(names).toEqual(["Red", "Yellow", "Green", "Blue", "Purple", "Custom"])
     await userEvent.click(screen.getByRole("radio", { name: "Custom" }))
     expect(onChange).toHaveBeenCalledWith({ ...NO_FILTER, labels: ["custom"] })
   })
 
-  it("shows the Custom chip on the Label chip as a rainbow dot, not a colour", () => {
-    setup({ ...NO_FILTER, labels: ["red", "custom"] })
-    const chip = screen.getByRole("button", { name: "Label" })
-    expect(chip.querySelector('[aria-label="Red, Custom"]')).not.toBeNull()
-    const dots = [...chip.querySelectorAll("span[aria-hidden]")] as HTMLElement[]
-    expect(dots[0].style.backgroundColor).toBe("var(--label-red)")
-    expect(dots[1].className).toContain("swatch-rainbow")
-    expect(dots[1].style.backgroundColor).toBe("")
+  it("names its three groups", () => {
+    setup()
+    expect(screen.getByRole("radiogroup", { name: "Rating" })).toBeInTheDocument()
+    expect(screen.getByRole("group", { name: "Label" })).toBeInTheDocument()
+    expect(screen.getByRole("radiogroup", { name: "Flag" })).toBeInTheDocument()
   })
 })

@@ -128,7 +128,7 @@ test("the hover loupe magnifies the spot under the cursor, also with empty bands
   await expect(loupe).toBeHidden()
 })
 
-test("on a phone the photo sits in the middle of the space between its header and the filter bar over the filmstrip, at any height", async ({
+test("on a phone the photo sits in the middle of the space between its header and the marks row over the filmstrip, at any height", async ({
   page
 }) => {
   for (const height of [600, 1000]) {
@@ -139,8 +139,8 @@ test("on a phone the photo sits in the middle of the space between its header an
         page.evaluate(() => {
           const img = document.querySelector('main img[alt="photo_001.png"]')!.getBoundingClientRect()
           const head = document.querySelector('main span[title="photo_001.png"]')!.getBoundingClientRect()
-          // The filter bar sits right above the filmstrip, so the photo is centred above it.
-          const strip = document.querySelector('[role="toolbar"][aria-label="Filter"]')!.getBoundingClientRect()
+          // The marks row sits right above the filmstrip, so the photo is centred above it.
+          const strip = document.querySelector('[role="toolbar"][aria-label="Catalog"]')!.getBoundingClientRect()
           return Math.abs(img.top - head.bottom - (strip.top - img.bottom)) <= 24
         })
       )
@@ -151,7 +151,7 @@ test("on a phone the photo sits in the middle of the space between its header an
 test("icon-only controls name themselves in a tooltip, with their shortcut", async ({ page }) => {
   await page.getByRole("radio", { name: "3 stars" }).hover()
   await expect(page.locator('[data-slot="tooltip"]')).toHaveText("3 starsShift 3")
-  await page.getByRole("radio", { name: "Red" }).hover()
+  await page.getByRole("region", { name: "Catalog" }).getByRole("radio", { name: "Red" }).hover()
   await expect(page.locator('[data-slot="tooltip"]')).toHaveText("RedShift 6")
   await page.getByRole("button", { name: "Settings" }).hover()
   await expect(page.locator('[data-slot="tooltip"]')).toHaveText(/^Settings(Ctrl|⌘) ,$/)
