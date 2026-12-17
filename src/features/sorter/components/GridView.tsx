@@ -61,7 +61,7 @@ export const GridView = ({
     },
     gap: 8,
     paddingStart: 12,
-    paddingEnd: 104, // room at the end so the selection bar and a phone's floating marks never cover the last row
+    paddingEnd: 61, // room at the end: as tall as the phone's folder panel, so the last row is never under the selection bar
     overscan: 3
   })
 

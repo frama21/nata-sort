@@ -33,7 +33,7 @@ export const SelectionDock = ({
   onSortTo: (folderId: string) => void
   onOpenFolders: () => void
 }) => (
-  <div data-slot="selection-dock" className="relative -mx-3 shrink-0 animate-slide-in-bottom">
+  <div data-slot="selection-dock" className="relative -mx-3 -mt-3 shrink-0 animate-slide-in-bottom">
     {/* The marks float over the bottom of the grid with no band behind them (only the groups' own boxes, with a
         shadow so they read over any photo); the folder buttons below sit on the dark panel. */}
     <div className="pointer-events-none absolute inset-x-0 bottom-full px-3 pb-2 [&_[role=radiogroup]]:pointer-events-auto [&_[role=group]]:pointer-events-auto [&>div]:min-h-0 [&_[role=radiogroup]]:shadow-e2 [&_[role=group]]:shadow-e2">
