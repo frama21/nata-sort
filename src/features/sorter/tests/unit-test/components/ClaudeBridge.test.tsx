@@ -6,7 +6,7 @@ import { waitUntil } from "@/test/wait"
 import { useMcpStore } from "@/shared/stores/mcp.store"
 import { useStatusStore } from "@/shared/stores/status.store"
 import { ClaudeBridge } from "../../../components/ClaudeBridge"
-import type { FileSystemHook } from "../../../hooks/useFileSystem"
+import type { FileSystemHook } from "../../../types/file-system.types"
 
 class FakeSocket {
   static all: FakeSocket[] = []

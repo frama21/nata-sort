@@ -5,7 +5,7 @@ import { useMcpStore } from "@/shared/stores/mcp.store"
 import { addStatus } from "@/shared/stores/status.store"
 
 import type { BridgeHandle } from "../mcp/bridge.client"
-import type { FileSystemHook } from "../hooks/useFileSystem"
+import type { FileSystemHook } from "../types/file-system.types"
 
 /**
  * The Claude Code bridge (Settings > MCP). Renders nothing. While the switch is off it does nothing at all:

@@ -7,7 +7,7 @@ import { useProjectStore } from "@/shared/stores/project.store"
 import { useViewMode } from "@/shared/stores/view-mode.store"
 
 import { EditorView } from "../../../components/EditorView"
-import type { FileSystemHook } from "../../../hooks/useFileSystem"
+import type { FileSystemHook } from "../../../types/file-system.types"
 import type { SortFolder } from "@/core/project"
 import { NO_FILTER } from "@/core/session"
 

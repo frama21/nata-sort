@@ -1,7 +1,7 @@
 import { create } from "zustand"
 
 import { t } from "i18next"
-import { useSaveStore } from "./save.store"
+import { pendingSaves } from "@/core/project"
 import { addStatus } from "./status.store"
 
 /** Chromium's install prompt event; not in the DOM typings. */
@@ -41,7 +41,7 @@ export const dismissUpdate = () => usePwaStore.setState({ updateDismissed: true 
  * reload has started, so it cannot loop.
  */
 export const applyUpdate = () => {
-  if (reloading || useSaveStore.getState().pending > 0 || !registration?.waiting) return
+  if (reloading || pendingSaves() > 0 || !registration?.waiting) return
   reloading = true
   registration.waiting.postMessage({ type: "SKIP_WAITING" }) // the generated worker listens for this
 }

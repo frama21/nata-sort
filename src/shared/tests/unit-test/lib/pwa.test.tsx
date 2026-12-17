@@ -31,7 +31,7 @@ const load = async () => {
   resetModules()
   return {
     ...(await import("@/shared/stores/pwa.store")),
-    ...(await import("@/shared/stores/save.store")),
+    ...(await import("@/core/project")),
     ...(await import("@/shared/stores/status.store")),
     ...(await import("@/shared/components/feedback/UpdateBanner"))
   }
@@ -127,12 +127,12 @@ describe("applyUpdate", () => {
   })
 
   it("waits while a save is running, then asks the worker to take over once", async () => {
-    const { applyUpdate, useSaveStore } = await withWaitingUpdate()
-    useSaveStore.setState({ pending: 1 })
+    const { applyUpdate, beginSave, resetSaves } = await withWaitingUpdate()
+    beginSave()
     applyUpdate()
     expect(sw.registration.waiting!.postMessage).not.toHaveBeenCalled()
 
-    useSaveStore.setState({ pending: 0 })
+    resetSaves()
     applyUpdate()
     applyUpdate()
     expect(sw.registration.waiting!.postMessage).toHaveBeenCalledTimes(1)
@@ -154,7 +154,7 @@ describe("applyUpdate", () => {
 
 describe("UpdateBanner", () => {
   it("shows once an update is ready, disables Reload while saving, and hides on Later", async () => {
-    const { registerPwa, usePwaStore, useSaveStore, UpdateBanner } = await load()
+    const { registerPwa, usePwaStore, beginSave, resetSaves, UpdateBanner } = await load()
     registerPwa()
     render(<UpdateBanner />)
     expect(screen.queryByRole("button", { name: "Reload" })).toBeNull()
@@ -162,9 +162,9 @@ describe("UpdateBanner", () => {
     act(() => usePwaStore.setState({ updateReady: true }))
     expect(screen.getByRole("button", { name: "Reload" })).toBeEnabled()
 
-    act(() => useSaveStore.setState({ pending: 1 }))
+    act(() => beginSave())
     expect(screen.getByRole("button", { name: "Saving…" })).toBeDisabled()
-    act(() => useSaveStore.setState({ pending: 0 }))
+    act(() => resetSaves())
 
     await userEvent.click(screen.getByRole("button", { name: "Later" }))
     expect(screen.queryByRole("button", { name: "Reload" })).toBeNull()

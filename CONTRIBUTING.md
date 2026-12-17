@@ -36,8 +36,8 @@ These are not style preferences. A change that breaks one is not merged.
 - **Never overwrite user files.** Name new files with `getUniqueFileName`. Copy is the default mode, and
   destructive actions stay undoable.
 - **Project database writes** go through `enqueue` / `writeChain` in
-  `src/features/sorter/services/project-db.service.ts`. The shared catalog `.creative-suite.json` is written only
-  through `src/features/sorter/services/catalog.service.ts`. The operation log and the database never hold file
+  `src/core/project/db/project-db.service.ts`. The shared catalog `.creative-suite.json` is written only
+  through `src/core/project/catalog/catalog.service.ts`. The operation log and the database never hold file
   handles or `File` objects.
 - **Input is hostile.** Validate and bound files, database fields and folder names. No `dangerouslySetInnerHTML`
   on untrusted data. SVG is shown only through `<img>`.

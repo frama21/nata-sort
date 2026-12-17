@@ -16,7 +16,7 @@ import {
 } from "@/test/sorter-hooks-fakes"
 
 await installHookFakes()
-const { useFileSystem } = await import("../../../hooks/useFileSystem")
+const { useSessionFacade } = await import("../../useSessionFacade")
 const { readCatalog } = await import("@/core/project")
 
 let statuses: ReturnType<typeof recordStatuses>
@@ -42,7 +42,7 @@ const setup = async (mode: "copy" | "cut" = "copy", names = ["a.jpg", "b.jpg", "
     dbJson({ moveMode: mode, folders: [folderRow("f1", "Keep", "1"), folderRow("f2", "Other", "2")] })
   )
   stubGlobal("showDirectoryPicker", async () => asDir(dir))
-  const view = renderHook(() => useFileSystem())
+  const view = renderHook(() => useSessionFacade())
   await act(async () => {
     await view.result.current.loadDirectory()
   })
@@ -53,7 +53,7 @@ type View = Awaited<ReturnType<typeof setup>>["view"]
 const assign = (view: View, index: number, folder = "f1") =>
   act(async () => view.result.current.assignPhotoToFolder(index, folder))
 
-describe("useFileSystem: sorting one photo", () => {
+describe("useSessionFacade: sorting one photo", () => {
   it("copies the photo, remembers it, moves on and saves", async () => {
     const vibrate = vi.fn()
     stubGlobal("navigator", Object.assign(Object.create(navigator), { vibrate }))
@@ -169,7 +169,7 @@ describe("useFileSystem: sorting one photo", () => {
     const { view } = await setup()
     await assign(view, 99)
     expect(view.result.current.operations).toEqual([])
-    const closed = renderHook(() => useFileSystem())
+    const closed = renderHook(() => useSessionFacade())
     await act(async () => closed.result.current.assignPhotoToFolder(0, "f1"))
     expect(closed.result.current.operations).toEqual([])
   })
@@ -197,7 +197,7 @@ describe("useFileSystem: sorting one photo", () => {
   })
 })
 
-describe("useFileSystem: sorting many photos", () => {
+describe("useSessionFacade: sorting many photos", () => {
   it("sorts the selection in one batch with one undo step, and clears the selection", async () => {
     const { view } = await setup()
     act(() => {
@@ -267,7 +267,7 @@ describe("useFileSystem: sorting many photos", () => {
   })
 })
 
-describe("useFileSystem: undo", () => {
+describe("useSessionFacade: undo", () => {
   it("removes the copy and forgets the sort", async () => {
     const { dir, keep, view } = await setup()
     await assign(view, 0)
@@ -363,7 +363,7 @@ describe("useFileSystem: undo", () => {
   })
 })
 
-describe("useFileSystem: moving around", () => {
+describe("useSessionFacade: moving around", () => {
   it("steps to the next and previous photo, and stops at the ends", async () => {
     const { view } = await setup()
     act(() => view.result.current.navigatePhoto("prev"))
@@ -396,7 +396,7 @@ describe("useFileSystem: moving around", () => {
     await assign(view, 0)
     act(() => view.result.current.jumpToNextUnsorted())
     expect(view.result.current.currentIndex).toBe(0)
-    const closed = renderHook(() => useFileSystem())
+    const closed = renderHook(() => useSessionFacade())
     act(() => closed.result.current.jumpToNextUnsorted())
     expect(closed.result.current.currentIndex).toBe(0)
     expect(closed.result.current.getCurrentPhoto()).toBeNull()
@@ -419,7 +419,7 @@ describe("useFileSystem: moving around", () => {
     await act(async () => view.result.current.setMoveMode("cut"))
     expect(view.result.current.moveMode).toBe("cut")
     expect((await readDb(dir)).moveMode).toBe("cut")
-    const closed = renderHook(() => useFileSystem())
+    const closed = renderHook(() => useSessionFacade())
     await act(async () => closed.result.current.setMoveMode("cut"))
     expect(closed.result.current.moveMode).toBe("cut")
   })
@@ -432,7 +432,7 @@ describe("useFileSystem: moving around", () => {
   })
 })
 
-describe("useFileSystem: selecting", () => {
+describe("useSessionFacade: selecting", () => {
   it("toggles single photos and clears the selection", async () => {
     const { view } = await setup()
     act(() => view.result.current.toggleSelect(1))
@@ -485,7 +485,7 @@ describe("useFileSystem: selecting", () => {
   it("selects nothing in a folder without photos", async () => {
     const dir = new FakeDir("Empty")
     stubGlobal("showDirectoryPicker", async () => asDir(dir))
-    const view = renderHook(() => useFileSystem())
+    const view = renderHook(() => useSessionFacade())
     await act(async () => view.result.current.loadDirectory())
     act(() => view.result.current.toggleSelectAll())
     expect(view.result.current.selectedKeys.size).toBe(0)

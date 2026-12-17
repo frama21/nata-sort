@@ -5,13 +5,15 @@ export const routes: FeatureRoute[] = [
     path: "/",
     lazy: () => import("./pages/SorterPage").then(m => ({ Component: m.SorterPage })),
     nav: { label: "nav.sorter", order: 0 },
-    screen: "sorter"
+    screen: "sorter",
+    session: true
   },
   // An open project's own URL: a refresh reopens it (SorterPage). The same screen as "/", so moving
   // between the two keeps the page, and its open session, mounted. A bare "/project" goes to "/".
   {
     path: "/project/:projectId?",
     lazy: () => import("./pages/SorterPage").then(m => ({ Component: m.SorterPage })),
-    screen: "sorter"
+    screen: "sorter",
+    session: true
   }
 ]

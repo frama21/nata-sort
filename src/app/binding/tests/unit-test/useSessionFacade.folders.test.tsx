@@ -17,7 +17,7 @@ import {
 } from "@/test/sorter-hooks-fakes"
 
 await installHookFakes()
-const { useFileSystem } = await import("../../../hooks/useFileSystem")
+const { useSessionFacade } = await import("../../useSessionFacade")
 const { readCatalog } = await import("@/core/project")
 
 let statuses: ReturnType<typeof recordStatuses>
@@ -33,7 +33,7 @@ afterEach(() => {
 
 const openWith = async (dir: FakeDir) => {
   stubGlobal("showDirectoryPicker", async () => asDir(dir))
-  const view = renderHook(() => useFileSystem())
+  const view = renderHook(() => useSessionFacade())
   await act(async () => {
     await view.result.current.loadDirectory()
   })
@@ -43,7 +43,7 @@ const settle = () => act(async () => void (await new Promise(r => setTimeout(r, 
 const add = (view: Awaited<ReturnType<typeof openWith>>, name: string) =>
   act(async () => view.result.current.addFolder(name))
 
-describe("useFileSystem: adding a folder", () => {
+describe("useSessionFacade: adding a folder", () => {
   it("creates the directory, numbers the shortcut and saves it", async () => {
     const dir = makeProject(["a.jpg"])
     const view = await openWith(dir)
@@ -68,7 +68,7 @@ describe("useFileSystem: adding a folder", () => {
   })
 
   it("needs an open project", async () => {
-    const view = renderHook(() => useFileSystem())
+    const view = renderHook(() => useSessionFacade())
     let ok = true
     await act(async () => {
       ok = await view.result.current.addFolder("Keep")
@@ -154,7 +154,7 @@ describe("useFileSystem: adding a folder", () => {
   })
 })
 
-describe("useFileSystem: shortcuts and colours", () => {
+describe("useSessionFacade: shortcuts and colours", () => {
   const withFolder = async () => {
     const dir = makeProject(["a.jpg"])
     dir.addDir("Keep")
@@ -193,7 +193,7 @@ describe("useFileSystem: shortcuts and colours", () => {
     await act(async () => view.result.current.setFolderShortcut("nope", "k"))
     await act(async () => view.result.current.setFolderColor("nope", "bg-folder-2"))
     expect(view.result.current.folders.map(f => f.shortcut)).toEqual(["1", "2"])
-    const closed = renderHook(() => useFileSystem())
+    const closed = renderHook(() => useSessionFacade())
     await act(async () => closed.result.current.setFolderShortcut("f1", "k"))
     await act(async () => closed.result.current.setFolderColor("f1", "bg-folder-2"))
     expect(closed.result.current.folders).toEqual([])
@@ -228,7 +228,7 @@ describe("useFileSystem: shortcuts and colours", () => {
   })
 })
 
-describe("useFileSystem: removing a folder", () => {
+describe("useSessionFacade: removing a folder", () => {
   const withSorted = async (mode: "copy" | "cut") => {
     const dir = makeProject(["a.jpg", "b.jpg"])
     const keep = dir.addDir("Keep")
@@ -308,7 +308,7 @@ describe("useFileSystem: removing a folder", () => {
     await act(async () => void (await view.result.current.removeFolder("f1")))
     expect(view.result.current.error).toBe("Failed to delete folder: Unknown error")
 
-    const closed = renderHook(() => useFileSystem())
+    const closed = renderHook(() => useSessionFacade())
     await act(async () => {
       ok = await closed.result.current.removeFolder("f1")
     })

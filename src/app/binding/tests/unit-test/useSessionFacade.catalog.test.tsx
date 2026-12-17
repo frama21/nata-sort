@@ -18,7 +18,7 @@ import {
 } from "@/test/sorter-hooks-fakes"
 
 await installHookFakes()
-const { useFileSystem } = await import("../../../hooks/useFileSystem")
+const { useSessionFacade } = await import("../../useSessionFacade")
 const { NO_FILTER } = await import("@/core/session")
 
 const CAT = ".creative-suite.json"
@@ -75,7 +75,7 @@ const entry = async (dir: FakeDir, path: string, over: Record<string, unknown> =
 
 const open = async (dir: FakeDir) => {
   stubGlobal("showDirectoryPicker", async () => asDir(dir))
-  const view = renderHook(() => useFileSystem())
+  const view = renderHook(() => useSessionFacade())
   await act(async () => {
     await view.result.current.loadDirectory()
   })
@@ -106,7 +106,7 @@ const comeBack = async () => {
   })
 }
 
-describe("useFileSystem: marks", () => {
+describe("useSessionFacade: marks", () => {
   it("shows the marks of the catalog and changes them with a toggle, writing the catalog", async () => {
     const dir = makeProject(["a.jpg", "b.jpg"])
     dir.addFile(CAT, catalogJson({ files: { id1: await entry(dir, "a.jpg", { rating: 4 }) } }))
@@ -146,7 +146,7 @@ describe("useFileSystem: marks", () => {
   })
 
   it("does nothing without a project, a photo in view, or a writable catalog", async () => {
-    const closed = renderHook(() => useFileSystem())
+    const closed = renderHook(() => useSessionFacade())
     act(() => closed.result.current.applyCatalogAction({ kind: "flag", value: "pick" }))
     expect(closed.result.current.catalogMarks.size).toBe(0)
 
@@ -171,7 +171,7 @@ describe("useFileSystem: marks", () => {
       result = await view.result.current.setMarksOf(["nobody.jpg"], { rating: 1 })
     })
     expect(result).toBe("skipped")
-    const closed = renderHook(() => useFileSystem())
+    const closed = renderHook(() => useSessionFacade())
     await act(async () => {
       result = await closed.result.current.setMarksOf(["a.jpg"], { rating: 1 })
     })
@@ -202,7 +202,7 @@ describe("useFileSystem: marks", () => {
   })
 })
 
-describe("useFileSystem: the filter", () => {
+describe("useSessionFacade: the filter", () => {
   const rated = async () => {
     const dir = makeProject(["a.jpg", "b.jpg", "c.jpg", "d.jpg"])
     dir.addFile(
@@ -283,7 +283,7 @@ describe("useFileSystem: the filter", () => {
   })
 })
 
-describe("useFileSystem: a newer or damaged catalog", () => {
+describe("useSessionFacade: a newer or damaged catalog", () => {
   it("opens a newer catalog read-only, with a note shown once", async () => {
     const dir = makeProject(["a.jpg"])
     dir.addFile(CAT, catalogJson({ schemaVersion: 2, files: {} }))
@@ -338,7 +338,7 @@ describe("useFileSystem: a newer or damaged catalog", () => {
   })
 
   it("has nothing to repair without a project, and nothing to hide without damage", async () => {
-    const view = renderHook(() => useFileSystem())
+    const view = renderHook(() => useSessionFacade())
     await act(async () => view.result.current.recoverCatalog())
     act(() => view.result.current.dismissCatalogDamage())
     expect(view.result.current.catalogDamage).toBeNull()
@@ -366,7 +366,7 @@ describe("useFileSystem: a newer or damaged catalog", () => {
   })
 })
 
-describe("useFileSystem: files that moved outside NATA", () => {
+describe("useSessionFacade: files that moved outside NATA", () => {
   /** `a.jpg` is in the root and in `Keep`; the catalog knows an entry at a path that is gone. */
   const ambiguous = async () => {
     const dir = makeProject(["a.jpg"])
@@ -413,13 +413,13 @@ describe("useFileSystem: files that moved outside NATA", () => {
     }) as never
     await act(async () => view.result.current.resolveCatalogAmbiguity("lost", null))
     expect(statuses.messages()).toContain("Could not update the shared catalog. Your files are fine.")
-    const closed = renderHook(() => useFileSystem())
+    const closed = renderHook(() => useSessionFacade())
     await act(async () => closed.result.current.resolveCatalogAmbiguity("lost", null))
     expect(closed.result.current.catalogAmbiguities).toEqual([])
   })
 })
 
-describe("useFileSystem: the folder collections", () => {
+describe("useSessionFacade: the folder collections", () => {
   const withFolder = async (
     extra: (dir: FakeDir) => Promise<Record<string, unknown>> | Record<string, unknown>
   ) => {
@@ -544,7 +544,7 @@ describe("useFileSystem: the folder collections", () => {
   })
 })
 
-describe("useFileSystem: following another app", () => {
+describe("useSessionFacade: following another app", () => {
   const folderProject = async () => {
     const dir = makeProject(["a.jpg", "b.jpg"])
     dir.addDir("Keep").addFile("c.jpg", "content of c.jpg")
@@ -642,7 +642,7 @@ describe("useFileSystem: following another app", () => {
   })
 
   it("does not look at the catalog before the project is open", async () => {
-    const view = renderHook(() => useFileSystem())
+    const view = renderHook(() => useSessionFacade())
     await comeBack()
     expect(view.result.current.photos).toEqual([])
   })

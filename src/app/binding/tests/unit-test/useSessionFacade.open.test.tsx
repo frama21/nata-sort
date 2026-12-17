@@ -21,7 +21,7 @@ import {
 } from "@/test/sorter-hooks-fakes"
 
 await installHookFakes()
-const { useFileSystem } = await import("../../../hooks/useFileSystem")
+const { useSessionFacade } = await import("../../useSessionFacade")
 
 const DB = DB_FILE
 const project = makeProject
@@ -41,7 +41,7 @@ afterEach(() => {
 /** Renders the hook and opens the folder through the (stubbed) picker. */
 const openWith = async (dir: FakeDir) => {
   stubGlobal("showDirectoryPicker", async () => asDir(dir))
-  const view = renderHook(() => useFileSystem())
+  const view = renderHook(() => useSessionFacade())
   await act(async () => {
     await view.result.current.loadDirectory()
   })
@@ -49,7 +49,7 @@ const openWith = async (dir: FakeDir) => {
 }
 const settle = () => act(async () => void (await new Promise(r => setTimeout(r, 30))))
 
-describe("useFileSystem: opening a folder", () => {
+describe("useSessionFacade: opening a folder", () => {
   it("lists photos oldest first by capture date, caches metadata, and remembers the project", async () => {
     const dir = project(["b.jpg", "a.jpg", "notes.txt", "c.jpg"])
     captureDates["b.jpg"] = "2024:05:01 10:00:00"
@@ -95,7 +95,7 @@ describe("useFileSystem: opening a folder", () => {
   it("explains when the browser has no folder picker", async () => {
     stubGlobal("showDirectoryPicker", undefined)
     delete (window as unknown as Record<string, unknown>).showDirectoryPicker
-    const view = renderHook(() => useFileSystem())
+    const view = renderHook(() => useSessionFacade())
     await act(async () => {
       await view.result.current.loadDirectory()
     })
@@ -108,7 +108,7 @@ describe("useFileSystem: opening a folder", () => {
     stubGlobal("showDirectoryPicker", async () => {
       throw new DOMException("cancelled", "AbortError")
     })
-    const view = renderHook(() => useFileSystem())
+    const view = renderHook(() => useSessionFacade())
     await act(async () => {
       await view.result.current.loadDirectory()
     })
@@ -221,14 +221,14 @@ describe("useFileSystem: opening a folder", () => {
   })
 })
 
-describe("useFileSystem: opening from the recent list or a drop", () => {
+describe("useSessionFacade: opening from the recent list or a drop", () => {
   const recent = (dir: FakeDir, extra: Record<string, unknown> = {}) =>
     recents.set("r1", { id: "r1", name: dir.name, photoCount: 1, updatedAt: 1, handle: dir, ...extra })
 
   it("reopens a recent project whose folder is still granted", async () => {
     const dir = project(["a.jpg"], "Old")
     recent(dir)
-    const view = renderHook(() => useFileSystem())
+    const view = renderHook(() => useSessionFacade())
     await act(async () => {
       await view.result.current.openRecentProject("r1")
     })
@@ -240,7 +240,7 @@ describe("useFileSystem: opening from the recent list or a drop", () => {
     const dir = project(["a.jpg"], "Old")
     dir.permission = "prompt"
     recent(dir)
-    const view = renderHook(() => useFileSystem())
+    const view = renderHook(() => useSessionFacade())
     await act(async () => {
       await view.result.current.openRecentProject("r1")
     })
@@ -252,7 +252,7 @@ describe("useFileSystem: opening from the recent list or a drop", () => {
     dir.permission = "prompt"
     dir.requested = "denied"
     recent(dir)
-    const view = renderHook(() => useFileSystem())
+    const view = renderHook(() => useSessionFacade())
     await act(async () => {
       await view.result.current.openRecentProject("r1")
     })
@@ -261,7 +261,7 @@ describe("useFileSystem: opening from the recent list or a drop", () => {
   })
 
   it("reports a project that is no longer in the list", async () => {
-    const view = renderHook(() => useFileSystem())
+    const view = renderHook(() => useSessionFacade())
     await act(async () => {
       await view.result.current.openRecentProject("nope")
     })
@@ -271,7 +271,7 @@ describe("useFileSystem: opening from the recent list or a drop", () => {
   it("opens a dropped folder, asking for write access when needed", async () => {
     const dir = project(["a.jpg"], "Dropped")
     dir.permission = "prompt"
-    const view = renderHook(() => useFileSystem())
+    const view = renderHook(() => useSessionFacade())
     await act(async () => {
       await view.result.current.openDroppedFolder(Promise.resolve(asDir(dir)))
     })
@@ -281,7 +281,7 @@ describe("useFileSystem: opening from the recent list or a drop", () => {
   it("opens a dropped folder that is already granted without asking", async () => {
     const dir = project(["a.jpg"], "Dropped")
     const ask = vi.spyOn(dir, "requestPermission")
-    const view = renderHook(() => useFileSystem())
+    const view = renderHook(() => useSessionFacade())
     await act(async () => {
       await view.result.current.openDroppedFolder(Promise.resolve(asDir(dir)))
     })
@@ -290,7 +290,7 @@ describe("useFileSystem: opening from the recent list or a drop", () => {
   })
 
   it("refuses a dropped file and a dropped folder that stays locked", async () => {
-    const view = renderHook(() => useFileSystem())
+    const view = renderHook(() => useSessionFacade())
     await act(async () => {
       await view.result.current.openDroppedFolder(Promise.resolve(null))
     })
@@ -312,7 +312,7 @@ describe("useFileSystem: opening from the recent list or a drop", () => {
   })
 })
 
-describe("useFileSystem: closing", () => {
+describe("useSessionFacade: closing", () => {
   it("clears everything and keeps the recent entry up to date", async () => {
     const view = await openWith(project(["a.jpg", "b.jpg"]))
     await settle()
@@ -331,14 +331,14 @@ describe("useFileSystem: closing", () => {
   })
 
   it("closing with no project open does nothing harmful", async () => {
-    const view = renderHook(() => useFileSystem())
+    const view = renderHook(() => useSessionFacade())
     act(() => view.result.current.closeProject())
     expect(view.result.current.photos).toEqual([])
     expect(recents.size).toBe(0)
   })
 })
 
-describe("useFileSystem: lazy metadata", () => {
+describe("useSessionFacade: lazy metadata", () => {
   it("fills in the metadata of the photos around the current one when the scan missed them", async () => {
     const dir = project(["a.jpg", "b.jpg", "c.jpg"])
     let failing = true
@@ -412,7 +412,7 @@ describe("useFileSystem: lazy metadata", () => {
   })
 })
 
-describe("useFileSystem: RAW previews", () => {
+describe("useSessionFacade: RAW previews", () => {
   it("decodes the RAW photo in view and the thumbnails of all RAW photos", async () => {
     const view = await openWith(project(["a.cr2", "b.nef", "c.jpg", "d.arw"]))
     await waitUntil(() => expect(view.result.current.rawThumbUrls.size).toBe(3))

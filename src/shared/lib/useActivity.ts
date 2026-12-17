@@ -2,7 +2,7 @@ import { useMemo } from "react"
 import { useTranslation } from "react-i18next"
 
 import { deriveActivity, type Activity } from "@/shared/lib/activity"
-import { useSaveStore } from "@/shared/stores/save.store"
+import { usePendingSaves } from "@/shared/lib/usePendingSaves"
 import { useStatusStore } from "@/shared/stores/status.store"
 
 /**
@@ -12,6 +12,6 @@ import { useStatusStore } from "@/shared/stores/status.store"
 export const useActivity = (): Activity => {
   const { t } = useTranslation()
   const statuses = useStatusStore(s => s.statuses)
-  const pending = useSaveStore(s => s.pending)
+  const pending = usePendingSaves()
   return useMemo(() => deriveActivity(statuses, pending, t("statusbar.saving")), [statuses, pending, t])
 }

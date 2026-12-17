@@ -248,7 +248,7 @@
 | HEIC/HEIF         | Tidak ada preview. Tampil ikon dan label format ("Preview tidak tersedia"); tetap bisa disortir.                                                           |
 | RAW               | Didekode **hanya untuk foto RAW saat ini**, sesuai permintaan, satu per file. Status: "Mendecode RAW…" / "Ini mungkin memerlukan waktu beberapa detik".      |
 
-**Pipeline RAW** (`raw-decoder.service.ts`):
+**Pipeline RAW** (`raw-decoder.ts`):
 
 1. Pindai byte file untuk penanda JPEG `FF D8 FF` (SOI). Tiap kandidat membentang dari SOI ke SOI berikutnya (atau EOF), maks 40 MB.
 2. Validasi hingga 6 kandidat terbesar dengan `createImageBitmap`; pilih yang **terlebar**; encode ulang ke JPEG dengan sisi terpanjang ≤ 2048 px (kualitas 0,9).
@@ -302,10 +302,10 @@ Mode disimpan di DB dan dipilih lewat tab di `FolderManager`.
 
 - Folder tujuan adalah **sub-folder nyata** yang dibuat di folder akar (`getDirectoryHandle(name, {create:true})`).
 - Nama kosong → "Folder N". Duplikat ditolak tanpa membedakan huruf besar/kecil.
-- **Validasi nama** (`folder-name.utils.ts`) menolak: kosong setelah trim; > 200 karakter; `.` atau `..`; karakter `\ / : * ? " < > |`; karakter kontrol U+0000–U+001F; berakhir titik atau spasi; nama perangkat Windows `CON`, `PRN`, `AUX`, `NUL`, `COM1–9`, `LPT1–9` (dengan atau tanpa ekstensi). Spasi dan tanda hubung boleh.
+- **Validasi nama** (`folder-name.ts`) menolak: kosong setelah trim; > 200 karakter; `.` atau `..`; karakter `\ / : * ? " < > |`; karakter kontrol U+0000–U+001F; berakhir titik atau spasi; nama perangkat Windows `CON`, `PRN`, `AUX`, `NUL`, `COM1–9`, `LPT1–9` (dengan atau tanpa ekstensi). Spasi dan tanda hubung boleh.
 - Pintasan `1`–`9` diberikan otomatis ke 9 folder pertama; folder ke-10 dan seterusnya tanpa pintasan (klik saja). Pintasan **bisa diganti** per folder ke tombol lain (satu karakter, tanpa modifier), kecuali tombol yang dicadangkan (`U`, `P`, `X`, `Space`, panah, `Esc`, `Enter`, `Tab`, `?`) atau yang sudah dipakai folder lain. Nomor otomatis **tidak diatur ulang** setelah penghapusan.
 - 8 warna siklus lewat token `--folder-1`…`--folder-8` (kelas `bg-folder-1`…`bg-folder-8`; yang kedelapan netral/stone, juga dipakai untuk warna tak dikenal). Warna lama `bg-*-500` di DB dipetakan otomatis ke token baru saat dibaca. Warna dan pintasan tiap folder bisa diganti dari popover folder.
-- **Menghapus folder** (`clearSortFolder`, `file-ops.utils.ts`) hanya membersihkan file yang berasal dari NATA: salinan (mode Copy) dihapus, file hasil Cut dikembalikan ke folder akar dengan nama unik; folder dihapus bila kosong, bila ada isi lain (sub-folder, file tak dikenal) folder tetap ada dengan toast info. Tombol hapus membuka dialog konfirmasi dulu (fokus awal pada "Keep folder"); tidak bisa di-undo setelah dikonfirmasi. Pemetaan dan entri undo folder itu ikut dibuang. _(Sebelumnya `removeEntry(..., {recursive:true})` menghapus seluruh isi; OBSOLETE per 2.8.x.)_
+- **Menghapus folder** (`clearSortFolder`, `file-ops.ts`) hanya membersihkan file yang berasal dari NATA: salinan (mode Copy) dihapus, file hasil Cut dikembalikan ke folder akar dengan nama unik; folder dihapus bila kosong, bila ada isi lain (sub-folder, file tak dikenal) folder tetap ada dengan toast info. Tombol hapus membuka dialog konfirmasi dulu (fokus awal pada "Keep folder"); tidak bisa di-undo setelah dikonfirmasi. Pemetaan dan entri undo folder itu ikut dibuang. _(Sebelumnya `removeEntry(..., {recursive:true})` menghapus seluruh isi; OBSOLETE per 2.8.x.)_
 - Saat resume, folder yang tercatat tapi hilang di disk dilewati dengan toast "Folder X tidak ditemukan, dilewati", dan pemetaannya dibuang.
 
 ### 6.11 Multi-select dan batch sort (F14)
@@ -464,25 +464,25 @@ Catatan:
 | Konstanta                           | Nilai           | Arti                                                | Lokasi                                              |
 | ----------------------------------- | --------------- | --------------------------------------------------- | --------------------------------------------------- |
 | `MAX_UNDO`                          | 20              | Kedalaman undo                                      | `sorter/constants/sorter.constants.ts`              |
-| `MAX_OPERATIONS`                    | 50              | Log operasi tersimpan                               | `sorter/services/project-db.service.ts`             |
+| `MAX_OPERATIONS`                    | 50              | Log operasi tersimpan                               | `core/project/db/project-db.service.ts`             |
 | Operasi tampil di UI                | 3               | Kartu log                                           | `OperationLog.tsx`                                  |
 | `MAX_SORTED_ENTRIES`                | 100.000         | Batas pemetaan saat load                            | `project-db.service.ts`                             |
 | `MAX_METADATA_ENTRIES`              | 100.000         | Batas cache metadata saat load                      | `project-db.service.ts`                             |
 | `MAX_FOLDERS`                       | 1.000           | Batas folder di DB                                  | `project-db.service.ts`                             |
 | `DB_VERSION`                        | `"2.0"`         | Versi skema (beda versi = reset)                    | `project-db.service.ts`                             |
-| Panjang nama folder                 | 200             | Karakter                                            | `sorter/utils/folder-name.utils.ts`                 |
-| Folder berpintasan otomatis / warna | 9 / 8           | Warna = token `--folder-1`…`--folder-8`             | `useFileSystem.ts`, `sorter.constants.ts`           |
+| Panjang nama folder                 | 200             | Karakter                                            | `sorter/utils/folder-name.ts`                 |
+| Folder berpintasan otomatis / warna | 9 / 8           | Warna = token `--folder-1`…`--folder-8`             | `useSessionFacade.ts`, `sorter.constants.ts`           |
 | Worker ekstraksi tanggal (`METADATA_CONCURRENCY`) | 8 | Paralel saat scan                                 | `sorter.constants.ts`                               |
-| Worker thumbnail RAW                | 3               | Latar belakang                                      | `useFileSystem.ts`                                  |
+| Worker thumbnail RAW                | 3               | Latar belakang                                      | `useSessionFacade.ts`                                  |
 | Debounce persist metadata (`METADATA_PERSIST_DEBOUNCE_MS`) | 1.500 ms |                                              | `sorter.constants.ts`                               |
-| `MAX_HEADER_BYTES`                  | 2 MB            | Bagian awal gambar yang dibaca EXIF                 | `media/services/metadata.service.ts`                |
-| `MAX_FULL_DECODE_BYTES`             | 80 MB           | Batas dekode penuh libraw                           | `media/services/raw-decoder.service.ts`             |
-| `MAX_CANDIDATE_BYTES`               | 40 MB           | Per kandidat JPEG tertanam                          | `raw-decoder.service.ts`                            |
-| Kandidat JPEG divalidasi            | 6               |                                                     | `raw-decoder.service.ts`                            |
-| `SHARP_PREVIEW_MIN_WIDTH`           | 800 px          | Ambang "tajam"                                      | `raw-decoder.service.ts`                            |
-| `MAX_PREVIEW_DIM`                   | 2048 px         | Sisi terpanjang preview ter-cache                   | `raw-decoder.service.ts`                            |
-| `RAW_THUMB_DIM`                     | 512 px          | Thumbnail filmstrip/grid                            | `raw-decoder.service.ts`                            |
-| `LIBRAW_TIMEOUT_MS`                 | 20.000 ms       | Per langkah libraw                                  | `raw-decoder.service.ts`                            |
+| `MAX_HEADER_BYTES`                  | 2 MB            | Bagian awal gambar yang dibaca EXIF                 | `core/media/metadata.ts`                |
+| `MAX_FULL_DECODE_BYTES`             | 80 MB           | Batas dekode penuh libraw                           | `app/platform/raw-decoder.ts`             |
+| `MAX_CANDIDATE_BYTES`               | 40 MB           | Per kandidat JPEG tertanam                          | `raw-decoder.ts`                            |
+| Kandidat JPEG divalidasi            | 6               |                                                     | `raw-decoder.ts`                            |
+| `SHARP_PREVIEW_MIN_WIDTH`           | 800 px          | Ambang "tajam"                                      | `raw-decoder.ts`                            |
+| `MAX_PREVIEW_DIM`                   | 2048 px         | Sisi terpanjang preview ter-cache                   | `raw-decoder.ts`                            |
+| `RAW_THUMB_DIM`                     | 512 px          | Thumbnail filmstrip/grid                            | `raw-decoder.ts`                            |
+| `LIBRAW_TIMEOUT_MS`                 | 20.000 ms       | Per langkah libraw                                  | `raw-decoder.ts`                            |
 | Retry decode gambar                 | 2               |                                                     | `ContentViewer.tsx`                                 |
 | `PAGE_SIZE` grid                    | 60              | OBSOLETE (2026-12-13): grid kini virtual scroll     | —                                                   |
 | `LOUPE_SIZE` / `LOUPE_ZOOM`         | 176 px / 2,5×   |                                                     | `sorter.constants.ts`                               |
@@ -527,7 +527,7 @@ String UI: `locales/{en,id}.json` di folder yang memakainya (11 folder), didafta
 
 | Rumah state                    | Isi                                                                                                              |
 | ------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
-| Hook `useFileSystem` (±1.970 baris) | `photos`, `currentIndex`, `folders`, `sortedPhotos`, `moveMode`, `operations`, `undoStack`, `rawPreviewUrls`, `metadataByKey`, status loading/error; ref untuk handle folder dan antrean. **Handle tak pernah masuk state ter-persist.** |
+| Hook `useSessionFacade` (±1.580 baris) | `photos`, `currentIndex`, `folders`, `sortedPhotos`, `moveMode`, `operations`, `undoStack`, `rawPreviewUrls`, `metadataByKey`, status loading/error; ref untuk handle folder dan antrean. **Handle tak pernah masuk state ter-persist.** |
 | Zustand `status.store` (+ `save`, `project`, `pwa`, `mcp`, `settings-dialog`, `view-mode`, `shortcut-hints`) | Toast: `{id, type idle/loading/success/error/info, message, icon db/folder/file/save}`; maks 3; `dismissStatus(id)`; duplikat (tipe + pesan sama) menggantikan yang lama |
 | `ThemeProvider` + localStorage | Tema, aksen, kurangi animasi (nilai tersimpan divalidasi; default gelap, aksen NATA)                              |
 | `.nata-sort-db.json`            | State durable per folder                                                                                         |
@@ -555,16 +555,16 @@ showDirectoryPicker
 
 | Modul                                         | Peran                                                                                     |
 | --------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `sorter/services/project-db.service.ts`       | Baca/sanitize/tulis DB; antrean penulis tunggal; semua mutasi lewat `mutateDatabase()`    |
-| `sorter/utils/file-ops.utils.ts`              | `getUniqueFileName`, `writeFileTo`, `applyAssign` (copy/cut)                              |
-| `sorter/utils/folder-name.utils.ts`           | `validateFolderName` → `{ok, name | reason}` (alasan berbahasa Indonesia)                 |
+| `core/project/db/project-db.service.ts`       | Baca/sanitize/tulis DB; antrean penulis tunggal; semua mutasi lewat `mutateDatabase()`    |
+| `core/project/files/file-ops.ts`              | `getUniqueFileName`, `writeFileTo`, `applyAssign` (copy/cut)                              |
+| `sorter/utils/folder-name.ts`           | `validateFolderName` → `{ok, name | reason}` (alasan berbahasa Indonesia)                 |
 | `media/config/file-formats.ts`                | Registry format (`getFileFormatInfo`, `isPreviewable`, `isSupportedImage`)                |
-| `media/services/metadata.service.ts`          | ExifReader untuk gambar, mediainfo.js untuk video, `parseCaptureDate`, helper format      |
-| `media/services/raw-decoder.service.ts`       | `decodeRawImage`, `decodeRawThumbnail`, `patchLibRawWorker`                               |
+| `core/media/metadata.ts`          | ExifReader untuk gambar, mediainfo.js untuk video, `parseCaptureDate`, helper format      |
+| `app/platform/raw-decoder.ts`       | `decodeRawImage`, `decodeRawThumbnail`, `patchLibRawWorker`                               |
 | `shared/stores/status.store.ts`               | Toast; helper biasa untuk kode non-React                                                  |
 | `shared/lib/useMediaQuery.ts`                 | Hook media query; panel desktop/sheet dirender di satu tempat saja                        |
-| `sorter/services/catalog.service.ts`          | Satu-satunya jalur tulis katalog bersama `.creative-suite.json` (+ `.bak`); logika di `shared/lib/catalog/` |
-| `sorter/services/recent-projects.service.ts`  | Proyek terbaru di IndexedDB `nata-recent-projects`                                        |
+| `core/project/catalog/catalog.service.ts`          | Satu-satunya jalur tulis katalog bersama `.creative-suite.json` (+ `.bak`); logika di `shared/lib/catalog/` |
+| `core/project/recent/recent-projects.ts`  | Proyek terbaru di IndexedDB `nata-recent-projects`                                        |
 | `sorter/mcp/*`, `mcp/*`                       | Jembatan WebSocket tab ↔ server MCP; alat `list_photos`, `plan_sort`, `sort_photos`, dst. |
 
 ### 11.5 Skema database `.nata-sort-db.json`
@@ -966,7 +966,7 @@ Skema DB tetap `"2.0"` sepanjang 2.0 → 2.10. Tag git `v2.8.1`/`v2.8.2`/`v2.8.3
 | --- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
 | 1   | Versi                      | PRD/SPEC/PRINCIPLES/ARCHITECTURE/TDD: v2.0.1, 2026-07-14                                                                      | `package.json` 2.8.2; CHANGELOG sampai 2.8.2 (2026-12-13) _(snapshot lama: 2.2.0)_                                  | Naikkan versi dan sinkronkan isi                                        |
 | 2   | Routing                    | "Tanpa router, single view"; `main.tsx` menormalkan path ke `/`                                                               | react-router 8, route discovery (`/` dan `/project/:projectId?`), halaman 404; `/help` sudah dihapus                                                             | Selesai 2026-12-13: klaim "no router" dikoreksi di PRD/SPEC/PRINCIPLES/ARCHITECTURE           |
-| 3   | Struktur sumber            | Path datar: `src/hooks/useFileSystem.ts`, `src/services/*`, `src/config/fileFormats.ts`, `src/stores/statusStore.ts`, `src/lib/safeName.ts`, `src/components/*` | `app/ features/{sorter,media}/ shared/` (fitur `help` sudah dihapus), nama kebab-case (`project-db.service.ts`, `file-formats.ts`, `folder-name.utils.ts`, …) | Selesai 2026-12-13: peta file di docs diperbarui; file format ada di `src/features/media/config/file-formats.ts` |
+| 3   | Struktur sumber            | Path datar: `src/core/session/session.ts`, `src/services/*`, `src/config/fileFormats.ts`, `src/stores/statusStore.ts`, `src/lib/safeName.ts`, `src/components/*` | `app/ features/{sorter,media}/ shared/` (fitur `help` sudah dihapus), nama kebab-case (`project-db.service.ts`, `file-formats.ts`, `folder-name.ts`, …) | Selesai 2026-12-13: peta file di docs diperbarui; file format ada di `src/features/media/config/file-formats.ts` |
 | 4   | UI library                 | PRD/SPEC/PRINCIPLES/CHANGELOG: shadcn/Radix; TDD mencantumkan `radix-ui`, `shadcn`, `lodash.isempty`                           | Tidak ada paket `radix-ui`/`shadcn`/`lodash.isempty` di `package.json`; primitif in-house di atas Base UI (`@base-ui/react`)     | Selesai 2026-12-13: docs dikoreksi ke Base UI                          |
 | 5   | i18n                       | Versi lama dokumen ini: "folder i18n tidak ada, string inline Indonesia"                                                      | OBSOLETE (2026-12-13): `src/shared/i18n` dihapus; string di `locales/{en,id}.json` per folder, didaftarkan `src/app/i18n`, opsi di `src/app/config/i18n.config.ts`; bahasa dipilih di Pengaturan > Tampilan | Selesai: dokumen disinkronkan                   |
 | 6   | Pengujian                  | TDD §14: belum ada suite unit; E2E "masa depan"                                                                               | `bun test` 105 file / 1.039 tes + Playwright 84 lulus, `check:architecture`, `check:tokens`                    | Selesai 2026-12-13: TDD §14 diperbarui                                  |
@@ -1073,14 +1073,14 @@ Skema DB tetap `"2.0"` sepanjang 2.0 → 2.10. Tag git `v2.8.1`/`v2.8.2`/`v2.8.3
 | --------------------------------------- | ------------------------------------------------------------------------------------------- |
 | Identitas dan konfigurasi app           | `src/app/config/app.config.ts`, `package.json`                                              |
 | Rute dan layout                         | `src/app/routes/*`, `src/app/layouts/*`, `src/features/*/routes.ts`                          |
-| Controller sortir (state, scan, undo)   | `src/features/sorter/hooks/useFileSystem.ts`                                                |
+| Controller sortir (state, scan, undo)   | `src/core/session/session.ts`                                                |
 | Zoom/pan                                | `src/features/sorter/hooks/useZoomPan.ts`                                                   |
 | Halaman dan komponen sortir             | `src/features/sorter/pages/SorterPage.tsx`, `src/features/sorter/components/*`              |
-| DB proyek                               | `src/features/sorter/services/project-db.service.ts`                                        |
-| Operasi file / validasi nama folder     | `src/features/sorter/utils/file-ops.utils.ts`, `folder-name.utils.ts`                       |
-| Format, metadata, dekoder RAW           | `src/features/media/config/file-formats.ts`, `services/metadata.service.ts`, `services/raw-decoder.service.ts` |
+| DB proyek                               | `src/core/project/db/project-db.service.ts`                                        |
+| Operasi file / validasi nama folder     | `src/core/project/files/file-ops.ts`, `folder-name.ts`                       |
+| Format, metadata, dekoder RAW           | `src/features/media/config/file-formats.ts`, `services/metadata.ts`, `services/raw-decoder.ts` |
 | Dialog Pengaturan (Tentang, Tampilan, Pintasan, MCP, Changelog) | `src/app/layouts/settings/SettingsDialog.tsx`, `SettingsPanel.tsx`                |
-| Katalog bersama dan koleksi folder      | `src/features/sorter/services/catalog.service.ts`, `src/shared/lib/catalog/`, `src/features/sorter/utils/catalog-*.utils.ts` |
+| Katalog bersama dan koleksi folder      | `src/core/project/catalog/catalog.service.ts`, `src/core/project/catalog/`, `src/features/sorter/utils/catalog-*.utils.ts` |
 | Server MCP dan jembatan tab             | `mcp/`, `src/features/sorter/mcp/`, `scripts/build-mcp.ts`                                 |
 | String UI (i18n)                        | `locales/{en,id}.json` per folder, `src/app/i18n/index.ts`, `src/app/config/i18n.config.ts` |
 | Toast                                   | `src/shared/stores/status.store.ts`                                                         |

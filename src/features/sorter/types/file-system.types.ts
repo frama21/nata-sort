@@ -1,6 +1,5 @@
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react"
-import { t } from "i18next"
-
+// The contract the sorter's views use to read and drive the open project: the state of the project and what can
+// be done to it. The app (`app/binding`) builds it from a session and hands it to the page.
 import type { PhotoMetadata } from "@/features/media"
 import type {
   Ambiguity,
@@ -16,27 +15,7 @@ import type {
   SortOperation
 } from "@/core/project"
 import type { FolderPort } from "@/core/ports"
-import {
-  createSession,
-  selectCanUndo,
-  selectCatalogMarks,
-  selectCurrentFolder,
-  selectCurrentPhoto,
-  selectFolderMeta,
-  selectOperationStats,
-  selectVisible,
-  type AssignResult,
-  type CatalogDamage,
-  type CatalogFilter,
-  type Session,
-  type SessionActions,
-  type SessionEvent,
-  type SessionState
-} from "@/core/session"
-import { haptic } from "@/shared/lib/haptics"
-import { dropPhotoUrl, revokeAllPhotoUrls } from "../utils/photo-url.utils"
-import { PROJECT_PICKER_OPTIONS } from "../utils/project-picker"
-import { validationText } from "../utils/validation-text"
+import type { AssignResult, CatalogDamage, CatalogFilter } from "@/core/session"
 
 export type { CatalogDamage }
 
@@ -168,150 +147,4 @@ export interface FileSystemHook {
   /** Display metadata (name + color) for a folder id, or null if unknown. */
   getFolderMeta: (folderId: string | undefined) => { name: string; color: string } | null
   getOperationStats: () => { success: number; failed: number; total: number }
-}
-
-// What only a browser can do for the session: feedback and blob URLs (the session reports them as events).
-const onSessionEvent = (event: SessionEvent) => {
-  if (event.type === "haptic") haptic(event.kind)
-  else if (event.type === "photoUrlDropped") dropPhotoUrl(event.photo)
-  else if (event.type === "photoUrlsCleared") revokeAllPhotoUrls()
-  else URL.revokeObjectURL(event.url)
-}
-
-// The folder the user picks (inside the click that asked for it).
-const pickDirectory = async (): Promise<FolderPort> => {
-  if (!("showDirectoryPicker" in window)) throw new Error(t("toast.browserUnsupported"))
-  return window.showDirectoryPicker(PROJECT_PICKER_OPTIONS)
-}
-
-// The folder dragged onto the start screen, once the browser lets us write to it.
-const droppedFolder = async (dropped: Promise<FileSystemHandle | null>): Promise<FolderPort> => {
-  const handle = await dropped
-  if (!handle || handle.kind !== "directory") throw new Error(t("toast.dropNotFolder"))
-  // A drop counts as a user gesture, so the browser may ask for write access here.
-  const dir = handle as unknown as FolderPort
-  const options = { mode: "readwrite" } as const
-  if (
-    (await dir.queryPermission?.(options)) !== "granted" &&
-    (await dir.requestPermission?.(options)) !== "granted"
-  ) {
-    throw new Error(t("toast.recentPermissionDenied"))
-  }
-  return dir
-}
-
-// The actions of a session as the UI calls them: each delivers its state change at once (React batches the rest).
-const bindActions = (session: Session) => {
-  const bind = <A extends unknown[], R>(fn: (...args: A) => R) => {
-    return (...args: A): R => {
-      try {
-        return fn(...args)
-      } finally {
-        session.flush()
-      }
-    }
-  }
-  const a = session.actions
-  return Object.fromEntries(
-    Object.entries(a).map(([name, fn]) => [name, bind(fn as (...args: unknown[]) => unknown)])
-  ) as unknown as SessionActions & Pick<FileSystemHook, "loadDirectory" | "openDroppedFolder">
-}
-
-const facade = (a: ReturnType<typeof bindActions>, s: SessionState): FileSystemHook => ({
-  photos: s.photos,
-  currentIndex: s.currentIndex,
-  folders: s.folders,
-  sortedPhotos: s.sortedPhotos,
-  isLoading: s.isLoading,
-  error: s.error ? (s.error.text ?? validationText(s.error)) : null,
-  clearError: a.clearError,
-  sortingKeys: s.sortingKeys,
-  moveMode: s.moveMode,
-  operations: s.operations,
-  rawPreviewUrls: s.rawPreviewUrls,
-  rawThumbUrls: s.rawThumbUrls,
-  isDecodingRaw: s.isDecodingRaw,
-  rawFailedKeys: s.rawFailedKeys,
-  metadataByKey: s.metadataByKey,
-  canUndo: selectCanUndo(s),
-  selectedKeys: s.selectedKeys,
-  catalogAmbiguities: s.catalogAmbiguities,
-  resolveCatalogAmbiguity: a.resolveCatalogAmbiguity,
-  deferCatalogAmbiguities: a.deferCatalogAmbiguities,
-  catalogMarks: selectCatalogMarks(s),
-  catalogWritable: s.catalogWritable,
-  catalogDamage: s.catalogDamage,
-  recoverCatalog: a.recoverCatalog,
-  dismissCatalogDamage: a.dismissCatalogDamage,
-  applyCatalogAction: a.applyCatalogAction,
-  setMarksOf: a.setMarksOf,
-  collectionPlan: s.collectionPlan,
-  applyCollectionChanges: a.applyCollectionChanges,
-  projectName: s.projectName,
-  projectId: s.projectId,
-  loadDirectory: a.loadDirectory,
-  openRecentProject: a.openRecentProject,
-  openDroppedFolder: a.openDroppedFolder,
-  closeProject: a.closeProject,
-  addFolder: a.addFolder,
-  removeFolder: a.removeFolder,
-  setFolderShortcut: a.setFolderShortcut,
-  setFolderColor: a.setFolderColor,
-  assignPhotoToFolder: a.assignPhotoToFolder,
-  undoLastOperation: a.undoLastOperation,
-  sortPhotosTo: a.sortPhotosTo,
-  getRootHandle: a.getRootHandle,
-  externalChange: s.externalChange,
-  reloadExternal: a.reloadExternal,
-  keepMine: a.keepMine,
-  filter: s.filter,
-  setFilter: a.setFilter,
-  visible: selectVisible(s),
-  navigatePhoto: a.navigatePhoto,
-  goToIndex: a.goToIndex,
-  jumpToNextUnsorted: a.jumpToNextUnsorted,
-  recreatePreviewUrl: a.recreatePreviewUrl,
-  retryRawDecode: a.retryRawDecode,
-  setMoveMode: a.setMoveMode,
-  toggleSelect: a.toggleSelect,
-  selectOnly: a.selectOnly,
-  selectRangeTo: a.selectRangeTo,
-  clearSelection: a.clearSelection,
-  toggleSelectAll: a.toggleSelectAll,
-  batchAssignToFolder: a.batchAssignToFolder,
-  getCurrentPhoto: () => selectCurrentPhoto(s),
-  getCurrentFolder: () => selectCurrentFolder(s),
-  getFolderMeta: folderId => selectFolderMeta(s, folderId),
-  getOperationStats: () => selectOperationStats(s)
-})
-
-/**
- * The open project as React components use it: a session (`@/core/session`) per hook instance, its state read with
- * `useSyncExternalStore`. Only what needs a browser lives here: the pickers, blob URLs, haptics and the window coming back.
- * @returns The state of the project and what can be done to it.
- */
-export const useFileSystem = (): FileSystemHook => {
-  const [{ session, actions }] = useState(() => {
-    const created = createSession()
-    // Never stopped: the session may still report (a late RAW thumbnail to revoke) after the view is gone.
-    created.subscribeEvents(onSessionEvent)
-    const bound = bindActions(created)
-    bound.loadDirectory = () => bound.openFolder(pickDirectory())
-    bound.openDroppedFolder = dropped => bound.openFolder(droppedFolder(dropped))
-    return { session: created, actions: bound }
-  })
-
-  useEffect(() => () => session.dispose(), [session])
-
-  // The window coming back: the session reads the shared catalog again and checks the project database.
-  useEffect(() => {
-    const onVisible = () => {
-      if (document.visibilityState === "visible") void actions.windowFocused()
-    }
-    document.addEventListener("visibilitychange", onVisible)
-    return () => document.removeEventListener("visibilitychange", onVisible)
-  }, [actions])
-
-  const state = useSyncExternalStore(session.subscribe, session.getState)
-  return useMemo(() => facade(actions, state), [actions, state])
 }

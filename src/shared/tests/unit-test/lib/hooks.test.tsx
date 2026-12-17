@@ -4,7 +4,7 @@ import { renderToString } from "react-dom/server"
 
 import { useActivity } from "@/shared/lib/useActivity"
 import { useMediaQuery } from "@/shared/lib/useMediaQuery"
-import { useSaveStore } from "@/shared/stores/save.store"
+import { beginSave, resetSaves } from "@/core/project"
 import { useStatusStore } from "@/shared/stores/status.store"
 import { stubGlobal } from "@/test/globals"
 
@@ -89,11 +89,11 @@ describe("useActivity", () => {
 
   it("follows the statuses and the saves in flight", () => {
     useStatusStore.setState({ statuses: [] })
-    useSaveStore.setState({ pending: 0 })
+    resetSaves()
     render(<Probe />)
     expect(screen.getByText("saved:-")).toBeInTheDocument()
 
-    act(() => useSaveStore.setState({ pending: 1 }))
+    act(() => beginSave())
     expect(screen.getByText("saving:Saving…")).toBeInTheDocument()
 
     act(() => useStatusStore.getState().addStatus({ type: "loading", message: "Reading", icon: "file" }))
@@ -101,7 +101,7 @@ describe("useActivity", () => {
 
     act(() => {
       useStatusStore.setState({ statuses: [] })
-      useSaveStore.setState({ pending: 0 })
+      resetSaves()
     })
   })
 })

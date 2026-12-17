@@ -33,7 +33,7 @@ import { CatalogPanel } from "./CatalogPanel"
 import { Stats } from "./Stats"
 import { StatusBar } from "./StatusBar"
 
-import type { FileSystemHook } from "../hooks/useFileSystem"
+import type { FileSystemHook } from "../types/file-system.types"
 import { NO_FILTER, stepVisible } from "@/core/session"
 import { NO_MARKS } from "@/core/project"
 import { catalogShortcut } from "../utils/catalog-marks.utils"

@@ -8,7 +8,12 @@ export interface DiscoveryResult {
 const isRoute = (value: unknown): value is FeatureRoute => {
   if (typeof value !== "object" || value === null) return false
   const r = value as Record<string, unknown>
-  return typeof r.path === "string" && r.path.startsWith("/") && typeof r.lazy === "function"
+  return (
+    typeof r.path === "string" &&
+    r.path.startsWith("/") &&
+    typeof r.lazy === "function" &&
+    (r.session === undefined || typeof r.session === "boolean")
+  )
 }
 
 /**
@@ -32,7 +37,7 @@ export const collectFeatureRoutes = (modules: Record<string, unknown>): Discover
     for (const route of list) {
       if (!isRoute(route)) {
         errors.push(
-          `${file}: invalid route ${JSON.stringify(route)} (needs an absolute "path" and a "lazy" loader)`
+          `${file}: invalid route ${JSON.stringify(route)} (needs an absolute "path", a "lazy" loader and, when set, a boolean "session")`
         )
         continue
       }

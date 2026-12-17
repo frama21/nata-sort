@@ -106,11 +106,11 @@ Build orchestration is `bun run build` → `bun check --no-script -b && vite bui
 
 ## 4. Module-by-module technical design
 
-The source is organized around a single **controller hook** ([`useFileSystem`](../src/features/sorter/hooks/useFileSystem.ts)) that owns all app state and orchestrates three stateless **services** ([`dbService`](../src/features/sorter/services/project-db.service.ts) = `project-db.service.ts`, [`exifService`](../src/features/media/services/metadata.service.ts) = `metadata.service.ts`, [`rawDecoder`](../src/features/media/services/raw-decoder.service.ts)), backed by a **format registry** ([`fileFormats`](../src/features/media/config/file-formats.ts)), a **name validator** ([`safeName`](../src/features/sorter/utils/folder-name.utils.ts)), and a **transient status store** ([`statusStore`](../src/shared/stores/status.store.ts)). See [ARCHITECTURE.md](ARCHITECTURE.md) for the component composition; this section documents the internals.
+The source is organized around a single **controller hook** ([`useSessionFacade`](../src/core/session/session.ts)) that owns all app state and orchestrates three stateless **services** ([`dbService`](../src/core/project/db/project-db.service.ts) = `project-db.service.ts`, [`exifService`](../src/core/media/metadata.ts) = `metadata.ts`, [`rawDecoder`](../src/app/platform/raw-decoder.ts)), backed by a **format registry** ([`fileFormats`](../src/features/media/config/file-formats.ts)), a **name validator** ([`safeName`](../src/features/sorter/utils/folder-name.ts)), and a **transient status store** ([`statusStore`](../src/shared/stores/status.store.ts)). See [ARCHITECTURE.md](ARCHITECTURE.md) for the component composition; this section documents the internals.
 
 ```mermaid
 flowchart TD
-  App["React Router routes<br/>(src/app/routes + features/sorter/routes.ts)<br/>SorterPage"] --> Hook["useFileSystem() — controller"]
+  App["React Router routes<br/>(src/app/routes + features/sorter/routes.ts)<br/>SorterPage"] --> Hook["useSessionFacade() — controller"]
   Hook --> DB["dbService"]
   Hook --> EXIF["exifService"]
   Hook --> RAW["rawDecoder"]
@@ -121,11 +121,11 @@ flowchart TD
   EXIF --> FMT
 ```
 
-### 4.1 `useFileSystem` — the controller hook
+### 4.1 `useSessionFacade` — the controller hook
 
-> (since 2.8: describes the v2.0 shape; current code adds batch undo entries `{items, anchorIndex}`, catalog sync and grid view — see [`useFileSystem.ts`](../src/features/sorter/hooks/useFileSystem.ts).)
+> (since 2.8: describes the v2.0 shape; current code adds batch undo entries `{items, anchorIndex}`, catalog sync and grid view — see [`useSessionFacade.ts`](../src/core/session/session.ts).)
 
-[`src/features/sorter/hooks/useFileSystem.ts`](../src/features/sorter/hooks/useFileSystem.ts) (~1,970 lines) is the single source of truth. `App.tsx` calls it once and distributes its return value to the presentational components. It owns **all** app state, holds the non-serializable filesystem handles in refs, and orchestrates directory loading, chronological sorting, folder management, the copy/cut assign operation, undo, navigation, lazy metadata extraction, RAW decode, blob-URL lifecycle, and DB persistence.
+[`src/core/session/session.ts`](../src/core/session/session.ts) (~1,580 lines) is the single source of truth. `App.tsx` calls it once and distributes its return value to the presentational components. It owns **all** app state, holds the non-serializable filesystem handles in refs, and orchestrates directory loading, chronological sorting, folder management, the copy/cut assign operation, undo, navigation, lazy metadata extraction, RAW decode, blob-URL lifecycle, and DB persistence.
 
 #### 4.1.1 Public interface — `FileSystemHook`
 
@@ -218,7 +218,7 @@ Four handle-level helpers live at module scope (no component state):
 
 ### 4.2 `dbService` — persisted project state
 
-[`src/features/sorter/services/project-db.service.ts`](../src/features/sorter/services/project-db.service.ts) is the only module that reads or writes `.nata-sort-db.json`. Every mutation is a **read-modify-write** of that single file.
+[`src/core/project/db/project-db.service.ts`](../src/core/project/db/project-db.service.ts) is the only module that reads or writes `.nata-sort-db.json`. Every mutation is a **read-modify-write** of that single file.
 
 #### 4.2.1 Public API
 
@@ -279,7 +279,7 @@ See [SECURITY.md](SECURITY.md) for the rationale and threat model behind these c
 
 ### 4.3 `exifService` — metadata extraction & date parsing
 
-[`src/features/media/services/metadata.service.ts`](../src/features/media/services/metadata.service.ts) exposes `extractMetadata(file)` plus `parseCaptureDate` and a family of formatters (`formatFileSize`, `formatDate`, `formatTimestamp`, `formatDuration`, `formatBitrate`).
+[`src/core/media/metadata.ts`](../src/core/media/metadata.ts) exposes `extractMetadata(file)` plus `parseCaptureDate` and a family of formatters (`formatFileSize`, `formatDate`, `formatTimestamp`, `formatDuration`, `formatBitrate`).
 
 `extractMetadata` dispatches on category (image vs video) and **always returns a `PhotoMetadata`** — on any failure it returns a default `{ fileSize, megapixels: 0, dimensions: {0,0}, isVideo }` and logs a warning. It never throws into the caller.
 
@@ -310,7 +310,7 @@ Returns `null` when unparseable — the caller then falls back to `File.lastModi
 
 ### 4.4 `rawDecoder` — the RAW preview pipeline
 
-[`src/features/media/services/raw-decoder.service.ts`](../src/features/media/services/raw-decoder.service.ts) exposes `decodeRawImage(file): Promise<string | null>` — a bounded, quality-first pipeline that prefers the camera's embedded JPEG preview and only falls back to a full sensor decode when necessary.
+[`src/app/platform/raw-decoder.ts`](../src/app/platform/raw-decoder.ts) exposes `decodeRawImage(file): Promise<string | null>` — a bounded, quality-first pipeline that prefers the camera's embedded JPEG preview and only falls back to a full sensor decode when necessary.
 
 Constants: `MAX_FULL_DECODE_BYTES = 80 MB`, `SHARP_PREVIEW_MIN_WIDTH = 800`, `MAX_CANDIDATE_BYTES = 40 MB`, `MAX_PREVIEW_DIM = 2048`, `LIBRAW_TIMEOUT_MS = 20000`.
 
@@ -349,13 +349,13 @@ Coverage: standard raster (JPEG/JPE, PNG, GIF, WebP, AVIF, BMP/DIB, TIFF/TIF), *
 
 ### 4.7 `safeName` — folder-name validation
 
-[`src/features/sorter/utils/folder-name.utils.ts`](../src/features/sorter/utils/folder-name.utils.ts) exports `validateFolderName(raw)` used by the folder-add flow as **defense-in-depth** on top of the File System Access API's own path-segment rejection. It trims, then rejects: empty names, names > 200 chars, `.`/`..`, path separators / Windows-reserved punctuation (`\ / : * ? " < > |`), ASCII control chars (U+0000–U+001F), a trailing dot or space, and reserved device names (`CON`, `PRN`, `AUX`, `NUL`, `COM1-9`, `LPT1-9`). It returns `{ ok: true, name }` or `{ ok: false, reason }` with an Indonesian reason.
+[`src/features/sorter/utils/folder-name.ts`](../src/features/sorter/utils/folder-name.ts) exports `validateFolderName(raw)` used by the folder-add flow as **defense-in-depth** on top of the File System Access API's own path-segment rejection. It trims, then rejects: empty names, names > 200 chars, `.`/`..`, path separators / Windows-reserved punctuation (`\ / : * ? " < > |`), ASCII control chars (U+0000–U+001F), a trailing dot or space, and reserved device names (`CON`, `PRN`, `AUX`, `NUL`, `COM1-9`, `LPT1-9`). It returns `{ ok: true, name }` or `{ ok: false, reason }` with an Indonesian reason.
 
 ---
 
 ## 5. Data model (TypeScript interfaces)
 
-> Files that exist now: the project DB `.nata-sort-db.json` (schema `"2.0"`, legacy read fallbacks `nata-sort-db.json`, `nata-photo-db.json`, `photo-sorter-db.json`); the shared catalog `.creative-suite.json` (+ `.creative-suite.json.bak`, written only via `src/features/sorter/services/catalog.service.ts`); recent projects in IndexedDB `nata-recent-projects`. The type listings below show the v2.0 shape; the current types are in `src/features/sorter/types`.
+> Files that exist now: the project DB `.nata-sort-db.json` (schema `"2.0"`, legacy read fallbacks `nata-sort-db.json`, `nata-photo-db.json`, `photo-sorter-db.json`); the shared catalog `.creative-suite.json` (+ `.creative-suite.json.bak`, written only via `src/core/project/catalog/catalog.service.ts`); recent projects in IndexedDB `nata-recent-projects`. The type listings below show the v2.0 shape; the current types are in `src/features/sorter/types`.
 
 All types live in [`src/features/sorter/types/sorter.types.ts`](../src/features/sorter/types/sorter.types.ts) (plus `FileFormatConfig` in `file-formats.ts`). The critical design decision is the split between **live, non-serializable objects** (handles, `File`, blob URLs) and the **serializable subset** persisted to the DB.
 
@@ -438,7 +438,7 @@ export interface ProjectState {
 }
 ```
 
-`CompleteProjectState` ([`project-db.service.ts`](../src/features/sorter/services/project-db.service.ts)) extends `ProjectState` with `operations: SortOperation[]`, an optional `metadataCache: Record<string, PhotoMetadata>`, and a `stats` block (`totalPhotos`, `sortedCount`, `successOperations`, `failedOperations`).
+`CompleteProjectState` ([`project-db.service.ts`](../src/core/project/db/project-db.service.ts)) extends `ProjectState` with `operations: SortOperation[]`, an optional `metadataCache: Record<string, PhotoMetadata>`, and a `stats` block (`totalPhotos`, `sortedCount`, `successOperations`, `failedOperations`).
 
 **Handle color palette** (9, indexed by folder position): `bg-red-500`, `bg-blue-500`, `bg-green-500`, `bg-yellow-500`, `bg-purple-500`, `bg-pink-500`, `bg-indigo-500`, `bg-orange-500`, `bg-teal-500`.
 
@@ -513,7 +513,7 @@ A single JSON file written **inside the opened folder**. It is the durable sessi
 
 ## 7. Control-flow: `loadDirectory` in detail
 
-> (since 2.8: describes the v2.0 shape; current code adds catalog sync and recent projects to the open flow — see `src/features/sorter/hooks/useFileSystem.ts`.)
+> (since 2.8: describes the v2.0 shape; current code adds catalog sync and recent projects to the open flow — see `src/core/session/session.ts`.)
 
 `loadDirectory` is the entry point that turns a picked folder into a live session:
 
@@ -534,7 +534,7 @@ Errors other than `AbortError` (user cancelled the picker) set `error` and a fai
 
 ## 8. Sequence diagrams
 
-> (since 2.8: describes the v2.0 shape; current code adds batch undo entries `{items, anchorIndex}`, catalog sync and grid view — see `src/features/sorter/hooks/useFileSystem.ts`.)
+> (since 2.8: describes the v2.0 shape; current code adds batch undo entries `{items, anchorIndex}`, catalog sync and grid view — see `src/core/session/session.ts`.)
 
 ### 8.1 Open folder
 
@@ -542,7 +542,7 @@ Errors other than `AbortError` (user cancelled the picker) set `error` and a fai
 sequenceDiagram
   actor User
   participant App
-  participant Hook as useFileSystem
+  participant Hook as useSessionFacade
   participant OS as showDirectoryPicker
   participant DB as dbService
   participant EXIF as exifService
@@ -572,7 +572,7 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
   actor User
-  participant Hook as useFileSystem
+  participant Hook as useSessionFacade
   participant FS as FileSystem handles
   participant DB as dbService
 
@@ -594,7 +594,7 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
   actor User
-  participant Hook as useFileSystem
+  participant Hook as useSessionFacade
   participant FS as FileSystem handles
   participant DB as dbService
 
@@ -615,7 +615,7 @@ For **copy** undo the file was duplicated, so undo simply `target.removeEntry(en
 
 ```mermaid
 sequenceDiagram
-  participant Hook as useFileSystem (effect)
+  participant Hook as useSessionFacade (effect)
   participant RD as rawDecoder
   participant BM as createImageBitmap
   participant LR as libraw-wasm worker
@@ -669,13 +669,13 @@ The design principle throughout: **serialize the one shared mutable resource** (
 | Preview longest side | **2048 px** (`MAX_PREVIEW_DIM`) | `rawDecoder` | Re-encode decoded bitmaps small so the cache stays lean. |
 | Sharp-preview threshold | **800 px** (`SHARP_PREVIEW_MIN_WIDTH`) | `rawDecoder` | Below this a preview is a thumbnail; prefer a libraw decode. |
 | libraw timeout | **20 000 ms** (`LIBRAW_TIMEOUT_MS`) | `rawDecoder` | A stuck worker can never hang the UI. |
-| Capture-date workers | **8** | `useFileSystem` | Bounded parallelism for header reads. |
+| Capture-date workers | **8** | `useSessionFacade` | Bounded parallelism for header reads. |
 | Operation log cap | **50** (`MAX_OPERATIONS`) | `dbService` | Keeps the DB small; recent history only. |
-| Undo stack cap | **20** (`MAX_UNDO`) | `useFileSystem` | `slice(-(MAX_UNDO - 1))` + new entry. |
+| Undo stack cap | **20** (`MAX_UNDO`) | `useSessionFacade` | `slice(-(MAX_UNDO - 1))` + new entry. |
 | Sorted-map cap | **100 000** (`MAX_SORTED_ENTRIES`) | `dbService` | Unbounded-memory guard on load. |
 | Metadata-cache cap | **100 000** (`MAX_METADATA_ENTRIES`) | `dbService` | Same. |
 | Folder cap | **1 000** (`MAX_FOLDERS`) | `dbService` | Same. |
-| Metadata persist debounce | **1500 ms** | `useFileSystem` | Coalesce DB writes during navigation. |
+| Metadata persist debounce | **1500 ms** | `useSessionFacade` | Coalesce DB writes during navigation. |
 | Status toasts kept | **3**; success auto-expires after **3 s** (errors stay until dismissed) | `statusStore` | Non-intrusive UI. |
 | Precache file-size limit | **4 MB** | `vite.config.ts` (Workbox) | Covers the ~1.3 MB libraw WASM. |
 
@@ -853,13 +853,13 @@ There is no server-side request/response logging of user content because the ser
 
 | Concern | File |
 |---|---|
-| Controller hook | [`src/features/sorter/hooks/useFileSystem.ts`](../src/features/sorter/hooks/useFileSystem.ts) |
-| DB service | [`src/features/sorter/services/project-db.service.ts`](../src/features/sorter/services/project-db.service.ts) |
-| Metadata | [`src/features/media/services/metadata.service.ts`](../src/features/media/services/metadata.service.ts) |
-| RAW decode | [`src/features/media/services/raw-decoder.service.ts`](../src/features/media/services/raw-decoder.service.ts) |
+| Controller hook | [`src/core/session/session.ts`](../src/core/session/session.ts) |
+| DB service | [`src/core/project/db/project-db.service.ts`](../src/core/project/db/project-db.service.ts) |
+| Metadata | [`src/core/media/metadata.ts`](../src/core/media/metadata.ts) |
+| RAW decode | [`src/app/platform/raw-decoder.ts`](../src/app/platform/raw-decoder.ts) |
 | Format registry | [`src/features/media/config/file-formats.ts`](../src/features/media/config/file-formats.ts) |
 | Status store | [`src/shared/stores/status.store.ts`](../src/shared/stores/status.store.ts) |
-| Name safety | [`src/features/sorter/utils/folder-name.utils.ts`](../src/features/sorter/utils/folder-name.utils.ts) |
+| Name safety | [`src/features/sorter/utils/folder-name.ts`](../src/features/sorter/utils/folder-name.ts) |
 | Types | [`src/features/sorter/types/sorter.types.ts`](../src/features/sorter/types/sorter.types.ts) |
 | Container + nginx config | [`Dockerfile`](../Dockerfile) · [`docker-compose.yml`](../docker-compose.yml) |
 | Build config | [`vite.config.ts`](../vite.config.ts) |

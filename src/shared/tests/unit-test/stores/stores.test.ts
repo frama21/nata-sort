@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test"
 
 import { stubGlobal } from "@/test/globals"
 import { resetModules } from "@/test/modules"
-import { beginSave, endSave, useSaveStore } from "@/shared/stores/save.store"
 import { useProjectStore } from "@/shared/stores/project.store"
 import { KEYBOARD_LAYOUT_QUERY, useSettingsDialog } from "@/shared/stores/settings-dialog.store"
 import { addStatus, clearStatus, isActivityStatus, SUCCESS_MS, useStatusStore } from "@/shared/stores/status.store"
@@ -166,19 +165,6 @@ describe("project.store", () => {
 
     useProjectStore.getState().clear()
     expect(useProjectStore.getState()).toMatchObject({ name: null, close: null })
-  })
-})
-
-describe("save.store", () => {
-  it("counts writes in flight and never goes below zero", () => {
-    useSaveStore.setState({ pending: 0 })
-    beginSave()
-    beginSave()
-    expect(useSaveStore.getState().pending).toBe(2)
-    endSave()
-    endSave()
-    endSave()
-    expect(useSaveStore.getState().pending).toBe(0)
   })
 })
 

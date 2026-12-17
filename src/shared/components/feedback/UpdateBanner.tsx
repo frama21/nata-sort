@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next"
 import { Banner } from "@/shared/components/ui/banner"
 import { Button } from "@/shared/components/ui/button"
 import { applyUpdate, dismissUpdate, usePwaStore } from "@/shared/stores/pwa.store"
-import { useSaveStore } from "@/shared/stores/save.store"
+import { usePendingSaves } from "@/shared/lib/usePendingSaves"
 
 /**
  * A banner (design-system/components/Banner) under the top bar while a new version waits. It never reloads by itself: "Reload"
@@ -14,7 +14,7 @@ import { useSaveStore } from "@/shared/stores/save.store"
 export const UpdateBanner = () => {
   const { t } = useTranslation()
   const visible = usePwaStore(s => s.updateReady && !s.updateDismissed)
-  const saving = useSaveStore(s => s.pending > 0)
+  const saving = usePendingSaves() > 0
 
   return (
     <div className="empty:hidden px-3 pt-3 md:px-4">

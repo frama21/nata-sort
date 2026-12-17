@@ -8,14 +8,13 @@ import { Banner } from "@/shared/components/ui/banner"
 import { Button } from "@/shared/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/components/ui/dialog"
 import { useProjectStore } from "@/shared/stores/project.store"
-import { useSaveStore } from "@/shared/stores/save.store"
 
 import { ClaudeBridge } from "../components/ClaudeBridge"
 import { EditorView } from "../components/EditorView"
 import { ResumeProject } from "../components/ResumeProject"
 import { WelcomeView } from "../components/WelcomeView"
-import { useFileSystem } from "../hooks/useFileSystem"
-import { getRecentProject } from "@/core/project"
+import type { FileSystemHook } from "../types/file-system.types"
+import { getRecentProject, pendingSaves } from "@/core/project"
 
 /** How long the start screen stays to fade away once a project opens (matches the 200 ms `welcome-out`). */
 const WELCOME_EXIT_MS = 200
@@ -23,10 +22,12 @@ const WELCOME_EXIT_MS = 200
 /** How long the workspace fades out before the project is actually closed (matches the 200 ms `fade-out`). */
 const WORKSPACE_EXIT_MS = 200
 
-/** The sorting workspace: pick a folder, then preview and file each photo. */
-export const SorterPage = () => {
+/**
+ * The sorting workspace: pick a folder, then preview and file each photo.
+ * The app gives it the open project (`session`, see `FeatureRoute.session`).
+ */
+export const SorterPage = ({ session: fs }: { session: FileSystemHook }) => {
   const { t } = useTranslation()
-  const fs = useFileSystem()
   const totalPhotos = fs.photos.length
 
   // When a project opens, the start screen stays mounted for a moment and lifts away over the
@@ -152,7 +153,7 @@ export const SorterPage = () => {
   const sortingCount = fs.sortingKeys.size
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => {
-      if (sortingCount > 0 || useSaveStore.getState().pending > 0) e.preventDefault()
+      if (sortingCount > 0 || pendingSaves() > 0) e.preventDefault()
     }
     window.addEventListener("beforeunload", warn)
     return () => window.removeEventListener("beforeunload", warn)

@@ -1,4 +1,4 @@
-// Fakes for the `useFileSystem` tests: a project folder with the parts of the File System Access API the hook
+// Fakes for the `useSessionFacade` tests: a project folder with the parts of the File System Access API the hook
 // reads (`values()`, permissions, `isSameEntry`, a file's modification time), and the modules that need a real
 // browser (RAW decoding, IndexedDB) replaced by in-memory versions. The sorter services and utilities stay real
 // and run on the fake folder; a test that needs one of them to fail sets `overrides.<name>`.

@@ -30,6 +30,7 @@ describe("collectFeatureRoutes", () => {
   it.each([
     ["a relative path", { path: "relative", lazy: page }],
     ["a missing loader", { path: "/x" }],
+    ["a session flag that is not a boolean", { path: "/x", lazy: page, session: "yes" }],
     ["a non-object", "nope"]
   ])("rejects a route with %s", (_, route) => {
     const { routes, errors } = collectFeatureRoutes({ "/src/features/x/routes.ts": { routes: [route] } })
@@ -45,5 +46,13 @@ describe("collectFeatureRoutes", () => {
     expect(routes).toHaveLength(1)
     expect(routes[0].title).toBe("A")
     expect(errors[0]).toMatch(/duplicate path "\/same".*features\/a/)
+  })
+
+  it("keeps the session flag of a route", () => {
+    const { routes, errors } = collectFeatureRoutes({
+      "/src/features/a/routes.ts": { routes: [{ path: "/", lazy: page, session: true }] }
+    })
+    expect(errors).toEqual([])
+    expect(routes[0].session).toBe(true)
   })
 })

@@ -3,7 +3,7 @@
 // the user already gave. Parameters come from outside the process: they are checked again here.
 import type { McpErrorCode } from "../../../../design-system/lib/mcp-bridge"
 import { isModalOpen } from "@/shared/lib/modal"
-import type { FileSystemHook } from "../hooks/useFileSystem"
+import type { FileSystemHook } from "../types/file-system.types"
 import { type Marks, type MoveMode, NO_MARKS, type PhotoFile, validateFolderName } from "@/core/project"
 import { matchesFilter, type CatalogFilter } from "@/core/session"
 import { validationText } from "../utils/validation-text"

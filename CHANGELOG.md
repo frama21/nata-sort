@@ -10,7 +10,14 @@ All notable changes to this project are documented in this file.
   Prettier.** The tests run in about 7 seconds instead of 19, the type check takes under a second, and every package
   script runs on bun (`[run] bun = true`), not on a Node found by shebang. The formatting options moved from
   `.prettierrc` into `bunfig.toml`; the formatting is the same.
-- **Every line of the app is covered by a test** (1,039 tests, up from 413). `bun run test:coverage` writes the
+- **The app logic is a headless engine.** `src/core` is plain TypeScript with no React, DOM or translations (checked by
+  its own DOM-free type project, lint rules and `bun run check`): the project database, the shared catalog, folders and
+  files, recent projects, metadata and the sorter session itself (`createSession`: state, subscribe, actions). It reaches
+  the browser through ports (a folder, small storage, the RAW decoder) and speaks with notice codes, not text. `src/app`
+  is the adapter: it hands the engine its ports, turns notices into toasts, and binds the session to React
+  (`useSessionFacade`, `SessionBound`). `useFileSystem` (1,970 lines) is gone and the screens only draw. Nothing
+  changes for users: 3,000 photos open in the same time, sort and undo the same, on desktop and on a phone.
+- **Every line of the app is covered by a test** (1,097 tests, up from 413). `bun run test:coverage` writes the
   coverage and `bun run check:coverage` fails when an area drops below its baseline. Two guards no input could reach
   were removed (`undoLastOperation`, `decodeRawThumbnail`); behaviour is the same.
 

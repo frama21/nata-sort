@@ -82,17 +82,17 @@ The `src` tree is organized by responsibility: an entry point, an app shell with
 graph TD
     main["main.tsx<br/>bootstrap + SW register"]
     App["App.tsx + SorterPage<br/>router, providers, view composition"]
-    hook["hooks/useFileSystem.ts<br/>CONTROLLER (~1,970 LOC)"]
+    hook["core/session/session.ts<br/>CONTROLLER (~1,580 LOC)"]
 
     subgraph services["services/ (stateless)"]
         db["project-db.service.ts<br/>persistence"]
-        exif["metadata.service.ts<br/>metadata + date parsing"]
-        raw["raw-decoder.service.ts<br/>RAW preview pipeline"]
+        exif["metadata.ts<br/>metadata + date parsing"]
+        raw["raw-decoder.ts<br/>RAW preview pipeline"]
     end
 
     subgraph libcfg["config / lib / stores / types"]
         fmt["media/config/file-formats.ts<br/>format registry"]
-        safe["utils/folder-name.utils.ts<br/>folder-name validation"]
+        safe["utils/folder-name.ts<br/>folder-name validation"]
         utils["lib/utils.ts<br/>cn()"]
         store["shared/stores/*.store.ts<br/>small Zustand stores"]
         types["features/*/types<br/>domain types"]
@@ -131,7 +131,7 @@ graph TD
     class hook ctrl;
 ```
 
-**Reading the graph.** `SorterPage` (the route's page; `App.tsx` only mounts the providers and the router) calls exactly one hook — `useFileSystem()` — and passes slices of the returned state and callbacks down to presentational components as props. The hook is the only module that touches the services; the components never call `project-db.service.ts`/`exifService`/`rawDecoder` directly. The `statusStore` is the one exception to the top-down data flow: it is a side channel that both the hook and `project-db.service.ts` write to (via the `addStatus`/`clearStatus` helpers), and `StatusIndicator` reads from.
+**Reading the graph.** `SorterPage` (the route's page; `App.tsx` only mounts the providers and the router) receives one `session` prop (built by `useSessionFacade()` in `src/app/binding` and handed over by the route wrapper `SessionBound`) and passes slices of the returned state and callbacks down to presentational components as props. The session is the only module that touches the services; the components never call `project-db.service.ts`/`exifService`/`rawDecoder` directly. The `statusStore` is the one exception to the top-down data flow: it is a side channel that both the hook and `project-db.service.ts` write to (via the `addStatus`/`clearStatus` helpers), and `StatusIndicator` reads from.
 
 ---
 
@@ -175,24 +175,34 @@ NATA keeps three distinct kinds of state, each in exactly one place. Understandi
 
 | State kind | Home | Lifetime | Examples |
 | --- | --- | --- | --- |
-| **Live application state** | [`useFileSystem`](../src/features/sorter/hooks/useFileSystem.ts) hook (React state + refs) | The mounted session | `photos`, `currentIndex`, `folders`, `sortedPhotos`, `moveMode`, `operations`, `undoStack`, `rawPreviewUrls`, `metadataByKey` |
+| **Live application state** | [`useSessionFacade`](../src/core/session/session.ts) hook (React state + refs) | The mounted session | `photos`, `currentIndex`, `folders`, `sortedPhotos`, `moveMode`, `operations`, `undoStack`, `rawPreviewUrls`, `metadataByKey` |
 | **Open-project flag (top bar)** | [`useProjectStore`](../src/shared/stores/project.store.ts) (Zustand): project name + `close` callback, set by `SorterPage` while a project is open | While a project is open | Lets the navbar show "Close project" without owning the session |
-| **Recent projects** | [`recent-projects.service.ts`](../src/features/sorter/services/recent-projects.service.ts) (IndexedDB, directory handles) | Across reloads, per browser profile | Start-screen list; separate from the project DB |
+| **Recent projects** | [`recent-projects.ts`](../src/core/project/recent/recent-projects.ts) (IndexedDB, directory handles) | Across reloads, per browser profile | Start-screen list; separate from the project DB |
 | **Transient UI feedback** | [`status.store.ts`](../src/shared/stores/status.store.ts) (Zustand) | Seconds (auto-expires) | Toasts (icon `folder`) and, for file activity (icon `file`/`db`), the top bar `ActivityIndicator`; `save.store` counts in-flight user-visible project writes ("Saving…") and `shared/lib/activity.ts` derives the phase (failed > loading > saving > saved) |
-| **Durable project state** | `.nata-sort-db.json` (on disk, via [`project-db.service.ts`](../src/features/sorter/services/project-db.service.ts)) | Across reloads/sessions | Folders, per-file sort mapping, mode, `currentIndex`, operation log, metadata cache, stats |
+| **Durable project state** | `.nata-sort-db.json` (on disk, via [`project-db.service.ts`](../src/core/project/db/project-db.service.ts)) | Across reloads/sessions | Folders, per-file sort mapping, mode, `currentIndex`, operation log, metadata cache, stats |
 
-The `useFileSystem` hook is the **controller** in an MVC-ish sense: `SorterPage` and its children are the view, the services are the model/IO layer, and the hook wires them together and owns all mutable session state. It is `~1,970` lines and is the single most important module to read: [src/features/sorter/hooks/useFileSystem.ts](../src/features/sorter/hooks/useFileSystem.ts).
+The **session** (`createSession()` in [src/core/session/session.ts](../src/core/session/session.ts), ~1,580 lines, framework-free) is the controller in an MVC-ish sense: `SorterPage` and its children are the view, the engine's services (`core/project`, `core/media`) are the model/IO layer, and the session wires them together and owns all mutable session state (immutable state objects, `subscribe`, actions, events). `useSessionFacade` in `src/app/binding` is the only React part: it creates one session per mounted page, reads its state with `useSyncExternalStore` and returns the flat `FileSystemHook` object the UI consumes. See [§16](#16-the-engine-srccore) for the layers.
 
 ### 5.2 Why Zustand only for small UI state
 
 The Zustand stores in `src/shared/stores` (status, save, project, view mode, PWA, MCP, settings dialog, shortcut hints) stay small. The status store is the oldest of them. It exists so that **non-React code** (the services, and async handlers inside the hook) can push a toast without prop-drilling a setter. It exposes plain function helpers — `addStatus`, `removeStatus`, `clearStatus` — that call `useStatusStore.getState()` under the hood, so `project-db.service.ts` can report a failed save (`toast.dbSaveFailed`) without importing React. Activity successes clear after `SUCCESS_MS` (3 s); failures stay as dismissible toasts. Everything else — the actual sorting model — lives in the hook, not in Zustand, because it is tightly coupled to file handles and effects that belong to the component lifecycle.
 
-### 5.3 React state vs refs inside the controller
+### 5.3 State and coordination inside the session
 
-The hook draws a careful line between values that must **trigger a re-render** and values that are **identity/coordination** data the render doesn't read. The latter are refs, so mutating them never re-renders.
+The session draws a careful line between **state** (what the UI renders; every change notifies subscribers once per tick) and **coordination data** the UI never reads, kept in plain variables inside `createSession` (nothing to re-render). Effects of the old hook became explicit steps in the action that changes a value, or `watch(deps, run)` watchers that run after a state change (lazy metadata, RAW decode and thumbnails, folder collections).
 
-| Held as **React state** (drives render) | Held as **`useRef`** (no re-render) |
+| Held in **state** (drives render) | Held in **closure variables** (no notification) |
 | --- | --- |
+| `photos`, `currentIndex`, `folders`, `sortedPhotos` | the opened directory handle and the map of folder handles |
+| `moveMode`, `operations`, `undoStack` | the RAW decode queues and the sets of keys already decoded or failed |
+| `isLoading`, `error`, `isDecodingRaw` | the in-flight metadata keys and the mutable metadata cache persisted to disk |
+| `rawPreviewUrls`, `rawThumbUrls`, `metadataByKey` | catalog revision, folder-collection snapshots and flags |
+
+Directory **handles are never stored in state and never persisted**: they are non-serializable and session-scoped, so they live in closure variables and are re-acquired on each folder open. This is also why `SortOperation` and the on-disk schema hold *no* handles (see [§10](#10-persistence-architecture)).
+
+The binding returns a flat `FileSystemHook` ([`features/sorter/types/file-system.types.ts`](../src/features/sorter/types/file-system.types.ts)): the state slices plus the actions (`loadDirectory`, `addFolder`, `assignPhotoToFolder`, `undoLastOperation`, `navigatePhoto`, …) and a few selectors (`getCurrentPhoto`, `getCurrentFolder`, `getOperationStats`). The route wrapper `SessionBound` (`src/app/routes`) passes it to `SorterPage` as the `session` prop.
+
+--- | --- |
 | `photos`, `currentIndex`, `folders`, `sortedPhotos` | `rootDirHandleRef` — the opened directory handle |
 | `moveMode`, `operations`, `undoStack` | `folderDirHandlesRef` — `Map<folderId, dirHandle>` |
 | `isLoading`, `error`, `isDecodingRaw` | `rawDecodeQueueRef`, `rawPreviewKeysRef`, `failedRawDecodesRef` — RAW decode coordination sets |
@@ -214,7 +224,7 @@ The hook returns a flat `FileSystemHook` interface — the state slices plus the
 sequenceDiagram
     actor U as User
     participant A as App
-    participant H as useFileSystem
+    participant H as useSessionFacade
     participant FS as File System Access API
     participant DB as project-db.service
     participant EX as metadata.service
@@ -251,7 +261,7 @@ sequenceDiagram
     actor U as User
     participant CV as ContentViewer
     participant A as App
-    participant H as useFileSystem
+    participant H as useSessionFacade
     participant FS as File System Access API
     participant DB as project-db.service
 
@@ -278,7 +288,7 @@ The controller advances `currentIndex` immediately for a fluid keyboard workflow
 
 ```mermaid
 sequenceDiagram
-    participant H as useFileSystem (many callers)
+    participant H as useSessionFacade (many callers)
     participant Q as writeChain (promise queue)
     participant DB as writeDatabaseFile
     participant FS as File System Access API
@@ -304,25 +314,25 @@ The services are **stateless, framework-free modules** (no React) that the contr
 
 ### 7.1 `project-db.service.ts` — persistence
 
-[src/features/sorter/services/project-db.service.ts](../src/features/sorter/services/project-db.service.ts). Owns `.nata-sort-db.json` (schema `DB_VERSION = "2.0"`, `MAX_OPERATIONS = 50`). Public surface: `initProjectDatabase`, `updateDatabaseAfterOperation`, `updateDatabaseFolders`, `updateDatabaseMode`, `updateDatabaseMetadata`, `loadProjectState`. All writes go through `enqueue()`/`writeChain`. The load path validates shape + version, then runs `sanitizeState()` which strips prototype-pollution keys (`__proto__`/`constructor`/`prototype`) via `safeRecord()` into `Object.create(null)` maps, bounds every collection (`MAX_SORTED_ENTRIES`/`MAX_METADATA_ENTRIES` = 100 000, `MAX_FOLDERS` = 1 000, operations sliced to 50), and coerces `moveMode`/`currentIndex` to safe defaults. A missing, corrupt, or version-mismatched file returns `null` (reset) with a visible warning — it never throws.
+[src/core/project/db/project-db.service.ts](../src/core/project/db/project-db.service.ts). Owns `.nata-sort-db.json` (schema `DB_VERSION = "2.0"`, `MAX_OPERATIONS = 50`). Public surface: `initProjectDatabase`, `updateDatabaseAfterOperation`, `updateDatabaseFolders`, `updateDatabaseMode`, `updateDatabaseMetadata`, `loadProjectState`. All writes go through `enqueue()`/`writeChain`. The load path validates shape + version, then runs `sanitizeState()` which strips prototype-pollution keys (`__proto__`/`constructor`/`prototype`) via `safeRecord()` into `Object.create(null)` maps, bounds every collection (`MAX_SORTED_ENTRIES`/`MAX_METADATA_ENTRIES` = 100 000, `MAX_FOLDERS` = 1 000, operations sliced to 50), and coerces `moveMode`/`currentIndex` to safe defaults. A missing, corrupt, or version-mismatched file returns `null` (reset) with a visible warning — it never throws.
 
-### 7.2 `metadata.service.ts` — metadata & chronology
+### 7.2 `metadata.ts` — metadata & chronology
 
-[src/features/media/services/metadata.service.ts](../src/features/media/services/metadata.service.ts). `extractMetadata(file)` dispatches on category:
+[src/core/media/metadata.ts](../src/core/media/metadata.ts). `extractMetadata(file)` dispatches on category:
 
 - **Images**: reads only the first `MAX_HEADER_BYTES` (2 MB) slice and parses with `ExifReader` (`expanded: true`) — camera make/model, lens, ISO, shutter, aperture, focal length, capture date, dimensions, megapixels.
 - **Video**: uses `mediainfo.js` `analyzeData` with a chunked reader — duration, fps, codecs, bitrate, dimensions, and phone-recording QuickTime date/camera tags.
 
 It also exports `parseCaptureDate` (the chronological sort key) and the display formatters (`formatFileSize`, `formatDate`, `formatTimestamp`, `formatDuration`, `formatBitrate`). `parseFlexibleDate` normalizes the many date shapes EXIF and mediainfo emit (`"2023:01:02 13:04:05"`, ISO 8601, `"UTC …"`).
 
-### 7.3 `raw-decoder.service.ts` — RAW preview
+### 7.3 `raw-decoder.ts` — RAW preview
 
-[src/features/media/services/raw-decoder.service.ts](../src/features/media/services/raw-decoder.service.ts). `decodeRawImage(file)` returns an object URL or `null`. Full detail in [§12](#12-previewdecoding-pipeline).
+[src/app/platform/raw-decoder.ts](../src/app/platform/raw-decoder.ts). `decodeRawImage(file)` returns an object URL or `null`. Full detail in [§12](#12-previewdecoding-pipeline).
 
 ### 7.4 Supporting config & lib (not services, but IO-adjacent)
 
 - [media/config/file-formats.ts](../src/features/media/config/file-formats.ts) — the format registry (`PHOTO_FORMATS`) with `extensions`, `mimeTypes`, `label`, `category` (`standard | raw | vector | video | other`), and `previewable`; plus `isSupportedImage`, `isPreviewable`, `getFileFormatInfo`. HEIC/HEIF is marked **non-previewable** because Chromium cannot decode it in `<img>`.
-- [utils/folder-name.utils.ts](../src/features/sorter/utils/folder-name.utils.ts) — `validateFolderName()` rejects path separators, Windows-reserved punctuation, ASCII control chars, `"."`/`".."`, reserved device names (`CON`/`PRN`/`AUX`/`NUL`/`COM1-9`/`LPT1-9`), trailing dot/space, and names > 200 chars. Defense-in-depth on top of the File System Access API's own path-segment rejection.
+- [utils/folder-name.ts](../src/features/sorter/utils/folder-name.ts) — `validateFolderName()` rejects path separators, Windows-reserved punctuation, ASCII control chars, `"."`/`".."`, reserved device names (`CON`/`PRN`/`AUX`/`NUL`/`COM1-9`/`LPT1-9`), trailing dot/space, and names > 200 chars. Defense-in-depth on top of the File System Access API's own path-segment rejection.
 - [shared/lib/utils.ts](../src/shared/lib/utils.ts) — `cn()` (clsx + tailwind-merge).
 
 ---
@@ -443,7 +453,7 @@ The UI copy is **Indonesian** (`lang="id"`); the code, comments, README, and thi
 
 Previewing is where most of the client-side compute lives. Standard raster formats and SVG render directly via `<img src=blob:>`; video renders in a `<video>` element. Two categories need real decoding work: **RAW** stills and **video metadata**.
 
-### 12.1 RAW preview (`raw-decoder.service.ts`)
+### 12.1 RAW preview (`raw-decoder.ts`)
 
 RAW files are not previewable in `<img>`, so the controller decodes them on demand when a RAW becomes the current photo. The strategy is **quality-first but reliability-biased**:
 
@@ -575,15 +585,16 @@ For **public HTTPS**, terminate TLS at the platform edge (Cloudflare, a load bal
 | --- | --- |
 | [`src/app/main.tsx`](../src/app/main.tsx) | Bootstrap: i18n init, SW registration, mount `StrictMode → App` (`App` = `AppProviders` (`GlobalErrorBoundary → ThemeProvider → TooltipProvider`) around the React Router `RouterProvider`) |
 | [`src/app/App.tsx`](../src/app/App.tsx) | Providers and the router; the sorting view is `src/features/sorter/pages/SorterPage.tsx` (composes `EditorView` and the start screen) |
-| [`src/features/sorter/hooks/useFileSystem.ts`](../src/features/sorter/hooks/useFileSystem.ts) | **Controller**: owns all session state, orchestrates loading, sorting, undo, decode, persistence |
-| [`src/features/sorter/services/project-db.service.ts`](../src/features/sorter/services/project-db.service.ts) | `.nata-sort-db.json` read-modify-write via the single-writer chain; load-time sanitization |
-| [`src/features/media/services/metadata.service.ts`](../src/features/media/services/metadata.service.ts) | Image EXIF + video mediainfo extraction; capture-date parsing; display formatters |
-| [`src/features/media/services/raw-decoder.service.ts`](../src/features/media/services/raw-decoder.service.ts) | RAW preview pipeline (embedded-JPEG scan + libraw fallback) |
+| [`src/core/session/session.ts`](../src/core/session/session.ts) | **Controller** (headless): owns all session state, orchestrates loading, sorting, undo, decode, persistence |
+| [`src/app/binding/useSessionFacade.ts`](../src/app/binding/useSessionFacade.ts) | The React binding: one session per mounted page, `useSyncExternalStore`, picker, drop, window focus, haptics |
+| [`src/core/project/db/project-db.service.ts`](../src/core/project/db/project-db.service.ts) | `.nata-sort-db.json` read-modify-write via the single-writer chain; load-time sanitization |
+| [`src/core/media/metadata.ts`](../src/core/media/metadata.ts) | Image EXIF + video mediainfo extraction; capture-date parsing; display formatters |
+| [`src/app/platform/raw-decoder.ts`](../src/app/platform/raw-decoder.ts) | RAW preview pipeline (embedded-JPEG scan + libraw fallback) |
 | [`src/features/media/config/file-formats.ts`](../src/features/media/config/file-formats.ts) | Format registry + `isSupportedImage`/`isPreviewable`/`getFileFormatInfo` |
 | [`src/shared/stores/status.store.ts`](../src/shared/stores/status.store.ts) | Zustand toast store (max 3, auto-expire) with React-free helpers |
-| [`src/features/sorter/utils/folder-name.utils.ts`](../src/features/sorter/utils/folder-name.utils.ts) | `validateFolderName()` defense-in-depth |
+| [`src/core/project/folders/folder-name.ts`](../src/core/project/folders/folder-name.ts) | `validateFolderName()` defense-in-depth |
 | [`src/shared/lib/utils.ts`](../src/shared/lib/utils.ts) | `cn()` (clsx + tailwind-merge) |
-| [`src/features/sorter/types/sorter.types.ts`](../src/features/sorter/types/sorter.types.ts) | Domain types (`PhotoFile`, `PhotoMetadata`, `SortFolder`, `SortedMapping`, `SortOperation`, `ProjectState`) |
+| [`src/core/project/project.types.ts`](../src/core/project/project.types.ts) | Domain types (`PhotoFile`, `PhotoMetadata`, `SortFolder`, `SortedMapping`, `SortOperation`, `ProjectState`) |
 | `src/features/sorter/components/` | Presentational components — `ContentViewer`, `FolderManager`, `MetadataPanel`, `OperationLog`, `Stats`, `ProgressBar`, `StatusIndicator`, `MobileActionBar`, `app/Navbar`, theme/error components |
 | `src/shared/components/ui/` | In-house primitives (action-bar, badge, banner, button, canvas-toolbar, catalog-marks, confirm-dialog, dialog, dropdown-menu, empty-state, input, kbd, panel-section, progress, scroll-area, segmented-control, select, selection-bar, shortcut-help, spinner, swatch-picker, switch, tabs, tooltip, …; Dialog, Tooltip, Menu, Checkbox and Switch use Base UI) |
 | `src/app/i18n/`, `src/app/config/i18n.config.ts` | i18next setup: options in the config, and the orchestrator that globs every `src/**/locales/<lang>.json` (file name = language) and registers it. Non-React code imports `t` from `i18next` |
@@ -605,7 +616,7 @@ Rules, enforced by `bun run check` (`scripts/check-architecture.ts`), oxlint and
 - Code outside `core` imports an engine through its door only: `@/core/<engine>` (`core/<engine>/index.ts`).
 - The engine reaches the platform through **ports** (`core/ports`): `FolderPort` (a folder on disk; the browser's File System Access handle fits it as it is), the small ports (`KeyValuePort`, more to come) and, later, `DecoderPort`. The app hands them over once with `configureCore`.
 - The engine says things with a **code**, not text: `notify({ kind, code, params })` and `throw new CoreError(code, params)`; `code` is the i18n key. The adapter translates.
-- Moves happen in phases (ports and rules, pure parts, services and notices, the session, the adapter). Done so far: the services and the session (`core/session/createSession`: state, `subscribe`, actions, events; `useFileSystem` is now a thin React wrapper over it). Still to do: `src/app` takes over creating the session and binding it (phase 5).
+- Done: ports and rules, pure parts, services and notices, the headless session (`core/session/createSession`: state, `subscribe`, actions, events) and the adapter (`src/app/binding/useSessionFacade`, `src/app/platform`, `src/app/session`, `SessionBound`). Later: a Node `FolderPort` over `node:fs`, which would let `mcp/disk.ts` share the engine's catalog writer.
 
 ## 17. Related documents
 

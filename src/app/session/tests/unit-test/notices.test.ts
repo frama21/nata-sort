@@ -1,15 +1,13 @@
 import { afterEach, describe, expect, it } from "bun:test"
 
 import { CoreError, configureCore, coreConfig, notify } from "@/core/ports"
-import { beginSave, endSave, resetSaves } from "@/core/project"
-import { useSaveStore } from "@/shared/stores/save.store"
+import { resetSaves } from "@/core/project"
 import { useStatusStore } from "@/shared/stores/status.store"
 import { installApp } from "../../install"
 import { errorText, showNotice } from "../../notices"
 
 afterEach(() => {
   useStatusStore.setState({ statuses: [] })
-  useSaveStore.setState({ pending: 0 })
   resetSaves()
 })
 
@@ -57,16 +55,12 @@ describe("errorText", () => {
 })
 
 describe("installApp", () => {
-  it("wires notices, the language and the saves count into the engine", () => {
+  it("wires notices and the language into the engine", () => {
     installApp()
     notify({ kind: "success", code: "toast.dbCreated", icon: "db" })
     expect(useStatusStore.getState().statuses).toHaveLength(1)
     expect(typeof coreConfig().locale()).toBe("string")
     expect(coreConfig().appVersion).toMatch(/^\d+\.\d+\.\d+/)
-    beginSave()
-    expect(useSaveStore.getState().pending).toBe(1)
-    endSave()
-    expect(useSaveStore.getState().pending).toBe(0)
     configureCore({ locale: () => "id" })
     expect(coreConfig().locale()).toBe("id")
   })

@@ -18,7 +18,7 @@ import {
 } from "@/test/sorter-hooks-fakes"
 
 await installHookFakes()
-const { useFileSystem } = await import("../../../hooks/useFileSystem")
+const { useSessionFacade } = await import("../../useSessionFacade")
 
 /** Puts the count of writes in flight (what the session checks for unsaved changes) at `n`. */
 const setPending = (n: number) => {
@@ -43,7 +43,7 @@ const settle = () => act(async () => void (await new Promise(r => setTimeout(r, 
 
 const open = async (dir: FakeDir) => {
   stubGlobal("showDirectoryPicker", async () => asDir(dir))
-  const view = renderHook(() => useFileSystem())
+  const view = renderHook(() => useSessionFacade())
   await act(async () => {
     await view.result.current.loadDirectory()
   })
@@ -72,7 +72,7 @@ const project = async () => {
   return { dir, view: await open(dir) }
 }
 
-describe("useFileSystem: the project database changed outside NATA", () => {
+describe("useSessionFacade: the project database changed outside NATA", () => {
   it("reads the project again in place, on the same photo and the selection that is still there", async () => {
     const { dir, view } = await project()
     act(() => view.result.current.goToIndex(1))
@@ -151,7 +151,7 @@ describe("useFileSystem: the project database changed outside NATA", () => {
     stubGetter(document, "visibilityState", () => "hidden")
     await comeBack()
     expect(view.result.current.moveMode).toBe("copy")
-    const closed = renderHook(() => useFileSystem())
+    const closed = renderHook(() => useSessionFacade())
     await comeBack()
     expect(closed.result.current.photos).toEqual([])
     await act(async () => closed.result.current.reloadExternal())
