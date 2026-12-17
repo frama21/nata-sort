@@ -833,7 +833,9 @@ export const useFileSystem = (): FileSystemHook => {
 
   // === DATABASE CHANGED OUTSIDE NATA: checked when the window comes back (visibilitychange) ===
   // NATA writes the database at once on every action, so "unsaved changes" means a write in flight; then the user
-  // chooses (banner). Otherwise the project is read again in place, on the same photo, with an info toast.
+  // chooses (banner). Only writes the user can see count (see `mutateDatabase`): the silent metadata cache write is
+  // paused while the banner is up (`holdDbAutosave`) and is read from the photos again on demand. Otherwise the
+  // project is read again in place, on the same photo, with an info toast.
   const reloadInPlace = useCallback(
     async (root: FileSystemDirectoryHandle) => {
       const { photos: ps, currentIndex: at, selectedKeys: selected } = viewRef.current
@@ -1430,7 +1432,11 @@ export const useFileSystem = (): FileSystemHook => {
     if (isFiltering(filter)) setPinned(new Set(targets.map(p => p.key)))
     setMarksByPath(prev => {
       const m = new Map(prev)
-      for (const f of files) m.set(f.path, f.marks)
+      // A file with no mark left has no entry, as in what `loadMarks` reads back from the catalog.
+      for (const f of files) {
+        if (f.marks.rating || f.marks.colorLabel || f.marks.flag) m.set(f.path, f.marks)
+        else m.delete(f.path)
+      }
       return m
     })
     return writeMarks(root, files).then(result => {

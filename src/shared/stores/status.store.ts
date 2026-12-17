@@ -56,7 +56,7 @@ export const useStatusStore = create<StatusState>((set, get) => ({
     }))
 }))
 
-// Helper untuk digunakan di luar React components
+// For code outside React components (services, utilities).
 export const addStatus = (status: Omit<StatusItem, "id">) => {
   useStatusStore.getState().addStatus(status)
 }

@@ -115,7 +115,8 @@ describe("useFileSystem: marks", () => {
     expect(view.result.current.catalogWritable).toBe(true)
 
     act(() => view.result.current.applyCatalogAction({ kind: "rating", value: 4 }))
-    expect(view.result.current.catalogMarks.get("a.jpg")?.rating).toBe(0)
+    // Clearing the last mark leaves no entry, as a fresh read of the catalog would.
+    expect(view.result.current.catalogMarks.has("a.jpg")).toBe(false)
     await waitUntil(async () => expect((await readCat(dir)).files.id1.rating).toBe(0))
 
     act(() => view.result.current.applyCatalogAction({ kind: "label", value: "red" }))
@@ -141,9 +142,7 @@ describe("useFileSystem: marks", () => {
     // The photo in view is not selected: the first selected one decides.
     act(() => view.result.current.goToIndex(2))
     act(() => view.result.current.applyCatalogAction({ kind: "rating", value: 3 }))
-    await waitUntil(() =>
-      expect([...view.result.current.catalogMarks.values()].map(m => m.rating)).toEqual([0, 0])
-    )
+    await waitUntil(() => expect(view.result.current.catalogMarks.size).toBe(0))
   })
 
   it("does nothing without a project, a photo in view, or a writable catalog", async () => {
@@ -257,7 +256,7 @@ describe("useFileSystem: the filter", () => {
     const { view } = await rated()
     act(() => view.result.current.setFilter({ ...NO_FILTER, rating: 5 }))
     act(() => view.result.current.applyCatalogAction({ kind: "rating", value: 5 }))
-    await waitUntil(() => expect(view.result.current.catalogMarks.get("a.jpg")?.rating).toBe(0))
+    await waitUntil(() => expect(view.result.current.catalogMarks.has("a.jpg")).toBe(false))
     expect(view.result.current.visible).toEqual([0])
     act(() => view.result.current.goToIndex(0))
     expect(view.result.current.visible).toEqual([])

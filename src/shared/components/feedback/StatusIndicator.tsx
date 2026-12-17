@@ -5,10 +5,8 @@ import { CheckCircle2, Info, XIcon, XCircle } from "lucide-react"
 import { Button } from "@/shared/components/ui/button"
 import { Spinner } from "@/shared/components/ui/spinner"
 import { useMediaQuery } from "@/shared/lib/useMediaQuery"
-import { isActivityStatus, useStatusStore, type StatusItem } from "@/shared/stores/status.store"
+import { SUCCESS_MS, isActivityStatus, useStatusStore, type StatusItem } from "@/shared/stores/status.store"
 
-/** How long a success toast stays; errors stay until dismissed, loading until cleared. */
-const SUCCESS_MS = 3000
 /** How long the exit animation runs before the toast is removed (matches `--dur-base`). */
 const EXIT_MS = 200
 

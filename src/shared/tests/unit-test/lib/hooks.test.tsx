@@ -50,6 +50,24 @@ describe("useMediaQuery", () => {
     expect(media.listeners.size).toBe(0)
   })
 
+  it("keeps one listener across re-renders instead of resubscribing each time", () => {
+    const media = fakeMedia(true)
+    const { rerender } = renderHook(() => useMediaQuery("(min-width: 720px)"))
+    rerender()
+    rerender()
+    expect(media.mql.addEventListener).toHaveBeenCalledTimes(1)
+    expect(media.mql.removeEventListener).not.toHaveBeenCalled()
+  })
+
+  it("moves its listener to the new query when the query changes", () => {
+    const media = fakeMedia(true)
+    const { rerender } = renderHook(({ q }) => useMediaQuery(q), { initialProps: { q: "(min-width: 720px)" } })
+    rerender({ q: "(min-width: 1080px)" })
+    expect(media.matchMedia).toHaveBeenCalledWith("(min-width: 1080px)")
+    expect(media.mql.addEventListener).toHaveBeenCalledTimes(2)
+    expect(media.mql.removeEventListener).toHaveBeenCalledTimes(1)
+  })
+
   it("renders false on the server", () => {
     fakeMedia(true)
     function Probe() {
