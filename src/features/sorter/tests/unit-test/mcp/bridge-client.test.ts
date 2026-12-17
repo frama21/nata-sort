@@ -3,7 +3,8 @@ import { advanceTimers } from "@/test/wait"
 import { stubGlobal, unstubAllGlobals } from "@/test/globals"
 
 import { MAX_MESSAGE_CHARS, startBridge, type BridgeOptions } from "../../../mcp/bridge.client"
-import { LOG_MAX_LINES, appendAudit, compactParams, summarize } from "../../../mcp/audit"
+import { AUDIT_LOG_MAX_LINES as LOG_MAX_LINES, appendAudit } from "@/core/project"
+import { compactParams, summarize } from "../../../mcp/audit"
 import { MemoryDirectoryHandle } from "@/test/global-mocks/file-system"
 
 class FakeSocket {

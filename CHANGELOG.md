@@ -17,9 +17,18 @@ All notable changes to this project are documented in this file.
   is the adapter: it hands the engine its ports, turns notices into toasts, and binds the session to React
   (`useSessionFacade`, `SessionBound`). `useFileSystem` (1,970 lines) is gone and the screens only draw. Nothing
   changes for users: 3,000 photos open in the same time, sort and undo the same, on desktop and on a phone.
+- **The MCP server without a tab uses the same engine.** `mcp/disk.ts` no longer has its own copy of the shared catalog
+  writer: a Node `FolderPort` (`mcp/node-folder.ts`, over `node:fs`, with atomic writes) lets it call the engine's
+  `readCatalog`, `writeMarks` and `appendAudit`, the code the tab already runs. What agents see does not change.
 - **Every line of the app is covered by a test** (1,097 tests, up from 413). `bun run test:coverage` writes the
   coverage and `bun run check:coverage` fails when an area drops below its baseline. Two guards no input could reach
   were removed (`undoLastOperation`, `decodeRawThumbnail`); behaviour is the same.
+
+### Fixed
+
+- A failed save of a folder's colour said "Failed to save shortcut"; it has its own message now.
+- The packed MCP server (`npx -y <origin>/mcp`) imported `ws` without declaring it, so it could not start on a machine
+  without `ws`; the package now lists it as a dependency.
 
 ## [2.10.0] - 2026-12-14
 

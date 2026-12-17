@@ -2,8 +2,14 @@
 // Katalog.mdx, "Aturan tulis"). A write re-reads the file, merges, writes `revision + 1`, and keeps the previous
 // valid file as `.creative-suite.json.bak`. A readonly or corrupt catalog is never written.
 import type { FolderPort } from "../../ports/folder.types"
-import { coreConfig } from "../../ports/config"
-import { CATALOG_SCHEMA_VERSION, catalogStatus, mergeCatalog, type Catalog, type CatalogStatus } from "./catalog"
+import { coreConfig } from "../../ports/config.ts"
+import {
+  CATALOG_SCHEMA_VERSION,
+  catalogStatus,
+  mergeCatalog,
+  type Catalog,
+  type CatalogStatus
+} from "./catalog.ts"
 
 export const CATALOG_FILENAME = ".creative-suite.json"
 const BACKUP_FILENAME = ".creative-suite.json.bak"

@@ -10,7 +10,8 @@ import {
 } from "../../../../design-system/lib/mcp-bridge"
 import { version } from "../../../../package.json"
 import type { McpStatus } from "@/shared/stores/mcp.store"
-import { appendAudit, compactParams, summarize } from "./audit"
+import { appendAudit } from "@/core/project"
+import { compactParams, summarize } from "./audit"
 import { McpFailure, runCall, type McpHost } from "./dispatch"
 
 export interface BridgeOptions {

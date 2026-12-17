@@ -37,7 +37,8 @@ export const applyAction = (cur: Marks, a: CatalogAction): Marks => {
  */
 export const marksOf = (catalog: Catalog): Map<string, Marks> => {
   const map = new Map<string, Marks>()
-  for (const f of Object.values(catalog.files)) {
+  // A catalog of a newer schema is read-only but may lack `files` (it is not checked beyond the schema number).
+  for (const f of Object.values(catalog.files ?? {})) {
     if (f.rating || f.colorLabel || f.flag)
       map.set(f.path, { rating: f.rating, colorLabel: f.colorLabel, flag: f.flag })
   }

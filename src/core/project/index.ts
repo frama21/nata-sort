@@ -1,5 +1,7 @@
 // Door of the project engine ("Berkas project"): the project database, the shared catalog, folders and files, and
 // the recent projects. Outside code imports from here and nowhere deeper.
+export { AUDIT_LOG_FILENAME, AUDIT_LOG_MAX_LINES, appendAudit } from "./audit"
+export type { AuditEntry } from "./audit"
 export { CATALOG_SCHEMA_VERSION, catalogStatus, mergeCatalog } from "./catalog/catalog"
 export type { Catalog, CatalogFile, CatalogStatus, Flag, LabelColor, Rating } from "./catalog/catalog"
 export { fingerprint, fingerprintOffsets, fullHash } from "./catalog/fingerprint"

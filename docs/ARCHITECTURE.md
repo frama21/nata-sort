@@ -616,7 +616,8 @@ Rules, enforced by `bun run check` (`scripts/check-architecture.ts`), oxlint and
 - Code outside `core` imports an engine through its door only: `@/core/<engine>` (`core/<engine>/index.ts`).
 - The engine reaches the platform through **ports** (`core/ports`): `FolderPort` (a folder on disk; the browser's File System Access handle fits it as it is), the small ports (`KeyValuePort`, more to come) and, later, `DecoderPort`. The app hands them over once with `configureCore`.
 - The engine says things with a **code**, not text: `notify({ kind, code, params })` and `throw new CoreError(code, params)`; `code` is the i18n key. The adapter translates.
-- Done: ports and rules, pure parts, services and notices, the headless session (`core/session/createSession`: state, `subscribe`, actions, events) and the adapter (`src/app/binding/useSessionFacade`, `src/app/platform`, `src/app/session`, `SessionBound`). Later: a Node `FolderPort` over `node:fs`, which would let `mcp/disk.ts` share the engine's catalog writer.
+- Done: ports and rules, pure parts, services and notices, the headless session (`core/session/createSession`: state, `subscribe`, actions, events), the adapter (`src/app/binding/useSessionFacade`, `src/app/platform`, `src/app/session`, `SessionBound`) and the Node side: `mcp/node-folder.ts` is a `FolderPort` over `node:fs`, so the MCP server's "no tab" mode (`mcp/disk.ts`) writes the shared catalog and the audit log with the same engine code as the tab (`core/project/catalog`, `core/project/audit.ts`).
+- A core file that `mcp/` reaches at runtime imports its neighbours with an explicit `.ts` extension, so `node mcp/server.ts` (type stripping) can run it; the packed server is bundled, and `ws` is its one runtime dependency.
 
 ## 17. Related documents
 

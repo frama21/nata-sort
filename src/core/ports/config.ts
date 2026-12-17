@@ -1,6 +1,6 @@
 import type { DecoderPort } from "./decoder.types"
 import type { Notice } from "./notice"
-import { memoryKeyValue, type KeyValuePort } from "./small.port"
+import { memoryKeyValue, type KeyValuePort } from "./small.port.ts"
 import type { RecordStorePort } from "./store.types"
 
 /** What only the app knows, handed to the engine once at start (see `configureCore`). */

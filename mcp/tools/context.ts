@@ -41,19 +41,16 @@ export const usesTab = (ctx: Ctx, projectPath?: string): boolean => {
 export const paged = <T>(items: T[], limit = DEFAULT_LIMIT, offset = 0): T[] => items.slice(offset, offset + limit)
 
 /**
- * Notes a write made without a tab in the project's audit log. A log that cannot be written never fails the tool.
+ * Notes a write made without a tab in the project's audit log. A log that cannot be written never fails the tool
+ * (the engine's `appendAudit` reports it and goes on).
  * @param projectPath The project folder.
  * @param tool The tool name.
  * @param params What was asked (compact).
  * @param summary What happened.
+ * @returns Resolves when the line is written (or the attempt failed).
  */
-export const auditDisk = async (projectPath: string, tool: string, params: unknown, summary: string) => {
-  try {
-    await appendAudit(projectPath, { tool, params, ok: true, summary })
-  } catch (err) {
-    console.error("[nata-mcp] could not write the audit log:", err instanceof Error ? err.message : err)
-  }
-}
+export const auditDisk = (projectPath: string, tool: string, params: unknown, summary: string) =>
+  appendAudit(projectPath, { tool, params, ok: true, summary })
 
 /**
  * Fails with the right code when there is nothing to act on: no tab (or no project in it) and no `project_path`.

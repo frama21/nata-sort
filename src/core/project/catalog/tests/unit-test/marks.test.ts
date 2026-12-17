@@ -1,7 +1,8 @@
 import "@/test/node-env"
 import { describe, expect, it } from "bun:test"
 
-import { NO_MARKS, applyAction } from "../../marks"
+import type { Catalog } from "../../catalog"
+import { NO_MARKS, applyAction, marksOf } from "../../marks"
 
 describe("applyAction", () => {
   it("pressing the same value again clears it; Shift+0 always clears", () => {
@@ -16,5 +17,16 @@ describe("applyAction", () => {
     const pick = applyAction(NO_MARKS, { kind: "flag", value: "pick" })
     expect(applyAction(pick, { kind: "flag", value: "reject" }).flag).toBe("reject")
     expect(applyAction(pick, { kind: "flag", value: "pick" }).flag).toBeNull()
+  })
+})
+
+describe("marksOf", () => {
+  it("lists the files that have data, by path", () => {
+    const file = (path: string, rating: number) => ({ path, rating, colorLabel: null, flag: null })
+    const catalog = { files: { a: file("a.jpg", 3), b: file("b.jpg", 0) } } as unknown as Catalog
+    expect([...marksOf(catalog)]).toEqual([["a.jpg", { rating: 3, colorLabel: null, flag: null }]])
+  })
+  it("reads a catalog of a newer schema that has no files as empty", () => {
+    expect(marksOf({ app: "creative-suite", schemaVersion: 99 } as unknown as Catalog).size).toBe(0)
   })
 })

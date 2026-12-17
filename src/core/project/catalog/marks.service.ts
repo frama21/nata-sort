@@ -1,10 +1,11 @@
 // Reads and writes the marks (rating, color label, flag) of files in the shared catalog. An entry is created the
 // first time a file gets data.
+// Runtime imports spell `.ts` so the MCP server can run this file as it is (`node mcp/server.ts`).
 import type { FolderPort } from "../../ports/folder.types"
 import type { Catalog, CatalogFile } from "./catalog"
-import { inOrder, readCatalog, updateCatalog, type CatalogWrite } from "./catalog.service"
-import { fingerprint } from "./fingerprint"
-import { marksOf, type Marks } from "./marks"
+import { inOrder, readCatalog, updateCatalog, type CatalogWrite } from "./catalog.service.ts"
+import { fingerprint } from "./fingerprint.ts"
+import { marksOf, type Marks } from "./marks.ts"
 
 /**
  * Reads the marks of every file in the catalog, by path relative to the project folder.
