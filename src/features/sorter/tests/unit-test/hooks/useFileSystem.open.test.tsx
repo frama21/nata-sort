@@ -1,0 +1,490 @@
+import { act, renderHook } from "@testing-library/react"
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test"
+import { stubGlobal } from "@/test/globals"
+import { waitUntil } from "@/test/wait"
+import {
+  FakeDir,
+  asDir,
+  captureDates,
+  overrides,
+  rawFails,
+  recents,
+  recordStatuses,
+  resetFakes,
+  installHookFakes,
+  silenceConsole,
+  makeProject,
+  dbJson,
+  readDb,
+  folderRow,
+  DB_FILE
+} from "@/test/sorter-hooks-fakes"
+
+await installHookFakes()
+const { useFileSystem } = await import("../../../hooks/useFileSystem")
+
+const DB = DB_FILE
+const project = makeProject
+const dbState = dbJson
+
+let statuses: ReturnType<typeof recordStatuses>
+beforeEach(() => {
+  statuses = recordStatuses()
+  silenceConsole()
+  localStorage.clear()
+})
+afterEach(() => {
+  statuses.stop()
+  resetFakes()
+})
+
+/** Renders the hook and opens the folder through the (stubbed) picker. */
+const openWith = async (dir: FakeDir) => {
+  stubGlobal("showDirectoryPicker", async () => asDir(dir))
+  const view = renderHook(() => useFileSystem())
+  await act(async () => {
+    await view.result.current.loadDirectory()
+  })
+  return view
+}
+const settle = () => act(async () => void (await new Promise(r => setTimeout(r, 30))))
+
+describe("useFileSystem: opening a folder", () => {
+  it("lists photos oldest first by capture date, caches metadata, and remembers the project", async () => {
+    const dir = project(["b.jpg", "a.jpg", "notes.txt", "c.jpg"])
+    captureDates["b.jpg"] = "2024:05:01 10:00:00"
+    captureDates["a.jpg"] = "2024:06:01 10:00:00"
+    captureDates["c.jpg"] = "2024:01:01 10:00:00"
+    const { result } = await openWith(dir)
+    await settle()
+
+    expect(result.current.photos.map(p => p.name)).toEqual(["c.jpg", "b.jpg", "a.jpg"])
+    expect(result.current.projectName).toBe("Trip")
+    expect(result.current.isLoading).toBe(false)
+    expect(result.current.error).toBeNull()
+    expect(result.current.projectId).toBe("recent-Trip")
+    expect(recents.get("recent-Trip")?.photoCount).toBe(3)
+    expect(result.current.metadataByKey.get("a.jpg")?.dateTaken).toBe("2024:06:01 10:00:00")
+    expect(statuses.messages()).toContain("Project loaded successfully")
+    expect((await readDb(dir)).metadataCache["c.jpg"].fileSize).toBeGreaterThan(0)
+  })
+
+  it("shows the name given in the recent list instead of the folder's", async () => {
+    recents.set("recent-Trip", { id: "recent-Trip", name: "Bali", renamed: true, photoCount: 1, updatedAt: 1 })
+    const { result } = await openWith(project(["a.jpg"]))
+    await settle()
+    expect(result.current.projectName).toBe("Bali")
+  })
+
+  it("keeps the folder's name when the saved project has none of its own, or saving the recent entry fails", async () => {
+    overrides.saveRecentProject = (async () => undefined) as never
+    const { result } = await openWith(project(["a.jpg"]))
+    await settle()
+    expect(result.current.projectName).toBe("Trip")
+    expect(result.current.projectId).toBeNull()
+  })
+
+  it("keeps the name when the recent entry is not renamed or is already gone", async () => {
+    overrides.getRecentProject = (async () => undefined) as never
+    const { result } = await openWith(project(["a.jpg"]))
+    await settle()
+    expect(result.current.projectId).toBe("recent-Trip")
+    expect(result.current.projectName).toBe("Trip")
+  })
+
+  it("explains when the browser has no folder picker", async () => {
+    stubGlobal("showDirectoryPicker", undefined)
+    delete (window as unknown as Record<string, unknown>).showDirectoryPicker
+    const view = renderHook(() => useFileSystem())
+    await act(async () => {
+      await view.result.current.loadDirectory()
+    })
+    expect(view.result.current.error).toBe("Your browser does not support the File System Access API")
+    expect(statuses.messages()).toContain("Failed to load project")
+    expect(view.result.current.isLoading).toBe(false)
+  })
+
+  it("stays quiet when the user cancels the picker", async () => {
+    stubGlobal("showDirectoryPicker", async () => {
+      throw new DOMException("cancelled", "AbortError")
+    })
+    const view = renderHook(() => useFileSystem())
+    await act(async () => {
+      await view.result.current.loadDirectory()
+    })
+    expect(view.result.current.error).toBeNull()
+    expect(statuses.messages()).not.toContain("Failed to load project")
+  })
+
+  it("says why a folder without photos opens nothing", async () => {
+    const { result } = await openWith(project(["readme.txt"], "Docs"))
+    expect(result.current.photos).toEqual([])
+    expect(result.current.error).toBe(
+      'No supported photos found in "Docs". Choose a folder that contains photos or videos.'
+    )
+    expect(recents.size).toBe(0)
+  })
+
+  it("skips a file that cannot be read and says how many", async () => {
+    const dir = project(["a.jpg", "b.jpg"])
+    vi.spyOn(dir.files.get("b.jpg")!, "getFile").mockRejectedValue(new Error("locked"))
+    const { result } = await openWith(dir)
+    expect(result.current.photos.map(p => p.name)).toEqual(["a.jpg"])
+    expect(statuses.messages()).toContain("1 files could not be read and were skipped")
+  })
+
+  it("opens even when a photo's date cannot be read, and orders it by its modification time", async () => {
+    const dir = project(["a.jpg", "b.jpg"])
+    overrides.extractMetadata = (async (file: File) => {
+      if (file.name === "a.jpg") throw new Error("corrupt header")
+      return { fileSize: file.size, megapixels: 1, dimensions: { width: 1, height: 1 }, isVideo: false }
+    }) as never
+    const { result } = await openWith(dir)
+    await settle()
+    expect(result.current.photos.map(p => p.name)).toEqual(["a.jpg", "b.jpg"])
+    expect(result.current.metadataByKey.has("a.jpg")).toBe(false)
+  })
+
+  it("reports progress while it reads many photo dates", async () => {
+    const dir = project(Array.from({ length: 10 }, (_, i) => `p${i}.jpg`))
+    await openWith(dir)
+    expect(statuses.messages()).toContain("Reading photo dates 8/10…")
+    expect(statuses.messages()).toContain("Reading photo dates 10/10…")
+  })
+
+  it("uses the cached metadata of the project database without reading the photos again", async () => {
+    const dir = project(["a.jpg"])
+    const cached = { fileSize: 5, megapixels: 9, dimensions: { width: 3, height: 3 }, isVideo: false }
+    dir.addFile(DB, dbState({ metadataCache: { "a.jpg": cached } }))
+    const extract = vi.fn()
+    overrides.extractMetadata = extract as never
+    const { result } = await openWith(dir)
+    expect(extract).not.toHaveBeenCalled()
+    expect(result.current.metadataByKey.get("a.jpg")).toEqual(cached)
+  })
+
+  it("turns a video without cache into a placeholder flagged as video", async () => {
+    overrides.extractMetadata = (async () => {
+      throw new Error("no mediainfo")
+    }) as never
+    const { result } = await openWith(project(["clip.mp4"]))
+    expect(result.current.photos[0].metadata.isVideo).toBe(true)
+  })
+
+  it("restores the saved state: folders, sorted photos, mode, position and the operation log", async () => {
+    const dir = project(["a.jpg", "b.jpg"])
+    dir.addDir("Keep")
+    const op = {
+      photoName: "a.jpg",
+      folderId: "f1",
+      folderName: "Keep",
+      mode: "copy" as const,
+      success: true,
+      timestamp: 1
+    }
+    dir.addFile(
+      DB,
+      dbState({
+        folders: [folderRow("f1", "Keep", "1"), folderRow("f2", "Gone", "2"), folderRow("f3", "Lost", "p")],
+        sortedPhotos: { "a.jpg": "f1", "b.jpg": "f2" },
+        moveMode: "cut",
+        currentIndex: 99,
+        operations: [op]
+      })
+    )
+    dir.addDir("Lost")
+    const { result } = await openWith(dir)
+    await settle()
+
+    expect(result.current.folders.map(f => [f.name, f.shortcut])).toEqual([
+      ["Keep", "1"],
+      ["Lost", null]
+    ])
+    expect(result.current.sortedPhotos).toEqual({ "a.jpg": "f1" })
+    expect(result.current.moveMode).toBe("cut")
+    expect(result.current.currentIndex).toBe(1)
+    expect(result.current.operations).toEqual([op])
+    expect(result.current.getOperationStats()).toEqual({ success: 1, failed: 0, total: 1 })
+    expect(statuses.messages()).toContain("Folder Gone not found, skipped")
+    expect(statuses.messages()).toContain("P and X now belong to the catalog. Choose a new shortcut for: Lost.")
+    expect((await readDb(dir)).folders.find((f: { id: string }) => f.id === "f3").shortcut).toBeNull()
+  })
+
+  it("replaces the previous project when another folder is opened", async () => {
+    const view = await openWith(project(["a.jpg"], "One"))
+    stubGlobal("showDirectoryPicker", async () => asDir(project(["z.jpg"], "Two")))
+    await act(async () => {
+      await view.result.current.loadDirectory()
+    })
+    expect(view.result.current.projectName).toBe("Two")
+    expect(view.result.current.photos.map(p => p.name)).toEqual(["z.jpg"])
+  })
+})
+
+describe("useFileSystem: opening from the recent list or a drop", () => {
+  const recent = (dir: FakeDir, extra: Record<string, unknown> = {}) =>
+    recents.set("r1", { id: "r1", name: dir.name, photoCount: 1, updatedAt: 1, handle: dir, ...extra })
+
+  it("reopens a recent project whose folder is still granted", async () => {
+    const dir = project(["a.jpg"], "Old")
+    recent(dir)
+    const view = renderHook(() => useFileSystem())
+    await act(async () => {
+      await view.result.current.openRecentProject("r1")
+    })
+    expect(view.result.current.projectName).toBe("Old")
+    expect(view.result.current.photos).toHaveLength(1)
+  })
+
+  it("asks for access again when the stored handle lost it", async () => {
+    const dir = project(["a.jpg"], "Old")
+    dir.permission = "prompt"
+    recent(dir)
+    const view = renderHook(() => useFileSystem())
+    await act(async () => {
+      await view.result.current.openRecentProject("r1")
+    })
+    expect(view.result.current.photos).toHaveLength(1)
+  })
+
+  it("does not open it when access is refused", async () => {
+    const dir = project(["a.jpg"], "Old")
+    dir.permission = "prompt"
+    dir.requested = "denied"
+    recent(dir)
+    const view = renderHook(() => useFileSystem())
+    await act(async () => {
+      await view.result.current.openRecentProject("r1")
+    })
+    expect(view.result.current.error).toBe("Access to the folder was not granted.")
+    expect(view.result.current.photos).toEqual([])
+  })
+
+  it("reports a project that is no longer in the list", async () => {
+    const view = renderHook(() => useFileSystem())
+    await act(async () => {
+      await view.result.current.openRecentProject("nope")
+    })
+    expect(view.result.current.error).toBe("That project is no longer in the recent list.")
+  })
+
+  it("opens a dropped folder, asking for write access when needed", async () => {
+    const dir = project(["a.jpg"], "Dropped")
+    dir.permission = "prompt"
+    const view = renderHook(() => useFileSystem())
+    await act(async () => {
+      await view.result.current.openDroppedFolder(Promise.resolve(asDir(dir)))
+    })
+    expect(view.result.current.projectName).toBe("Dropped")
+  })
+
+  it("opens a dropped folder that is already granted without asking", async () => {
+    const dir = project(["a.jpg"], "Dropped")
+    const ask = vi.spyOn(dir, "requestPermission")
+    const view = renderHook(() => useFileSystem())
+    await act(async () => {
+      await view.result.current.openDroppedFolder(Promise.resolve(asDir(dir)))
+    })
+    expect(ask).not.toHaveBeenCalled()
+    expect(view.result.current.photos).toHaveLength(1)
+  })
+
+  it("refuses a dropped file and a dropped folder that stays locked", async () => {
+    const view = renderHook(() => useFileSystem())
+    await act(async () => {
+      await view.result.current.openDroppedFolder(Promise.resolve(null))
+    })
+    expect(view.result.current.error).toBe("Drop a folder, not a file.")
+    await act(async () => {
+      await view.result.current.openDroppedFolder(
+        Promise.resolve({ kind: "file", name: "a.jpg" } as FileSystemHandle)
+      )
+    })
+    expect(view.result.current.error).toBe("Drop a folder, not a file.")
+
+    const locked = project(["a.jpg"])
+    locked.permission = "prompt"
+    locked.requested = "denied"
+    await act(async () => {
+      await view.result.current.openDroppedFolder(Promise.resolve(asDir(locked)))
+    })
+    expect(view.result.current.error).toBe("Access to the folder was not granted.")
+  })
+})
+
+describe("useFileSystem: closing", () => {
+  it("clears everything and keeps the recent entry up to date", async () => {
+    const view = await openWith(project(["a.jpg", "b.jpg"]))
+    await settle()
+    recents.clear()
+    await act(async () => {
+      view.result.current.toggleSelect(0)
+      view.result.current.closeProject()
+    })
+    const r = view.result.current
+    expect(r.photos).toEqual([])
+    expect(r.projectName).toBeNull()
+    expect(r.projectId).toBeNull()
+    expect(r.selectedKeys.size).toBe(0)
+    expect(r.getRootHandle()).toBeNull()
+    expect(recents.get("recent-Trip")?.photoCount).toBe(2)
+  })
+
+  it("closing with no project open does nothing harmful", async () => {
+    const view = renderHook(() => useFileSystem())
+    act(() => view.result.current.closeProject())
+    expect(view.result.current.photos).toEqual([])
+    expect(recents.size).toBe(0)
+  })
+})
+
+describe("useFileSystem: lazy metadata", () => {
+  it("fills in the metadata of the photos around the current one when the scan missed them", async () => {
+    const dir = project(["a.jpg", "b.jpg", "c.jpg"])
+    let failing = true
+    overrides.extractMetadata = (async (file: File) => {
+      if (failing) throw new Error("scan failed")
+      return { fileSize: file.size, megapixels: 3, dimensions: { width: 4, height: 3 }, isVideo: false }
+    }) as never
+    const view = await openWith(dir)
+    await settle()
+    expect(view.result.current.metadataByKey.size).toBe(0)
+
+    failing = false
+    act(() => view.result.current.goToIndex(1))
+    await waitUntil(() => expect(view.result.current.metadataByKey.size).toBe(3))
+    // Written to the project database once the debounce ends (or the page closes).
+    view.unmount()
+    await waitUntil(async () => expect(Object.keys((await readDb(dir)).metadataCache)).toHaveLength(3))
+  })
+
+  it("survives a failing read and tries again when the user moves on", async () => {
+    const dir = project(["a.jpg", "b.jpg"])
+    let calls = 0
+    overrides.extractMetadata = (async () => {
+      calls++
+      throw new Error("never works")
+    }) as never
+    const view = await openWith(dir)
+    await settle()
+    const afterOpen = calls
+    act(() => view.result.current.goToIndex(1))
+    await settle()
+    expect(calls).toBeGreaterThan(afterOpen)
+    expect(view.result.current.metadataByKey.size).toBe(0)
+  })
+
+  it("reads a RAW photo once more with the deep reader when its size came from the thumbnail", async () => {
+    const dir = project(["a.cr2"])
+    const calls: boolean[] = []
+    overrides.extractMetadata = (async (file: File, deep?: boolean) => {
+      calls.push(Boolean(deep))
+      return {
+        fileSize: file.size,
+        megapixels: deep ? 24 : 0,
+        dimensions: { width: deep ? 6000 : 160, height: deep ? 4000 : 120 },
+        isVideo: false
+      }
+    }) as never
+    const view = await openWith(dir)
+    await waitUntil(() => expect(view.result.current.metadataByKey.get("a.cr2")?.megapixels).toBe(24))
+    expect(calls).toEqual([false, true])
+  })
+
+  it("ignores a read that finishes after the user moved on", async () => {
+    const dir = project(["a.jpg", "b.jpg"])
+    let release: () => void = () => {}
+    let slow = false
+    overrides.extractMetadata = (async (file: File) => {
+      if (slow) await new Promise<void>(r => (release = r))
+      else throw new Error("scan")
+      return { fileSize: file.size, megapixels: 1, dimensions: { width: 1, height: 1 }, isVideo: false }
+    }) as never
+    const view = await openWith(dir)
+    await settle()
+    slow = true
+    act(() => view.result.current.goToIndex(1))
+    await settle()
+    view.unmount()
+    release()
+    await settle()
+    expect(view.result.current.metadataByKey.size).toBe(0)
+  })
+})
+
+describe("useFileSystem: RAW previews", () => {
+  it("decodes the RAW photo in view and the thumbnails of all RAW photos", async () => {
+    const view = await openWith(project(["a.cr2", "b.nef", "c.jpg", "d.arw"]))
+    await waitUntil(() => expect(view.result.current.rawThumbUrls.size).toBe(3))
+    const [first] = view.result.current.photos
+    await waitUntil(() =>
+      expect(view.result.current.rawPreviewUrls.get(first.key)).toBe(`blob:preview-${first.name}`)
+    )
+    expect(view.result.current.isDecodingRaw).toBe(false)
+  })
+
+  it("lets a RAW without an embedded thumbnail go, and a failing thumbnail decode too", async () => {
+    rawFails.thumb.add("b.nef")
+    const view = await openWith(project(["a.cr2", "b.nef", "nothumb.arw"]))
+    await waitUntil(() => expect(view.result.current.rawThumbUrls.size).toBe(1))
+    expect([...view.result.current.rawThumbUrls.keys()]).toEqual(["a.cr2"])
+  })
+
+  it("offers a retry for a RAW preview that could not be decoded", async () => {
+    rawFails.preview.add("a.cr2")
+    const view = await openWith(project(["a.cr2"]))
+    await waitUntil(() => expect([...view.result.current.rawFailedKeys]).toEqual(["a.cr2"]))
+    rawFails.preview.clear()
+    act(() => view.result.current.retryRawDecode("a.cr2"))
+    await waitUntil(() => expect(view.result.current.rawPreviewUrls.has("a.cr2")).toBe(true))
+    expect(view.result.current.rawFailedKeys.size).toBe(0)
+  })
+
+  it("treats a decoder that throws as a failed preview", async () => {
+    rawFails.previewThrows.add("a.cr2")
+    const view = await openWith(project(["a.cr2"]))
+    await waitUntil(() => expect([...view.result.current.rawFailedKeys]).toEqual(["a.cr2"]))
+  })
+
+  it("does not decode the same RAW preview again when going back to it", async () => {
+    const decode = vi.fn(async () => "blob:x")
+    overrides.decodeRawImage = decode as never
+    const view = await openWith(project(["a.cr2", "b.jpg"]))
+    await waitUntil(() => expect(view.result.current.rawPreviewUrls.size).toBe(1))
+    act(() => view.result.current.goToIndex(1))
+    act(() => view.result.current.goToIndex(0))
+    await settle()
+    expect(decode).toHaveBeenCalledTimes(1)
+  })
+
+  it("revokes the blob URLs of a closed project", async () => {
+    const revoke = vi.spyOn(URL, "revokeObjectURL")
+    const view = await openWith(project(["a.cr2"]))
+    await waitUntil(() => expect(view.result.current.rawThumbUrls.size).toBe(1))
+    act(() => view.result.current.closeProject())
+    expect(revoke).toHaveBeenCalledWith("blob:thumb-a.cr2")
+    expect(view.result.current.rawThumbUrls.size).toBe(0)
+  })
+
+  it("revokes a thumbnail that arrives after the project closed", async () => {
+    const revoke = vi.spyOn(URL, "revokeObjectURL")
+    let release: (url: string) => void = () => {}
+    overrides.decodeRawThumbnail = (() => new Promise<string>(r => (release = r))) as never
+    const view = await openWith(project(["a.cr2"]))
+    await settle()
+    view.unmount()
+    release("blob:late")
+    await settle()
+    expect(revoke).toHaveBeenCalledWith("blob:late")
+  })
+
+  it("recreates the preview URL of a photo after an image error", async () => {
+    const view = await openWith(project(["a.jpg", "b.cr2"]))
+    const before = view.result.current.photos[0]
+    act(() => view.result.current.recreatePreviewUrl(before.key))
+    expect(view.result.current.photos[0]).not.toBe(before)
+    const raw = view.result.current.photos[1]
+    act(() => view.result.current.recreatePreviewUrl(raw.key))
+    expect(view.result.current.photos[1]).toBe(raw)
+  })
+})
