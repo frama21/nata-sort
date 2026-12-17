@@ -35,3 +35,6 @@ export const Several: Story = {
   name: "Beberapa filter",
   args: { active: ["3 bintang ke atas", "Dipilih", "Label hijau"], count: 9 }
 }
+
+/** NATA: Rating, Label, dan Flag sebagai deret ikon langsung, tanpa dropdown. */
+export const DeretIkon: Story = { args: { inline: true } }

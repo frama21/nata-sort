@@ -7,7 +7,7 @@ Panel info file: katalog di atas, lalu kelompok File dan Kamera.
 - Nilai memakai angka tabular. Kosong ditulis "Tidak ada", bukan tanda strip.
 
 ## Kelompok Katalog
-- Tiga kolom bertumpuk (kunci 13 px `fg-muted` di atas, kontrol selebar panel): **Rating** (CatalogMarks `editable`, klik bintang yang sama mengosongkan), **Label** (SwatchPicker dengan "Tanpa warna", merah, kuning, hijau, biru, ungu, lalu satu sel warna custom yang membuka ColorPicker di popover; satu-satunya jalan untuk ungu, warna custom, dan untuk label di layar sentuh), **Penanda** (SegmentedControl: Tidak ada, Dipilih, Ditolak).
+- Tiga kolom bertumpuk (kunci 13 px `fg-muted` di atas, kontrol selebar panel): **Rating** (CatalogMarks `editable`, klik bintang yang sama mengosongkan), **Label** (SwatchPicker dengan "Tanpa warna", merah, kuning, hijau, biru, ungu, lalu satu sel warna custom yang membuka ColorPicker di popover; satu-satunya jalan untuk ungu, warna custom, dan untuk label di layar sentuh), **Penanda** (SegmentedControl: Tanpa flag, Dipilih, Ditolak; ikon flag dicoret, flag, x).
 - Ini kontrol mouse dan sentuh untuk semua tanda katalog; pintasan keyboard tetap seperti di Fondasi/Katalog. Perubahan langsung tersimpan, tanpa tombol simpan dan tanpa toast.
 - Beberapa item dipilih: perubahan berlaku untuk semua item terpilih; nilai yang tampil dan arah toggle mengikuti item yang sedang dilihat.
 - Katalog `corrupt` atau `readonly`: ketiga kontrol nonaktif (`disabled`), nilai tetap tampil.

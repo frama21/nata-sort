@@ -389,6 +389,13 @@ button, a, [role="button"], [role="tab"], [role="switch"], label.cs-choice, .cs-
 .cs-filter { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .cs-chip { display: inline-flex; align-items: center; gap: var(--space-1); height: var(--control-sm); padding: 0 var(--space-2); border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--surface-1); color: var(--fg-muted); font: inherit; font-size: 13px; cursor: pointer; transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out); }
 .cs-chip[aria-pressed="true"] { border-color: var(--accent-strong); color: var(--fg); background: var(--accent-soft); }
+.cs-filter-group { display: inline-flex; flex: none; align-items: center; gap: 2px; height: var(--control-sm); padding: 0 4px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-1); }
+.cs-fbtn { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--fg-subtle); cursor: pointer; }
+.cs-fbtn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linejoin: round; stroke-linecap: round; }
+.cs-fbtn[aria-checked="true"], .cs-fbtn[aria-pressed="true"] { color: var(--fg); background: var(--accent-soft); }
+.cs-fbtn[data-star][data-on="true"] svg { fill: currentColor; }
+.cs-fbtn:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--focus-inner), 0 0 0 4px var(--focus-outer); }
+@media (pointer: coarse) { .cs-filter-group { height: 44px; } .cs-fbtn { width: 36px; height: 36px; } }
 .cs-filter-count { margin-left: auto; font-size: 12px; color: var(--fg-muted); font-variant-numeric: tabular-nums; }
 .cs-meta { display: flex; flex-direction: column; gap: var(--space-4); width: 248px; max-width: 100%; }
 .cs-meta-group { display: flex; flex-direction: column; gap: var(--space-2); }
@@ -496,6 +503,10 @@ button, a, [role="button"], [role="tab"], [role="switch"], label.cs-choice, .cs-
 .cs-strip-item[aria-selected="true"] .cs-strip-img { box-shadow: inset 0 0 0 2px var(--accent-strong); }
 .cs-strip-item:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--focus-inner), 0 0 0 4px var(--focus-outer); }
 @media (max-width: 720px) { .cs-strip { height: 64px; scrollbar-width: none; } .cs-strip-item { height: 48px; } }
+/* NATA: filmstrip adalah navigasi utama, jadi item lebih besar (144 x 96 px; HP 96 x 64 px). */
+.cs-strip[data-app="nata"] { height: 112px; }
+.cs-strip[data-app="nata"] .cs-strip-item { height: 96px; }
+@media (max-width: 720px) { .cs-strip[data-app="nata"] { height: 80px; } .cs-strip[data-app="nata"] .cs-strip-item { height: 64px; } }
 
 .cs-flip-x .cs-icon { transform: scaleX(-1); }
 .cs-topbar-primary { margin-left: var(--space-2); display: inline-flex; }
