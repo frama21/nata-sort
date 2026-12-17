@@ -83,6 +83,11 @@ const fileHandle = (path: string): FileHandlePort => {
             done += (await out.write(bytes, done, bytes.length - done, at + done)).bytesWritten
           at += bytes.length
         },
+        // The browser's writer has abort() too: drop what was written and release the file, leaving the target alone.
+        async abort() {
+          await out.close()
+          await rm(tmp, { force: true })
+        },
         async close() {
           await out.close()
           try {

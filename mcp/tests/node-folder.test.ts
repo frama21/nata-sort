@@ -13,7 +13,7 @@ import {
 } from "../../src/core/project/catalog/catalog.service.ts"
 import { loadMarks, writeMarks } from "../../src/core/project/catalog/marks.service.ts"
 import { configureCore, resetCore } from "../../src/core/ports/config.ts"
-import type { FileHandlePort, FolderPort } from "../../src/core/ports/folder.types.ts"
+import type { FileHandlePort, FileWriter, FolderPort } from "../../src/core/ports/folder.types.ts"
 import { nodeFolder } from "../node-folder.ts"
 
 let base: string
@@ -190,8 +190,14 @@ describe("createWritable", () => {
   })
   it("a writer that is never closed changes nothing", async () => {
     await writeFile(join(root, "a.txt"), "old")
-    const w = await (await nodeFolder(root).getFileHandle("a.txt")).createWritable()
+    const w = (await (await nodeFolder(root).getFileHandle("a.txt")).createWritable()) as FileWriter & {
+      abort(): Promise<void>
+    }
     await w.write("half")
+    expect(await readFile(join(root, "a.txt"), "utf8")).toBe("old")
+    // Abandoning it (abort, as the browser's writer has) releases the file and removes the temporary one.
+    await w.abort()
+    expect(await readdir(root)).toEqual(["a.txt"])
     expect(await readFile(join(root, "a.txt"), "utf8")).toBe("old")
   })
 })
