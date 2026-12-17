@@ -209,7 +209,7 @@ ExifReader · mediainfo.js · libraw-wasm · vite-plugin-pwa. UI primitives live
 `src/shared/components/ui`: Dialog, Tooltip, Menu, Checkbox and Switch are built on
 [Base UI](https://base-ui.com) (`@base-ui/react`), styled to the suite guide in
 [`design-system/`](design-system/README.md); the rest are small in-house components, with no Radix or
-shadcn dependency. Tests: Vitest + React Testing Library +
+shadcn dependency. Tests: `bun test` + React Testing Library +
 Playwright. Production server: nginx, configured inside the
 [`Dockerfile`](Dockerfile) (see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)).
 
@@ -224,14 +224,14 @@ bun run build                # typecheck + production build + MCP package (dist/
 bun run preview              # preview the production build
 bun run check                # lint + typecheck + architecture + contrast + tokens
 bun run lint                 # oxlint (JSDoc, React rules, import boundaries; warnings fail)
-bun run format:check         # Prettier
-bun run typecheck            # tsc -b
+bun run format:check         # bun fmt --check
+bun run typecheck            # bun check (TypeScript project references)
 bun run check:architecture   # module boundaries on resolved paths + import cycles
-bun run test                 # Vitest (see Testing)
+bun run test                 # bun test (see Testing)
 bun run mcp                  # run the MCP server from source
 ```
 
-Use `bun run test`, not `bun test`: the second is bun's own test runner, not Vitest.
+`bun run test` runs `bun test` over `src` and `mcp`; Playwright specs run with `bun run test:e2e`.
 How to propose a change: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Architecture
@@ -327,19 +327,19 @@ Delete its folder, then run `bun run typecheck && bun run check:architecture && 
 - **No dependents:** removing `sorter` needs no other change. It was verified this way,
   including the build and the remaining tests.
 - **Has dependents:** `sorter` depends on `media`, so deleting `media` fails at
-  `tsc` and `check:architecture` with "unresolved import". It never fails
+  `bun check` and `check:architecture` with "unresolved import". It never fails
   silently at runtime. Each feature README lists its dependencies.
 
 ## Testing
 
 | Command | Runs |
 | --- | --- |
-| `bun run test` | all Vitest projects (unit + integration + mcp) |
+| `bun run test` | `bun test`: unit + integration + mcp |
 | `bun run test:unit` | `src/**/tests/unit-test/**/*.test.ts(x)` |
 | `bun run test:integration` | `src/**/tests/integration-test/**/*.test.ts(x)` |
 | `bun run test:mcp` | `mcp/tests/**/*.test.ts` (the MCP server) |
 | `bun run test:e2e` | Playwright on a production build (`src/**/tests/e2e-test/*.spec.ts`, Chromium; `*.webkit.spec.ts` on WebKit iPhone 14) |
-| `bun run test:all` | Vitest, then Playwright |
+| `bun run test:all` | `bun test`, then Playwright |
 
 - **Folder picker in E2E:** Playwright can't drive the native folder picker.
   Instead, the E2E suite points `showDirectoryPicker()` at a folder in the
@@ -443,7 +443,7 @@ Indonesian).
 
 [`design-system/`](design-system/README.md) is the shared guide for NATA, RONA, and KALA: spec, tokens,
 component guidance and previews, logos, and the `.creative-suite.json` contract. It is a reference, not app
-code: nothing in `src/` imports it, and it is excluded from oxlint, Prettier, Tailwind's class scan, Vite's
+code: nothing in `src/` imports it, and it is excluded from oxlint, `bun fmt`, Tailwind's class scan, Vite's
 dependency scan, and the Docker build context. It is included in the graphify knowledge graph, so the design
 language is searchable alongside the code.
 

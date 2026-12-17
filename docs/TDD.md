@@ -79,7 +79,7 @@ flowchart LR
 | Layer | Technology | Version | Role |
 |---|---|---|---|
 | UI framework | React + React DOM | `^19.3.1` | Component model, StrictMode |
-| Language | TypeScript | `~7.0.2` | Types, `tsc -b` project build |
+| Language | TypeScript | `~7.0.2` | Types, `bun check` project build |
 | Bundler / dev server | Vite (rolldown) | `^8.4.0` | Build + HMR |
 | Styling | Tailwind CSS | `^4.3.5` (`@tailwindcss/vite`) | Utility CSS, OKLCH tokens |
 | Styling helpers | `tailwind-merge`, `clsx`, `class-variance-authority` | `^3.7.1` / `^2.1.1` / `^0.7.1` | Class merging, variants |
@@ -94,13 +94,13 @@ flowchart LR
 | PWA | `vite-plugin-pwa` (Workbox) | `^2.0.0` | Service worker, offline |
 | Virtualization | `@tanstack/react-virtual` | `^3.14.28` | Virtual grid and filmstrip |
 | Utilities | `lodash.debounce` | `^4.0.8` | Debounce |
-| Test | Vitest, Playwright | `^5.1.2` / `~1.65.1` | Unit, integration, MCP, and E2E tests (§14) |
+| Test | `bun test`, Playwright | `1.4.5` / `~1.65.1` | Unit, integration, MCP, and E2E tests (§14) |
 | Lint | oxlint | `~1.95.0` | Lint with custom rules in `oxlint/plugin.ts` |
 | **Server** | nginx (`nginxinc/nginx-unprivileged:stable-alpine`) | image tag | Static HTTP server, security headers, gzip |
 | Build | bun | `1.4.5` (`oven/bun:1.4.5-alpine`, build stage only; no Node) | Build |
 | Package manager | bun | `1.4.5`+ (`bun.lock`) | Frontend deps |
 
-Build orchestration is `bun run build` → `tsc -b && vite build && node scripts/build-mcp.ts`. See [§13 Build pipeline](#13-build-pipeline).
+Build orchestration is `bun run build` → `bun check --no-script -b && vite build && bun scripts/build-mcp.ts`. See [§13 Build pipeline](#13-build-pipeline).
 
 ---
 
@@ -756,14 +756,14 @@ Frontend build-time configuration lives in [`vite.config.ts`](../vite.config.ts)
 
 ```mermaid
 flowchart LR
-  src["src/"] --> tsc["tsc -b (type-check / project refs)"]
+  src["src/"] --> tsc["bun check (type-check / project refs)"]
   tsc --> vite["vite build (rolldown)"]
   vite --> pwa["vite-plugin-pwa: sw.js + manifest + precache"]
   pwa --> dist["/app/dist"]
   dist --> img["Docker runtime → ./public"]
 ```
 
-- `bun run build` = `tsc -b && vite build && node scripts/build-mcp.ts` (the last step packages the MCP server served at `<origin>/mcp`). Type errors fail the build.
+- `bun run build` = `bun check --no-script -b && vite build && bun scripts/build-mcp.ts` (the last step packages the MCP server served at `<origin>/mcp`). Type errors fail the build.
 - **PWA**: `registerType: "prompt"` with `injectRegister: false` — `src/shared/stores/pwa.store.ts` registers `/sw.js` with the native `navigator.serviceWorker` API after page load (no inline `<script>`, no `workbox-window`). A new SW waits (no `skipWaiting`/`clientsClaim`) until the user presses **Reload** in `UpdateBanner`. Workbox precaches `**/*.{js,css,html,wasm,svg,png,ico,woff2}` (not `screenshots/**`) with `maximumFileSizeToCacheInBytes: 4 MB` (to cover the ~1.3 MB libraw WASM), `cleanupOutdatedCaches`, and `navigateFallback: /index.html` (denied for `/assets/*` and file-like paths).
 - **Manifest**: standalone display, theme/background `#1C1C1C`, 192 & 512 + maskable icons, two screenshots, `launch_handler: navigate-existing`, English name `"NATA — Local Photo & Video Sorter"`, `lang: "en"`.
 - **Entry** (`main.tsx`): `registerPwa()` then `StrictMode → App` (`AppProviders` wraps `GlobalErrorBoundary → ThemeProvider (defaultTheme dark, storageKey "nata-sort-theme")`).
@@ -776,13 +776,13 @@ NATA is a browser app whose core capability (`showDirectoryPicker`) requires a r
 
 **Automated tests**
 
-- `bun run test` (`vitest run`) — 48 test files / 403 tests at the 2026-12-13 run (`test:unit`, `test:integration`, `test:mcp` run one project; `bun test` is not Vitest).
+- `bun run test` (`bun test --parallel`) — 49 test files / 413 tests (`test:unit`, `test:integration`, `test:mcp` run one group). happy-dom is the DOM, installed by the preload `src/test/dom-setup.ts`; a test without a DOM imports `@/test/node-env` first.
 - `bun run test:e2e` (Playwright `~1.65.1`) — 84 tests; builds the app and serves it with `vite preview` on port 4175 (`E2E_PORT` overrides). Chromium runs everything; WebKit (iPhone 14) runs only `*.webkit.spec.ts`.
 - `bun run check` — `lint`, `typecheck`, `check:architecture`, `check:contrast`, `check:tokens`.
 
 **Static / build gates**
 
-- `bun run build` (`tsc -b && vite build && node scripts/build-mcp.ts`) — type-checking is the first gate; the CI/image build fails on any type error.
+- `bun run build` (`bun check --no-script -b && vite build && bun scripts/build-mcp.ts`) — type-checking is the first gate; the CI/image build fails on any type error.
 - `bun run lint` — oxlint (React, TypeScript and JSDoc rules, plus the project rule `nata/require-jsdoc` in `oxlint/plugin.ts`) enforces hook rules and TS correctness.
 - `bun audit` (full tree and `--prod`) — must report **"No known vulnerabilities found"**; enforced by `overrides` for transitive dev/build advisories. See [SECURITY.md](SECURITY.md).
 

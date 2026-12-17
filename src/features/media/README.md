@@ -22,7 +22,7 @@ only; never hard-code extension checks elsewhere.
 ## Tests
 
 ```bash
-pnpm vitest run src/features/media
+bun test src/features/media
 ```
 
 ## Removing it

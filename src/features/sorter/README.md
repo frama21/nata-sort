@@ -40,8 +40,8 @@ project state is saved to `.nata-sort-db.json` inside that folder.
 ## Tests
 
 ```bash
-pnpm vitest run src/features/sorter          # unit + integration
-pnpm playwright test src/features/sorter     # e2e (uses an OPFS folder instead of the native picker)
+bun test src/features/sorter              # unit + integration
+bun playwright test src/features/sorter      # e2e (uses an OPFS folder instead of the native picker)
 ```
 
 ## Removing it

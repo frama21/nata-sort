@@ -12,7 +12,7 @@ Beyond the product principles below, **all code in this repository is written an
 
 ### Clean Code
 
-Small, single-responsibility functions with intention-revealing names; no dead code; comments explain _why_, not _what_. Formatting is enforced by Prettier (`bun run format`, config in [.prettierrc](../.prettierrc)) and linting by oxlint (`bun run lint`). Example: the file-operation helpers in [useFileSystem.ts](../src/features/sorter/hooks/useFileSystem.ts) (`fileExists`, `getUniqueFileName`, `writeFileTo`, `moveFileHandle`) are pure and named for exactly what they do.
+Small, single-responsibility functions with intention-revealing names; no dead code; comments explain _why_, not _what_. Formatting is enforced by `bun fmt` (`bun run format`, options in [bunfig.toml](../bunfig.toml)) and linting by oxlint (`bun run lint`). Example: the file-operation helpers in [useFileSystem.ts](../src/features/sorter/hooks/useFileSystem.ts) (`fileExists`, `getUniqueFileName`, `writeFileTo`, `moveFileHandle`) are pure and named for exactly what they do.
 
 ### YAGNI — You Aren't Gonna Need It
 
@@ -290,7 +290,7 @@ A change is not done until all of the following hold. This is the shared checkli
 - [ ] **`bun audit` is clean** — "No known vulnerabilities found" for both the full tree and `--prod`. New advisories are fixed or pinned via `overrides`, and build-only tooling stays out of production `dependencies`.
 - [ ] **Build passes** — `bun run build` (typecheck + production build) succeeds with no type errors.
 - [ ] **Lint passes** — `bun run lint` (oxlint, warnings denied) is clean; `bun run check` (lint, typecheck, architecture, contrast, tokens) is the full gate.
-- [ ] **Tests pass** — `bun run test` (vitest) and, for UI changes, `bun run test:e2e` (Playwright). Note `bun test` is not vitest.
+- [ ] **Tests pass** — `bun run test` (`bun test`) and, for UI changes, `bun run test:e2e` (Playwright).
 - [ ] **Privacy preserved** — no new network egress of user content; `connect-src` unchanged; no telemetry/analytics added.
 - [ ] **Input still zero-trusted** — new external data (files, DB fields, names) is validated, bounded, and sanitized; no new prototype-pollution or unbounded-memory path.
 - [ ] **Security headers/CSP intact** — no weakening of the CSP or the header set; no inline script introduced; SVG/untrusted HTML still rendered inertly.

@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented in this file.
 
+## [Unreleased]
+
+### Changed
+
+- **`bun test` replaces Vitest, `happy-dom` replaces jsdom, `bun check` replaces `tsc`, `bun fmt` replaces
+  Prettier.** The tests run in about 7 seconds instead of 19, the type check takes under a second, and every package
+  script runs on bun (`[run] bun = true`), not on a Node found by shebang. The formatting options moved from
+  `.prettierrc` into `bunfig.toml`; the formatting is the same.
+
 ## [2.10.0] - 2026-12-14
 
 ### Added

@@ -16,8 +16,8 @@ bun install
 bun run dev --port 5174   # http://localhost:5174
 ```
 
-bun is the package manager. Run scripts with `bun run <script>`. `bun test` is bun's own runner and does not
-run the Vitest suite; use `bun run test`.
+bun is the package manager, the test runner (`bun test`), the type checker (`bun check`) and the formatter
+(`bun fmt`). Run scripts with `bun run <script>`.
 
 ## Branches and commits
 
@@ -71,8 +71,8 @@ Tests live next to the feature they cover: `tests/unit-test/`, `tests/integratio
 
 | Command | Runs |
 | --- | --- |
-| `bun run test` | All Vitest projects (unit, integration, mcp) |
-| `bun run test:unit`, `test:integration`, `test:mcp` | One Vitest project |
+| `bun run test` | `bun test` over `src` and `mcp` (unit, integration, mcp) |
+| `bun run test:unit`, `test:integration`, `test:mcp` | One of the three groups |
 | `bun run test:e2e` | Playwright on a production build (Chromium; `*.webkit.spec.ts` on WebKit iPhone 14) |
 
 A bug fix comes with a test that fails without the fix. A new feature comes with unit tests for its logic and,

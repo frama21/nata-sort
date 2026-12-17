@@ -779,30 +779,30 @@ Antarmuka dwibahasa (Inggris default, Indonesia) lewat i18next; semua string dar
 | Skrip                | Perintah                                         |
 | -------------------- | ------------------------------------------------ |
 | `dev`                | `vite`                                           |
-| `build`              | `tsc -b && vite build && node scripts/build-mcp.ts` |
-| `mcp`                | `node mcp/server.ts` (server MCP)                |
+| `build`              | `bun check --no-script -b && vite build && bun scripts/build-mcp.ts` |
+| `mcp`                | `bun mcp/server.ts` (server MCP)                 |
 | `preview`            | `vite preview`                                   |
 | `lint` / `lint:fix`  | `oxlint --deny-warnings --report-unused-disable-directives` / `oxlint --fix` |
-| `format` / `format:check` | `prettier --write .` / `prettier --check .` |
-| `typecheck`          | `tsc -b`                                         |
-| `check:architecture` | `node scripts/check-architecture.ts`            |
-| `check:contrast`     | `node scripts/check-contrast.ts` (kontras WCAG + guard literal warna) |
-| `check:tokens`       | `node scripts/check-tokens.ts` (literal token; baseline di `scripts/token-literals-baseline.json`) |
+| `format` / `format:check` | `bun fmt` / `bun fmt --check .`        |
+| `typecheck`          | `bun check --no-script -b`                       |
+| `check:architecture` | `bun scripts/check-architecture.ts`            |
+| `check:contrast`     | `bun scripts/check-contrast.ts` (kontras WCAG + guard literal warna) |
+| `check:tokens`       | `bun scripts/check-tokens.ts` (literal token; baseline di `scripts/token-literals-baseline.json`) |
 | `check`              | `lint` + `typecheck` + `check:architecture` + `check:contrast` + `check:tokens` |
-| `test`               | `vitest run`                                     |
-| `test:watch`         | `vitest`                                         |
-| `test:unit`          | `vitest run --project unit`                      |
-| `test:integration`   | `vitest run --project integration`               |
-| `test:mcp`           | `vitest run --project mcp`                       |
+| `test`               | `bun test --parallel --timeout=15000 src mcp`    |
+| `test:watch`         | `bun test --watch …`                             |
+| `test:unit`          | `bun test` (folder `unit-test`)                  |
+| `test:integration`   | `bun test` (folder `integration-test`)           |
+| `test:mcp`           | `bun test mcp/tests`                             |
 | `test:e2e`           | `playwright test`                                |
-| `test:all`           | `vitest run && playwright test`                  |
+| `test:all`           | `bun run test && playwright test`                |
 
 ### 15.2 Strategi pengujian
 
 - Tes diletakkan di samping fitur: `src/**/tests/{unit-test,integration-test,e2e-test}/`.
-- **Vitest:** tiga project (`unit`, `integration` dengan `jsdom` dan `setupFiles: src/test/setup.ts`; `mcp` dengan environment `node` untuk `mcp/tests`), `restoreMocks: true`. Mock File System Access ada di `src/test/global-mocks/file-system.ts`.
+- **`bun test`** (bun 1.4.5): `bunfig.toml` memuat tiga preload (`src/test/vite-syntax.ts` untuk `import.meta.glob`, `src/test/dom-setup.ts` yang memasang happy-dom, `src/test/setup.ts` untuk katalog i18n Inggris dan `cleanup`/`restoreAllMocks`); tes tanpa DOM mengimpor `@/test/node-env` lebih dulu (tes `mcp/tests` memakai `../../src/test/node-env.ts`). Pembantu ada di `src/test/` (`globals.ts`, `modules.ts`, `mock-module.ts`, `wait.ts`). Mock File System Access ada di `src/test/global-mocks/file-system.ts`.
 - **Playwright:** project `chromium` (Desktop Chrome) untuk semua spec dan project `webkit` (iPhone 14) hanya untuk `*.webkit.spec.ts` (uji bahwa app menyatakan browser tak didukung dengan rapi; butuh `playwright install webkit`); `testDir: src`, `fullyParallel`; `webServer` menjalankan `bun run build && bun run preview --port ${E2E_PORT:-4175} --strictPort` (timeout 180 s); di CI `forbidOnly` dan `retries: 1`; trace dipertahankan saat gagal.
-- **Cakupan saat ini** (terakhir tercatat pada 2.8.x, commit `8d78b35`): Vitest 48 file / 403 tes; Playwright 84 lulus. Angka ±47 tes (±37 Vitest, ±10 Playwright) dari snapshot lama: OBSOLETE.
+- **Cakupan saat ini** (terakhir tercatat pada 2.8.x, commit `8d78b35`): `bun test` 49 file / 413 tes (sebelumnya Vitest 48 file / 403 tes); Playwright 84 lulus.
 
 | Jenis       | Lokasi                                                                                                                                                  |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -812,7 +812,7 @@ Antarmuka dwibahasa (Inggris default, Indonesia) lewat i18next; semua string dar
 | E2E         | `src/**/tests/e2e-test/` (sorting-flow, catalog, filter, folder-collections, folder-safety, large-folder, mcp, project-url, recent-projects, pwa, navigation, welcome, motion, webkit iOS, dst.) |
 
 - **Tidak ada** ambang atau tooling coverage.
-- **Gerbang statis:** `bun run check` (oxlint dengan aturan kustom `nata/*`; warning menggagalkan; `tsc -b`; `check:architecture`; `check:contrast`; `check:tokens`), Prettier (`format:check`), `bun audit`.
+- **Gerbang statis:** `bun run check` (oxlint dengan aturan kustom `nata/*`; warning menggagalkan; `bun check`; `check:architecture`; `check:contrast`; `check:tokens`), `bun fmt --check` (`format:check`), `bun audit`.
 - **Pemeriksaan manual** _(docs/TDD.md)_: alur buka folder, Copy/Cut dengan tabrakan `_1` yang dipaksa, undo kedua mode, penolakan nama folder, jalur RAW, reset DB akibat korup/downgrade.
 
 ### 15.3 Definition of Done
@@ -843,7 +843,7 @@ Versi dari `package.json` aktual (2.10.0). Node `>=22.23.4`, bun `>=1.4.5` (`pac
 | @fontsource-variable/inter       | ^5.3.0   | Font Inter Variable (self-hosted)       |
 | lodash.debounce                  | ^4.0.8   | Debounce                                |
 
-**Build, kualitas, test (dev):** vite ^8.4.0 (rolldown), @vitejs/plugin-react ^6.3.0, tailwindcss + @tailwindcss/vite ^4.3.5, vite-plugin-pwa ^2.0.0, typescript ~7.0.2, vitest ^5.1.2, jsdom ^31.0.1, @playwright/test ~1.65.1, @testing-library/react ^16.3.3 · user-event ^14.6.13 · jest-dom ^8.0.0, oxlint ~1.95.0 (ESLint sudah dihapus, 2026-11-28), prettier ^3.10.1, zod ^4.6.7. **Server MCP (dev):** @modelcontextprotocol/sdk ~1.32.2, ws ^8.23.1.
+**Build, kualitas, test (dev):** vite ^8.4.0 (rolldown), @vitejs/plugin-react ^6.3.0, tailwindcss + @tailwindcss/vite ^4.3.5, vite-plugin-pwa ^2.0.0, typescript ~7.0.2, happy-dom ^21.0.4, @types/bun, @playwright/test ~1.65.1, @testing-library/react ^16.3.3 · user-event ^14.6.13 · jest-dom ^8.0.0, oxlint ~1.95.0 (ESLint sudah dihapus, 2026-11-28), zod ^4.6.7. **Server MCP (dev):** @modelcontextprotocol/sdk ~1.32.2, ws ^8.23.1.
 
 **Server:** tidak ada dependensi npm di runtime; nginx berasal dari image `nginxinc/nginx-unprivileged:alpine`.
 
@@ -969,7 +969,7 @@ Skema DB tetap `"2.0"` sepanjang 2.0 → 2.10. Tag git `v2.8.1`/`v2.8.2`/`v2.8.3
 | 3   | Struktur sumber            | Path datar: `src/hooks/useFileSystem.ts`, `src/services/*`, `src/config/fileFormats.ts`, `src/stores/statusStore.ts`, `src/lib/safeName.ts`, `src/components/*` | `app/ features/{sorter,media}/ shared/` (fitur `help` sudah dihapus), nama kebab-case (`project-db.service.ts`, `file-formats.ts`, `folder-name.utils.ts`, …) | Selesai 2026-12-13: peta file di docs diperbarui; file format ada di `src/features/media/config/file-formats.ts` |
 | 4   | UI library                 | PRD/SPEC/PRINCIPLES/CHANGELOG: shadcn/Radix; TDD mencantumkan `radix-ui`, `shadcn`, `lodash.isempty`                           | Tidak ada paket `radix-ui`/`shadcn`/`lodash.isempty` di `package.json`; primitif in-house di atas Base UI (`@base-ui/react`)     | Selesai 2026-12-13: docs dikoreksi ke Base UI                          |
 | 5   | i18n                       | Versi lama dokumen ini: "folder i18n tidak ada, string inline Indonesia"                                                      | OBSOLETE (2026-12-13): `src/shared/i18n` dihapus; string di `locales/{en,id}.json` per folder, didaftarkan `src/app/i18n`, opsi di `src/app/config/i18n.config.ts`; bahasa dipilih di Pengaturan > Tampilan | Selesai: dokumen disinkronkan                   |
-| 6   | Pengujian                  | TDD §14: belum ada suite unit; E2E "masa depan"                                                                               | Vitest 48 file / 403 tes + Playwright 84 lulus (2.8.x), `check:architecture`, `check:tokens`                    | Selesai 2026-12-13: TDD §14 diperbarui                                  |
+| 6   | Pengujian                  | TDD §14: belum ada suite unit; E2E "masa depan"                                                                               | `bun test` 49 file / 413 tes + Playwright 84 lulus, `check:architecture`, `check:tokens`                    | Selesai 2026-12-13: TDD §14 diperbarui                                  |
 | 7   | Batch / filmstrip / grid / zoom / dialog pintasan | PRD: bulk filing = Could; PRD/SPEC tidak menyebut filmstrip, grid, loupe, `?`, shortcut grid                       | Semua sudah shipped (2.1.0/2.2.0)                                                                                  | Tambahkan ke PRD/SPEC; SPEC undo harus menyebut batch = 1 entri         |
 | 8   | Toolchain                  | Docs lama: Node 22+, pnpm 9 (OBSOLETE; sempat `node:24-alpine` + pnpm `12.8.1`)                                                                          | `engines`: node `>=22.23.4`, bun `>=1.4.5`; Docker build bun-only                                                                     | OBSOLETE: pindah ke bun `>=1.4.5` (2026-12-03, dirilis di v2.8.1)          |
 | 9   | Versi dependensi           | TDD: React ^19.2.5, Vite ^8.1.4, Tailwind ^4.2.4, exifreader ^4.41.0, libraw-wasm ^1.4.0, mediainfo.js ^0.3.7                  | React ^19.3.1, Vite ^8.4.0, Tailwind ^4.3.5, exifreader ^4.56.0, libraw-wasm ^1.6.0, mediainfo.js ^0.3.9, TypeScript ~7.0.2 | Perbarui                                                                |
