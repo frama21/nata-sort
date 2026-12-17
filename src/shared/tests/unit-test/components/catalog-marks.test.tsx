@@ -1,0 +1,96 @@
+import { render, screen, within } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import { describe, expect, it, vi } from "bun:test"
+
+import { CatalogMarks, ThumbCatalogChips, ThumbCompactChip } from "@/shared/components/ui/catalog-marks"
+
+describe("CatalogMarks", () => {
+  it("reads as a picture of the rating when it cannot be changed", () => {
+    render(<CatalogMarks rating={3} />)
+    expect(screen.getByRole("img", { name: "Rating 3 of 5" })).toBeInTheDocument()
+    expect(screen.queryByRole("radio")).toBeNull()
+    expect(screen.queryByRole("img", { name: /^Label/ })).toBeNull()
+  })
+
+  it("shows no stars filled for no rating", () => {
+    render(<CatalogMarks />)
+    const stars = screen.getByRole("img", { name: "Rating 0 of 5" })
+    expect(stars.querySelectorAll("svg.fill-current")).toHaveLength(0)
+    expect(stars.querySelectorAll("svg")).toHaveLength(5)
+  })
+
+  it("names the colour label, and picked and rejected flags with a word", () => {
+    const { rerender } = render(<CatalogMarks label="green" flag="pick" />)
+    expect(screen.getByRole("img", { name: "Label Green" })).toBeInTheDocument()
+    expect(screen.getByText("Picked")).toBeInTheDocument()
+    expect(screen.queryByText("Rejected")).toBeNull()
+
+    rerender(<CatalogMarks flag="reject" />)
+    expect(screen.getByText("Rejected")).toBeInTheDocument()
+    expect(screen.queryByText("Picked")).toBeNull()
+    expect(screen.queryByRole("img", { name: /^Label/ })).toBeNull()
+  })
+
+  it("with a handler the stars are a radio group that sets, and the current star clears", async () => {
+    const user = userEvent.setup()
+    const onRating = vi.fn()
+    render(<CatalogMarks rating={2} onRating={onRating} />)
+    expect(screen.getByRole("radiogroup", { name: "Rating 2 of 5" })).toBeInTheDocument()
+    expect(screen.getByRole("radio", { name: "2 stars" })).toHaveAttribute("aria-checked", "true")
+    expect(screen.getByRole("radio", { name: "1 star" })).toHaveAttribute("aria-checked", "false")
+
+    await user.click(screen.getByRole("radio", { name: "5 stars" }))
+    expect(onRating).toHaveBeenLastCalledWith(5)
+    await user.click(screen.getByRole("radio", { name: "2 stars" }))
+    expect(onRating).toHaveBeenLastCalledWith(0)
+  })
+
+  it("disables the stars of a read-only catalog", () => {
+    render(<CatalogMarks rating={1} onRating={() => {}} disabled />)
+    for (const star of screen.getAllByRole("radio")) expect(star).toBeDisabled()
+  })
+})
+
+describe("ThumbCatalogChips", () => {
+  it("shows nothing without data", () => {
+    const { container } = render(<ThumbCatalogChips />)
+    expect(container.innerHTML).toBe("")
+  })
+
+  it("shows a chip each for the rating, the label and a pick", () => {
+    render(<ThumbCatalogChips rating={4} label="red" flag="pick" />)
+    expect(within(screen.getByRole("img", { name: "Rating 4 of 5" })).getByText("4")).toBeInTheDocument()
+    expect(screen.getByRole("img", { name: "Label Red" })).toBeInTheDocument()
+    expect(screen.getByRole("img", { name: "Picked" })).toBeInTheDocument()
+  })
+
+  it("marks a reject with its own icon and leaves a zero rating out", () => {
+    render(<ThumbCatalogChips rating={0} flag="reject" />)
+    expect(screen.getByRole("img", { name: "Rejected" })).toBeInTheDocument()
+    expect(screen.queryByRole("img", { name: /^Rating/ })).toBeNull()
+  })
+})
+
+describe("ThumbCompactChip", () => {
+  it("shows nothing without data", () => {
+    const { container } = render(<ThumbCompactChip />)
+    expect(container.innerHTML).toBe("")
+  })
+
+  it("is one chip whose name has the rating, label and flag in words", () => {
+    render(<ThumbCompactChip rating={5} label="blue" flag="pick" />)
+    const chip = screen.getByRole("img", { name: "Rating 5 of 5, Label Blue, Picked" })
+    expect(chip).toHaveTextContent("5")
+  })
+
+  it("names only what is set, and a reject reads as Rejected", () => {
+    const { rerender } = render(<ThumbCompactChip flag="reject" />)
+    expect(screen.getByRole("img", { name: "Rejected" })).toBeInTheDocument()
+
+    rerender(<ThumbCompactChip label="purple" />)
+    expect(screen.getByRole("img", { name: "Label Purple" })).toBeInTheDocument()
+
+    rerender(<ThumbCompactChip rating={1} />)
+    expect(screen.getByRole("img", { name: "Rating 1 of 5" })).toBeInTheDocument()
+  })
+})

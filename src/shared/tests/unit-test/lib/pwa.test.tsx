@@ -1,7 +1,7 @@
 import { act, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "bun:test"
-import { stubGlobal } from "@/test/globals"
+import { stubGetter, stubGlobal } from "@/test/globals"
 import { resetModules } from "@/test/modules"
 
 /** A service worker whose state the tests drive. */
@@ -168,5 +168,96 @@ describe("UpdateBanner", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Later" }))
     expect(screen.queryByRole("button", { name: "Reload" })).toBeNull()
+  })
+})
+
+describe("registerPwa upkeep", () => {
+  /** Registers with `setInterval` captured, so the hourly check can be run by hand. */
+  const registerWithTimer = async () => {
+    let tick = () => {}
+    stubGlobal("setInterval", (fn: () => void) => {
+      tick = fn
+      return 0
+    })
+    stubGetter(navigator, "onLine", () => true)
+    const modules = await load()
+    modules.registerPwa()
+    await settle()
+    return { ...modules, tick: () => tick() }
+  }
+
+  it("logs a failed install prompt instead of throwing", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {})
+    const { registerPwa, usePwaStore, promptInstall } = await load()
+    registerPwa()
+    const failure = new Error("blocked")
+    const event = Object.assign(new Event("beforeinstallprompt"), {
+      prompt: vi.fn().mockRejectedValue(failure),
+      userChoice: Promise.resolve({ outcome: "dismissed" })
+    })
+    window.dispatchEvent(event)
+    await promptInstall()
+    expect(error).toHaveBeenCalledWith("[PWA] Install prompt failed:", failure)
+    expect(usePwaStore.getState().installEvent).toBeNull()
+    await promptInstall() // nothing left to show
+    expect(error).toHaveBeenCalledOnce()
+  })
+
+  it("logs a failed registration", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {})
+    const failure = new Error("no worker")
+    sw.register = vi.fn(() => Promise.reject(failure))
+    const { registerPwa } = await load()
+    registerPwa()
+    await settle()
+    expect(error).toHaveBeenCalledWith("[PWA] Service worker registration failed:", failure)
+  })
+
+  it("asks for a new version every hour, but only while online, and ignores a failed check", async () => {
+    const { tick } = await registerWithTimer()
+    tick()
+    expect(sw.registration.update).toHaveBeenCalledTimes(1)
+
+    sw.registration.update.mockRejectedValueOnce(new Error("offline"))
+    tick()
+    await settle()
+
+    stubGetter(navigator, "onLine", () => false)
+    tick()
+    expect(sw.registration.update).toHaveBeenCalledTimes(2)
+  })
+
+  it("checks again when the user returns to a tab left open for a while", async () => {
+    await registerWithTimer()
+    const now = Date.now()
+    const show = () => {
+      stubGetter(document, "visibilityState", () => "visible")
+      document.dispatchEvent(new Event("visibilitychange"))
+    }
+    show() // just opened: too soon
+    expect(sw.registration.update).not.toHaveBeenCalled()
+
+    const clock = vi.spyOn(Date, "now").mockReturnValue(now + 11 * 60 * 1000)
+    stubGetter(document, "visibilityState", () => "hidden")
+    document.dispatchEvent(new Event("visibilitychange")) // leaving does not count
+    expect(sw.registration.update).not.toHaveBeenCalled()
+
+    show()
+    expect(sw.registration.update).toHaveBeenCalledTimes(1)
+    show() // the clock was reset by the check
+    expect(sw.registration.update).toHaveBeenCalledTimes(1)
+    clock.mockRestore()
+  })
+
+  it("waits for the load event while the page is still loading", async () => {
+    stubGetter(document, "readyState", () => "loading")
+    const { registerPwa } = await load()
+    registerPwa()
+    await settle()
+    expect(sw.register).not.toHaveBeenCalled()
+
+    window.dispatchEvent(new Event("load"))
+    await settle()
+    expect(sw.register).toHaveBeenCalledOnce()
   })
 })

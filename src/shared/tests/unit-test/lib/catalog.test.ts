@@ -52,3 +52,20 @@ describe("catalog file source (E3-5)", () => {
     expect(mergeCatalog(base, mine, disk).files[id].source?.path).toBe("x.jpg")
   })
 })
+
+describe("catalog merge of files that one side lacks", () => {
+  const src = JSON.parse(read("valid-source.json")) as Catalog
+  const id = Object.keys(src.files)[0]
+
+  it("keeps a file I added, and one another app removed from disk while I changed it", () => {
+    const base = structuredClone(src)
+    const disk = structuredClone(src)
+    const mine = structuredClone(src)
+    delete base.files[id]
+    expect(mergeCatalog(base, mine, disk).files[id]).toEqual(src.files[id])
+
+    const gone = structuredClone(src)
+    delete gone.files[id]
+    expect(mergeCatalog(structuredClone(src), mine, gone).files[id]).toEqual(src.files[id])
+  })
+})
