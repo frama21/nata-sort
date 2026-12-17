@@ -52,12 +52,12 @@ describe("FilterBar", () => {
     expect(onChange).toHaveBeenCalledWith({ ...NO_FILTER, rating: 0 })
   })
 
-  it("has No flag, Picked and Rejected as icons, in the catalog panel's order; the active one again shows all", async () => {
+  it("has Picked, No flag and Rejected as icons, left to right, as in the catalog panel; the active one again shows all", async () => {
     const onChange = setup()
     const names = [...screen.getByRole("radiogroup", { name: "Flag" }).querySelectorAll("[role=radio]")].map(r =>
       r.getAttribute("aria-label")
     )
-    expect(names).toEqual(["No flag", "Picked", "Rejected"])
+    expect(names).toEqual(["Picked", "No flag", "Rejected"])
     await userEvent.click(screen.getByRole("radio", { name: "Picked" }))
     expect(onChange).toHaveBeenLastCalledWith({ ...NO_FILTER, flag: "pick" })
     await userEvent.click(screen.getByRole("radio", { name: "Rejected" }))

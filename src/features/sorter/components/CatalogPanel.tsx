@@ -1,7 +1,8 @@
 import { useTranslation } from "react-i18next"
-import { Flag, FlagOff, Star, X } from "lucide-react"
+import { Star } from "lucide-react"
 
 import { CatalogMarks } from "@/shared/components/ui/catalog-marks"
+import { FlagCheckIcon, FlagOutlineIcon, FlagXIcon } from "@/shared/components/ui/flag-icons"
 import { SegmentedControl } from "@/shared/components/ui/segmented-control"
 import { SwatchPicker } from "@/shared/components/ui/swatch-picker"
 import { PanelSection } from "@/shared/components/ui/panel-section"
@@ -22,6 +23,13 @@ interface CatalogPanelProps {
   writable: boolean
   onAction: (action: CatalogAction) => void
 }
+
+/** Picked, No flag, Rejected: left to right, with the same icons everywhere. */
+const FLAGS = [
+  { value: "pick", Icon: FlagCheckIcon, name: "catalog.pick" },
+  { value: "none", Icon: FlagOutlineIcon, name: "catalog.flagNone" },
+  { value: "reject", Icon: FlagXIcon, name: "catalog.reject" }
+] as const
 
 const LABEL_COLORS: LabelColor[] = ["red", "yellow", "green", "blue", "purple"]
 
@@ -65,7 +73,7 @@ export const CatalogPanel = ({ marks, writable, onAction }: CatalogPanelProps) =
             }}
           />
         </div>
-        {/* A container: in the 240 px left panel the flag icons give way so "Tidak ada / Dipilih / Ditolak" fit. */}
+        {/* A container: in the 240 px left panel the flag options are icon-only, so the three icons fit; wider, the words show too. */}
         <div className="@container flex flex-col gap-1 text-[13px] leading-[18px]">
           <span className="text-muted-foreground">{t("catalog.fieldFlag")}</span>
           <SegmentedControl
@@ -73,42 +81,24 @@ export const CatalogPanel = ({ marks, writable, onAction }: CatalogPanelProps) =
             value={marks.flag ?? "none"}
             disabled={!writable}
             className="w-full"
-            itemClassName="flex-auto gap-1 px-1 [&_svg]:shrink-0 @max-[220px]:[&_svg]:hidden"
+            itemClassName="flex-auto gap-1 px-1"
             onValueChange={value => {
               const current = marks.flag ?? "none"
               if (value === current) return
               // The action toggles, so "None" repeats the current flag to clear it.
               onAction({ kind: "flag", value: value === "none" ? (current as "pick" | "reject") : value })
             }}
-            options={[
-              {
-                value: "none",
-                label: (
-                  <>
-                    <FlagOff aria-hidden className="size-4" />
-                    {t("catalog.flagNone")}
-                  </>
-                )
-              },
-              {
-                value: "pick",
-                label: (
-                  <>
-                    <Flag aria-hidden className="size-4" />
-                    {t("catalog.pick")}
-                  </>
-                )
-              },
-              {
-                value: "reject",
-                label: (
-                  <>
-                    <X aria-hidden className="size-4" />
-                    {t("catalog.reject")}
-                  </>
-                )
-              }
-            ]}
+            options={FLAGS.map(({ value, Icon, name }) => ({
+              value,
+              // The icon always shows; the word only where there is room (the 240 px panel is icon-only), and is
+              // always the option's accessible name.
+              label: (
+                <span title={t(name)} className="inline-flex items-center gap-1">
+                  <Icon aria-hidden className="size-4 shrink-0" />
+                  <span className="@max-[220px]:sr-only">{t(name)}</span>
+                </span>
+              )
+            }))}
           />
         </div>
       </div>

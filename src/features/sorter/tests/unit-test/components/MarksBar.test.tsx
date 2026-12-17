@@ -32,12 +32,12 @@ describe("MarksBar", () => {
     expect(filled("3 stars")).toBe(false)
   })
 
-  it("has No flag, Picked and Rejected as the filter and the catalog panel do, and No flag clears the flag", async () => {
+  it("has Picked, No flag and Rejected as the filter and the catalog panel do, and No flag clears the flag", async () => {
     const { onAction } = setup({ ...NO_MARKS, flag: "reject" })
     const names = [...screen.getByRole("radiogroup", { name: "Flag" }).querySelectorAll("[role=radio]")].map(r =>
       r.getAttribute("aria-label")
     )
-    expect(names).toEqual(["No flag", "Picked", "Rejected"])
+    expect(names).toEqual(["Picked", "No flag", "Rejected"])
     await userEvent.click(screen.getByRole("radio", { name: "No flag" }))
     expect(onAction).toHaveBeenCalledWith({ kind: "flag", value: "reject" })
   })

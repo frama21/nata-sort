@@ -1,9 +1,10 @@
-import { Flag, FlagOff, Star, X } from "lucide-react"
+import { Star } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { SwatchPicker } from "@/shared/components/ui/swatch-picker"
 import { cn } from "@/shared/lib/utils"
 import { type CatalogAction, type LabelColor, type Marks, type Rating } from "@/core/project"
+import { FlagCheckIcon, FlagOutlineIcon, FlagXIcon } from "@/shared/components/ui/flag-icons"
 import { FilterSummary } from "./FilterBar"
 import { Group, IconButton } from "./IconGroup"
 
@@ -47,7 +48,7 @@ export const MarksBar = ({
       role="toolbar"
       aria-label={t("info.groupCatalog")}
       data-slot="marks-bar"
-      className={cn("flex min-h-10 shrink-0 flex-wrap items-center gap-2", className)}
+      className={cn("flex min-h-10 shrink-0 flex-wrap items-center justify-center gap-2", className)}
     >
       <Group name={t("catalog.fieldRating")} role="radiogroup" className={cn(off)}>
         {[1, 2, 3, 4, 5].map(n => (
@@ -63,23 +64,23 @@ export const MarksBar = ({
         ))}
       </Group>
 
-      {/* No flag, Picked, Rejected: the same icons, names and order as the filter and the catalog panel. */}
+      {/* Picked, No flag, Rejected: the same icons, names and order as the filter and the catalog panel. */}
       <Group name={t("catalog.fieldFlag")} role="radiogroup" className={cn(off)}>
-        <IconButton
-          radio
-          on={marks.flag === null}
-          name={t("catalog.flagNone")}
-          onClick={() => marks.flag && onAction({ kind: "flag", value: marks.flag })}
-        >
-          <FlagOff aria-hidden className="size-3.5" />
-        </IconButton>
         <IconButton
           radio
           on={marks.flag === "pick"}
           name={t("catalog.pick")}
           onClick={() => onAction({ kind: "flag", value: "pick" })}
         >
-          <Flag aria-hidden className="size-3.5" />
+          <FlagCheckIcon aria-hidden className="size-3.5" />
+        </IconButton>
+        <IconButton
+          radio
+          on={marks.flag === null}
+          name={t("catalog.flagNone")}
+          onClick={() => marks.flag && onAction({ kind: "flag", value: marks.flag })}
+        >
+          <FlagOutlineIcon aria-hidden className="size-3.5" />
         </IconButton>
         <IconButton
           radio
@@ -87,7 +88,7 @@ export const MarksBar = ({
           name={t("catalog.reject")}
           onClick={() => onAction({ kind: "flag", value: "reject" })}
         >
-          <X aria-hidden className="size-3.5" />
+          <FlagXIcon aria-hidden className="size-3.5" />
         </IconButton>
       </Group>
 

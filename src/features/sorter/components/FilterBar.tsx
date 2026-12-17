@@ -1,10 +1,11 @@
-import { Flag, FlagOff, Star, X } from "lucide-react"
+import { Star } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/shared/components/ui/button"
 import { SwatchRadio } from "@/shared/components/ui/swatch-radio"
 import type { Rating } from "@/core/project"
 import { cn } from "@/shared/lib/utils"
+import { FlagCheckIcon, FlagOutlineIcon, FlagXIcon } from "@/shared/components/ui/flag-icons"
 import { Group, IconButton } from "./IconGroup"
 
 import { FILTER_LABELS, NO_FILTER, isFiltering, type CatalogFilter } from "@/core/session"
@@ -74,13 +75,13 @@ export const FilterBar = ({
         ))}
       </Group>
 
-      {/* One of No flag, Picked, Rejected (the catalog panel's order); the active one again shows all. */}
+      {/* One of Picked, No flag, Rejected (left to right, as in the catalog panel); the active one again shows all. */}
       <Group name={flagName} role="radiogroup">
         {(
           [
-            ["none", FlagOff],
-            ["pick", Flag],
-            ["reject", X]
+            ["pick", FlagCheckIcon],
+            ["none", FlagOutlineIcon],
+            ["reject", FlagXIcon]
           ] as const
         ).map(([value, Icon]) => (
           <IconButton
