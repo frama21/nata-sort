@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs"
 import { expect, test, type Page } from "@playwright/test"
+import { closeProject } from "./helpers"
 
 // Closing a project shows the start screen, whose Recent projects list reads a directory handle back
 // from IndexedDB. Playwright's bundled Chromium (153) crashes the whole browser on that read for OPFS
@@ -53,7 +54,7 @@ test("closing a project plays the workspace exit before returning to the start s
         }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["class", "inert"] })
       })
   )
-  await page.getByRole("button", { name: "Close project" }).click()
+  await closeProject(page)
   expect(await seen).toEqual({ fading: true, inert: true })
 
   await expect(page.getByRole("button", { name: "Open folder" })).toBeVisible()
@@ -67,6 +68,6 @@ test("with Reduce motion on, closing a project still fades out and returns to th
   await page.addInitScript(() => localStorage.setItem("nata-sort-reduce-motion", "true"))
   await openProject(page)
   await expect(page.locator("html")).toHaveAttribute("data-reduce-motion", "true")
-  await page.getByRole("button", { name: "Close project" }).click()
+  await closeProject(page)
   await expect(page.getByRole("button", { name: "Open folder" })).toBeVisible()
 })

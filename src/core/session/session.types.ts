@@ -128,6 +128,8 @@ export interface SessionActions {
   openFolder: (folder: FolderPort | Promise<FolderPort>) => Promise<void>
   /** Reopens a folder from the recent-projects list (asks for access again if needed). */
   openRecentProject: (id: string) => Promise<void>
+  /** Gives the open project a display name in the recent list and the top bar. Resolves to false when nothing changed. */
+  renameProject: (name: string) => Promise<boolean>
   closeProject: () => void
   /** Resolves to true when the folder was created (false: nothing was created, the reason is in `error`). */
   addFolder: (name: string) => Promise<boolean>

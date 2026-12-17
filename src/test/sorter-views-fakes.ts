@@ -80,6 +80,7 @@ export const makeFs = (over: Partial<FileSystemHook> = {}): FileSystemHook => {
     openRecentProject: vi.fn(async () => {}),
     openDroppedFolder: vi.fn(async () => {}),
     closeProject: vi.fn(),
+    renameProject: vi.fn(async () => true),
     addFolder: vi.fn(async () => true),
     removeFolder: vi.fn(async () => true),
     setFolderColor: vi.fn(async () => {}),

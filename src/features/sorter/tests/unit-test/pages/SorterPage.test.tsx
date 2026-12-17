@@ -226,6 +226,26 @@ describe("SorterPage: closing a project", () => {
   })
 })
 
+describe("SorterPage: the top bar's project menu", () => {
+  it("offers the open project's id, a rename, and a switch that closes it and moves to the other project's URL", async () => {
+    const router = mount("/")
+    await update({ photos, projectName: "Holiday", projectId: "p1" })
+    await settle(() => expect(here(router)).toBe("/project/p1"))
+    const actions = useProjectStore.getState().actions!
+    expect(actions.id).toBe("p1")
+    actions.rename("Trip")
+    expect(session.state.renameProject).toHaveBeenCalledWith("Trip")
+    // Closing ends the session (as the real one does), so the URL may then move to the other project's.
+    ;(session.state.closeProject as ReturnType<typeof vi.fn>).mockImplementation(() => {
+      session.state = { ...session.state, photos: [], projectName: null, projectId: null }
+      session.listeners.forEach(l => l())
+    })
+    act(() => actions.switchTo("p2"))
+    expect(session.state.closeProject).toHaveBeenCalled()
+    await settle(() => expect(here(router)).toBe("/project/p2"))
+  })
+})
+
 describe("SorterPage: reopening from the URL", () => {
   it("goes back to the start screen when the project is unknown", async () => {
     const router = mount("/project/p1")

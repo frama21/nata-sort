@@ -3,6 +3,7 @@ export {
   FILTER_LABELS,
   LABELS,
   NO_FILTER,
+  activeFilterCount,
   isFiltering,
   loadFilter,
   matchesFilter,

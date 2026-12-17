@@ -51,7 +51,7 @@ import type {
   SortOperation,
   SortedMapping
 } from "../project/project.types"
-import { getRecentProject, saveRecentProject } from "../project/recent/recent-projects"
+import { getRecentProject, renameRecentProject, saveRecentProject } from "../project/recent/recent-projects"
 import { pendingSaves } from "../project/saves"
 import {
   NO_FILTER,
@@ -644,6 +644,15 @@ export const createSession = (): Session => {
     if (root) await acceptDbOnDisk(root)
   }
 
+  // === RENAME PROJECT: the name in the recent list, and in the top bar; the folder on disk keeps its own ===
+  const renameProject = async (name: string) => {
+    const id = get().projectId
+    const renamed = id ? await renameRecentProject(id, name) : undefined
+    if (!renamed) return false
+    set({ projectName: renamed.name })
+    return true
+  }
+
   // === CLOSE PROJECT: drop the session; progress is already in the project DB ===
   const closeProject = () => {
     persistMetadata.flush()
@@ -1013,6 +1022,10 @@ export const createSession = (): Session => {
         return { sortedPhotos: updated }
       })
       set(s => ({ undoStack: s.undoStack.filter(e => !e.items.some(it => it.folderId === folderId)) }))
+      // A filter on the removed folder would show nothing: drop it from the filter.
+      const { filter } = get()
+      if (filter.folders.includes(folderId))
+        setFilter({ ...filter, folders: filter.folders.filter(id => id !== folderId) })
 
       await updateDatabaseFolders(root, updatedFolders)
       removedCollections.add(folderId)
@@ -1533,6 +1546,7 @@ export const createSession = (): Session => {
     applyCollectionChanges,
     openFolder,
     openRecentProject,
+    renameProject,
     closeProject,
     addFolder,
     removeFolder,

@@ -1,3 +1,4 @@
+import { NO_FILTER } from "@/core/session"
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "bun:test"
 
@@ -73,6 +74,14 @@ describe("EditorView: phone", () => {
     const { fs } = setup({ visible: [0, 1] }, 400)
     fireEvent.click(screen.getByRole("button", { name: "Reset" }))
     expect(fs.setFilter).toHaveBeenCalled()
+  })
+
+  it("in the grid shows only the filter's count and Reset while a filter narrows it (the filter itself is the top bar's)", () => {
+    useViewMode.setState({ viewMode: "grid" })
+    const { fs } = setup({ filter: { ...NO_FILTER, rating: 3 }, visible: [0] }, 400)
+    expect(screen.queryByRole("toolbar", { name: "Filter" })).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: "Reset" }))
+    expect(fs.setFilter).toHaveBeenCalledWith(NO_FILTER)
   })
 
   it("in the grid shows no marks or folder buttons until photos are selected, then a dock with both", () => {

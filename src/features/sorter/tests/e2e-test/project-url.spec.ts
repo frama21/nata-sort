@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs"
 import { expect, test } from "@playwright/test"
+import { closeProject } from "./helpers"
 
 // A refresh reads the project's directory handle back from IndexedDB, which crashes Playwright's bundled
 // Chromium for OPFS handles (see recent-projects.spec.ts), so this spec runs in the system Google Chrome.
@@ -39,10 +40,10 @@ test("an open project has its own URL, and a refresh stays in it", async ({ page
 
   await page.reload()
   await expect(page.getByRole("img", { name: "photo_1.png" })).toBeVisible()
-  await expect(page.getByRole("button", { name: "Close project" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Project menu" })).toBeVisible()
   expect(page.url()).toBe(url)
 
-  await page.getByRole("button", { name: "Close project" }).click()
+  await closeProject(page)
   await expect(page.getByRole("button", { name: "Open folder" })).toBeVisible()
   await expect(page).toHaveURL(/\/$/)
 })
@@ -53,7 +54,7 @@ test("Back asks before leaving the project; Forward reopens it", async ({ page }
   const leave = page.getByRole("dialog", { name: "Leave this page?" })
   await leave.getByRole("button", { name: "Stay" }).click()
   await expect(page).toHaveURL(PROJECT_URL)
-  await expect(page.getByRole("button", { name: "Close project" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Project menu" })).toBeVisible()
 
   await page.goBack()
   await leave.getByRole("button", { name: "Leave" }).click()
@@ -78,14 +79,14 @@ test("after a refresh without folder access, the project resumes from a click", 
 })
 
 test("an unknown project URL goes back to the start screen", async ({ page }) => {
-  await page.getByRole("button", { name: "Close project" }).click()
+  await closeProject(page)
   await page.goto("/project/00000000-0000-4000-8000-000000000000")
   await expect(page.getByRole("button", { name: "Open folder" })).toBeVisible()
   await expect(page).toHaveURL(/\/$/)
 })
 
 test("a bare /project goes to the start screen", async ({ page }) => {
-  await page.getByRole("button", { name: "Close project" }).click()
+  await closeProject(page)
   await page.goto("/project")
   await expect(page.getByRole("button", { name: "Open folder" })).toBeVisible()
   await expect(page).toHaveURL(/\/$/)

@@ -14,7 +14,7 @@ import { useViewMode } from "@/shared/stores/view-mode.store"
 import { useMediaQuery } from "@/shared/lib/useMediaQuery"
 
 import { ContentViewer } from "./ContentViewer"
-import { FilterBar, FilterSummary } from "./FilterBar"
+import { FilterPopover, FilterSummary } from "./FilterBar"
 import { MarksBar } from "./MarksBar"
 import { SelectionDock } from "./SelectionDock"
 import { photoUrl } from "../utils/photo-url.utils"
@@ -36,7 +36,7 @@ import { Stats } from "./Stats"
 import { StatusBar } from "./StatusBar"
 
 import type { FileSystemHook } from "../types/file-system.types"
-import { NO_FILTER, isFiltering, stepVisible } from "@/core/session"
+import { NO_FILTER, activeFilterCount, isFiltering, stepVisible } from "@/core/session"
 import { NO_MARKS } from "@/core/project"
 import { catalogShortcut } from "../utils/catalog-marks.utils"
 
@@ -64,9 +64,16 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
     () => () => {
       useViewMode.getState().setViewMode("single")
       useViewMode.getState().setDetailsOpen(false)
+      useViewMode.getState().setFilterOpen(false)
+      useViewMode.getState().setFilterCount(0)
     },
     []
   )
+  // The top bar's Filter button opens the filter menu, rendered below, and shows how many filters are on.
+  const filterOpen = useViewMode(s => s.filterOpen)
+  const setFilterOpen = useViewMode(s => s.setFilterOpen)
+  const filterCount = activeFilterCount(fs.filter)
+  useEffect(() => useViewMode.getState().setFilterCount(filterCount), [filterCount])
   // Phones: the details sheet opens from the top bar (design-system TopBar, Info on a phone).
   const detailsOpen = useViewMode(s => s.detailsOpen)
   const setDetailsOpen = useViewMode(s => s.setDetailsOpen)
@@ -312,14 +319,12 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
             // The grid and its selection bar share one box: the bar overlays the bottom of the grid and stays put
             // while the grid scrolls (design-system SelectionBar), with no band of its own under the grid.
             <>
-              <FilterBar
-                filter={fs.filter}
-                onChange={fs.setFilter}
-                shown={visible.length}
-                total={totalPhotos}
-                compact={!isMid}
-                className="-my-1"
-              />
+              {/* The filter is the top bar's Filter button; here only, while it narrows the view, its count and Reset. */}
+              {isFiltering(fs.filter) && (
+                <div className="flex min-h-10 shrink-0 items-center">
+                  <FilterSummary filtering shown={visible.length} total={totalPhotos} onReset={resetFilter} />
+                </div>
+              )}
               <div className="relative flex min-h-0 flex-1 flex-col">
                 {noMatch ? (
                   noMatchState
@@ -452,6 +457,14 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
         onSortTo={folderId => assignToFolder(fs.currentIndex, folderId)}
         onClearSelection={fs.clearSelection}
         leaving={closing}
+      />
+
+      <FilterPopover
+        open={filterOpen}
+        onOpenChange={setFilterOpen}
+        filter={fs.filter}
+        onChange={fs.setFilter}
+        folders={fs.folders}
       />
 
       <CatalogAmbiguityDialog

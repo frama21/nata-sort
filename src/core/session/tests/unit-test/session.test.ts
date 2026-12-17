@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test"
 
 import { configureCore, CoreError, resetCore, type Notice } from "@/core/ports"
 import { FOLDER_COLORS } from "@/core/project"
-import { createSession, type Session, type SessionEvent } from "@/core/session"
+import { createSession, NO_FILTER, type Session, type SessionEvent } from "@/core/session"
 import { asHandle, makeDir, type FakeDir } from "@/test/catalog-fake-fs"
 
 let notices: Notice[]
@@ -163,5 +163,37 @@ describe("headless session", () => {
     session.actions.applyCatalogAction({ kind: "label", value: "red" })
     expect(label()).toBe("red")
     expect(await session.actions.setMarksOf(["a.jpg"], {})).toBe("written")
+  })
+
+  it("renames the open project in the recent list and the top bar, and says no when there is nothing to rename", async () => {
+    const records = new Map<string, { id: string }>()
+    configureCore({
+      recents: {
+        list: async () => [...records.values()],
+        get: async id => records.get(id),
+        put: async r => void records.set(r.id, r),
+        delete: async id => void records.delete(id)
+      }
+    })
+    expect(await session.actions.renameProject("Nothing open")).toBe(false)
+    await session.actions.openFolder(asHandle(project(["a.jpg"])))
+    await new Promise(resolve => setTimeout(resolve, 20)) // the recent entry is saved after the open
+    expect(session.getState().projectId).not.toBeNull()
+    expect(await session.actions.renameProject("  ")).toBe(false)
+    expect(await session.actions.renameProject("Holiday 2026")).toBe(true)
+    expect(session.getState().projectName).toBe("Holiday 2026")
+    expect([...records.values()][0]).toMatchObject({ name: "Holiday 2026", renamed: true })
+  })
+
+  it("drops a removed folder from the filter, so the view does not go empty", async () => {
+    await session.actions.openFolder(asHandle(project(["a.jpg", "b.jpg"])))
+    await session.actions.addFolder("Keep")
+    await session.actions.addFolder("Other")
+    const [keep, other] = session.getState().folders
+    session.actions.setFilter({ ...NO_FILTER, folders: [keep.id, other.id] })
+    expect(await session.actions.removeFolder(keep.id)).toBe(true)
+    expect(session.getState().filter.folders).toEqual([other.id])
+    expect(await session.actions.removeFolder(other.id)).toBe(true)
+    expect(session.getState().filter).toEqual(NO_FILTER)
   })
 })

@@ -99,7 +99,8 @@ const filterOf = (where: Params): CatalogFilter => ({
     where.min_rating === undefined ? 0 : (asInt(where.min_rating, "min_rating", 0, 5) as CatalogFilter["rating"]),
   labels: where.label === undefined ? [] : [oneOf(where.label, "label", FILTER_LABELS)],
   flag: where.flag === undefined ? "all" : oneOf(where.flag, "flag", FLAGS),
-  unsorted: where.unsorted === true
+  unsorted: where.unsorted === true,
+  folders: []
 })
 
 // The photos a call means: the listed names (all must exist) or those that match `where`.
@@ -121,8 +122,9 @@ const select = (host: McpHost, p: Params): PhotoFile[] => {
   }
   if (typeof p.where !== "object" || p.where === null || Array.isArray(p.where))
     throw bad("where must be an object")
-  const f = filterOf(p.where as Params)
-  return host.photos.filter(ph => matchesFilter(f, marksOf(host, ph), !!host.sortedPhotos[ph.key]))
+  const w = p.where as Params
+  const f = { ...filterOf(w), folders: w.folder === undefined ? [] : [findFolder(host, String(w.folder)).id] }
+  return host.photos.filter(ph => matchesFilter(f, marksOf(host, ph), host.sortedPhotos[ph.key]))
 }
 
 const requireProject = (host: McpHost) => {
@@ -204,7 +206,7 @@ const HANDLERS: Record<string, Handler> = {
     const f = filterOf(p)
     const hits = host.photos.filter(
       ph =>
-        matchesFilter(f, marksOf(host, ph), !!host.sortedPhotos[ph.key]) &&
+        matchesFilter(f, marksOf(host, ph), host.sortedPhotos[ph.key]) &&
         (folder === null || folderNameOf(host, ph)?.toLowerCase() === folder)
     )
     return {

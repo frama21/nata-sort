@@ -88,6 +88,8 @@ export interface FileSystemHook {
    * called inside the drop event (the item is only valid there).
    */
   openDroppedFolder: (handle: Promise<FileSystemHandle | null>) => Promise<void>
+  /** Gives the open project a display name in the recent list and the top bar. Resolves to false when nothing changed. */
+  renameProject: (name: string) => Promise<boolean>
   /** Closes the open project and returns to the start screen. Progress is already saved. */
   closeProject: () => void
   /** Resolves to true when the folder was created (false: nothing was created, the reason is shown). */

@@ -141,12 +141,26 @@ export const SorterPage = ({ session: fs }: { session: FileSystemHook }) => {
     if (restoreFailed) navigate("/", true)
   }, [restoreFailed, navigate])
 
-  // Tell the top bar a project is open so it can offer "Close project".
+  // Tell the top bar a project is open so its project menu can offer Rename, Switch and Close. Switching closes
+  // this project and moves to the other one's URL; the "landing on a project URL" step above then reopens it (or
+  // offers the resume click when the browser needs one). The actions read the latest values through a ref, so the
+  // top bar's entry is only replaced when the project itself changes.
+  const menuActions = useRef({ closeProject, navigate, renameProject: fs.renameProject })
+  useEffect(() => {
+    menuActions.current = { closeProject, navigate, renameProject: fs.renameProject }
+  })
   useEffect(() => {
     if (totalPhotos === 0 || !projectName) return
-    useProjectStore.getState().open(projectName, requestClose)
+    useProjectStore.getState().open(projectName, requestClose, {
+      id: openId,
+      rename: name => void menuActions.current.renameProject(name),
+      switchTo: id => {
+        menuActions.current.closeProject()
+        menuActions.current.navigate(`/project/${id}`, false)
+      }
+    })
     return () => useProjectStore.getState().clear()
-  }, [totalPhotos, projectName, requestClose])
+  }, [totalPhotos, projectName, requestClose, openId])
 
   // Closing or reloading the tab mid-write would leave the project file (or a half-copied photo)
   // inconsistent. Warn only while a write is actually in flight; saved progress needs no prompt.

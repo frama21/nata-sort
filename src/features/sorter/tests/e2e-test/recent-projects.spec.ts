@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs"
 import { expect, test } from "@playwright/test"
+import { closeProject } from "./helpers"
 
 // Reopening a recent project reads a directory handle back from IndexedDB. Playwright's bundled
 // Chromium (153) crashes the whole browser on that read for OPFS handles, so this spec runs in
@@ -40,9 +41,9 @@ test("closing a project lists it under recent projects, which can reopen or remo
   await page.getByRole("textbox", { name: "Add folder" }).press("Enter")
   await expect(page.getByRole("button", { name: "Change shortcut for folder Keep" })).toContainText("1")
 
-  await page.getByRole("button", { name: "Close project" }).click()
+  await closeProject(page)
   await expect(page.getByRole("heading", { name: "NATA", level: 1 })).toBeAttached()
-  await expect(page.getByRole("button", { name: "Close project" })).toHaveCount(0)
+  await expect(page.getByRole("button", { name: "Project menu" })).toHaveCount(0)
 
   const recent = page.getByRole("region", { name: "Recent projects" })
   const row = recent.getByRole("button", { name: new RegExp(`^${FOLDER}`) })
@@ -53,7 +54,7 @@ test("closing a project lists it under recent projects, which can reopen or remo
   await expect(page.getByRole("img", { name: "photo_1.png" })).toBeVisible()
   await expect(page.getByRole("button", { name: "Change shortcut for folder Keep" })).toContainText("1") // progress restored
 
-  await page.getByRole("button", { name: "Close project" }).click()
+  await closeProject(page)
   await recent.getByRole("button", { name: `Actions for ${FOLDER}` }).click()
   await page.getByRole("menuitem", { name: "Remove from recent" }).click()
   await expect(recent).toHaveCount(0)

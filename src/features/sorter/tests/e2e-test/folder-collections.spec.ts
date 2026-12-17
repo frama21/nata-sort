@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs"
 import { expect, test, type Page } from "@playwright/test"
+import { closeProject } from "./helpers"
 
 // Reopening a project saves its directory handle to IndexedDB, which crashes Playwright's bundled Chromium for
 // OPFS handles (see recent-projects.spec.ts), so this spec runs in the system Google Chrome.
@@ -109,7 +110,7 @@ const editCatalog = (page: Page, change: "rename-swap" | "rename" | "delete") =>
   )
 
 const closeAndReopen = async (page: Page, edit: () => Promise<void>) => {
-  await page.getByRole("button", { name: "Close project" }).click()
+  await closeProject(page)
   await expect(page.getByRole("button", { name: "Open folder" })).toBeVisible()
   await edit()
   await page.getByRole("button", { name: "Open folder" }).click()

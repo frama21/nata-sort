@@ -9,6 +9,12 @@ interface ViewModeState {
   /** Phones: the photo details sheet, opened from the top bar's Info button. */
   detailsOpen: boolean
   setDetailsOpen: (open: boolean) => void
+  /** Phones: the filter menu, opened from the top bar's Filter button (the editor renders it). */
+  filterOpen: boolean
+  setFilterOpen: (open: boolean) => void
+  /** How many filters are on, for the top bar's Filter button (the editor keeps it current). */
+  filterCount: number
+  setFilterCount: (count: number) => void
 }
 
 /**
@@ -19,5 +25,9 @@ export const useViewMode = create<ViewModeState>(set => ({
   viewMode: "single",
   setViewMode: viewMode => set({ viewMode }),
   detailsOpen: false,
-  setDetailsOpen: detailsOpen => set({ detailsOpen })
+  setDetailsOpen: detailsOpen => set({ detailsOpen }),
+  filterOpen: false,
+  setFilterOpen: filterOpen => set({ filterOpen }),
+  filterCount: 0,
+  setFilterCount: filterCount => set({ filterCount })
 }))

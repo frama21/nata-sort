@@ -83,6 +83,7 @@ const facade = (a: ReturnType<typeof bindActions>, s: SessionState): FileSystemH
   loadDirectory: a.loadDirectory,
   openRecentProject: a.openRecentProject,
   openDroppedFolder: a.openDroppedFolder,
+  renameProject: a.renameProject,
   closeProject: a.closeProject,
   addFolder: a.addFolder,
   removeFolder: a.removeFolder,

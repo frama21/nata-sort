@@ -1,15 +1,16 @@
 import { Popover } from "@base-ui/react/popover"
-import { ChevronDown, Star } from "lucide-react"
+import { Star } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/shared/components/ui/button"
 import { SwatchRadio } from "@/shared/components/ui/swatch-radio"
-import type { Rating } from "@/core/project"
+import type { Rating, SortFolder } from "@/core/project"
 import { cn } from "@/shared/lib/utils"
 import { FlagCheckIcon, FlagOutlineIcon, FlagXIcon } from "@/shared/components/ui/flag-icons"
+import { FolderDot } from "./FolderDot"
 import { Group, IconButton } from "./IconGroup"
 
-import { FILTER_LABELS, NO_FILTER, isFiltering, type CatalogFilter } from "@/core/session"
+import { FILTER_LABELS, type CatalogFilter } from "@/core/session"
 
 // design-system/components/FilterBar ("Isi dan perilaku (NATA grid dan filmstrip)"): Rating, Label and Flag are rows of
 // icons you tap directly, "Unsorted" is a chip; at the right the result count and, while a filter is on, a text "Reset".
@@ -21,34 +22,24 @@ const chipTone = (on: boolean) =>
   on ? "border-(--accent-strong) bg-accent-soft text-foreground" : "border-border bg-surface text-muted-foreground"
 
 /**
- * The filter row above the grid and the filmstrip. It only narrows the view, so a count of what is in view always
- * shows at the right.
+ * The four filters as rows of icons and a chip: Rating, Flag, Label and Unsorted, as siblings. They are shown in the
+ * top bar's filter menu (FilterPopover).
  * @param props The component props.
  * @param props.filter The filter now.
  * @param props.onChange Called with the new filter.
- * @param props.shown How many photos are in view.
- * @param props.total How many photos the folder has.
- * @param props.compact One "Filter" dropdown button holding every filter (the phone), not the rows of icons.
- * @param props.className Extra classes for the row.
- * @returns The toolbar.
+ * @param props.folders The sort folders, offered as chips (none: no folder row).
+ * @returns The controls.
  */
-export const FilterBar = ({
+const FilterControls = ({
   filter,
   onChange,
-  shown,
-  total,
-  compact = false,
-  className
+  folders
 }: {
   filter: CatalogFilter
   onChange: (filter: CatalogFilter) => void
-  shown: number
-  total: number
-  compact?: boolean
-  className?: string
+  folders: readonly SortFolder[]
 }) => {
   const { t } = useTranslation()
-  const filtering = isFiltering(filter)
   const set = (patch: Partial<CatalogFilter>) => onChange({ ...filter, ...patch })
   const flagName = t("catalog.fieldFlag")
   const flagLabel = {
@@ -57,7 +48,7 @@ export const FilterBar = ({
     reject: t("catalog.reject"),
     none: t("catalog.flagNone")
   }
-  const controls = (
+  return (
     <>
       {/* At least n stars: tap star n to filter, the same star again to clear. */}
       <Group name={t("catalog.fieldRating")} role="radiogroup">
@@ -116,55 +107,108 @@ export const FilterBar = ({
       <button
         type="button"
         aria-pressed={filter.unsorted}
-        onClick={() => set({ unsorted: !filter.unsorted })}
+        onClick={() => set({ unsorted: !filter.unsorted, folders: [] })}
         className={cn(CHIP, chipTone(filter.unsorted))}
       >
         {t("filter.unsorted")}
       </button>
+
+      {/* Photos sorted into any of the chosen folders; choosing a folder turns Unsorted off. */}
+      {folders.length > 0 && (
+        <div
+          role="group"
+          aria-label={t("filter.folder")}
+          data-slot="filter-folders"
+          // A carousel: one row you slide sideways (a finger, or the wheel), snapping to a chip, with soft edges. `w-0
+          // min-w-full` keeps the menu as wide as the other rows however many folders there are.
+          onWheel={e => {
+            if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) e.currentTarget.scrollLeft += e.deltaY
+          }}
+          className="-mx-2 flex w-0 min-w-full touch-pan-x snap-x snap-proximity scroll-px-2 items-center gap-1.5 self-stretch! overflow-x-auto overscroll-x-contain pr-6 pl-2 [mask-image:linear-gradient(to_right,transparent,#000_8px,#000_calc(100%-24px),transparent)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {folders.map(folder => {
+            const on = filter.folders.includes(folder.id)
+            return (
+              <button
+                key={folder.id}
+                type="button"
+                aria-pressed={on}
+                onClick={() =>
+                  set({
+                    unsorted: false,
+                    folders: on ? filter.folders.filter(id => id !== folder.id) : [...filter.folders, folder.id]
+                  })
+                }
+                className={cn(CHIP, chipTone(on), "snap-start")}
+              >
+                <FolderDot color={folder.color} />
+                <span className="max-w-32 truncate">{folder.name}</span>
+              </button>
+            )
+          })}
+        </div>
+      )}
     </>
   )
-  // How many of the four filters are on: shown at the dropdown button, so a closed menu still says it narrows the view.
-  const active = [filter.rating > 0, filter.flag !== "all", filter.labels.length > 0, filter.unsorted].filter(
-    Boolean
-  ).length
-  return (
-    <div
-      role="toolbar"
-      aria-label={t("filter.aria")}
-      data-slot="filter-bar"
-      className={cn("flex min-h-10 shrink-0 flex-wrap items-center gap-2", className)}
-    >
-      {compact ? (
-        <Popover.Root>
-          <Popover.Trigger aria-label={t("filter.aria")} className={cn(CHIP, chipTone(active > 0))}>
-            {t("filter.aria")}
-            {active > 0 && <span className="tabular-nums">{active}</span>}
-            <ChevronDown aria-hidden className="size-3.5" />
-          </Popover.Trigger>
-          <Popover.Portal>
-            <Popover.Positioner
-              side="bottom"
-              align="start"
-              sideOffset={4}
-              collisionPadding={8}
-              className="z-(--z-popover)"
-            >
-              <Popover.Popup
-                data-slot="filter-popover"
-                aria-label={t("filter.aria")}
-                className="flex origin-(--transform-origin) flex-col items-stretch gap-2 rounded-lg border border-border bg-surface-raised p-2 text-foreground shadow-e1 transition-[opacity,scale] duration-(--dur-base) ease-(--ease-out) outline-none data-ending-style:scale-[calc(1-0.05*var(--motion))] data-ending-style:opacity-0 data-starting-style:scale-[calc(1-0.05*var(--motion))] data-starting-style:opacity-0 [&>*]:self-start"
-              >
-                {controls}
-              </Popover.Popup>
-            </Popover.Positioner>
-          </Popover.Portal>
-        </Popover.Root>
-      ) : (
-        controls
-      )}
+}
 
-      <FilterSummary filtering={filtering} shown={shown} total={total} onReset={() => onChange(NO_FILTER)} />
-    </div>
+/**
+ * The filter menu, opened from the top bar's Filter button (`[data-slot="filter-trigger"]`) in the grid and the
+ * single view, on every screen size: the four filters stacked in a popover that stays open while you choose, because
+ * several can be on. A press on the button itself is the button's own toggle, not an outside press.
+ * @param props The component props.
+ * @param props.open Whether the menu is shown.
+ * @param props.onOpenChange Called when it opens or closes (an outside press, Escape).
+ * @param props.filter The filter now.
+ * @param props.onChange Called with the new filter.
+ * @param props.folders The sort folders, offered as chips under the other filters.
+ * @returns The popover.
+ */
+export const FilterPopover = ({
+  open,
+  onOpenChange,
+  filter,
+  onChange,
+  folders
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  filter: CatalogFilter
+  onChange: (filter: CatalogFilter) => void
+  folders: readonly SortFolder[]
+}) => {
+  const { t } = useTranslation()
+  return (
+    <Popover.Root
+      open={open}
+      onOpenChange={(next, details) => {
+        // A press on the top bar's Filter button is that button's own toggle: neither an outside press nor the
+        // focus leaving the popup for the button closes the menu first (it would reopen on the click).
+        const e = details.event
+        const hit = e instanceof FocusEvent ? e.relatedTarget : e?.target
+        if (!next && hit instanceof Element && hit.closest('[data-slot="filter-trigger"]')) return
+        onOpenChange(next)
+      }}
+    >
+      <Popover.Portal>
+        <Popover.Positioner
+          anchor={() => document.querySelector('[data-slot="filter-trigger"]')}
+          side="bottom"
+          align="end"
+          sideOffset={4}
+          collisionPadding={8}
+          className="z-(--z-popover)"
+        >
+          <Popover.Popup
+            data-slot="filter-popover"
+            aria-label={t("filter.aria")}
+            className="flex origin-(--transform-origin) flex-col items-stretch gap-2 rounded-lg border border-border bg-surface-raised p-2 text-foreground shadow-e1 transition-[opacity,scale] duration-(--dur-base) ease-(--ease-out) outline-none data-ending-style:scale-[calc(1-0.05*var(--motion))] data-ending-style:opacity-0 data-starting-style:scale-[calc(1-0.05*var(--motion))] data-starting-style:opacity-0 [&>*]:self-start"
+          >
+            <FilterControls filter={filter} onChange={onChange} folders={folders} />
+          </Popover.Popup>
+        </Popover.Positioner>
+      </Popover.Portal>
+    </Popover.Root>
   )
 }
 

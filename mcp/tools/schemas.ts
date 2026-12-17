@@ -24,6 +24,7 @@ export const folderName = z.string().min(1).max(200).describe("Name of a sort fo
 const where = z
   .object({
     unsorted: z.boolean().optional().describe("Only photos not sorted into a folder yet"),
+    folder: folderName.optional().describe("Only photos sorted into this sort folder"),
     min_rating: z.number().int().min(0).max(5).optional(),
     label: label.optional(),
     flag: flagFilter.optional()

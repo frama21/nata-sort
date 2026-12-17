@@ -7,6 +7,7 @@ import {
   FILTER_LABELS,
   LABELS,
   NO_FILTER,
+  activeFilterCount,
   isFiltering,
   loadFilter,
   matchesFilter,
@@ -25,6 +26,13 @@ const marks = new Map<string, Marks>([
 const f = (patch: Partial<CatalogFilter>): CatalogFilter => ({ ...NO_FILTER, ...patch })
 
 describe("catalog filter", () => {
+  it("counts how many of the four filters are on", () => {
+    expect(activeFilterCount(NO_FILTER)).toBe(0)
+    expect(
+      activeFilterCount({ ...NO_FILTER, rating: 3, unsorted: true, flag: "pick", labels: ["red"], folders: ["x"] })
+    ).toBe(5)
+  })
+
   it("no chip on means everything shows", () => {
     expect(isFiltering(NO_FILTER)).toBe(false)
     expect(visibleIndices(photos, NO_FILTER, marks, {})).toEqual([0, 1, 2, 3])
@@ -37,7 +45,12 @@ describe("catalog filter", () => {
     expect(visibleIndices(photos, f({ flag: "none" }), marks, {})).toEqual([2, 3])
     expect(visibleIndices(photos, f({ unsorted: true }), marks, { a: "x", c: "x" })).toEqual([1, 3])
     expect(visibleIndices(photos, f({ rating: 3, flag: "pick" }), marks, {})).toEqual([0])
-    expect(matchesFilter(f({ labels: ["red"] }), NO_MARKS, false)).toBe(false)
+    // Folders: only photos sorted into one of the chosen folders; none chosen is any.
+    expect(isFiltering(f({ folders: ["x"] }))).toBe(true)
+    expect(visibleIndices(photos, f({ folders: ["x"] }), marks, { a: "x", b: "y", c: "x" })).toEqual([0, 2])
+    expect(visibleIndices(photos, f({ folders: ["x", "y"] }), marks, { a: "x", b: "y" })).toEqual([0, 1])
+    expect(visibleIndices(photos, f({ folders: ["x"], unsorted: true }), marks, { a: "x" })).toEqual([])
+    expect(matchesFilter(f({ labels: ["red"] }), NO_MARKS, undefined)).toBe(false)
   })
 
   it("custom matches any hex label, a preset chip never matches a hex", () => {
@@ -88,6 +101,15 @@ describe("saved filter", () => {
     expect(loadFilter("p2")).toEqual(NO_FILTER)
     saveFilter("p1", NO_FILTER)
     expect(store.size()).toBe(0)
+  })
+
+  it("keeps the chosen folders, and drops what is not a short text", () => {
+    saveFilter("p1", f({ folders: ["a", "b"] }))
+    expect(loadFilter("p1").folders).toEqual(["a", "b"])
+    store.setItem("nata.filter.p1", JSON.stringify({ folders: ["a", 3, "x".repeat(101), null] }))
+    expect(loadFilter("p1").folders).toEqual(["a"])
+    store.setItem("nata.filter.p1", JSON.stringify({ folders: "a" }))
+    expect(loadFilter("p1").folders).toEqual([])
   })
 
   it("keeps custom and drops unknown labels", () => {
