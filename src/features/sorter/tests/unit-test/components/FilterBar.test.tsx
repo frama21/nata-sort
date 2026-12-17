@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react"
+import { render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "bun:test"
 
@@ -96,5 +96,31 @@ describe("FilterBar", () => {
     expect(screen.getByRole("radiogroup", { name: "Rating" })).toBeInTheDocument()
     expect(screen.getByRole("group", { name: "Label" })).toBeInTheDocument()
     expect(screen.getByRole("radiogroup", { name: "Flag" })).toBeInTheDocument()
+  })
+
+  it("compact folds every filter behind one Filter dropdown button that counts what is on", async () => {
+    const onChange = vi.fn()
+    render(
+      <FilterBar
+        compact
+        filter={{ ...NO_FILTER, rating: 3, unsorted: true }}
+        onChange={onChange}
+        shown={5}
+        total={24}
+      />
+    )
+    const bar = screen.getByRole("toolbar", { name: "Filter" })
+    expect(screen.queryByRole("radio")).toBeNull()
+    const trigger = within(bar).getByRole("button", { name: "Filter" })
+    expect(trigger).toHaveTextContent("2")
+    await userEvent.click(trigger)
+    expect(screen.getAllByRole("radio", { name: /stars$/ })).toHaveLength(5)
+    await userEvent.click(screen.getByRole("radio", { name: "5 stars" }))
+    expect(onChange).toHaveBeenCalledWith({ ...NO_FILTER, rating: 5, unsorted: true })
+  })
+
+  it("compact shows no count on the dropdown button while no filter is on", () => {
+    render(<FilterBar compact filter={NO_FILTER} onChange={vi.fn()} shown={24} total={24} />)
+    expect(screen.getByRole("button", { name: "Filter" })).toHaveTextContent(/^Filter$/)
   })
 })

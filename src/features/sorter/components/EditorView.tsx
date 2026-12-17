@@ -317,6 +317,7 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
                 onChange={fs.setFilter}
                 shown={visible.length}
                 total={totalPhotos}
+                compact={!isMid}
                 className="-my-1"
               />
               <div className="relative flex min-h-0 flex-1 flex-col">

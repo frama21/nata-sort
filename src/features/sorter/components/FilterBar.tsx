@@ -1,4 +1,5 @@
-import { Star } from "lucide-react"
+import { Popover } from "@base-ui/react/popover"
+import { ChevronDown, Star } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/shared/components/ui/button"
@@ -10,9 +11,9 @@ import { Group, IconButton } from "./IconGroup"
 
 import { FILTER_LABELS, NO_FILTER, isFiltering, type CatalogFilter } from "@/core/session"
 
-// design-system/components/FilterBar ("Isi dan perilaku (NATA grid dan filmstrip)"): one 40 px row that wraps to a second
-// line on a phone instead of scrolling. Rating, Label and Flag are rows of icons you tap directly (no menus), "Unsorted" is a
-// chip; at the right the result count and, while a filter is on, a text "Reset".
+// design-system/components/FilterBar ("Isi dan perilaku (NATA grid dan filmstrip)"): Rating, Label and Flag are rows of
+// icons you tap directly, "Unsorted" is a chip; at the right the result count and, while a filter is on, a text "Reset".
+// `compact` (the phone) folds all of them behind one "Filter" dropdown button, so the grid keeps its height.
 
 const CHIP =
   "focus-ring inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-md border px-2 text-[13px] whitespace-nowrap transition-colors duration-(--dur-fast) ease-(--ease-out) pointer-coarse:h-10"
@@ -27,6 +28,7 @@ const chipTone = (on: boolean) =>
  * @param props.onChange Called with the new filter.
  * @param props.shown How many photos are in view.
  * @param props.total How many photos the folder has.
+ * @param props.compact One "Filter" dropdown button holding every filter (the phone), not the rows of icons.
  * @param props.className Extra classes for the row.
  * @returns The toolbar.
  */
@@ -35,12 +37,14 @@ export const FilterBar = ({
   onChange,
   shown,
   total,
+  compact = false,
   className
 }: {
   filter: CatalogFilter
   onChange: (filter: CatalogFilter) => void
   shown: number
   total: number
+  compact?: boolean
   className?: string
 }) => {
   const { t } = useTranslation()
@@ -53,13 +57,8 @@ export const FilterBar = ({
     reject: t("catalog.reject"),
     none: t("catalog.flagNone")
   }
-  return (
-    <div
-      role="toolbar"
-      aria-label={t("filter.aria")}
-      data-slot="filter-bar"
-      className={cn("flex min-h-10 shrink-0 flex-wrap items-center gap-2", className)}
-    >
+  const controls = (
+    <>
       {/* At least n stars: tap star n to filter, the same star again to clear. */}
       <Group name={t("catalog.fieldRating")} role="radiogroup">
         {[1, 2, 3, 4, 5].map(n => (
@@ -122,6 +121,47 @@ export const FilterBar = ({
       >
         {t("filter.unsorted")}
       </button>
+    </>
+  )
+  // How many of the four filters are on: shown at the dropdown button, so a closed menu still says it narrows the view.
+  const active = [filter.rating > 0, filter.flag !== "all", filter.labels.length > 0, filter.unsorted].filter(
+    Boolean
+  ).length
+  return (
+    <div
+      role="toolbar"
+      aria-label={t("filter.aria")}
+      data-slot="filter-bar"
+      className={cn("flex min-h-10 shrink-0 flex-wrap items-center gap-2", className)}
+    >
+      {compact ? (
+        <Popover.Root>
+          <Popover.Trigger aria-label={t("filter.aria")} className={cn(CHIP, chipTone(active > 0))}>
+            {t("filter.aria")}
+            {active > 0 && <span className="tabular-nums">{active}</span>}
+            <ChevronDown aria-hidden className="size-3.5" />
+          </Popover.Trigger>
+          <Popover.Portal>
+            <Popover.Positioner
+              side="bottom"
+              align="start"
+              sideOffset={4}
+              collisionPadding={8}
+              className="z-(--z-popover)"
+            >
+              <Popover.Popup
+                data-slot="filter-popover"
+                aria-label={t("filter.aria")}
+                className="flex origin-(--transform-origin) flex-col items-stretch gap-2 rounded-lg border border-border bg-surface-raised p-2 text-foreground shadow-e1 transition-[opacity,scale] duration-(--dur-base) ease-(--ease-out) outline-none data-ending-style:scale-[calc(1-0.05*var(--motion))] data-ending-style:opacity-0 data-starting-style:scale-[calc(1-0.05*var(--motion))] data-starting-style:opacity-0 [&>*]:self-start"
+              >
+                {controls}
+              </Popover.Popup>
+            </Popover.Positioner>
+          </Popover.Portal>
+        </Popover.Root>
+      ) : (
+        controls
+      )}
 
       <FilterSummary filtering={filtering} shown={shown} total={total} onReset={() => onChange(NO_FILTER)} />
     </div>
@@ -151,9 +191,9 @@ export const FilterSummary = ({
 }) => {
   const { t } = useTranslation()
   return (
-    <span className="ml-auto flex shrink-0 items-center gap-2 pl-2">
+    <span className={cn("ml-auto flex shrink-0 items-center gap-2 pl-2", !filtering && "max-[719px]:hidden")}>
       <span
-        className={cn("text-xs text-muted-foreground tabular-nums", !filtering && "max-[639px]:hidden")}
+        className={cn("text-xs text-muted-foreground tabular-nums", !filtering && "max-[719px]:hidden")}
         aria-live="polite"
       >
         {t("filter.count", { shown, total })}
