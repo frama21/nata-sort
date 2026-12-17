@@ -59,8 +59,12 @@ const catalogPaths = (page: Page) =>
     }
   }, FOLDER)
 
-// Files are changed while the project is closed, like a user renaming them in a file manager.
-const closeProject = (page: Page) => page.getByRole("button", { name: "Close project" }).click()
+// Files are changed while the project is closed, like a user renaming them in a file manager. Closing plays a short
+// exit first, so wait for the start screen: until then the project is still open and may still write.
+const closeProject = async (page: Page) => {
+  await page.getByRole("button", { name: "Close project" }).click()
+  await expect(page.getByRole("button", { name: "Open folder" })).toBeVisible()
+}
 
 const reopen = async (page: Page) => {
   await page.getByRole("button", { name: "Open folder" }).click()

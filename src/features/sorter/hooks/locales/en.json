@@ -21,6 +21,7 @@
   "toast.shortcutChanged": "Shortcut changed to \"{key}\"",
   "toast.shortcutCleared": "Shortcut removed",
   "toast.shortcutSaveFailed": "Failed to save shortcut",
+  "toast.colorSaveFailed": "Failed to save the folder color",
   "toast.processingBatch": "Processing {count} files…",
   "toast.moving": "Moving {name}…",
   "toast.copying": "Copying {name}…",

@@ -21,6 +21,7 @@
   "toast.shortcutChanged": "Pintasan diubah ke \"{key}\"",
   "toast.shortcutCleared": "Pintasan dihapus",
   "toast.shortcutSaveFailed": "Gagal menyimpan pintasan",
+  "toast.colorSaveFailed": "Gagal menyimpan warna folder",
   "toast.processingBatch": "Memproses {count} file…",
   "toast.moving": "Memindahkan {name}…",
   "toast.copying": "Menyalin {name}…",

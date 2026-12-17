@@ -224,7 +224,8 @@ describe("useSessionFacade: shortcuts and colours", () => {
     }) as never
     await act(async () => view.result.current.setFolderColor("f1", "bg-folder-4"))
     expect(view.result.current.folders[0].color).toBe("bg-folder-4")
-    expect(statuses.messages()).toContain("Failed to save shortcut")
+    expect(statuses.messages()).toContain("Failed to save the folder color")
+    expect(statuses.messages()).not.toContain("Failed to save shortcut")
   })
 })
 

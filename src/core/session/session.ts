@@ -917,7 +917,7 @@ export const createSession = (): Session => {
     try {
       await updateDatabaseFolders(root, updatedFolders)
     } catch {
-      tell("error", "toast.shortcutSaveFailed", "folder")
+      tell("error", "toast.colorSaveFailed", "folder")
     }
   }
 
@@ -981,7 +981,10 @@ export const createSession = (): Session => {
       }
       if (cleared) {
         for (const name of cleared.deleted) dropPaths.add(`${folder.name}/${name}`)
-        const byPath = new Map(photos.map(p => [movedPaths[p.key], p.key]))
+        // Only photos a cut moved have a path of their own (`Folder/name`); the others are at the root.
+        const byPath = new Map(
+          photos.flatMap(p => (movedPaths[p.key] ? [[movedPaths[p.key], p.key] as const] : []))
+        )
         const back = cleared.moved.map(m => ({
           key: byPath.get(`${folder.name}/${m.from}`) ?? m.to,
           from: `${folder.name}/${m.from}`,
