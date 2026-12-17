@@ -97,7 +97,7 @@ test("a rating by shortcut creates a valid catalog that another app can read", a
             schemaVersion: number
             files: Record<string, { path: string; rating: number; flag: string | null }>
           }
-          return c.schemaVersion === 1 ? Object.values(c.files).map(f => [f.path, f.rating, f.flag]) : null
+          return c.schemaVersion === 2 ? Object.values(c.files).map(f => [f.path, f.rating, f.flag]) : null
         } catch {
           return null
         }

@@ -1,8 +1,9 @@
 import { Flag as FlagIcon, X } from "lucide-react"
+import type { TFunction } from "i18next"
 import { useTranslation } from "react-i18next"
 
 import { WithTooltip } from "@/shared/components/ui/tooltip"
-import type { Flag, LabelColor, Rating } from "@/core/project"
+import { isHexColor, type Flag, type LabelColor, type Rating } from "@/core/project"
 import { cn } from "@/shared/lib/utils"
 
 // design-system/components/CatalogMarks and the chips of MediaThumbnail: rating, color label and flag from the
@@ -25,14 +26,20 @@ const Star = ({ on, className }: { on: boolean; className?: string }) => (
   </svg>
 )
 
-/** The label's dot: 10 px, filled with the `label-*` token. */
-const LabelDot = ({ color }: { color: LabelColor }) => (
-  <span
-    aria-hidden="true"
-    className="size-2.5 shrink-0 rounded-full"
-    style={{ backgroundColor: `var(--label-${color})` }}
-  />
-)
+/** The label's value in words: a preset's name, or the hex itself for a custom colour. */
+const labelName = (t: TFunction, label: LabelColor) => (isHexColor(label) ? label : t(`catalog.color.${label}`))
+
+/** The dot's fill: the `label-*` token, or a custom colour (validated), which also gets a thin inner line so white and black show. */
+const labelFill = (label: LabelColor) => ({
+  className: isHexColor(label) ? "shadow-[inset_0_0_0_1px_var(--border-strong)]" : undefined,
+  style: { backgroundColor: isHexColor(label) ? label : `var(--label-${label})` }
+})
+
+/** The label's dot: 10 px, filled with the `label-*` token or the custom colour. */
+const LabelDot = ({ color }: { color: LabelColor }) => {
+  const { className, style } = labelFill(color)
+  return <span aria-hidden="true" className={cn("size-2.5 shrink-0 rounded-full", className)} style={style} />
+}
 
 interface CatalogMarksProps {
   rating?: Rating
@@ -92,7 +99,7 @@ export const CatalogMarks = ({ rating = 0, label, flag, onRating, disabled }: Ca
       {label && (
         <span
           role="img"
-          aria-label={t("catalog.labelValue", { name: t(`catalog.color.${label}`) })}
+          aria-label={t("catalog.labelValue", { name: labelName(t, label) })}
           className="inline-flex"
         >
           <LabelDot color={label} />
@@ -154,7 +161,7 @@ export const ThumbCatalogChips = ({
         <ThumbChip>
           <span
             role="img"
-            aria-label={t("catalog.labelValue", { name: t(`catalog.color.${label}`) })}
+            aria-label={t("catalog.labelValue", { name: labelName(t, label) })}
             className="inline-flex"
           >
             <LabelDot color={label} />
@@ -189,7 +196,7 @@ export const ThumbCompactChip = ({
   if (!rating && !label && !flag) return null
   const name = [
     rating ? t("catalog.rating", { count: rating }) : null,
-    label ? t("catalog.labelValue", { name: t(`catalog.color.${label}`) }) : null,
+    label ? t("catalog.labelValue", { name: labelName(t, label) }) : null,
     flag ? t(flag === "pick" ? "catalog.pick" : "catalog.reject") : null
   ]
     .filter(Boolean)
@@ -209,8 +216,8 @@ export const ThumbCompactChip = ({
       {label && (
         <span
           aria-hidden
-          className="size-1.5 shrink-0 rounded-full"
-          style={{ backgroundColor: `var(--label-${label})` }}
+          className={cn("size-1.5 shrink-0 rounded-full", labelFill(label).className)}
+          style={labelFill(label).style}
         />
       )}
       {flag === "pick" && <FlagIcon aria-hidden className="size-2.5" />}

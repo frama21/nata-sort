@@ -92,6 +92,18 @@ describe("Badge", () => {
     expect(badge.className).toContain("bg-folder-3")
     expect(badge.className).toContain("text-on-folder")
     expect(badge.className).not.toContain("bg-surface-hover")
+    expect(badge.getAttribute("style")).toBeNull()
+  })
+
+  it("is filled with a custom folder colour inline, text black or white", () => {
+    render(
+      <Badge folder="#fafafa" style={{ maxWidth: 10 }}>
+        Mine
+      </Badge>
+    )
+    const badge = screen.getByText("Mine")
+    expect(badge).toHaveStyle({ backgroundColor: "#fafafa", color: "#000000", maxWidth: "10px" })
+    expect(badge.className).not.toContain("bg-surface-hover")
   })
 })
 

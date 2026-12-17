@@ -161,6 +161,12 @@ describe("FolderManager", () => {
     expect(props.onRemove).toHaveBeenCalledWith("f1")
   })
 
+  it("paints a custom folder colour on the row's square", () => {
+    setup([{ ...folder("f1", "Keep", "1"), color: "#14b8a6" }])
+    const dot = screen.getByRole("button", { name: "Sort to Keep" }).querySelector("span[aria-hidden]")!
+    expect(dot).toHaveStyle({ backgroundColor: "#14b8a6" })
+  })
+
   it("keeps a rejected name in the field and explains why", async () => {
     const { props, user } = setup([folder("f1", "Keep", "1")])
     const input = screen.getByLabelText("Add folder", { selector: "input" })

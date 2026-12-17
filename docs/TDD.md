@@ -247,7 +247,7 @@ The load path is:
 - `safeRecord(input, valueOk, max)` copies a string-keyed record into a **null-prototype object** (`Object.create(null)`), skipping the `DANGEROUS_KEYS` set (`__proto__`, `constructor`, `prototype`), skipping values that fail the type guard, and stopping at `max` entries.
 - `sortedPhotos` → `safeRecord(... string values, 100_000)`.
 - `metadataCache` → `safeRecord(... object values, 100_000)`.
-- `folders` → filtered to objects with `string id` + a plausible `string name` (non-empty, at most 255 characters, not `.`/`..`, no path separator or control character), sliced to `MAX_FOLDERS` (1000); each `color` is normalized to one of the current `bg-folder-N` classes.
+- `folders` → filtered to objects with `string id` + a plausible `string name` (non-empty, at most 255 characters, not `.`/`..`, no path separator or control character), sliced to `MAX_FOLDERS` (1000); each `color` is normalized (`normalizeFolderColor`) to a preset `bg-folder-1`…`7`, a canonical `#rrggbb`, or the legacy neutral `bg-folder-8`.
 - `collectionSnapshots` → `safeRecord` of `{ name, fileIds[] }` values (at most `MAX_COLLECTION_FILES` ids each).
 - `operations` → last `MAX_OPERATIONS` (50).
 - `moveMode` → coerced to `"cut"` only if exactly `"cut"`, else `"copy"`.
@@ -389,7 +389,7 @@ export interface SortFolder {
   id: string;                   // crypto.randomUUID()
   name: string;
   shortcut: string | null;      // "1".."9" | null
-  color: string;                // tailwind class, e.g. "bg-red-500"
+  color: string;                // v2.0 listing: a tailwind class, e.g. "bg-red-500"; now bg-folder-N or "#rrggbb"
   createdAt: number;
   dirHandle: FileSystemDirectoryHandle | null; // live, non-serializable
 }
@@ -422,7 +422,7 @@ export interface ProjectState {
 
 `CompleteProjectState` ([`project-db.service.ts`](../src/core/project/db/project-db.service.ts)) extends `ProjectState` with `operations: SortOperation[]`, an optional `metadataCache: Record<string, PhotoMetadata>`, an optional `collectionSnapshots` (what NATA last wrote for each folder's collection in the shared catalog), and a `stats` block (`totalPhotos`, `sortedCount`, `successOperations`, `failedOperations`).
 
-**Folder colors** (`FOLDER_COLORS` in `project.constants.ts`, cycled for new folders): `bg-folder-1` … `bg-folder-8`, tokens `--folder-N`; `bg-folder-8` is the neutral default. Projects saved by earlier versions hold Tailwind palette classes (`bg-red-500`, …); `normalizeFolderColor` maps each to a current class on load. Shortcuts are no longer fixed to `1`–`9`: a folder may take any key not in `RESERVED_SHORTCUT_KEYS`.
+**Folder colors** (`FOLDER_COLORS` in `project.constants.ts`, cycled for new folders): `bg-folder-1` … `bg-folder-7`, tokens `--folder-N`. `FolderColor` is a preset, a custom canonical `#rrggbb` (lowercase, six digits; `HexColor` in `src/core/project/color.ts`, chosen in the colour picker), or `bg-folder-8`, the legacy neutral: still read and shown, the fallback for an unknown value, no longer offered. Projects saved by earlier versions hold Tailwind palette classes (`bg-red-500`, …); `normalizeFolderColor` maps each to a current class on load and makes a hex canonical. A preset is painted by its class; a hex only by inline style after `isHexColor` (`folderPaint` in `src/shared/lib/paint.ts`). In the shared catalog a label is `colorLabel`: a preset or a canonical hex, and the catalog is `schemaVersion` 2 (`CATALOG_SCHEMA_VERSION`; a v1 file is read and rewritten as v2, a higher version is `readonly`). Shortcuts are no longer fixed to `1`–`9`: a folder may take any key not in `RESERVED_SHORTCUT_KEYS`.
 
 ---
 

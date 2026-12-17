@@ -64,4 +64,40 @@ describe("CatalogPanel", () => {
       radios.map(() => true)
     )
   })
+
+  describe("the custom label", () => {
+    const typeHex = async (user: ReturnType<typeof userEvent.setup>, text: string) => {
+      const field = await screen.findByRole("textbox", { name: "Hex" })
+      await user.clear(field)
+      await user.type(field, `${text}{Enter}`)
+    }
+
+    it("sets a hex label chosen in the picker", async () => {
+      const { onAction, user } = setup()
+      await user.click(screen.getByRole("button", { name: "Custom color" }))
+      await typeHex(user, "#14b8a6")
+      expect(onAction).toHaveBeenCalledWith({ kind: "label", value: "#14b8a6" })
+    })
+
+    it("shows a hex label on the custom cell, does nothing for the same one, and 'No color' clears it", async () => {
+      const { onAction, user } = setup({ rating: 0, colorLabel: "#14b8a6", flag: null })
+      const cell = screen.getByRole("button", { name: "Custom color #14b8a6" })
+      expect(cell).toHaveAttribute("data-selected", "true")
+      expect(screen.getByRole("radio", { name: "Red" })).toHaveAttribute("aria-checked", "false")
+      await user.click(cell)
+      await typeHex(user, "#14b8a6")
+      expect(onAction).not.toHaveBeenCalled()
+      await typeHex(user, "#ff0000")
+      expect(onAction).toHaveBeenCalledWith({ kind: "label", value: "#ff0000" })
+      await user.keyboard("{Escape}")
+      onAction.mockClear()
+      await user.click(screen.getByRole("radio", { name: "No color" }))
+      expect(onAction).toHaveBeenCalledWith({ kind: "label", value: "#14b8a6" })
+    })
+
+    it("is disabled while the catalog is read-only", () => {
+      setup(NO_MARKS, false)
+      expect(screen.getByRole("button", { name: "Custom color" })).toBeDisabled()
+    })
+  })
 })

@@ -391,7 +391,7 @@ classDiagram
         string id  «crypto.randomUUID»
         string name
         string|null shortcut  «default "1".."9", any free key»
-        string color  «bg-folder-1..8 token class»
+        string color  «bg-folder-1..7 token class, a #rrggbb hex, or legacy bg-folder-8»
         number createdAt
         FolderPort|null dirHandle
     }

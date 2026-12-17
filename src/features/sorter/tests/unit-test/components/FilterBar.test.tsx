@@ -57,4 +57,30 @@ describe("FilterBar", () => {
     await userEvent.click(screen.getByRole("radio", { name: "Red" }))
     expect(onChange).toHaveBeenLastCalledWith(NO_FILTER)
   })
+
+  it("has a Custom chip after the five presets, for any hex label", async () => {
+    const onChange = setup()
+    await userEvent.click(screen.getByRole("button", { name: "Label" }))
+    const radios = await screen.findAllByRole("radio")
+    expect(radios.map(r => r.getAttribute("aria-label"))).toEqual([
+      "Red",
+      "Yellow",
+      "Green",
+      "Blue",
+      "Purple",
+      "Custom"
+    ])
+    await userEvent.click(screen.getByRole("radio", { name: "Custom" }))
+    expect(onChange).toHaveBeenCalledWith({ ...NO_FILTER, labels: ["custom"] })
+  })
+
+  it("shows the Custom chip on the Label chip as a rainbow dot, not a colour", () => {
+    setup({ ...NO_FILTER, labels: ["red", "custom"] })
+    const chip = screen.getByRole("button", { name: "Label" })
+    expect(chip.querySelector('[aria-label="Red, Custom"]')).not.toBeNull()
+    const dots = [...chip.querySelectorAll("span[aria-hidden]")] as HTMLElement[]
+    expect(dots[0].style.backgroundColor).toBe("var(--label-red)")
+    expect(dots[1].className).toContain("swatch-rainbow")
+    expect(dots[1].style.backgroundColor).toBe("")
+  })
 })

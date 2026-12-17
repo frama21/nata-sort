@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next"
 import { Check, FileImage, Video } from "lucide-react"
 
 import { SelectionMark } from "@/shared/components/ui/selection-mark"
+import { folderPaint } from "@/shared/lib/paint"
 import { cn } from "@/shared/lib/utils"
 import { ThumbCatalogChips, ThumbCompactChip } from "@/shared/components/ui/catalog-marks"
 import { WithTooltip } from "@/shared/components/ui/tooltip"
@@ -177,8 +178,9 @@ export const Thumbnail = ({
               <span
                 className={cn(
                   "inline-flex h-5 w-fit min-w-5 items-center rounded-md px-1.5 text-xs font-medium text-on-folder",
-                  folderMeta.color
+                  folderPaint(folderMeta.color).className
                 )}
+                style={folderPaint(folderMeta.color).style}
                 title={folderMeta.name}
               >
                 {/* The name shows wherever it has room (grid and desktop filmstrip); a 48 px phone item keeps the colour. */}

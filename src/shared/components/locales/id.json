@@ -24,5 +24,17 @@
   "catalog.color.purple": "Ungu",
   "catalog.pick": "Dipilih",
   "catalog.reject": "Ditolak",
-  "catalog.noColor": "Tanpa warna"
+  "catalog.noColor": "Tanpa warna",
+  "catalog.color.custom": "Kustom",
+  "colorPicker.area": "Saturasi dan kecerahan",
+  "colorPicker.areaRole": "Slider 2D",
+  "colorPicker.areaValue": "Saturasi {s}%, kecerahan {v}%",
+  "colorPicker.hue": "Hue",
+  "colorPicker.hex": "Hex",
+  "colorPicker.invalid": "Hex tidak valid",
+  "colorPicker.eyedropper": "Pilih warna dari layar",
+  "colorPicker.chip": "Warna awal {start}, warna sekarang {hex}",
+  "colorPicker.reset": "Kembalikan ke warna awal {start}",
+  "colorPicker.custom": "Warna kustom",
+  "colorPicker.customValue": "Warna kustom {hex}"
 }

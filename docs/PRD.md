@@ -433,7 +433,7 @@ table in §6.
 
 - **AC-6.1.1** Given the current file, when I press `Shift+0`–`Shift+5`,
   `Shift+6`–`Shift+9`, `P`, or `X`, then its rating, colour label (red, yellow,
-  green, blue), or pick/reject flag is set (pressing the same one again toggles it
+  green, blue, purple, or a custom colour), or pick/reject flag is set (pressing the same one again toggles it
   off) and written to the shared catalog `.creative-suite.json`.
 - **AC-6.1.2** Given a damaged or newer-schema catalog, then it is never
   overwritten silently: a banner offers restore from backup or a fresh start.

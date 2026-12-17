@@ -243,10 +243,7 @@ export const FolderManager = ({
                   open={colouringId === folder.id}
                   onOpenChange={open => setColouringId(open ? folder.id : null)}
                   current={folder.color}
-                  onPick={color => {
-                    void onSetColor(folder.id, color)
-                    setColouringId(null)
-                  }}
+                  onPick={color => void onSetColor(folder.id, color)}
                 >
                   <DropdownMenu
                     label={t("folder.actionsAria", { name: folder.name })}

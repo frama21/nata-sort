@@ -290,10 +290,11 @@ See [§6](#6-state--persistence-model) for the full state & persistence model. S
 
 ### 5.13 Catalog marks, filter & grid
 
-- **FR-CAT-1.** Each file can carry a rating (0–5), a colour label (red, yellow, green, blue, purple) and a flag (pick or reject), set with the shortcuts in [§7](#7-keyboard-shortcuts) or the catalog panel (purple only from the panel). Choosing the value a file already has clears it. Marks work in the viewer, the grid and the filmstrip, and are stored in the shared catalog `.creative-suite.json` (schema v1, shared with RONA and KALA), never in the project database.
-- **FR-CAT-2.** The catalog is written only through `catalog.service.ts`: re-read, three-way merge, `revision + 1`, `.bak` copy. A catalog from a newer schema is read only; a damaged one is never overwritten, a banner offers restore from backup or a fresh start. If the catalog cannot be written, sorting still works.
+- **FR-CAT-1.** Each file can carry a rating (0–5), a colour label (red, yellow, green, blue, purple, or a custom colour) and a flag (pick or reject), set with the shortcuts in [§7](#7-keyboard-shortcuts) or the catalog panel (purple only from the panel). The Label row of the panel is None, five presets and a custom cell (a rainbow ring) that opens the colour picker; a custom label is stored as `colorLabel: "#rrggbb"` (lowercase). Choosing the value a file already has clears it. Marks work in the viewer, the grid and the filmstrip, and are stored in the shared catalog `.creative-suite.json` (`schemaVersion` 2, shared with RONA and KALA), never in the project database.
+- **FR-CAT-1a.** The colour picker (a 232 px card: saturation/brightness area, hue slider, hex field of 3 or 6 digits with or without `#`, and an eyedropper where the browser has `EyeDropper`) serves folder colours and labels. It previews live and commits once, on pointer release, Enter or an eyedropper result; Escape closes and keeps what was committed. Arrow keys move 1 unit, Shift+arrows 10; touch targets are 44 px.
+- **FR-CAT-2.** The catalog is written only through `catalog.service.ts`: re-read, three-way merge, `revision + 1`, `.bak` copy. A v1 catalog is still read and rewritten as v2; a build that only knows v1 opens a v2 catalog read-only, and a catalog with a version above 2 is read only; a damaged one is never overwritten, a banner offers restore from backup or a fresh start. If the catalog cannot be written, sorting still works.
 - **FR-CAT-3.** On open, files that were moved or renamed outside NATA are found again by fingerprint (size plus three 64 KB samples); an ambiguous match asks the user. Each sort folder is a collection in the catalog; when another app changed one, NATA asks before it applies the change to the disk.
-- **FR-CAT-4.** The filter bar (minimum rating, labels, flag, unsorted only, with a result count and Reset) narrows the grid and filmstrip. It is kept per project on this device, never in the catalog. A photo that just left the filter by being marked stays in view until the user moves on.
+- **FR-CAT-4.** The filter bar (minimum rating, labels, flag, unsorted only, with a result count and Reset; its "Custom" label chip matches any custom colour) narrows the grid and filmstrip. It is kept per project on this device, never in the catalog. A photo that just left the filter by being marked stays in view until the user moves on.
 - **FR-CAT-5.** The grid selects with click, `Shift`+click (range) and `Ctrl/Cmd+A` (all); `Esc` clears the selection. Sorting with a selection is one batch (FR-SORT-1). The grid and filmstrip are virtualized.
 
 ---
@@ -618,7 +619,7 @@ Each feature is accepted when its criteria hold. IDs cross-reference [§5](#5-fu
 | `SUCCESS_MS` | 3 s | [status.store.ts](../src/shared/stores/status.store.ts) | Activity-message success auto-dismiss. |
 | PWA cache file cap | 4 MB | vite PWA config | Covers ~1.3 MB libraw WASM. |
 | `MAX_RECENT` | 30 | [recent-projects.ts](../src/core/project/recent/recent-projects.ts) | Recent projects kept. |
-| Folder colours | 8 | [project.constants.ts](../src/core/project/project.constants.ts) | `bg-folder-1` … `bg-folder-8` (legacy Tailwind palette classes in old DBs are mapped on load). |
+| Folder colours | 7 presets + custom | [project.constants.ts](../src/core/project/project.constants.ts) | `bg-folder-1` … `bg-folder-7`, or a custom colour stored as canonical `#rrggbb`; `bg-folder-8` is legacy (still read and shown, the neutral fallback, no longer offered). Legacy Tailwind palette classes in old DBs are mapped on load. |
 
 ---
 
@@ -630,7 +631,7 @@ NATA ships an optional [MCP](https://modelcontextprotocol.io) server so an AI ag
 - **FR-MCP-2.** Tools: `get_status`, `list_folders`, `list_photos`, `set_marks`, `plan_sort`, `sort_photos`, `set_move_mode`, `create_folder`, `delete_folder`, `undo`; resource `nata://project`; prompts "Sort by rating" and "Separate rejected photos". Calls act through the open tab like the buttons and shortcuts, so the screen updates and Undo works.
 - **FR-MCP-3.** Cut, deleting a sort folder and sorting more than 20 photos at once need the user's confirmation (an MCP elicitation prompt in the agent); if the agent cannot ask, they are refused. A call times out after 120 s (`MCP_CALL_TIMEOUT_MS`).
 - **FR-MCP-4.** Every call is logged in `.nata-sort-mcp-log.jsonl` in the project folder (the last 1 000 lines).
-- **FR-MCP-5.** Without a tab, `list_folders`, `list_photos` and `set_marks` also work on a project folder on disk (`project_path`); marks are written to the shared catalog with the same engine code as the app. Sorting always needs the tab.
+- **FR-MCP-5.** Without a tab, `list_folders`, `list_photos` and `set_marks` also work on a project folder on disk (`project_path`); `set_marks` takes a label of `red`, `yellow`, `green`, `blue`, `purple`, `none` or a lowercase `#rrggbb`; marks are written to the shared catalog with the same engine code as the app. Sorting always needs the tab.
 
 ---
 

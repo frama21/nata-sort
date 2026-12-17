@@ -48,6 +48,7 @@ export const CatalogPanel = ({ marks, writable, onAction }: CatalogPanelProps) =
           <SwatchPicker
             label={t("catalog.label")}
             none
+            custom
             disabled={!writable}
             value={marks.colorLabel ?? null}
             colors={LABEL_COLORS.map(c => ({
@@ -57,7 +58,7 @@ export const CatalogPanel = ({ marks, writable, onAction }: CatalogPanelProps) =
               kbd: LABEL_KEYS[c]
             }))}
             onChange={value => {
-              // Choosing the current color again, or "No color", clears it.
+              // "No color" clears it; the current color again does nothing (a custom hex is committed more than once).
               if (value === null) {
                 if (marks.colorLabel) onAction({ kind: "label", value: marks.colorLabel })
               } else if (value !== marks.colorLabel) onAction({ kind: "label", value: value as LabelColor })

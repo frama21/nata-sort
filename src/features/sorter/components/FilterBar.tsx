@@ -9,7 +9,7 @@ import { SwatchRadio } from "@/shared/components/ui/swatch-radio"
 import type { Rating } from "@/core/project"
 import { cn } from "@/shared/lib/utils"
 
-import { LABELS, NO_FILTER, isFiltering, type CatalogFilter } from "@/core/session"
+import { FILTER_LABELS, NO_FILTER, isFiltering, type CatalogFilter } from "@/core/session"
 
 // design-system/components/FilterBar ("Isi dan perilaku (NATA grid dan filmstrip)"): one 40 px row of 28 px chips
 // 8 px apart, scrolling sideways on a phone without a scrollbar. Rating, Label and Flag open a menu, "Unsorted" is a
@@ -141,8 +141,9 @@ export const FilterBar = ({
                 <span
                   key={l}
                   aria-hidden
-                  className="size-2.5 rounded-full"
-                  style={{ backgroundColor: `var(--label-${l})` }}
+                  // Any custom colour is one chip: its dot is the rainbow ring, not a single colour.
+                  className={cn("size-2.5 rounded-full", l === "custom" && "swatch-rainbow [--ring-w:2px]")}
+                  style={l === "custom" ? undefined : { backgroundColor: `var(--label-${l})` }}
                 />
               ))}
             </span>
@@ -161,7 +162,7 @@ export const FilterBar = ({
             <Popover.Popup aria-label={t("catalog.fieldLabel")} className={cn(POPUP, "p-3")}>
               {/* Several colours can be on at once: each circle toggles. */}
               <div role="group" aria-label={t("catalog.fieldLabel")} className="flex items-center gap-1">
-                {LABELS.map(l => {
+                {FILTER_LABELS.map(l => {
                   const on = filter.labels.includes(l)
                   return (
                     <SwatchRadio
@@ -172,7 +173,8 @@ export const FilterBar = ({
                       onClick={() =>
                         set({ labels: on ? filter.labels.filter(x => x !== l) : [...filter.labels, l] })
                       }
-                      style={{ background: `var(--label-${l})` }}
+                      custom={l === "custom"}
+                      style={l === "custom" ? undefined : { background: `var(--label-${l})` }}
                     />
                   )
                 })}

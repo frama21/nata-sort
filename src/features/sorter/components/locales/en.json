@@ -221,5 +221,7 @@
   "filter.reset": "Reset",
   "filter.emptyTitle": "No photos match",
   "filter.emptyBody": "Nothing in this folder passes the filter. Your photos are untouched.",
-  "filter.emptyReset": "Reset filters"
+  "filter.emptyReset": "Reset filters",
+  "folder.customColor": "Custom color",
+  "folder.back": "Back to palette"
 }

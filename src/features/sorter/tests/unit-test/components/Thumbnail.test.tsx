@@ -104,6 +104,23 @@ describe("Thumbnail (click opens, a check button selects)", () => {
     expect(screen.getByRole("button", { name: "a.jpg" })).toHaveAttribute("aria-current", "true")
   })
 
+  it("paints a custom folder colour inline, with readable text", () => {
+    render(
+      <Thumbnail
+        photo={photo}
+        index={0}
+        isCurrent
+        isSelected={false}
+        folderMeta={{ name: "Mine", color: "#102030" }}
+        marks={{ rating: 0, colorLabel: "#14b8a6", flag: null }}
+        onOpen={() => {}}
+        onSelect={() => {}}
+      />
+    )
+    expect(screen.getByTitle("Mine")).toHaveStyle({ backgroundColor: "#102030", color: "#ffffff" })
+    expect(screen.getAllByRole("img", { name: "Label #14b8a6" }).length).toBeGreaterThan(0)
+  })
+
   it("shows no chips for a photo without data", () => {
     setup()
     expect(document.querySelector("[title]:not(button)")).toBeNull()

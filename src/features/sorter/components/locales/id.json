@@ -220,5 +220,7 @@
   "filter.reset": "Reset",
   "filter.emptyTitle": "Tidak ada foto yang cocok",
   "filter.emptyBody": "Tidak ada foto di folder ini yang lolos filter. Foto Anda tidak berubah.",
-  "filter.emptyReset": "Reset filter"
+  "filter.emptyReset": "Reset filter",
+  "folder.customColor": "Warna kustom",
+  "folder.back": "Kembali ke palet"
 }

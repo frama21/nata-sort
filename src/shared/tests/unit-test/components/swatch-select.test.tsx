@@ -2,6 +2,8 @@ import { fireEvent, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "bun:test"
 
+import { waitUntil } from "@/test/wait"
+
 import { Select } from "@/shared/components/ui/select"
 import { SwatchPicker } from "@/shared/components/ui/swatch-picker"
 import { SwatchRadio } from "@/shared/components/ui/swatch-radio"
@@ -27,6 +29,160 @@ describe("SwatchRadio", () => {
   it("without a name it is a plain button with no tooltip", () => {
     render(<SwatchRadio selected={false} />)
     expect(screen.getByRole("radio")).toBeInTheDocument()
+  })
+})
+
+describe("SwatchRadio custom cell", () => {
+  it("is a button with a plus while empty, and a radio with the look when it is not a trigger", () => {
+    const { rerender } = render(<SwatchRadio custom trigger selected={false} aria-label="Custom" />)
+    const cell = screen.getByRole("button", { name: "Custom" })
+    expect(cell.className).toContain("swatch-rainbow")
+    expect(cell).not.toHaveAttribute("data-filled")
+    expect(cell).not.toHaveAttribute("data-selected")
+    expect(cell.querySelector("svg")).not.toBeNull()
+
+    rerender(<SwatchRadio custom size="sm" selected aria-label="Custom" />)
+    const radio = screen.getByRole("radio", { name: "Custom" })
+    expect(radio.className).toContain("[--ring-w:3px]")
+    expect(radio.querySelector("svg")).toBeNull()
+  })
+
+  it("is filled with a canonical hex and marks itself selected, and never paints anything else", () => {
+    const { rerender } = render(
+      <SwatchRadio custom trigger selected fill="#14b8a6" aria-label="Custom #14b8a6" style={{ opacity: 1 }} />
+    )
+    const cell = screen.getByRole("button", { name: "Custom #14b8a6" })
+    expect(cell).toHaveAttribute("data-filled")
+    expect(cell).toHaveAttribute("data-selected", "true")
+    expect(cell.style.getPropertyValue("--sw-fill")).toBe("#14b8a6")
+    expect(cell.querySelector("svg")).toBeNull()
+
+    rerender(<SwatchRadio custom trigger selected={false} fill={"red;x" as never} aria-label="Custom" />)
+    const bad = screen.getByRole("button", { name: "Custom" })
+    expect(bad).not.toHaveAttribute("data-filled")
+    expect(bad.style.getPropertyValue("--sw-fill")).toBe("")
+  })
+})
+
+describe("SwatchPicker custom colour", () => {
+  const setupCustom = (value: string | null = null) => {
+    const onChange = vi.fn()
+    const view = render(
+      <div>
+        <SwatchPicker label="Label" colors={COLORS} value={value} none custom onChange={onChange} />
+        <button type="button">outside</button>
+      </div>
+    )
+    return { onChange, view, user: userEvent.setup() }
+  }
+  const cell = () => screen.getByRole("button", { name: /^Custom color/ })
+  const area = () => screen.findByRole("slider", { name: "Saturation and brightness" })
+  const typeHex = async (user: ReturnType<typeof userEvent.setup>, text: string) => {
+    const field = screen.getByRole("textbox", { name: "Hex" })
+    await user.clear(field)
+    await user.type(field, `${text}{Enter}`)
+  }
+
+  it("has a custom cell last, empty until a hex is chosen, then filled and selected", () => {
+    const { view } = setupCustom()
+    expect(cell()).toHaveAttribute("aria-label", "Custom color")
+    expect(cell()).toHaveAttribute("aria-haspopup", "dialog")
+    expect(cell()).toHaveAttribute("aria-expanded", "false")
+    expect(cell()).not.toHaveAttribute("data-selected")
+    view.rerender(<SwatchPicker label="Label" colors={COLORS} value="#14b8a6" custom onChange={() => {}} />)
+    expect(cell()).toHaveAttribute("aria-label", "Custom color #14b8a6")
+    expect(cell()).toHaveAttribute("data-selected", "true")
+    expect(screen.getByRole("radio", { name: "Red" })).toHaveAttribute("aria-checked", "false")
+  })
+
+  it("opens the picker on the area, and saves what is committed", async () => {
+    const { onChange, user } = setupCustom()
+    await user.click(cell())
+    await waitUntil(async () => expect(await area()).toHaveFocus())
+    expect(cell()).toHaveAttribute("aria-expanded", "true")
+    expect(screen.getByRole("dialog", { name: "Custom color" })).toBeInTheDocument()
+    await typeHex(user, "#123456")
+    expect(onChange).toHaveBeenCalledWith("#123456")
+  })
+
+  it("previews on the cell while dragging, before anything is saved", async () => {
+    const { onChange, user } = setupCustom()
+    await user.click(cell())
+    fireEvent.keyDown(await area(), { key: "ArrowLeft" })
+    expect(onChange).not.toHaveBeenCalled()
+    expect(cell()).toHaveAttribute("aria-label", expect.stringMatching(/^Custom color #[0-9a-f]{6}$/))
+  })
+
+  it("Escape closes and keeps what was committed, and returns focus to the cell", async () => {
+    const { onChange, user } = setupCustom("green")
+    await user.click(cell())
+    await typeHex(user, "#123456")
+    expect(onChange).toHaveBeenLastCalledWith("#123456")
+    fireEvent.keyDown(await area(), { key: "Escape" })
+    expect(onChange).toHaveBeenCalledTimes(1)
+    await waitUntil(() => expect(screen.queryByRole("dialog")).toBeNull())
+    await waitUntil(() => expect(cell()).toHaveFocus())
+  })
+
+  it("Escape with nothing committed changes nothing, and closes", async () => {
+    const { onChange, user } = setupCustom()
+    await user.click(cell())
+    fireEvent.keyDown(await area(), { key: "ArrowLeft" })
+    fireEvent.keyDown(await area(), { key: "Escape" })
+    await waitUntil(() => expect(screen.queryByRole("dialog")).toBeNull())
+    expect(onChange).not.toHaveBeenCalled()
+  })
+
+  it("Escape elsewhere in the popover closes it", async () => {
+    const { user } = setupCustom()
+    await user.click(cell())
+    await area()
+    await user.keyboard("{Escape}")
+    await waitUntil(() => expect(screen.queryByRole("dialog")).toBeNull())
+  })
+
+  it("saves a colour that was only previewed when an outside click closes it", async () => {
+    const { onChange, user } = setupCustom()
+    await user.click(cell())
+    fireEvent.keyDown(await area(), { key: "ArrowLeft" })
+    await user.click(screen.getByRole("button", { name: "outside" }))
+    await waitUntil(() => expect(screen.queryByRole("dialog")).toBeNull())
+    expect(onChange).toHaveBeenCalledTimes(1)
+    expect(onChange).toHaveBeenCalledWith(expect.stringMatching(/^#[0-9a-f]{6}$/))
+  })
+
+  it("a second click on the cell closes the picker", async () => {
+    const { user } = setupCustom()
+    await user.click(cell())
+    await area()
+    await user.click(cell())
+    await waitUntil(() => expect(screen.queryByRole("dialog")).toBeNull())
+  })
+
+  it("the arrow keys visit the custom cell without opening it, and wrap to the first", async () => {
+    const { onChange, user } = setupCustom("red")
+    screen.getByRole("radio", { name: "Blue" }).focus()
+    await user.keyboard("{ArrowRight}")
+    expect(cell()).toHaveFocus()
+    expect(screen.queryByRole("dialog")).toBeNull()
+    onChange.mockClear()
+    await user.keyboard("{ArrowRight}")
+    expect(screen.getByRole("radio", { name: "No color" })).toHaveFocus()
+    expect(onChange).toHaveBeenCalledWith(null)
+  })
+
+  it("keys inside the picker do not move the group", async () => {
+    const { onChange, user } = setupCustom("red")
+    await user.click(cell())
+    const slider = await area()
+    onChange.mockClear()
+    fireEvent.keyDown(slider, { key: "ArrowRight" })
+    expect(onChange).not.toHaveBeenCalled()
+  })
+
+  it("is disabled with the rest", () => {
+    render(<SwatchPicker label="Label" colors={COLORS} value={null} custom disabled onChange={() => {}} />)
+    expect(screen.getByRole("button", { name: "Custom color" })).toBeDisabled()
   })
 })
 

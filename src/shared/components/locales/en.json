@@ -24,5 +24,17 @@
   "catalog.color.purple": "Purple",
   "catalog.pick": "Picked",
   "catalog.reject": "Rejected",
-  "catalog.noColor": "No color"
+  "catalog.noColor": "No color",
+  "catalog.color.custom": "Custom",
+  "colorPicker.area": "Saturation and brightness",
+  "colorPicker.areaRole": "2D slider",
+  "colorPicker.areaValue": "Saturation {s}%, brightness {v}%",
+  "colorPicker.hue": "Hue",
+  "colorPicker.hex": "Hex",
+  "colorPicker.invalid": "Invalid hex",
+  "colorPicker.eyedropper": "Pick color from screen",
+  "colorPicker.chip": "Starting color {start}, current color {hex}",
+  "colorPicker.reset": "Reset to starting color {start}",
+  "colorPicker.custom": "Custom color",
+  "colorPicker.customValue": "Custom color {hex}"
 }

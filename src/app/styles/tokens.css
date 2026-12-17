@@ -188,3 +188,61 @@
     --motion: 0;
   }
 }
+
+/* Colour picker and custom-colour swatch (design-system/components/ColorPicker, SwatchPicker). The only colour
+   literals are the physical parts of the control (the hue rail, white and black of the area, the thumb ring and the
+   rainbow ring); everything the user picked is painted inline after `isHexColor`. */
+.cp-area {
+  background:
+    linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, hsl(var(--cp-h) 100% 50%));
+}
+.cp-rail {
+  background: linear-gradient(
+    to right,
+    hsl(0 100% 50%),
+    hsl(60 100% 50%),
+    hsl(120 100% 50%),
+    hsl(180 100% 50%),
+    hsl(240 100% 50%),
+    hsl(300 100% 50%),
+    hsl(360 100% 50%)
+  );
+}
+/* Thumb: a 2 px white ring with a thin dark line outside and inside, readable on any colour. */
+.cp-thumb {
+  border: 2px solid #fff;
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.45),
+    inset 0 0 0 1px rgb(0 0 0 / 0.25);
+}
+/* The custom cell: a conic ring (`--ring` thick) with a plus in the middle; with a colour chosen the circle is
+   filled with it (`--sw-fill`) and the ring thins to 2 px. */
+.swatch-rainbow {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.swatch-rainbow::before {
+  --ring: var(--ring-w, 5px);
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: 50%;
+  background: conic-gradient(#ff3b30, #ffcc00, #34c759, #00c7be, #007aff, #af52de, #ff3b30);
+  mask: radial-gradient(
+    farthest-side,
+    transparent calc(100% - var(--ring)),
+    #000 calc(100% - var(--ring) + 0.5px)
+  );
+}
+.swatch-rainbow[data-filled]::before {
+  --ring: 2px;
+}
+.swatch-rainbow[data-filled]::after {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border-radius: 50%;
+  background: var(--sw-fill);
+  box-shadow: inset 0 0 0 1px var(--border);
+}

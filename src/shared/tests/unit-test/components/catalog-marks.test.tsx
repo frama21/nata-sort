@@ -94,3 +94,29 @@ describe("ThumbCompactChip", () => {
     expect(screen.getByRole("img", { name: "Rating 1 of 5" })).toBeInTheDocument()
   })
 })
+
+describe("a custom (hex) label", () => {
+  it("is painted from the validated hex and named by it, in the info panel", () => {
+    render(<CatalogMarks label="#14b8a6" />)
+    const dot = screen.getByRole("img", { name: "Label #14b8a6" })
+    expect(dot.firstElementChild).toHaveStyle({ backgroundColor: "#14b8a6" })
+    expect(dot.firstElementChild!.className).toContain("shadow-[inset_0_0_0_1px_var(--border-strong)]")
+  })
+
+  it("keeps a preset on its token, without the inner line", () => {
+    render(<CatalogMarks label="red" />)
+    const dot = screen.getByRole("img", { name: "Label Red" }).firstElementChild as HTMLElement
+    expect(dot.style.backgroundColor).toBe("var(--label-red)")
+    expect(dot.className).not.toContain("border-strong")
+  })
+
+  it("shows on the thumbnail chips and the compact chip", () => {
+    const { rerender } = render(<ThumbCatalogChips label="#14b8a6" />)
+    expect(screen.getByRole("img", { name: "Label #14b8a6" }).firstElementChild).toHaveStyle({
+      backgroundColor: "#14b8a6"
+    })
+    rerender(<ThumbCompactChip rating={2} label="#14b8a6" />)
+    const chip = screen.getByRole("img", { name: "Rating 2 of 5, Label #14b8a6" })
+    expect(chip.querySelector("[style]")).toHaveStyle({ backgroundColor: "#14b8a6" })
+  })
+})

@@ -76,8 +76,16 @@ NATA runs entirely in the browser, on desktop, tablet and phone. It scans the to
   shows "Catalog updated by RONA". A damaged catalog shows a banner with one action, "Restore from
   backup" (a valid `.creative-suite.json.bak`) or "Start a new catalog"; the damaged file is first copied
   to `.creative-suite.corrupt-<time>.json`, never deleted. A catalog from a newer version is only read,
-  and keys NATA does not know are kept when it writes.
-- **Filter bar** — above the grid and the filmstrip: minimum rating, colour labels (several), flag and
+  and keys NATA does not know are kept when it writes. The catalog is `schemaVersion` 2: a v1 file is still
+  read and rewritten as v2, and a build that only knows v1 opens a v2 catalog read-only.
+- **Folder and label colours** — a folder gets one of seven preset colours or a custom one; a photo's colour
+  label is one of five presets, or a custom colour. The custom cell (a rainbow ring) opens a colour picker with
+  a saturation/brightness area, a hue slider, a hex field (`#rgb` or `#rrggbb`, with or without `#`) and, where
+  the browser has `EyeDropper`, an eyedropper. The colour is saved when you release the pointer, press Enter or
+  pick with the eyedropper; Escape closes the picker and keeps what was saved. A custom folder colour is stored
+  as `#rrggbb` in `.nata-sort-db.json`, a custom label as `#rrggbb` in the catalog.
+- **Filter bar** — above the grid and the filmstrip: minimum rating, colour labels (several; the
+  "Custom" chip matches any custom colour), flag and
   Unsorted, with "12 of 240" and Reset. Filters only narrow the view: arrows, folder shortcuts, `U` and
   the selection follow the photos in view, and a photo you just marked stays until you move on. The
   filter is kept per project on this device, not in the catalog.
@@ -220,6 +228,8 @@ Sorting always needs the tab.
 Tools: `get_status`, `list_folders`, `list_photos`, `set_marks`, `plan_sort`, `sort_photos`, `set_move_mode`,
 `create_folder`, `delete_folder`, `undo`; resource `nata://project`; prompts "Sort by rating" and "Separate rejected
 photos". Details and the security model: [docs/SECURITY.md](docs/SECURITY.md).
+
+In `set_marks`, `label` is `red`, `yellow`, `green`, `blue`, `purple`, `none` or a lowercase `#rrggbb`; the `list_photos` label filter also takes `custom` (any hex label).
 
 When the project database `.nata-sort-db.json` is changed by something else (another program, a text editor), NATA
 reloads the project in place when the window comes back and says so; if it has unsaved changes it asks you instead

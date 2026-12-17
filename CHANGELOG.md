@@ -4,8 +4,24 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **Custom colours for folders and labels.** A folder's colour popover and the Label row of the catalog panel end in a
+  custom cell (a rainbow ring) that opens a colour picker: a saturation/brightness area, a hue slider, a hex field
+  (3 or 6 digits, with or without `#`) and, where the browser has `EyeDropper`, an eyedropper. The colour previews
+  live and is saved once, on pointer release, Enter or an eyedropper result; Escape closes and keeps what was saved.
+  Arrow keys move 1 unit, Shift+arrows 10; touch targets are 44 px. A custom folder colour is stored as `#rrggbb` in
+  `folders[].color`, a custom label as `colorLabel: "#rrggbb"` in the shared catalog.
+- **A "Custom" chip in the filter bar** matches every photo whose label is a custom colour.
+- **MCP `set_marks` accepts a hex label** (a lowercase `#rrggbb`) next to the five presets and `none`, in the tab and
+  without one; the `list_photos` label filter takes `custom` for any hex label.
+
 ### Changed
 
+- **The shared catalog `.creative-suite.json` is `schemaVersion` 2.** A v1 file is still read and rewritten as v2; a
+  build that only knows v1 opens a v2 catalog read-only, and a version above 2 is read-only here too.
+- **The folder palette is seven presets plus a custom colour.** `bg-folder-8` is no longer offered; it is still read
+  and shown, and stays the neutral fallback for an unknown colour. The project database stays at schema `"2.0"`.
 - **The install dialog shows real-looking screenshots.** `public/screenshots/` holds four WebP images (sorting and grid view, on a 1280x800 desktop and a 390x844 phone at 2x) of a demo folder of generated landscapes with EXIF, replacing the two old PNGs of grey gradients. The manifest lists all four; `scripts/capture-screenshots.ts`, which only made the old ones, is gone.
 - **`PRODUCT_KNOWLEDGE.md` moved to `docs/`.** The README now opens with the NATA logo, a tagline and badges, like RONA's. Four empty folders left over from earlier moves were removed.
 - **`bun test` replaces Vitest, `happy-dom` replaces jsdom, `bun check` replaces `tsc`, `bun fmt` replaces
