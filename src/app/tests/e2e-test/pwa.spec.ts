@@ -23,12 +23,13 @@ test("the manifest is linked and every icon and screenshot it lists is served", 
     short_name: "NATA",
     launch_handler: { client_mode: "navigate-existing" }
   })
-  const files = [...manifest.icons, ...manifest.screenshots].map((i: { src: string }) => i.src)
+  const files: { src: string; type: string }[] = [...manifest.icons, ...manifest.screenshots]
   expect(files.length).toBeGreaterThanOrEqual(5)
-  for (const src of files) {
+  for (const { src, type } of files) {
     const file = await request.get(src)
     expect(file.ok(), src).toBe(true)
-    expect(file.headers()["content-type"], src).toContain("image/png")
+    // Each file is served as the type the manifest declares for it (icons are PNG, screenshots WebP).
+    expect(file.headers()["content-type"], src).toContain(type)
   }
   expect(manifest.icons.map((i: { purpose: string }) => i.purpose)).toContain("maskable")
 })

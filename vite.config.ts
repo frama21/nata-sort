@@ -107,20 +107,35 @@ export default defineConfig(() => ({
           { src: "/pwa-512x512.png", sizes: "512x512", type: "image/png", purpose: "any" },
           { src: "/pwa-maskable-512x512.png", sizes: "512x512", type: "image/png", purpose: "maskable" }
         ],
+        // Install-dialog screenshots (demo photos with EXIF; see docs/UI-Design.md). Same size per form factor.
         screenshots: [
           {
-            src: "/screenshots/wide.png",
+            src: "/screenshots/sort-wide.webp",
             sizes: "1280x800",
-            type: "image/png",
+            type: "image/webp",
             form_factor: "wide",
-            label: "NATA sorting a folder"
+            label: "Sorting a folder into Portfolio, To edit, Print and Archive with one key"
           },
           {
-            src: "/screenshots/narrow.png",
-            sizes: "540x960",
-            type: "image/png",
+            src: "/screenshots/grid-wide.webp",
+            sizes: "1280x800",
+            type: "image/webp",
+            form_factor: "wide",
+            label: "Grid view with sort folders, ratings and photo info"
+          },
+          {
+            src: "/screenshots/sort-narrow.webp",
+            sizes: "780x1688",
+            type: "image/webp",
             form_factor: "narrow",
-            label: "NATA on a phone"
+            label: "One-tap sort bar on a phone"
+          },
+          {
+            src: "/screenshots/grid-narrow.webp",
+            sizes: "780x1688",
+            type: "image/webp",
+            form_factor: "narrow",
+            label: "Photo grid on a phone"
           }
         ]
       },
