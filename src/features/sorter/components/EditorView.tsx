@@ -268,8 +268,12 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
         {/* Canvas: selection controls, progress, viewer / grid, filmstrip */}
         <div
           className={cn(
-            "flex min-w-0 flex-1 flex-col gap-3 bg-canvas p-3 pb-[calc(7rem+env(safe-area-inset-bottom))] min-[720px]:min-h-0 min-[720px]:overflow-y-auto min-[720px]:overscroll-contain min-[720px]:pb-3 animate-rise",
-            viewMode === "grid" && "min-h-0"
+            "flex min-w-0 flex-1 flex-col gap-3 bg-canvas p-3 min-[720px]:min-h-0 min-[720px]:overflow-y-auto min-[720px]:overscroll-contain min-[720px]:pb-3 animate-rise",
+            // Room under the content for the bottom bar and, in the single view, the folder row above it; the grid goes
+            // down to the bar, and the folder buttons of a selection float over it.
+            viewMode === "grid"
+              ? "min-h-0 pb-[calc(3.5rem+env(safe-area-inset-bottom))]"
+              : "pb-[calc(7rem+env(safe-area-inset-bottom))]"
           )}
         >
           <ProgressBar current={fs.currentIndex} total={totalPhotos} sorted={sortedCount} />
