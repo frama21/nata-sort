@@ -1,6 +1,7 @@
-import { render, screen, within } from "@testing-library/react"
+import { act, render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it } from "bun:test"
+import { stubGlobal, unstubAllGlobals } from "@/test/globals"
 
 import { AboutTab } from "../../layouts/settings/AboutTab"
 import { SettingsDialog } from "../../layouts/settings/SettingsDialog"
@@ -12,12 +13,12 @@ import { useViewMode } from "@/shared/stores/view-mode.store"
 
 afterEach(() => {
   useSettingsDialog.setState({ suiteOpen: false, open: false, tab: "about" })
-  vi.unstubAllGlobals()
+  unstubAllGlobals()
 })
 
 /** The desktop layout: wide enough, with a mouse (jsdom has no `matchMedia`, which reads as the phone layout). */
 const desktop = () =>
-  vi.stubGlobal("matchMedia", (q: string) => ({
+  stubGlobal("matchMedia", (q: string) => ({
     matches: !q.includes("max-width"),
     media: q,
     addEventListener: () => {},
@@ -39,14 +40,14 @@ describe("Help menu and the Suite workflow dialog", () => {
     const user = userEvent.setup()
     render(<SettingsDialog />)
     await user.click(screen.getByRole("button", { name: "Keyboard shortcuts" }))
-    useSettingsDialog.getState().setOpen(false)
+    act(() => useSettingsDialog.getState().setOpen(false))
     await user.click(screen.getByRole("button", { name: "Settings" }))
     expect(useSettingsDialog.getState()).toMatchObject({ open: true, tab: "about" })
   })
 
   it("in the phone layout with a project, Help is the Show/Hide details button itself (no menu)", async () => {
     // A phone: narrow (max-width queries match), no mouse (min-width and pointer queries do not).
-    vi.stubGlobal("matchMedia", (q: string) => ({
+    stubGlobal("matchMedia", (q: string) => ({
       matches: q.includes("max-width"),
       media: q,
       addEventListener: () => {},

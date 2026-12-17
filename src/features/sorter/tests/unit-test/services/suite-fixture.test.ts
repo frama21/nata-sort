@@ -1,9 +1,9 @@
-// @vitest-environment node
 // E5-1 contract: the shared project folder made by the three apps (design-system/lib/suite-fixture) opens in NATA
 // as expect.json says. The fixture is copied into an in-memory folder first and never written to.
+import "@/test/node-env"
 import { readdirSync, readFileSync, statSync } from "node:fs"
 import { join } from "node:path"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "bun:test"
 
 import { readProjectDb, type DbApp } from "@/shared/lib/project-db"
 import type { Catalog } from "@/shared/lib/catalog"
@@ -51,7 +51,7 @@ describe("suite fixture (E5-1)", () => {
     const byPath = new Map(Object.values(catalog.files).map(f => [f.path, f]))
     for (const [path, want] of Object.entries<{ keywords: string[] }>(expected.marks)) {
       const { keywords, ...m } = want
-      expect(marks.get(path), path).toEqual(m)
+      expect(marks.get(path) as unknown, path).toEqual(m)
       expect(byPath.get(path)!.keywords, path).toEqual(keywords)
     }
     for (const path of expected.missing) expect(byPath.get(path)!.missing).toBe(true)

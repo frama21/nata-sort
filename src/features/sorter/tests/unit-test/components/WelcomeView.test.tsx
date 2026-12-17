@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react"
-import { describe, expect, it, vi, type Mock } from "vitest"
+import { describe, expect, it, vi, type Mock } from "bun:test"
 
 import { useSettingsDialog } from "@/shared/stores/settings-dialog.store"
 import { WelcomeView } from "../../../components/WelcomeView"
@@ -13,7 +13,7 @@ const setup = (overrides: Partial<React.ComponentProps<typeof WelcomeView>> = {}
     ...overrides
   }
   render(<WelcomeView {...props} />)
-  return { ...props, onDropFolder: props.onDropFolder as Mock }
+  return { ...props, onDropFolder: props.onDropFolder as Mock<(handle: unknown) => unknown> }
 }
 
 describe("WelcomeView (Launcher)", () => {

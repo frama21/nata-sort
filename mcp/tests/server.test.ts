@@ -1,5 +1,6 @@
 // The server end to end in one process: a real Bridge and the real tools, an SDK client over an in-memory
 // transport (with or without elicitation), and a fake tab that speaks the bridge protocol over a WebSocket.
+import "../../src/test/node-env.ts"
 import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { createServer, type AddressInfo } from "node:net"
@@ -9,7 +10,7 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js"
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import { ElicitRequestSchema } from "@modelcontextprotocol/sdk/types.js"
 import { WebSocket } from "ws"
-import { afterEach, beforeEach, describe, expect, it } from "vitest"
+import { afterEach, beforeEach, describe, expect, it } from "bun:test"
 
 import { Bridge, MAX_MESSAGE_BYTES } from "../bridge.ts"
 import { registerTools } from "../tools/index.ts"

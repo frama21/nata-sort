@@ -1,6 +1,8 @@
 import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "bun:test"
+import { waitUntil } from "@/test/wait"
+import { stubGlobal, unstubAllGlobals } from "@/test/globals"
 
 import { useMcpStore, DEFAULT_MCP_PORT } from "@/shared/stores/mcp.store"
 import { useSettingsDialog } from "@/shared/stores/settings-dialog.store"
@@ -26,7 +28,7 @@ describe("Settings > MCP", () => {
   })
 
   it("names the tab MCP", async () => {
-    vi.stubGlobal("matchMedia", (q: string) => ({
+    stubGlobal("matchMedia", (q: string) => ({
       matches: q.includes("pointer: fine") || q.includes("min-width"),
       media: q,
       addEventListener: () => {},
@@ -38,7 +40,7 @@ describe("Settings > MCP", () => {
     render(<SettingsPanel open onOpenChange={() => {}} />)
     expect(await screen.findByRole("tab", { name: "MCP" })).toBeInTheDocument()
     expect(screen.queryByRole("tab", { name: "Claude Code" })).not.toBeInTheDocument()
-    vi.unstubAllGlobals()
+    unstubAllGlobals()
   })
 
   it("omits env at the default port and adds NATA_MCP_PORT at another", () => {
@@ -73,7 +75,7 @@ describe("Settings > MCP", () => {
       screen.getByRole("button", { name: `Copy config for ${agentGroupTitle(MCP_AGENT_GROUPS[0])}` })
     )
     expect(writeText).toHaveBeenCalledWith(mcpConfigSnippet(DEFAULT_MCP_PORT, currentMcpContext()))
-    await vi.waitFor(() =>
+    await waitUntil(() =>
       expect(useStatusStore.getState().statuses.map(s => s.message)).toContain("Config copied")
     )
   })

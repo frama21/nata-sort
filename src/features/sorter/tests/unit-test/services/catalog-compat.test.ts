@@ -1,7 +1,7 @@
-// @vitest-environment node
 // Version compatibility (design-system/foundations/Katalog.mdx, "Kompatibilitas versi (E2-9)"): keys NATA does not
 // know survive its rewrites, and a catalog of a newer schema is never written, nor is its .bak.
-import { describe, expect, it } from "vitest"
+import "@/test/node-env"
+import { describe, expect, it } from "bun:test"
 
 import type { Catalog } from "@/shared/lib/catalog"
 import { CATALOG_FILENAME, updateCatalog } from "../../../services/catalog.service"

@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react"
-import { describe, expect, it, vi } from "vitest"
+import { describe, expect, it, vi } from "bun:test"
+import { stubGlobal } from "@/test/globals"
 
 import { Thumbnail } from "../../../components/Thumbnail"
 import type { PhotoFile } from "../../../types/sorter.types"
@@ -28,7 +29,7 @@ const setup = (isSelected = false) => {
   return { onSelect, onOpen, thumb: screen.getByRole("button", { name: "a.jpg" }) }
 }
 
-vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:a", revokeObjectURL: () => {} }))
+stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:a", revokeObjectURL: () => {} }))
 
 describe("Thumbnail (click opens, a check button selects)", () => {
   it("a click opens the photo; Ctrl or ⌘ toggles and Shift selects a range", () => {

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "bun:test"
 
 import { MemoryDirectoryHandle, MemoryFileHandle } from "@/test/global-mocks/file-system"
 import {

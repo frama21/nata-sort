@@ -1,5 +1,5 @@
-// @vitest-environment node
-import { describe, expect, it } from "vitest"
+import "@/test/node-env"
+import { describe, expect, it } from "bun:test"
 
 import { catalogStatus, type Catalog } from "@/shared/lib/catalog"
 import {

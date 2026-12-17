@@ -1,6 +1,8 @@
 import { act, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "bun:test"
+import { stubGlobal } from "@/test/globals"
+import { resetModules } from "@/test/modules"
 
 /** A service worker whose state the tests drive. */
 class FakeWorker extends EventTarget {
@@ -26,7 +28,7 @@ let sw: FakeContainer
 // Fresh module state (started / reloading flags) for every test. The stores are re-imported
 // together so the store under test and the ones it reads are the same instances.
 const load = async () => {
-  vi.resetModules()
+  resetModules()
   return {
     ...(await import("@/shared/stores/pwa.store")),
     ...(await import("@/shared/stores/save.store")),
@@ -39,10 +41,10 @@ const load = async () => {
 const settle = () => act(() => Promise.resolve())
 
 beforeEach(() => {
-  vi.stubEnv("PROD", true)
+  process.env.PROD = "true" // Vite's import.meta.env.PROD; bun reads it from process.env
   sw = new FakeContainer()
   Object.defineProperty(navigator, "serviceWorker", { value: sw, configurable: true })
-  vi.stubGlobal("matchMedia", () => ({ matches: false }))
+  stubGlobal("matchMedia", () => ({ matches: false }))
 })
 
 describe("registerPwa", () => {
@@ -51,11 +53,12 @@ describe("registerPwa", () => {
     registerPwa()
     registerPwa()
     await settle()
-    expect(sw.register).toHaveBeenCalledExactlyOnceWith("/sw.js")
+    expect(sw.register).toHaveBeenCalledTimes(1)
+    expect(sw.register).toHaveBeenCalledWith("/sw.js")
   })
 
   it("does not register outside production", async () => {
-    vi.stubEnv("PROD", false)
+    process.env.PROD = ""
     const { registerPwa } = await load()
     registerPwa()
     await settle()
@@ -97,7 +100,7 @@ describe("registerPwa", () => {
       userChoice: Promise.resolve({ outcome: "dismissed" })
     })
     window.dispatchEvent(event)
-    expect(usePwaStore.getState().installEvent).toBe(event)
+    expect(usePwaStore.getState().installEvent as unknown).toBe(event)
 
     await promptInstall() // dismissing is not an error
     expect(prompt).toHaveBeenCalledOnce()
@@ -132,12 +135,13 @@ describe("applyUpdate", () => {
     useSaveStore.setState({ pending: 0 })
     applyUpdate()
     applyUpdate()
-    expect(sw.registration.waiting!.postMessage).toHaveBeenCalledExactlyOnceWith({ type: "SKIP_WAITING" })
+    expect(sw.registration.waiting!.postMessage).toHaveBeenCalledTimes(1)
+    expect(sw.registration.waiting!.postMessage).toHaveBeenCalledWith({ type: "SKIP_WAITING" })
   })
 
   it("reloads only the tab that asked, and only once control changes", async () => {
     const reload = vi.fn()
-    vi.stubGlobal("location", { reload })
+    stubGlobal("location", { reload })
     const { applyUpdate } = await withWaitingUpdate()
     sw.dispatchEvent(new Event("controllerchange")) // another tab updated
     expect(reload).not.toHaveBeenCalled()

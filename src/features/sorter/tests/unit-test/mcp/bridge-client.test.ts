@@ -1,4 +1,6 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test"
+import { advanceTimers } from "@/test/wait"
+import { stubGlobal, unstubAllGlobals } from "@/test/globals"
 
 import { MAX_MESSAGE_CHARS, startBridge, type BridgeOptions } from "../../../mcp/bridge.client"
 import { LOG_MAX_LINES, appendAudit, compactParams, summarize } from "../../../mcp/audit"
@@ -38,7 +40,7 @@ class FakeSocket {
 }
 
 const flush = async () => {
-  for (let i = 0; i < 6; i++) await vi.advanceTimersByTimeAsync(40)
+  for (let i = 0; i < 6; i++) await advanceTimers(40)
 }
 
 const host = {
@@ -76,11 +78,11 @@ describe("tab bridge client", () => {
     FakeSocket.all = []
     events = []
     root = new MemoryDirectoryHandle("Trip")
-    vi.stubGlobal("WebSocket", FakeSocket)
+    stubGlobal("WebSocket", FakeSocket)
   })
   afterEach(() => {
     vi.useRealTimers()
-    vi.unstubAllGlobals()
+    unstubAllGlobals()
   })
 
   it("connects to the loopback port and says hello with the project", () => {
@@ -173,11 +175,11 @@ describe("tab bridge client", () => {
     await flush()
     first.drop()
     expect(events.filter(e => e === "disconnected")).toHaveLength(1)
-    await vi.advanceTimersByTimeAsync(1100)
+    await advanceTimers(1100)
     const second = FakeSocket.all[1]
     expect(second).toBeDefined()
     second.drop() // the retry fails: no second notice
-    await vi.advanceTimersByTimeAsync(2100)
+    await advanceTimers(2100)
     FakeSocket.all[2].drop()
     expect(events.filter(e => e === "disconnected")).toHaveLength(1)
     expect(events.filter(e => e === "connected")).toHaveLength(1)
@@ -189,9 +191,9 @@ describe("tab bridge client", () => {
     FakeSocket.all[0].drop(4001)
     expect(events.at(-1)).toBe("status:other-tab")
     expect(events).not.toContain("connected")
-    await vi.advanceTimersByTimeAsync(5000)
+    await advanceTimers(5000)
     expect(FakeSocket.all).toHaveLength(1)
-    await vi.advanceTimersByTimeAsync(6000)
+    await advanceTimers(6000)
     expect(FakeSocket.all).toHaveLength(2)
   })
 
@@ -204,7 +206,7 @@ describe("tab bridge client", () => {
     h.stop()
     expect(ws.readyState).toBe(3)
     expect(events.at(-1)).toBe("disconnected")
-    await vi.advanceTimersByTimeAsync(60_000)
+    await advanceTimers(60_000)
     expect(FakeSocket.all).toHaveLength(1)
   })
 

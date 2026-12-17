@@ -1,17 +1,19 @@
 import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { describe, expect, it, vi } from "vitest"
-
-import { RecentProjects } from "../../../components/RecentProjects"
-import { renameRecentProject, type RecentProject } from "../../../services/recent-projects.service"
+import { describe, expect, it, vi } from "bun:test"
+import { mockModule } from "@/test/mock-module"
+import type { RecentProject } from "../../../services/recent-projects.service"
 
 const project = { id: "p1", name: "Holiday", photoCount: 3, updatedAt: Date.now() } as RecentProject
 
-vi.mock("../../../services/recent-projects.service", () => ({
+// The mock goes in before the component (which imports the service) is loaded.
+await mockModule("@/features/sorter/services/recent-projects.service", () => ({
   listRecentProjects: vi.fn(async () => [project]),
   removeRecentProject: vi.fn(async () => {}),
   renameRecentProject: vi.fn(async (id: string, name: string) => ({ ...project, id, name, renamed: true }))
 }))
+const { RecentProjects } = await import("../../../components/RecentProjects")
+const { renameRecentProject } = await import("../../../services/recent-projects.service")
 
 describe("RecentProjects ⋮ menu", () => {
   it("renames a project: Rename project above Remove, a name field, and the new name in the list", async () => {

@@ -1,5 +1,5 @@
 import i18n from "i18next"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "bun:test"
 
 import {
   formatBitrate,

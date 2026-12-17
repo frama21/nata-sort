@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest"
+import { describe, expect, it, vi } from "bun:test"
 
 import { MAX_NAMES, McpFailure, busyReason, runCall, type McpHost } from "../../../mcp/dispatch"
 import type { Marks } from "../../../utils/catalog-marks.utils"
@@ -38,7 +38,7 @@ const makeHost = (over: Partial<McpHost> = {}): McpHost => ({
 
 const run = (host: McpHost, method: string, params: Record<string, unknown> = {}) =>
   runCall(host, method, params, () => {})
-const fails = async (p: Promise<unknown>, code: string) => {
+const fails = async (p: Promise<unknown>, code: McpFailure["code"]) => {
   const err = await p.then(
     () => null,
     (e: unknown) => e

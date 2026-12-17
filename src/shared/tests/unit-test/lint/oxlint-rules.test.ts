@@ -1,9 +1,9 @@
-// @vitest-environment node
+import "@/test/node-env"
 import { spawnSync } from "node:child_process"
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { afterAll, describe, expect, it } from "vitest"
+import { afterAll, describe, expect, it } from "bun:test"
 
 // The project's own lint rules (oxlint/plugin.ts) are checked by running oxlint on small files: one that must
 // pass and one that must fail, as in an ESLint RuleTester.

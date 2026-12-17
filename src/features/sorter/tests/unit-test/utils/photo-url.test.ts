@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "bun:test"
+import { stubGlobal } from "@/test/globals"
 
 import { dropPhotoUrl, photoUrl, revokeAllPhotoUrls } from "../../../utils/photo-url.utils"
 import type { PhotoFile } from "../../../types/sorter.types"
@@ -9,7 +10,7 @@ const photo = (name: string, previewable = true) =>
 let n = 0
 const create = vi.fn(() => `blob:${n++}`)
 const revoke = vi.fn()
-vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: create, revokeObjectURL: revoke }))
+stubGlobal("URL", Object.assign(URL, { createObjectURL: create, revokeObjectURL: revoke }))
 
 afterEach(() => {
   revokeAllPhotoUrls()

@@ -1,7 +1,8 @@
+import "../../src/test/node-env.ts"
 import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { afterEach, beforeEach, describe, expect, it } from "vitest"
+import { afterEach, beforeEach, describe, expect, it } from "bun:test"
 
 import { catalogStatus, type Catalog } from "../../src/shared/lib/catalog/catalog.ts"
 import { LOG_FILE, LOG_MAX_LINES, appendAudit, readProject, setMarksOnDisk, validPhotoName } from "../disk.ts"
@@ -69,7 +70,7 @@ describe("setMarksOnDisk", () => {
       [
         ["a.jpg", 4, "pick", "11"],
         ["b.jpg", 4, "pick", "11"]
-      ].sort()
+      ].sort() as never
     )
 
     await setMarksOnDisk(dir, ["a.jpg"], { colorLabel: "red", rating: 0 })

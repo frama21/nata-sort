@@ -1,5 +1,4 @@
-// @vitest-environment jsdom
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "bun:test"
 
 import { fingerprint, type Catalog } from "@/shared/lib/catalog"
 import { CATALOG_FILENAME, readCatalog, updateCatalog } from "../../../services/catalog.service"
