@@ -16,3 +16,4 @@ design-system/*
 Dockerfile
 docker-compose.yml
 .dockerignore
+coverage

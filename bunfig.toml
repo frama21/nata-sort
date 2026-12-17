@@ -10,7 +10,7 @@ pathIgnorePatterns = ["e2e/**", "**/e2e-test/**", "design-system/**"]
 # What `bun test --coverage` counts: the app code, not the tests or their helpers; scripts/check-coverage.ts applies the same filter.
 coverageSkipTestFiles = true
 coverageReporter = ["lcov"]
-coveragePathIgnorePatterns = ["**/tests/**", "src/test/**", "**/*.d.ts", "**/index.ts"]
+coveragePathIgnorePatterns = ["**/tests/**", "src/test/**", "**/*.d.ts", "**/index.ts", "src/app/main.tsx"]
 
 # `bun fmt` (the formatter): the options and the files it leaves alone.
 [fmt]

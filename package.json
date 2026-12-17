@@ -22,14 +22,17 @@
     "check:architecture": "bun scripts/check-architecture.ts",
     "check:contrast": "bun scripts/check-contrast.ts",
     "check:tokens": "bun scripts/check-tokens.ts",
-    "check": "bun run lint && bun run typecheck && bun run check:architecture && bun run check:contrast && bun run check:tokens",
+    "check": "bun run lint && bun run typecheck && bun run check:architecture && bun run check:contrast && bun run check:tokens && bun run test:guards",
     "test": "bun test --parallel --timeout=15000 src mcp",
     "test:watch": "bun test --watch unit-test integration-test mcp/tests",
     "test:unit": "bun test --parallel --timeout=15000 unit-test",
     "test:integration": "bun test --parallel --timeout=15000 integration-test",
     "test:mcp": "bun test --parallel --timeout=15000 mcp/tests",
     "test:e2e": "playwright test",
-    "test:all": "bun run test && playwright test"
+    "test:all": "bun run test && playwright test",
+    "test:coverage": "bun test --parallel --timeout=15000 --coverage --coverage-reporter=lcov src mcp",
+    "check:coverage": "bun scripts/check-coverage.ts",
+    "test:guards": "bun test ./scripts/check-coverage.test.ts"
   },
   "dependencies": {
     "@base-ui/react": "1.9.0",
