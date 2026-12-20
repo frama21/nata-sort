@@ -53,7 +53,7 @@ export const SuiteWorkflowDialog = ({
   const { t } = useTranslation()
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent dialogClassName="sm:max-w-[480px]">
+      <DialogContent dialogClassName="sm:max-w-[480px]" closeButton={false}>
         <DialogHeader>
           <DialogTitle>{t("suite.title")}</DialogTitle>
           <DialogDescription>{t("suite.intro")}</DialogDescription>

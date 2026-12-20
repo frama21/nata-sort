@@ -36,7 +36,7 @@ export const RenameProjectDialog = ({
 
   return (
     <Dialog open={name !== null} onOpenChange={open => !open && onClose()}>
-      <DialogContent>
+      <DialogContent closeButton={false}>
         <form
           className="grid gap-4"
           onSubmit={e => {

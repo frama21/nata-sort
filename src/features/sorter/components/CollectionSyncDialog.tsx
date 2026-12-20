@@ -80,7 +80,7 @@ export const CollectionSyncDialog = ({
   const rows = plan ? rowsOf(plan, folders, mode, t) : []
   return (
     <Dialog open={Boolean(plan)} onOpenChange={next => !next && onClose()}>
-      <DialogContent>
+      <DialogContent closeButton={false}>
         <DialogHeader>
           <DialogTitle>{t("collections.title")}</DialogTitle>
           <DialogDescription>{t("collections.body")}</DialogDescription>

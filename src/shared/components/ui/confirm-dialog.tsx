@@ -46,7 +46,7 @@ export const ConfirmDialog = ({
   children?: ReactNode
 }) => (
   <Dialog open={open} onOpenChange={next => !next && onCancel()}>
-    <DialogContent>
+    <DialogContent closeButton={false}>
       <DialogHeader>
         <DialogTitle>{title}</DialogTitle>
         <DialogDescription>{children}</DialogDescription>

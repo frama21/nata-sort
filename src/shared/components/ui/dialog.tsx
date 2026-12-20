@@ -73,21 +73,85 @@ const DIALOG_SIDES = {
   dock: "inset-x-0 bottom-0 h-[40dvh] w-full [@media(max-height:759px)]:h-[35dvh] rounded-t-xl rounded-b-none border-b-0 pb-[env(safe-area-inset-bottom)]"
 } as const
 
-/** The panel. Closes on Escape, on a scrim click (modal only), or via the close button. */
+/** How far (px) a sheet is pulled down before letting go closes it; a quick flick closes it from less. */
+const SWIPE_CLOSE_PX = 96
+const SWIPE_FLICK_PX = 24
+const SWIPE_FLICK_SPEED = 0.6
+
+/** The panel. Closes on Escape, on a scrim click (modal only), via the close button, or (a sheet) by a swipe down. */
 function DialogContent({
   className,
   dialogClassName,
   children,
   side = "center",
+  closeButton = true,
   ...props
 }: React.ComponentProps<"div"> & {
   side?: keyof typeof DIALOG_SIDES
+  /** A visible X at the top right. Leave it off when the dialog has its own Cancel or Close button. */
+  closeButton?: boolean
   /** Extra classes for the outer popup (size, position); `className` styles the inner panel. */
   dialogClassName?: string
 }) {
   const { t } = useTranslation()
   const { modal } = React.useContext(DialogContext)
   const isSheet = side === "bottom" || side === "dock"
+  // A centred dialog is a bottom sheet on a phone (under 640 px): same head, same pull down.
+  const phoneSheet = side === "center"
+  const popup = React.useRef<HTMLDivElement>(null)
+  const closeRef = React.useRef<HTMLButtonElement>(null)
+  const drag = React.useRef<{ y: number; at: number; dy: number } | null>(null)
+
+  // A sheet is pulled down by its head (the handle row), like a native bottom sheet: it follows the finger, then
+  // either slides out and closes (a long pull or a flick) or springs back.
+  const move = (dy: number, animate: boolean) => {
+    const el = popup.current
+    if (!el) return
+    el.style.transition = animate ? "" : "none"
+    el.style.transform = dy ? `translateY(${dy}px)` : ""
+  }
+  const onHeadDown = (e: React.PointerEvent) => {
+    if ((e.target as Element).closest("button")) return
+    e.currentTarget.setPointerCapture?.(e.pointerId)
+    drag.current = { y: e.clientY, at: e.timeStamp, dy: 0 }
+  }
+  const onHeadMove = (e: React.PointerEvent) => {
+    if (!drag.current) return
+    drag.current.dy = Math.max(0, e.clientY - drag.current.y)
+    move(drag.current.dy, false)
+  }
+  const onHeadUp = (e: React.PointerEvent) => {
+    const d = drag.current
+    drag.current = null
+    if (!d) return
+    const speed = d.dy / Math.max(1, e.timeStamp - d.at)
+    if (d.dy > SWIPE_CLOSE_PX || (d.dy > SWIPE_FLICK_PX && speed > SWIPE_FLICK_SPEED)) {
+      move(popup.current?.offsetHeight || 1000, true)
+      setTimeout(() => closeRef.current?.click(), 120)
+    } else move(0, true)
+  }
+  const onHeadCancel = () => {
+    drag.current = null
+    move(0, true)
+  }
+  // A sheet has no visible X: it closes by a pull down (or Escape, or the scrim of a modal one). This button stays for
+  // screen readers, and is what the pull-down presses to close.
+  const sheetClose = (
+    <DialogClose ref={closeRef} className="sr-only">
+      {t("common.close")}
+    </DialogClose>
+  )
+  const xClose = (
+    <WithTooltip label={t("common.close")} kbd="Esc" side="bottom" openOnFocus={false}>
+      <DialogClose
+        ref={closeRef}
+        className="absolute top-3 right-3 grid size-7 place-items-center rounded-md text-muted-foreground transition-colors duration-(--dur-fast) hover:bg-surface-hover hover:text-foreground max-sm:pointer-events-none max-sm:opacity-0 max-sm:focus-visible:opacity-100 pointer-coarse:size-11 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0"
+      >
+        <XIcon />
+        <span className="sr-only">{t("common.close")}</span>
+      </DialogClose>
+    </WithTooltip>
+  )
 
   return (
     <BaseDialog.Portal>
@@ -95,41 +159,54 @@ function DialogContent({
         <BaseDialog.Backdrop data-slot="dialog-backdrop" className="fixed inset-0 z-(--z-dialog) bg-scrim" />
       )}
       <BaseDialog.Popup
+        ref={popup}
         data-slot="dialog"
         data-side={side}
         data-modal={modal ? "true" : "false"}
         aria-modal={modal}
         className={cn(
           "fixed z-(--z-dialog) overflow-hidden border border-border bg-surface-raised p-0 text-foreground",
+          isSheet && "flex flex-col",
+          phoneSheet && "max-sm:flex max-sm:max-h-[90dvh] max-sm:flex-col",
           side !== "dock" && "shadow-e2",
           DIALOG_SIDES[side],
           dialogClassName
         )}
       >
+        {/* A sheet's head stays put while its content scrolls: one 44 px row (DS phone sheet head) with the handle in
+            the middle. Pulling it down closes the sheet. */}
+        {(isSheet || phoneSheet) && (
+          <div
+            data-slot="dialog-sheet-head"
+            onPointerDown={onHeadDown}
+            onPointerMove={onHeadMove}
+            onPointerUp={onHeadUp}
+            onPointerCancel={onHeadCancel}
+            className={cn(
+              "relative flex h-11 shrink-0 cursor-grab touch-none items-center justify-center active:cursor-grabbing",
+              phoneSheet && "sm:hidden"
+            )}
+          >
+            <span aria-hidden className="h-1 w-9 rounded-full bg-border-strong" />
+            {isSheet && sheetClose}
+          </div>
+        )}
         <div
           data-slot="dialog-content"
-          className={cn("relative grid max-h-[inherit] gap-4 p-6", className)}
+          className={cn(
+            "relative grid max-h-[inherit] gap-4 p-6",
+            isSheet && "min-h-0 flex-1 overflow-y-auto overscroll-contain",
+            phoneSheet &&
+              "max-sm:min-h-0 max-sm:flex-1 max-sm:overflow-y-auto max-sm:overscroll-contain max-sm:pt-1",
+            className
+          )}
           {...props}
         >
-          {/* Sheets get one 44 px head row (DS phone sheet head): the handle in the middle, close on the
-              right, so neither pushes the content down nor overlaps the panel's own header. */}
-          {isSheet && (
-            <div className="flex h-11 shrink-0 items-center justify-center">
-              <span aria-hidden className="h-1 w-9 rounded-full bg-border-strong" />
-            </div>
-          )}
           {children}
-          <WithTooltip label={t("common.close")} kbd="Esc" side={isSheet ? "left" : "bottom"} openOnFocus={false}>
-            <DialogClose
-              className={cn(
-                "absolute grid size-7 place-items-center rounded-md text-muted-foreground transition-colors duration-(--dur-fast) hover:bg-surface-hover hover:text-foreground pointer-coarse:size-11 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
-                isSheet ? "top-2 right-2 pointer-coarse:top-0 pointer-coarse:right-1" : "top-3 right-3"
-              )}
-            >
-              <XIcon />
-              <span className="sr-only">{t("common.close")}</span>
-            </DialogClose>
-          </WithTooltip>
+          {/* A centred dialog keeps its X for a mouse (invisible on a phone, where the pull down closes it). With a Cancel or
+              Close button of its own, only a hidden button is left for the pull down to press. */}
+          {!isSheet &&
+            (closeButton ? xClose : <DialogClose ref={closeRef} aria-hidden tabIndex={-1} className="hidden" />)}
         </div>
       </BaseDialog.Popup>
     </BaseDialog.Portal>

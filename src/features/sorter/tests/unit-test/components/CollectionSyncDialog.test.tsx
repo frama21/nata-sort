@@ -71,7 +71,7 @@ describe("CollectionSyncDialog", () => {
     const { props, user } = setup(blocked)
     await user.click(await screen.findByRole("button", { name: "Continue" }))
     expect(props.onApply).toHaveBeenCalledOnce()
-    await user.click(screen.getByRole("button", { name: "Close" }))
+    await user.click(screen.getByRole("button", { name: "Close project" }))
     expect(props.onClose).toHaveBeenCalledOnce()
   })
 

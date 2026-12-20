@@ -496,7 +496,7 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
               side="dock"
               // As tall as the folders need, up to the dock's usual share of the screen (it scrolls beyond that).
               dialogClassName="bottom-[calc(3.5rem+env(safe-area-inset-bottom))] h-auto max-h-[60dvh] pb-0 [@media(max-height:759px)]:h-auto [@media(max-height:759px)]:max-h-[50dvh]"
-              className="content-start gap-0 overflow-y-auto overscroll-contain p-0"
+              className="content-start gap-0 p-0"
             >
               <DialogHeader className="sr-only">
                 <DialogTitle>{t("folder.title")}</DialogTitle>
@@ -505,10 +505,7 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
             </DialogContent>
           </Dialog>
           <Dialog open={detailsOpen} onOpenChange={setDetailsOpen}>
-            <DialogContent
-              side="bottom"
-              className="max-h-[85dvh] content-start gap-0 overflow-y-auto overscroll-contain p-0"
-            >
+            <DialogContent side="bottom" className="max-h-[85dvh] content-start gap-0 p-0">
               <DialogHeader className="sr-only">
                 <DialogTitle>{t("editor.infoPanel")}</DialogTitle>
               </DialogHeader>

@@ -56,7 +56,7 @@ export const CatalogAmbiguityDialog = ({
 
   return (
     <Dialog open={Boolean(current)} onOpenChange={next => !next && onLater()}>
-      <DialogContent>
+      <DialogContent closeButton={false}>
         {current && (
           <>
             <DialogHeader>

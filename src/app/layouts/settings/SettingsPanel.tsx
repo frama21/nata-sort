@@ -72,7 +72,7 @@ export const SettingsPanel = ({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent dialogClassName="sm:max-w-[720px]" className="gap-0 p-0">
-        <DialogHeader className="px-5 pt-6 pb-4 sm:px-6 sm:py-4">
+        <DialogHeader className="px-5 pt-1 pb-4 sm:px-6 sm:py-4">
           <DialogTitle>{t("settings.title")}</DialogTitle>
           <DialogDescription className="sr-only">{t("settings.description")}</DialogDescription>
         </DialogHeader>
