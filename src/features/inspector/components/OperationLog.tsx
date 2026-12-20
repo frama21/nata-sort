@@ -9,7 +9,7 @@ import type { OperationLogProps } from "../types"
 
 /**
  * The recent log (design-system/components/PanelSection, "Isi umum"): at most three rows divided by lines,
- * each a 16 px icon, a 13 px sentence ("photo.jpg copied to Keep") and the time at the right in 12 px.
+ * each a 16 px icon, two 13 px lines (the photo's name, and under it "to Keep") and the time at the right in 12 px.
  * @returns The log section.
  */
 export const OperationLog = ({ operations }: OperationLogProps) => {
@@ -30,15 +30,18 @@ export const OperationLog = ({ operations }: OperationLogProps) => {
               key={`${op.timestamp}-${operations.length - 1 - i}`}
               className="flex items-center gap-2 border-b border-border py-2 last:border-b-0"
             >
-              <span aria-hidden className="grid shrink-0 place-items-center text-muted-foreground [&_svg]:size-4">
+              {/* The icon says what happened (copied, moved, failed); the line under the name only says where to. */}
+              <span
+                role="img"
+                aria-label={!op.success ? t("log.failed") : op.mode === "cut" ? t("log.moved") : t("log.copied")}
+                className="grid shrink-0 place-items-center text-muted-foreground [&_svg]:size-4"
+              >
                 {!op.success ? <X /> : op.mode === "cut" ? <Scissors /> : <Check />}
               </span>
               <p className="min-w-0 flex-1 text-[13px] leading-[18px]">
-                <span className="font-medium">{op.photoName}</span>{" "}
-                <span className="text-muted-foreground">
-                  {op.success
-                    ? t(op.mode === "cut" ? "log.movedTo" : "log.copiedTo", { folder: op.folderName })
-                    : op.error || t("log.failed")}
+                <span className="block truncate font-medium">{op.photoName}</span>
+                <span className="block truncate text-muted-foreground">
+                  {op.success ? t("log.to", { folder: op.folderName }) : op.error || t("log.failed")}
                 </span>
               </p>
               <span className="shrink-0 text-xs text-muted-foreground tabular-nums">

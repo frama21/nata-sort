@@ -34,10 +34,16 @@ describe("OperationLog", () => {
       />
     )
     const rows = screen.getAllByRole("listitem")
-    expect(rows.map(r => r.querySelector("p")?.textContent)).toEqual([
-      "bad2.jpg Failed",
-      "bad.jpg Disk full",
-      "move.jpg Moved to Best"
+    expect(rows.map(r => [...r.querySelectorAll("p > span")].map(l => l.textContent))).toEqual([
+      ["bad2.jpg", "Failed"],
+      ["bad.jpg", "Disk full"],
+      ["move.jpg", "to Best"]
+    ])
+    // The icon names what happened: moved, failed.
+    expect(rows.map(r => r.querySelector("[role=img]")?.getAttribute("aria-label"))).toEqual([
+      "Failed",
+      "Failed",
+      "Moved"
     ])
     expect(screen.queryByText("old.jpg")).toBeNull()
     expect(screen.queryByText("copy.jpg")).toBeNull()
@@ -45,7 +51,9 @@ describe("OperationLog", () => {
 
   it("shows a copy with its folder and how long ago it happened", () => {
     render(<OperationLog operations={[op({ timestamp: Date.now() - 2 * 3600_000 })]} />)
-    expect(screen.getByRole("listitem")).toHaveTextContent("a.jpg Copied to Keep")
+    const lines = [...screen.getByRole("listitem").querySelectorAll("p > span")].map(l => l.textContent)
+    expect(lines).toEqual(["a.jpg", "to Keep"]) // the folder under the name, no verb
+    expect(screen.getByRole("img", { name: "Copied" })).toBeInTheDocument()
     expect(screen.getByRole("listitem")).toHaveTextContent("2 hours ago")
   })
 })
