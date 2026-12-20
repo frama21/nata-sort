@@ -38,17 +38,15 @@ function Badge({
   folder?: string
 }) {
   const paint = folder ? folderPaint(folder) : undefined
+  let fill = tone === "accent" ? "bg-accent-soft" : "bg-surface-hover"
+  if (folder) fill = cn(paint?.className, "text-on-folder")
   return (
     <span
       data-slot="badge"
       data-tone={tone}
       className={cn(
         "inline-flex h-5 w-fit shrink-0 items-center gap-1 rounded-full px-2 text-xs font-medium whitespace-nowrap text-foreground",
-        folder
-          ? cn(paint?.className, "text-on-folder")
-          : tone === "accent"
-            ? "bg-accent-soft"
-            : "bg-surface-hover",
+        fill,
         dot && cn("before:size-1.5 before:rounded-full before:content-['']", DOT[dot]),
         className
       )}

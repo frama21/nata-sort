@@ -203,13 +203,12 @@ export const ColorPicker = ({ label, value, onChange, onCommit, onCancel, classN
   }
 
   return (
-    <div
-      role="group"
+    <fieldset // NOSONAR: the Escape handler only catches keys that bubble up from the focusable controls inside
       aria-label={label}
       data-slot="color-picker"
       style={{ "--cp-h": hsv.h } as CSSProperties}
       className={cn(
-        "box-border flex w-58 flex-col gap-3 rounded-md border border-border bg-surface-raised p-3 text-foreground [--cp-ctl:32px] [--cp-hue-hit:20px] [--cp-thumb:16px] pointer-coarse:[--cp-ctl:44px] pointer-coarse:[--cp-hue-hit:44px] pointer-coarse:[--cp-thumb:24px]",
+        "m-0 box-border flex w-58 min-w-0 flex-col gap-3 rounded-md border border-border bg-surface-raised p-3 text-foreground [--cp-ctl:32px] [--cp-hue-hit:20px] [--cp-thumb:16px] pointer-coarse:[--cp-ctl:44px] pointer-coarse:[--cp-hue-hit:44px] pointer-coarse:[--cp-thumb:24px]",
         className
       )}
       onKeyDown={e => {
@@ -266,10 +265,9 @@ export const ColorPicker = ({ label, value, onChange, onCommit, onCancel, classN
       </Drag>
       <div>
         <div className="flex items-center gap-2">
-          <span
-            role="group"
+          <fieldset
             aria-label={t("colorPicker.chip", { start, hex })}
-            className="relative grid h-(--cp-ctl) w-[calc(var(--cp-ctl)*1.25)] shrink-0 grid-cols-2 overflow-hidden rounded-sm after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:shadow-[inset_0_0_0_1px_var(--border-strong)] after:content-['']"
+            className="relative m-0 grid h-(--cp-ctl) min-w-0 border-0 p-0 w-[calc(var(--cp-ctl)*1.25)] shrink-0 grid-cols-2 overflow-hidden rounded-sm after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:shadow-[inset_0_0_0_1px_var(--border-strong)] after:content-['']"
           >
             <button
               type="button"
@@ -282,7 +280,7 @@ export const ColorPicker = ({ label, value, onChange, onCommit, onCancel, classN
               }}
             />
             <span style={{ background: hex }} />
-          </span>
+          </fieldset>
           <input
             value={text ?? hex}
             aria-label={t("colorPicker.hex")}
@@ -323,7 +321,7 @@ export const ColorPicker = ({ label, value, onChange, onCommit, onCancel, classN
           )}
         </div>
       </div>
-    </div>
+    </fieldset>
   )
 }
 

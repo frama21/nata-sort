@@ -29,6 +29,7 @@ const Star = ({ on, className }: { on: boolean; className?: string }) => (
 
 /** The label's value in words: a preset's name, or the hex itself for a custom colour. */
 const labelName = (t: TFunction, label: LabelColor) => (isHexColor(label) ? label : t(`catalog.color.${label}`))
+const flagName = (t: TFunction, flag: Flag) => (flag === "pick" ? t("catalog.pick") : t("catalog.reject"))
 
 /** The dot's fill: the `label-*` token, or a custom colour (validated), which also gets a thin inner line so white and black show. */
 const labelFill = (label: LabelColor) => ({
@@ -206,7 +207,7 @@ export const ThumbCompactChip = ({
   const name = [
     rating ? t("catalog.rating", { count: rating }) : null,
     label ? t("catalog.labelValue", { name: labelName(t, label) }) : null,
-    flag ? t(flag === "pick" ? "catalog.pick" : "catalog.reject") : null
+    flag ? flagName(t, flag) : null
   ]
     .filter(Boolean)
     .join(", ")

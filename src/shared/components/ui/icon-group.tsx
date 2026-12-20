@@ -48,7 +48,7 @@ export const IconButton = ({
   children: ReactNode
 }) => (
   <WithTooltip label={name} kbd={kbd}>
-    <button
+    <button // NOSONAR: a radio drawn as an icon button; <input type="radio"> cannot hold the icon child
       type="button"
       role={radio ? "radio" : undefined}
       aria-checked={radio ? on : undefined}

@@ -96,7 +96,7 @@ describe("routes with a session", () => {
     ])
     expect(await screen.findByRole("heading", { name: "Plain page" }, { timeout: 8000 })).toBeInTheDocument()
     expect(log.created).toBe(0)
-    expect(screen.queryByTestId("bridge") === null).toBe(true)
+    expect(screen.queryByTestId("bridge")).toBeNull()
   })
 
   it("still sends a rejected lazy to the route's error boundary", async () => {

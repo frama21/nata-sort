@@ -37,10 +37,24 @@ interface DropdownMenuProps {
 }
 
 /** A "more actions" (⋮) button that opens a menu of `items`. */
-function DropdownMenu({ label, items, className, icon, text, side = "bottom", trigger, kbd }: DropdownMenuProps) {
+function DropdownMenu({
+  label,
+  items,
+  className,
+  icon,
+  text,
+  side = "bottom",
+  trigger,
+  kbd
+}: Readonly<DropdownMenuProps>) {
   // A menu opened from the keyboard appears without animation (design-system/components/Menu): that is
   // a repeated, deliberate action. A keyboard-made click has `detail === 0`; a mouse or touch tap does not.
   const [fromKeyboard, setFromKeyboard] = React.useState(false)
+  const textTrigger = (
+    <Button variant="tonal" color="accent" size="small" appendIcon={<ChevronUp />} className={className} />
+  )
+  // The icon trigger is named by `label`, which is also its tooltip (design-system Button `icon`).
+  const iconTrigger = <Button variant="text" size="small" icon label={label} kbd={kbd} className={className} />
   return (
     <Menu.Root
       onOpenChange={(open, details) => {
@@ -49,19 +63,7 @@ function DropdownMenu({ label, items, className, icon, text, side = "bottom", tr
         setFromKeyboard(e instanceof KeyboardEvent || (e instanceof MouseEvent && e.detail === 0))
       }}
     >
-      <Menu.Trigger
-        data-slot="dropdown-menu-trigger"
-        render={
-          trigger ? (
-            trigger
-          ) : text ? (
-            <Button variant="tonal" color="accent" size="small" appendIcon={<ChevronUp />} className={className} />
-          ) : (
-            // The icon trigger is named by `label`, which is also its tooltip (design-system Button `icon`).
-            <Button variant="text" size="small" icon label={label} kbd={kbd} className={className} />
-          )
-        }
-      >
+      <Menu.Trigger data-slot="dropdown-menu-trigger" render={trigger ?? (text ? textTrigger : iconTrigger)}>
         {trigger ? undefined : (text ?? icon ?? <MoreVertical aria-hidden />)}
       </Menu.Trigger>
       <Menu.Portal>

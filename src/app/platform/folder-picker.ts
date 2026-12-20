@@ -21,7 +21,7 @@ export const pickDirectory = async (): Promise<FolderPort> => {
  */
 export const droppedFolder = async (dropped: Promise<FileSystemHandle | null>): Promise<FolderPort> => {
   const handle = await dropped
-  if (!handle || handle.kind !== "directory") throw new Error(t("toast.dropNotFolder"))
+  if (handle?.kind !== "directory") throw new Error(t("toast.dropNotFolder"))
   // A drop counts as a user gesture, so the browser may ask for write access here.
   const dir = handle as unknown as FolderPort
   const options = { mode: "readwrite" } as const

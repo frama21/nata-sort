@@ -42,6 +42,9 @@ interface SwatchPickerProps {
   disabled?: boolean
 }
 
+// How far each arrow key moves the chosen circle around the cycle.
+const ARROW_STEP: Partial<Record<string, number>> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }
+
 /**
  * A group of colour circles.
  * @returns The radio group.
@@ -58,7 +61,9 @@ export const SwatchPicker = ({
 }: SwatchPickerProps) => {
   const { t } = useTranslation()
   // With the custom cell the row has seven circles; they shrink a little so it stays on one line in the left panel.
-  const size = compact ? "xs" : custom ? "ms" : "md"
+  let size: "xs" | "ms" | "md" = "md"
+  if (compact) size = "xs"
+  else if (custom) size = "ms"
   const group = useRef<HTMLDivElement>(null)
   const cell = useRef<HTMLButtonElement>(null)
   const pop = useRef<HTMLDivElement>(null)
@@ -73,8 +78,7 @@ export const SwatchPicker = ({
   // Escape drops only what is not committed yet (the live preview); a commit stays.
   const cancel = close
   const onKeyDown = (e: KeyboardEvent) => {
-    const step =
-      e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0
+    const step = ARROW_STEP[e.key] ?? 0
     // Portalled content (the picker) bubbles its keys through React; they are not ours.
     if (!step || !group.current?.contains(e.target as Node)) return
     // The custom cell is part of the cycle, but landing on it only focuses it (a click would open the picker).
@@ -88,7 +92,7 @@ export const SwatchPicker = ({
     if (next.getAttribute("role") === "radio") next.click()
   }
   return (
-    <div
+    <div // NOSONAR: a radiogroup is not focusable itself; the radios inside are (roving focus, ArrowKeys above)
       ref={group}
       role="radiogroup"
       aria-label={label}

@@ -5,7 +5,10 @@ const isMac = () => typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(n
  * @param key A key name such as "Mod", "Shift" or "Z".
  * @returns The name to display.
  */
-export const keyName = (key: string) => (key === "Mod" ? (isMac() ? "⌘" : "Ctrl") : key)
+export const keyName = (key: string) => {
+  if (key !== "Mod") return key
+  return isMac() ? "⌘" : "Ctrl"
+}
 
 /**
  * Keys pressed together, as one Kbd label: `["Mod", "Z"]` → "Ctrl Z" (or "⌘ Z").

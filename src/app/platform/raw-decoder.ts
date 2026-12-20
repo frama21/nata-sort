@@ -147,7 +147,7 @@ export const getRawDimensions = async (file: File): Promise<{ width: number; hei
     }
     // No candidate with a readable header decodes: decode the 6 biggest spans and keep the largest area.
     let best: { width: number; height: number } | null = null
-    for (const c of spans.sort((a, b) => b.end - b.start - (a.end - a.start)).slice(0, 6)) {
+    for (const c of spans.toSorted((a, b) => b.end - b.start - (a.end - a.start)).slice(0, 6)) {
       try {
         const bitmap = await createImageBitmap(new Blob([data.slice(c.start, c.end)], { type: "image/jpeg" }))
         const { width, height } = bitmap

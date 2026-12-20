@@ -10,7 +10,7 @@ import { cn } from "@/shared/lib/utils"
 // toolbar) shows at once, without animation. Touch never shows it: a label that matters must be in the UI.
 
 /** Wrap the app once so neighbouring tooltips share the 300 ms delay. */
-function TooltipProvider({ children }: { children: React.ReactNode }) {
+function TooltipProvider({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <Tooltip.Provider delay={300} closeDelay={0} timeout={300}>
       {children}
@@ -38,7 +38,14 @@ interface WithTooltipProps {
 }
 
 /** Shows `label` on hover/focus of its single child. */
-function WithTooltip({ label, kbd, side = "top", children, className, openOnFocus = true }: WithTooltipProps) {
+function WithTooltip({
+  label,
+  kbd,
+  side = "top",
+  children,
+  className,
+  openOnFocus = true
+}: Readonly<WithTooltipProps>) {
   return (
     <Tooltip.Root
       onOpenChange={

@@ -117,7 +117,7 @@ describe("StatusIndicator", () => {
     fireEvent.blur(toast)
     act(() => void vi.advanceTimersByTime(3000))
     act(() => void vi.advanceTimersByTime(200))
-    expect(screen.queryByText("Moved") === null).toBe(true)
+    expect(screen.queryByText("Moved")).toBeNull()
   })
 
   it("an error stays until its close button is pressed", () => {

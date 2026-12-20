@@ -5,12 +5,15 @@ import type { RecordStorePort } from "@/core/ports"
 const DB_NAME = "nata-recent-projects"
 const STORE = "projects"
 
+// A DOMException is an Error in browsers; this keeps the rejection reason an Error whatever the request reports.
+const asError = (error: unknown): Error => (error instanceof Error ? error : new Error("IndexedDB request failed"))
+
 const openDb = (): Promise<IDBDatabase> =>
   new Promise((resolve, reject) => {
     const request = indexedDB.open(DB_NAME, 1)
     request.onupgradeneeded = () => request.result.createObjectStore(STORE, { keyPath: "id" })
     request.onsuccess = () => resolve(request.result)
-    request.onerror = () => reject(request.error)
+    request.onerror = () => reject(asError(request.error))
   })
 
 /**
@@ -29,8 +32,8 @@ const withStore = async <T>(
       const tx = db.transaction(STORE, mode)
       const request = work(tx.objectStore(STORE))
       tx.oncomplete = () => resolve(request.result)
-      tx.onerror = () => reject(tx.error)
-      tx.onabort = () => reject(tx.error)
+      tx.onerror = () => reject(asError(tx.error))
+      tx.onabort = () => reject(asError(tx.error))
     })
   } finally {
     db.close()

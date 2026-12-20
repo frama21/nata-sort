@@ -29,6 +29,14 @@ const isSof = (marker: number): boolean =>
 // A real preview declares its frame size within the first few header segments.
 const HEADER_SCAN_BYTES = 64 * 1024
 
+// The size a SOF segment at `pos` declares, or `null` when it is cut off or empty.
+const readSofSize = (data: Uint8Array, pos: number, limit: number): { width: number; height: number } | null => {
+  if (pos + 9 > limit) return null
+  const height = (data[pos + 5] << 8) | data[pos + 6]
+  const width = (data[pos + 7] << 8) | data[pos + 8]
+  return width > 0 && height > 0 ? { width, height } : null
+}
+
 /**
  * Read the frame size of a JPEG from its header without decoding it: walk the marker segments after SOI until
  * the SOF. Anything else (no SOF in the first 64 KB, an odd marker, a truncated segment) is "not a JPEG".
@@ -50,12 +58,7 @@ export const readJpegSize = (
       pos++ // fill byte
       continue
     }
-    if (isSof(marker)) {
-      if (pos + 9 > limit) return null
-      const height = (data[pos + 5] << 8) | data[pos + 6]
-      const width = (data[pos + 7] << 8) | data[pos + 8]
-      return width > 0 && height > 0 ? { width, height } : null
-    }
+    if (isSof(marker)) return readSofSize(data, pos, limit)
     // Only segments with a length can precede the SOF (not RST/EOI/SOS/TEM/stuffing).
     if (marker < 0xc0 || (marker >= 0xd0 && marker <= 0xda)) return null
     pos += 2 + ((data[pos + 2] << 8) | data[pos + 3])

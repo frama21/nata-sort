@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react"
+import { fireEvent, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test"
 import { useState } from "react"
@@ -298,7 +298,7 @@ describe("ColorPicker", () => {
     it("uses the picked colour and commits it", async () => {
       install(async () => ({ sRGBHex: "#00ff00" }))
       const { onCommit, hex } = setup()
-      await act(async () => fireEvent.click(screen.getByRole("button", { name: "Pick color from screen" })))
+      await userEvent.click(screen.getByRole("button", { name: "Pick color from screen" }))
       expect(onCommit).toHaveBeenCalledWith("#00ff00")
       expect(hex.value).toBe("#00ff00")
     })
@@ -308,14 +308,14 @@ describe("ColorPicker", () => {
         throw new Error("cancelled")
       })
       const { onCommit } = setup()
-      await act(async () => fireEvent.click(screen.getByRole("button", { name: "Pick color from screen" })))
+      await userEvent.click(screen.getByRole("button", { name: "Pick color from screen" }))
       expect(onCommit).not.toHaveBeenCalled()
     })
 
     it("ignores a result that is not a colour", async () => {
       install(async () => ({ sRGBHex: "nope" }))
       const { onCommit } = setup()
-      await act(async () => fireEvent.click(screen.getByRole("button", { name: "Pick color from screen" })))
+      await userEvent.click(screen.getByRole("button", { name: "Pick color from screen" }))
       expect(onCommit).not.toHaveBeenCalled()
     })
   })

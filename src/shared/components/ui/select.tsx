@@ -21,14 +21,14 @@ export function Select<T extends string>({
   options,
   onValueChange,
   className
-}: {
+}: Readonly<{
   /** Accessible name of the trigger. */
   label: string
   value: T
   options: SelectOption<T>[]
   onValueChange: (value: T) => void
   className?: string
-}) {
+}>) {
   return (
     <BaseSelect.Root value={value} items={options} onValueChange={next => next && onValueChange(next as T)}>
       <BaseSelect.Trigger

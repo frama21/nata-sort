@@ -1,8 +1,8 @@
 @import "tailwindcss";
-/* The suite guide (design-system/) has its own preview pages; keep their classes out of NATA's CSS. */
-@source not "../../../design-system";
 @import "@fontsource-variable/inter";
 @import "./tokens.css";
+/* The suite guide (design-system/) has its own preview pages; keep their classes out of NATA's CSS. */
+@source not "../../../design-system";
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 /* Hover styles only where there is a real hover: a tap on a phone must not leave one stuck. */
@@ -131,8 +131,11 @@
     font-size: 14px;
     line-height: 20px;
   }
+  /* Theme-aware borders, plus slim theme-aware scrollbars. */
   * {
     border-color: var(--border);
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
   }
 
   /* Two-tone focus ring on every focusable element (never removed, visible on any surface). */
@@ -147,11 +150,7 @@
     background: var(--accent-soft);
   }
 
-  /* Slim, theme-aware scrollbars. */
-  * {
-    scrollbar-width: thin;
-    scrollbar-color: var(--border-strong) transparent;
-  }
+  /* Slim scrollbars (the `*` rule above sets their width and colour). */
   *::-webkit-scrollbar {
     width: 10px;
     height: 10px;
@@ -405,17 +404,15 @@
 
 /* The suite's two-tone focus ring on a control that draws its own outline: outside (`focus-ring`) or, for
    rows that touch their neighbours, inside (`focus-ring-inset`). Keyboard focus only. */
-@utility focus-ring {
-  &:focus-visible {
+@layer utilities {
+  .focus-ring:focus-visible {
     outline: none;
     box-shadow:
       0 0 0 2px var(--focus-inner),
       0 0 0 4px var(--focus-outer);
   }
-}
 
-@utility focus-ring-inset {
-  &:focus-visible {
+  .focus-ring-inset:focus-visible {
     outline: none;
     box-shadow:
       inset 0 0 0 2px var(--focus-inner),

@@ -12,7 +12,7 @@ import { cn } from "@/shared/lib/utils"
  * @param props.className Extra classes for the wrapper.
  * @returns The labelled bar.
  */
-function Progress({ label, value, className }: { label: string; value: number; className?: string }) {
+function Progress({ label, value, className }: Readonly<{ label: string; value: number; className?: string }>) {
   const percent = Math.round(Math.min(Math.max(value, 0), 100))
 
   return (
@@ -21,7 +21,7 @@ function Progress({ label, value, className }: { label: string; value: number; c
         <span>{label}</span>
         <span className="text-xs text-muted-foreground tabular-nums">{percent}%</span>
       </div>
-      <div
+      <div // NOSONAR: <progress> cannot hold the `progress-indicator` fill child, which draws the bar
         role="progressbar"
         aria-label={label}
         aria-valuenow={percent}

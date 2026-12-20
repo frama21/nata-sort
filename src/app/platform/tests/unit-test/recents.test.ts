@@ -34,4 +34,15 @@ describe("browserRecents (IndexedDB)", () => {
     await expect(browserRecents.put({ id: "a" })).rejects.toThrow("transaction aborted")
     expect(idb.opened).toBe(idb.closed)
   })
+
+  it("rejects with an Error even when the request reports none", async () => {
+    const request: { onerror?: () => void } = {}
+    ;(globalThis as { indexedDB: unknown }).indexedDB = {
+      open: () => {
+        queueMicrotask(() => request.onerror?.())
+        return request
+      }
+    }
+    await expect(browserRecents.list()).rejects.toThrow("IndexedDB request failed")
+  })
 })

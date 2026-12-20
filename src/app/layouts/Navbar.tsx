@@ -43,6 +43,24 @@ export const Navbar = ({ navRoutes }: NavbarProps) => {
   const minimal = !projectOpen && (pathname === "/" || pathname.startsWith("/project/"))
   const links = navRoutes.toSorted((a, b) => (a.nav?.order ?? 0) - (b.nav?.order ?? 0))
 
+  let left = (
+    <>
+      <Link to="/" className="flex shrink-0 rounded-md" aria-label={appConfig.name}>
+        <NataMark className="size-6 text-brand-ink dark:text-brand-paper" />
+      </Link>
+      <h1 className="sr-only">{appConfig.name}</h1>
+      {projectName && <span className="min-w-0 truncate text-sm font-medium">{projectName}</span>}
+    </>
+  )
+  if (minimal) left = <h1 className="sr-only">{appConfig.name}</h1>
+  else if (projectOpen)
+    left = (
+      <>
+        <h1 className="sr-only">{appConfig.name}</h1>
+        <ProjectMenu />
+      </>
+    )
+
   return (
     <header
       className={cn(
@@ -52,22 +70,7 @@ export const Navbar = ({ navRoutes }: NavbarProps) => {
     >
       <div className={cn("relative flex h-12 items-center gap-3 px-3", !minimal && "min-[720px]:px-4")}>
         {/* Left: the logo, then the open project's name (design-system/components/TopBar). */}
-        {minimal ? (
-          <h1 className="sr-only">{appConfig.name}</h1>
-        ) : projectOpen ? (
-          <>
-            <h1 className="sr-only">{appConfig.name}</h1>
-            <ProjectMenu />
-          </>
-        ) : (
-          <>
-            <Link to="/" className="flex shrink-0 rounded-md" aria-label={appConfig.name}>
-              <NataMark className="size-6 text-brand-ink dark:text-brand-paper" />
-            </Link>
-            <h1 className="sr-only">{appConfig.name}</h1>
-            {projectName && <span className="min-w-0 truncate text-sm font-medium">{projectName}</span>}
-          </>
-        )}
+        {left}
 
         {/* Centre: the app's one tool, in the space between the project name and the right group (it never
             overlaps either) and hidden on phones (the phone action bar has it). */}

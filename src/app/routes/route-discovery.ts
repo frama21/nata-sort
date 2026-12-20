@@ -51,5 +51,5 @@ export const collectFeatureRoutes = (modules: Record<string, unknown>): Discover
     }
   }
 
-  return { routes: routes.sort((a, b) => a.path.localeCompare(b.path)), errors }
+  return { routes: routes.toSorted((a, b) => a.path.localeCompare(b.path)), errors }
 }

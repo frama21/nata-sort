@@ -31,9 +31,7 @@ export const showNotice = (notice: Notice): void => {
  * @param error - What was thrown.
  * @returns The text.
  */
-export const errorText = (error: unknown): string =>
-  error instanceof CoreError
-    ? say(error.code, error.params)
-    : error instanceof Error
-      ? error.message
-      : String(error)
+export const errorText = (error: unknown): string => {
+  if (error instanceof CoreError) return say(error.code, error.params)
+  return error instanceof Error ? error.message : String(error)
+}

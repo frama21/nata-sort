@@ -31,7 +31,7 @@ interface DialogProps {
 }
 
 /** Dialog root. Controlled with `open`/`onOpenChange`, or uncontrolled. */
-function Dialog({ children, open, defaultOpen, onOpenChange, modal = true }: DialogProps) {
+function Dialog({ children, open, defaultOpen, onOpenChange, modal = true }: Readonly<DialogProps>) {
   const context = React.useMemo(() => ({ modal }), [modal])
   return (
     <DialogContext.Provider value={context}>

@@ -4,10 +4,9 @@ import { AlertTriangleIcon, MapPinOff } from "lucide-react"
 
 import { Button, buttonVariants } from "@/shared/components/ui/button"
 import { EmptyState } from "@/shared/components/ui/empty-state"
-import { BootSplash } from "@/shared/components/brand/BootSplash"
 
 /** Shown while the first route module loads; continues the splash from `index.html`. */
-export const RouteLoading = BootSplash
+export { BootSplash as RouteLoading } from "@/shared/components/brand/BootSplash"
 
 /** Catch-all for URLs no feature claims. */
 export const NotFoundPage = () => {
@@ -37,11 +36,9 @@ export const RouteErrorBoundary = () => {
   const error = useRouteError()
   console.error("[route]", error)
 
-  const message = isRouteErrorResponse(error)
-    ? `${error.status} ${error.statusText}`
-    : error instanceof Error
-      ? error.message
-      : t("route.error.fallback")
+  let message = t("route.error.fallback")
+  if (isRouteErrorResponse(error)) message = `${error.status} ${error.statusText}`
+  else if (error instanceof Error) message = error.message
 
   return (
     <EmptyState

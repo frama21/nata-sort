@@ -45,7 +45,7 @@ function SegmentedControl<T extends string>({
   itemClassName,
   blurOnPointer,
   disabled
-}: SegmentedControlProps<T>) {
+}: Readonly<SegmentedControlProps<T>>) {
   const ref = React.useRef<HTMLDivElement>(null)
   const [pill, setPill] = React.useState<{ x: number; w: number } | null>(null)
 
