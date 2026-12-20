@@ -439,6 +439,20 @@ The UI is bilingual: English by default (the fallback; only an explicit choice i
 
 Previewing is where most of the client-side compute lives. Standard raster formats and SVG render directly via `<img src=blob:>`; video renders in a `<video>` element. Two categories need real decoding work: **RAW** stills and **video metadata**.
 
+### 12.0 The preparation window (`core/session/window.ts`)
+
+The session tracks which way the user steps (`navDirection`: two steps back in a row, each within 600 ms, flip it) and
+counts every move of the current photo (`navEpoch`). `navWindow(visible, current, direction, lookahead)` lists the photos
+worth preparing, most urgent first: `[current, +1, -1, +2, +3]` forward, `[current, -1, +1, -2, -3]` backward, following
+the filter. Three jobs use it: the image warm-up in `ContentViewer` (two decodes at a time, `warmUrls`), the metadata reader
+and the RAW preview pump (one at a time). Each skips an item when `navEpoch` moved on since it was queued; a decode that
+already started cannot be cancelled. Photos of 12 MP and up (`BIG_PHOTO_MP` in `EditorView`) look one ahead only: decoded
+they are about 96 MB, Chrome keeps little decoded image data, and a longer window made the decodes compete with the one in
+view. Outside the window `EditorView` revokes preview object URLs (`retainPhotoUrls`, keeping the filmstrip cells next to
+the current photo, which show the same URL) and the session revokes RAW previews. The grid (not the filmstrip) shows 480 px
+thumbnails from `features/sorter/utils/thumb-url.utils.ts`; after a far jump the viewer shows the target's thumbnail while it
+decodes. Numbers: [PERFORMANCE_REPORT_2026-12.md](PERFORMANCE_REPORT_2026-12.md); the benchmark is `scripts/bench/`.
+
 ### 12.1 RAW preview (`raw-decoder.ts`)
 
 RAW files are not previewable in `<img>`, so the session asks the `DecoderPort` to decode them on demand. It decodes the photo in view and then the RAW photos around it (the window of `core/session/window.ts`), embedded preview only, one at a time and in the direction of travel; a result for a photo that left the window is revoked. The slow libraw decode (`decodeRaw(file, { full: true })`) runs only when the photo in view stayed put for 250 ms with a preview under 800 px (or none), or when the viewer asks once the user zooms past 1x (`requestFullRaw`). The strategy is **quality-first but reliability-biased**:
