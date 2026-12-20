@@ -23,13 +23,14 @@ All notable changes to this project are documented in this file.
   warm-up (two decodes at a time), the metadata reader and the RAW preload use it, most urgent first, and skip work for a
   photo you already left. Photos of 12 MP and up look one ahead only (a longer look-ahead slowed them in the benchmark), and a
   photo that stays in the window is not decoded again.
-- **Memory is let go outside the window.** Preview URLs and RAW previews outside the window (and the filmstrip cells next
-  to it) are revoked at once; the number of live object URLs over 500 steps fell from 400 to 28. The grid shows 480 px JPEG
-  thumbnails made with a downscaling `createImageBitmap` (two at a time, newest first) instead of decoding the whole photo
-  for every cell; after a far jump the target's thumbnail stands in for the previous photo while it decodes.
+- **Memory is let go outside the window.** Preview URLs outside the window (and the filmstrip cells next to it) are revoked
+  at once, except while the grid is open; the number of live object URLs over 500 steps fell from 400 to 28. RAW previews
+  more than 12 places from the photo in view are revoked too. The photo in view has a RAW decode lane of its own, so a
+  neighbour still being decoded never makes it wait. After a far jump to a RAW its small thumbnail stands in for the
+  previous photo while the preview is made.
 - **The filter menu and the label colour picker have titles, and every flag, star and label has a tooltip** with its name
   and shortcut.
-- **Before and after numbers** for all of this are in `docs/PERFORMANCE_REPORT_2026-12.md` (RAW stepping 304 to 51 ms median).
+- **Before and after numbers** for all of this are in `docs/PERFORMANCE_REPORT_2026-12.md` (RAW stepping 304 to 50 ms median on the desktop, 1,385 to 650 ms on a phone).
 - **RAW previews are ready before you step to them.** The embedded JPEG of the photos around the one in view is decoded ahead (one at a time, in the direction you are going); the slow sensor decode runs only when a photo with a small preview stays in view for a moment, or when you zoom past 100%.
 - **The shared catalog `.creative-suite.json` is `schemaVersion` 2.** A v1 file is still read and rewritten as v2; a
   build that only knows v1 opens a v2 catalog read-only, and a version above 2 is read-only here too.

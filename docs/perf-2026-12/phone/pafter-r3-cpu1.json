@@ -1,0 +1,759 @@
+{
+  "label": "pafter-r3",
+  "cpu": 1,
+  "url": "http://localhost:4301",
+  "results": {
+    "jpeg24-forward": {
+      "tts": {
+        "n": 6,
+        "median": 660.5,
+        "p95": 1129.8,
+        "max": 1129.8,
+        "total": 4037.9
+      },
+      "skipped": 24,
+      "steps": 30,
+      "shownCount": 6,
+      "imageDecode": {
+        "n": 77,
+        "median": 237,
+        "p95": 737.4,
+        "max": 994.2,
+        "total": 23427.5
+      },
+      "wastedDecodes": {
+        "n": 60,
+        "ms": 17723.6
+      },
+      "bitmapDecode": {
+        "n": 0,
+        "median": null,
+        "p95": null,
+        "max": null,
+        "total": 0
+      },
+      "workerRoundTrip": {
+        "n": 0,
+        "median": null,
+        "p95": null,
+        "max": null,
+        "total": 0
+      },
+      "writes": {
+        "n": 0,
+        "median": null,
+        "p95": null,
+        "max": null,
+        "total": 0
+      },
+      "longTasks": {
+        "n": 55,
+        "totalMs": 11568
+      },
+      "frames": {
+        "n": 238,
+        "p95": 405.7,
+        "max": 858.3,
+        "over50ms": 60
+      },
+      "urls": {
+        "created": 41,
+        "revoked": 14,
+        "peakActive": 27,
+        "endActive": 27
+      },
+      "pssMB": {
+        "peak": 293.6,
+        "avg": 263.2,
+        "end": 260.9
+      },
+      "heapMB": {
+        "peak": 18.1,
+        "avg": 14.4,
+        "end": 12.1
+      },
+      "samples": 18
+    },
+    "jpeg24-backward": {
+      "tts": {
+        "n": 6,
+        "median": 612.4,
+        "p95": 1363.1,
+        "max": 1363.1,
+        "total": 4008.4
+      },
+      "skipped": 24,
+      "steps": 30,
+      "shownCount": 6,
+      "imageDecode": {
+        "n": 78,
+        "median": 253.8,
+        "p95": 829.2,
+        "max": 1289.4,
+        "total": 22689.4
+      },
+      "wastedDecodes": {
+        "n": 62,
+        "ms": 17970.9
+      },
+      "bitmapDecode": {
+        "n": 0,
+        "median": null,
+        "p95": null,
+        "max": null,
+        "total": 0
+      },
+      "workerRoundTrip": {
+        "n": 0,
+        "median": null,
+        "p95": null,
+        "max": null,
+        "total": 0
+      },
+      "writes": {
+        "n": 0,
+        "median": null,
+        "p95": null,
+        "max": null,
+        "total": 0
+      },
+      "longTasks": {
+        "n": 67,
+        "totalMs": 15736
+      },
+      "frames": {
+        "n": 223,
+        "p95": 507.4,
+        "max": 945,
+        "over50ms": 76
+      },
+      "urls": {
+        "created": 85,
+        "revoked": 58,
+        "peakActive": 27,
+        "endActive": 27
+      },
+      "pssMB": {
+        "peak": 266.4,
+        "avg": 249.3,
+        "end": 248.4
+      },
+      "heapMB": {
+        "peak": 17.6,
+        "avg": 14,
+        "end": 11
+      },
+      "samples": 19
+    },
+    "raw-forward": {
+      "tts": {
+        "n": 7,
+        "median": 705.4,
+        "p95": 1044.3,
+        "max": 1044.3,
+        "total": 4111.5
+      },
+      "skipped": 13,
+      "steps": 20,
+      "shownCount": 7,
+      "imageDecode": {
+        "n": 7,
+        "median": 28.8,
+        "p95": 72.2,
+        "max": 72.2,
+        "total": 250.8
+      },
+      "wastedDecodes": {
+        "n": 0,
+        "ms": 0
+      },
+      "bitmapDecode": {
+        "n": 103,
+        "median": 392.3,
+        "p95": 848.5,
+        "max": 1118.9,
+        "total": 43945.7
+      },
+      "workerRoundTrip": {
+        "n": 0,
+        "median": null,
+        "p95": null,
+        "max": null,
+        "total": 0
+      },
+      "writes": {
+        "n": 0,
+        "median": null,
+        "p95": null,
+        "max": null,
+        "total": 0
+      },
+      "longTasks": {
+        "n": 77,
+        "totalMs": 12332
+      },
+      "frames": {
+        "n": 651,
+        "p95": 135,
+        "max": 337.5,
+        "over50ms": 90
+      },
+      "urls": {
+        "created": 0,
+        "revoked": 0,
+        "peakActive": 0,
+        "endActive": 0
+      },
+      "pssMB": {
+        "peak": 353.9,
+        "avg": 292.8,
+        "end": 252
+      },
+      "heapMB": {
+        "peak": 20.4,
+        "avg": 12.8,
+        "end": 11.4
+      },
+      "samples": 26
+    },
+    "raw-backward": {
+      "tts": {
+        "n": 11,
+        "median": 801.6,
+        "p95": 966.2,
+        "max": 966.2,
+        "total": 7913.9
+      },
+      "skipped": 4,
+      "steps": 15,
+      "shownCount": 11,
+      "imageDecode": {
+        "n": 11,
+        "median": 28,
+        "p95": 147.8,
+        "max": 147.8,
+        "total": 412.7
+      },
+      "wastedDecodes": {
+        "n": 0,
+        "ms": 0
+      },
+      "bitmapDecode": {
+        "n": 58,
+        "median": 182.2,
+        "p95": 689.7,
+        "max": 840.8,
+        "total": 14068.2
+      },
+      "workerRoundTrip": {
+        "n": 0,
+        "median": null,
+        "p95": null,
+        "max": null,
+        "total": 0
+      },
+      "writes": {
+        "n": 0,
+        "median": null,
+        "p95": null,
+        "max": null,
+        "total": 0
+      },
+      "longTasks": {
+        "n": 43,
+        "totalMs": 7882
+      },
+      "frames": {
+        "n": 578,
+        "p95": 118,
+        "max": 388.8,
+        "over50ms": 53
+      },
+      "urls": {
+        "created": 0,
+        "revoked": 0,
+        "peakActive": 0,
+        "endActive": 0
+      },
+      "pssMB": {
+        "peak": 315.8,
+        "avg": 260.2,
+        "end": 252.2
+      },
+      "heapMB": {
+        "peak": 18.8,
+        "avg": 13,
+        "end": 18.8
+      },
+      "samples": 22
+    },
+    "jpeg24-paced": {
+      "tts": {
+        "n": 17,
+        "median": 526.4,
+        "p95": 858.5,
+        "max": 858.5,
+        "total": 9649.7
+      },
+      "skipped": 3,
+      "steps": 20,
+      "shownCount": 17,
+      "imageDecode": {
+        "n": 58,
+        "median": 345,
+        "p95": 1088.6,
+        "max": 1121.6,
+        "total": 18911.5
+      },
+      "wastedDecodes": {
+        "n": 9,
+        "ms": 2051.3
+      },
+      "bitmapDecode": {
+        "n": 0,
+        "median": null,
+        "p95": null,
+        "max": null,
+        "total": 0
+      },
+      "workerRoundTrip": {
+        "n": 0,
+        "median": null,
+        "p95": null,
+        "max": null,
+        "total": 0
+      },
+      "writes": {
+        "n": 0,
+        "median": null,
+        "p95": null,
+        "max": null,
+        "total": 0
+      },
+      "longTasks": {
+        "n": 29,
+        "totalMs": 7986
+      },
+      "frames": {
+        "n": 433,
+        "p95": 253.1,
+        "max": 995.3,
+        "over50ms": 61
+      },
+      "urls": {
+        "created": 31,
+        "revoked": 4,
+        "peakActive": 27,
+        "endActive": 27
+      },
+      "pssMB": {
+        "peak": 265.7,
+        "avg": 249.7,
+        "end": 248.6
+      },
+      "heapMB": {
+        "peak": 16.5,
+        "avg": 13.9,
+        "end": 13.7
+      },
+      "samples": 21
+    },
+    "jpeg24-paced-back": {
+      "tts": {
+        "n": 12,
+        "median": 644.4,
+        "p95": 918.9,
+        "max": 918.9,
+        "total": 6334.3
+      },
+      "skipped": 8,
+      "steps": 20,
+      "shownCount": 12,
+      "imageDecode": {
+        "n": 58,
+        "median": 58.5,
+        "p95": 599.2,
+        "max": 672.8,
+        "total": 9233.7
+      },
+      "wastedDecodes": {
+        "n": 24,
+        "ms": 4983.4
+      },
+      "bitmapDecode": {
+        "n": 0,
+        "median": null,
+        "p95": null,
+        "max": null,
+        "total": 0
+      },
+      "workerRoundTrip": {
+        "n": 0,
+        "median": null,
+        "p95": null,
+        "max": null,
+        "total": 0
+      },
+      "writes": {
+        "n": 0,
+        "median": null,
+        "p95": null,
+        "max": null,
+        "total": 0
+      },
+      "longTasks": {
+        "n": 36,
+        "totalMs": 8422
+      },
+      "frames": {
+        "n": 260,
+        "p95": 455.1,
+        "max": 892.9,
+        "over50ms": 60
+      },
+      "urls": {
+        "created": 65,
+        "revoked": 38,
+        "peakActive": 27,
+        "endActive": 27
+      },
+      "pssMB": {
+        "peak": 281.5,
+        "avg": 264.8,
+        "end": 263.8
+      },
+      "heapMB": {
+        "peak": 18,
+        "avg": 14.4,
+        "end": 12.6
+      },
+      "samples": 22
+    },
+    "jpeg24-jump": {
+      "tts": {
+        "n": 3,
+        "median": 325.2,
+        "p95": 654.1,
+        "max": 654.1,
+        "total": 1253.6
+      },
+      "skipped": 0,
+      "steps": 3,
+      "shownCount": 3,
+      "imageDecode": {
+        "n": 9,
+        "median": 148.7,
+        "p95": 253.6,
+        "max": 253.6,
+        "total": 1486.8
+      },
+      "wastedDecodes": {
+        "n": 6,
+        "ms": 1196.6
+      },
+      "bitmapDecode": {
+        "n": 0,
+        "median": null,
+        "p95": null,
+        "max": null,
+        "total": 0
+      },
+      "workerRoundTrip": {
+        "n": 0,
+        "median": null,
+        "p95": null,
+        "max": null,
+        "total": 0
+      },
+      "writes": {
+        "n": 0,
+        "median": null,
+        "p95": null,
+        "max": null,
+        "total": 0
+      },
+      "longTasks": {
+        "n": 9,
+        "totalMs": 757
+      },
+      "frames": {
+        "n": 448,
+        "p95": 17.1,
+        "max": 539.5,
+        "over50ms": 13
+      },
+      "urls": {
+        "created": 47,
+        "revoked": 25,
+        "peakActive": 46,
+        "endActive": 22
+      },
+      "pssMB": {
+        "peak": 263.8,
+        "avg": 240.3,
+        "end": 237
+      },
+      "heapMB": {
+        "peak": 16.6,
+        "avg": 13.4,
+        "end": 12.6
+      },
+      "samples": 15,
+      "targets": [10, 15, 60]
+    },
+    "raw-jump": {
+      "tts": {
+        "n": 3,
+        "median": 1635.2,
+        "p95": 2707.5,
+        "max": 2707.5,
+        "total": 5901.7
+      },
+      "skipped": 0,
+      "steps": 3,
+      "shownCount": 3,
+      "imageDecode": {
+        "n": 3,
+        "median": 31.1,
+        "p95": 53.9,
+        "max": 53.9,
+        "total": 111.8
+      },
+      "wastedDecodes": {
+        "n": 0,
+        "ms": 0
+      },
+      "bitmapDecode": {
+        "n": 94,
+        "median": 306.5,
+        "p95": 809.6,
+        "max": 1095.4,
+        "total": 31477.4
+      },
+      "workerRoundTrip": {
+        "n": 0,
+        "median": null,
+        "p95": null,
+        "max": null,
+        "total": 0
+      },
+      "writes": {
+        "n": 0,
+        "median": null,
+        "p95": null,
+        "max": null,
+        "total": 0
+      },
+      "longTasks": {
+        "n": 63,
+        "totalMs": 10456
+      },
+      "frames": {
+        "n": 558,
+        "p95": 135,
+        "max": 388.3,
+        "over50ms": 79
+      },
+      "urls": {
+        "created": 0,
+        "revoked": 0,
+        "peakActive": 0,
+        "endActive": 0
+      },
+      "pssMB": {
+        "peak": 330.4,
+        "avg": 266.7,
+        "end": 238.4
+      },
+      "heapMB": {
+        "peak": 23,
+        "avg": 13.5,
+        "end": 19.5
+      },
+      "samples": 24,
+      "targets": [5, 10, 20]
+    },
+    "jpeg24-grid": {
+      "tts": {
+        "n": 0,
+        "median": null,
+        "p95": null,
+        "max": null,
+        "total": 0
+      },
+      "skipped": 0,
+      "steps": 0,
+      "shownCount": 0,
+      "imageDecode": {
+        "n": 0,
+        "median": null,
+        "p95": null,
+        "max": null,
+        "total": 0
+      },
+      "wastedDecodes": {
+        "n": 0,
+        "ms": 0
+      },
+      "bitmapDecode": {
+        "n": 0,
+        "median": null,
+        "p95": null,
+        "max": null,
+        "total": 0
+      },
+      "workerRoundTrip": {
+        "n": 0,
+        "median": null,
+        "p95": null,
+        "max": null,
+        "total": 0
+      },
+      "writes": {
+        "n": 0,
+        "median": null,
+        "p95": null,
+        "max": null,
+        "total": 0
+      },
+      "longTasks": {
+        "n": 10,
+        "totalMs": 956
+      },
+      "frames": {
+        "n": 814,
+        "p95": 17.1,
+        "max": 960.2,
+        "over50ms": 12
+      },
+      "urls": {
+        "created": 70,
+        "revoked": 0,
+        "peakActive": 70,
+        "endActive": 70
+      },
+      "pssMB": {
+        "peak": 265.1,
+        "avg": 238.2,
+        "end": 236.2
+      },
+      "heapMB": {
+        "peak": 15.5,
+        "avg": 12.1,
+        "end": 13.4
+      },
+      "samples": 22,
+      "imagesLoadedPerPage": [22, 22, 22, 22, 22, 22, 22, 20],
+      "totalMs": 11625
+    },
+    "jpeg6-steps500": {
+      "tts": {
+        "n": 200,
+        "median": 133.4,
+        "p95": 241.3,
+        "max": 311.5,
+        "total": 30591.3
+      },
+      "skipped": 0,
+      "steps": 200,
+      "shownCount": 200,
+      "imageDecode": {
+        "n": 401,
+        "median": 59.6,
+        "p95": 104.3,
+        "max": 154.6,
+        "total": 20803.1
+      },
+      "wastedDecodes": {
+        "n": 4,
+        "ms": 274.1
+      },
+      "bitmapDecode": {
+        "n": 0,
+        "median": null,
+        "p95": null,
+        "max": null,
+        "total": 0
+      },
+      "workerRoundTrip": {
+        "n": 0,
+        "median": null,
+        "p95": null,
+        "max": null,
+        "total": 0
+      },
+      "writes": {
+        "n": 400,
+        "median": 4.4,
+        "p95": 21,
+        "max": 37.3,
+        "total": 2653.4
+      },
+      "longTasks": {
+        "n": 151,
+        "totalMs": 8627
+      },
+      "frames": {
+        "n": 6918,
+        "p95": 34,
+        "max": 168.4,
+        "over50ms": 316
+      },
+      "urls": {
+        "created": 211,
+        "revoked": 184,
+        "peakActive": 27,
+        "endActive": 27
+      },
+      "pssMB": {
+        "peak": 264.8,
+        "avg": 248.3,
+        "end": 248.5
+      },
+      "heapMB": {
+        "peak": 21.2,
+        "avg": 16.2,
+        "end": 18.6
+      },
+      "samples": 205,
+      "curve": [
+        {
+          "step": 0,
+          "pssMB": 264.8,
+          "heapMB": 17.9,
+          "activeUrls": 18
+        },
+        {
+          "step": 40,
+          "pssMB": 248.4,
+          "heapMB": 19.8,
+          "activeUrls": 27
+        },
+        {
+          "step": 80,
+          "pssMB": 248.1,
+          "heapMB": 18.7,
+          "activeUrls": 27
+        },
+        {
+          "step": 120,
+          "pssMB": 248.1,
+          "heapMB": 18,
+          "activeUrls": 27
+        },
+        {
+          "step": 160,
+          "pssMB": 248.4,
+          "heapMB": 18.2,
+          "activeUrls": 27
+        },
+        {
+          "step": 200,
+          "pssMB": 249.7,
+          "heapMB": 19.4,
+          "activeUrls": 27
+        }
+      ]
+    }
+  }
+}

@@ -448,10 +448,11 @@ the filter. Three jobs use it: the image warm-up in `ContentViewer` (two decodes
 and the RAW preview pump (one at a time). Each skips an item when `navEpoch` moved on since it was queued; a decode that
 already started cannot be cancelled. Photos of 12 MP and up (`BIG_PHOTO_MP` in `EditorView`) look one ahead only: decoded
 they are about 96 MB, Chrome keeps little decoded image data, and a longer window made the decodes compete with the one in
-view. Outside the window `EditorView` revokes preview object URLs (`retainPhotoUrls`, keeping the filmstrip cells next to
-the current photo, which show the same URL) and the session revokes RAW previews. The grid (not the filmstrip) shows 480 px
-thumbnails from `features/sorter/utils/thumb-url.utils.ts`; after a far jump the viewer shows the target's thumbnail while it
-decodes. Numbers: [PERFORMANCE_REPORT_2026-12.md](PERFORMANCE_REPORT_2026-12.md); the benchmark is `scripts/bench/`.
+view. Outside the window `EditorView` revokes preview object URLs (`retainPhotoUrls`, keeping the filmstrip cells next to the
+current photo, which show the same URL, and everything while the grid is open) and the session revokes RAW previews more
+than 12 places from the photo in view. The photo in view has its own RAW decode lane next to the neighbours' lane. After a far
+jump to a RAW the viewer shows its small thumbnail while the preview is made. Grid thumbnails were tried and removed (they
+janked a phone). Numbers: [PERFORMANCE_REPORT_2026-12.md](PERFORMANCE_REPORT_2026-12.md); the benchmark is `scripts/bench/`.
 
 ### 12.1 RAW preview (`raw-decoder.ts`)
 

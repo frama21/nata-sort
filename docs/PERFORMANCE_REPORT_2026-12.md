@@ -1,80 +1,98 @@
 # NATA viewer performance report, December 2026
 
-Before and after numbers for the viewer work of 2026-12-20: a preparation window that leans the way the user steps,
-RAW previews prepared ahead, stale work skipped, previews let go outside the window, and small thumbnails in the grid.
-**Before** is commit `012bcd0`, **after** is the commit that adds this report. Raw results are in
-[`docs/perf-2026-12/`](perf-2026-12/); the benchmark is [`scripts/bench/`](../scripts/bench/).
+Before and after numbers for the viewer work of 2026-12-20: a preparation window that leans the way the user steps, RAW
+previews prepared ahead, stale work skipped, and preview memory let go outside the window. Measured on a desktop Chrome
+and on a Galaxy Note10. **Before** is commit `012bcd0`; **after** is the commit that carries this report. Raw results are
+in [`docs/perf-2026-12/`](perf-2026-12/); the benchmark is [`scripts/bench/`](../scripts/bench/).
 
 ## What was asked, and what became of it
 
 | # | Idea | Result |
 |---|---|---|
-| 1 | Viewport tiling while zoomed at 100% | **Not built, measured first.** Cropping a 1280 x 800 tile out of a 24 MP photo with `createImageBitmap(file, x, y, w, h)` took 65 ms per tile (decoding the whole photo takes 72 ms; the browser decodes the entire JPEG to cut a tile) and saves 85 MB of decoded memory only if the whole photo is not also kept. The current zoom (CSS transform on the `<img>`) already pans at 16.7 ms frames with no long task and flat memory (PSS 880 MB before and during zoom and pan). A tile would trade a 65 ms wait on every pan for 85 MB. Not worth it. |
-| 2 | Asymmetric, direction-aware window | **Done.** `[current, +1, -1, +2, +3]` forward, `[current, -1, +1, -2, -3]` after two steps back in a row (`core/session/window.ts`). Used by the image warm-up, the metadata reader and the RAW preload. Big photos (12 MP and up) look one ahead only: see the finding below. |
-| 3 | Embedded JPEG vs RAW decode | **Done.** Neighbouring RAW photos get their embedded preview only, one at a time; the slow libraw decode runs only after 250 ms on a photo whose embedded preview is not sharp, or when the user zooms past 1x. |
-| 4 | Priority queue, stale work skipped | **Done.** Every move of the current photo bumps `navEpoch`; work for an older photo is skipped before it starts (metadata, RAW, image warm-up), most urgent first. A started decode cannot be cancelled by the browser. |
-| 5 | Strict memory release, thumbnail fallback | **Done, with little measured effect on memory.** Preview URLs and RAW previews outside the window (and the filmstrip cells next to it) are revoked (live object URLs over 500 steps: 400 before, 28 after); the grid shows 480 px JPEG thumbnails; after a far jump the target's thumbnail stands in for the previous photo. Browser memory (PSS) did not change in the single view; see the findings. |
+| 1 | Viewport tiling while zoomed at 100% | **Not built, measured first.** Cropping a 1280 x 800 tile out of a 24 MP photo with `createImageBitmap(file, x, y, w, h)` took 65 ms per tile (decoding the whole photo takes 72 ms: the browser decodes the entire JPEG to cut a tile) and it would save 85 MB of decoded memory only if the whole photo were not also kept. The current zoom (CSS transform on the `<img>`) already pans at 16.7 ms frames with no long task and flat memory (PSS 880 MB before and during zoom and pan). A tile would trade a 65 ms wait on every pan for 85 MB. |
+| 2 | Asymmetric, direction-aware window | **Done.** `[current, +1, -1, +2, +3]` forward, `[current, -1, +1, -2, -3]` after two steps back in a row (`core/session/window.ts`), following the filter. Used by the image warm-up, the metadata reader and the RAW preload. Photos of 12 MP and up look one ahead only (see finding 4). |
+| 3 | Embedded JPEG vs RAW decode | **Done.** Neighbouring RAW photos get their embedded preview only; the slow libraw decode runs only after 250 ms on a photo whose embedded preview is not sharp, or when the user zooms past 1x. |
+| 4 | Priority queue, stale work skipped | **Done.** Every move bumps `navEpoch`; work for an older photo is skipped before it starts. The photo in view has a decode lane of its own, the neighbours share another (one decode each at a time). A decode that already started cannot be cancelled. |
+| 5 | Strict memory release, thumbnail fallback | **Release done, thumbnails removed.** Preview URLs outside the window (and the filmstrip cells next to it) are revoked: live object URLs over 500 steps went from 400 to 28. RAW previews more than 12 places from the photo in view are revoked. The grid thumbnails (480 px JPEGs) were built, measured and **removed**: on the phone they raised long tasks from 9 to 77 and frames over 50 ms from 14 to 76, and on the desktop they saved no memory. After a far jump to a RAW its small thumbnail stands in for the previous photo. |
 
 Also done in the same pass: titles and captions on the filter menu, a title on the label colour picker, tooltips on every
 flag, star and label.
 
 ## Method and limits
 
-- **Tool:** a real Google Chrome 159, headless (software GL, no GPU), driven by Playwright over the DevTools protocol, on a
-  12-core Linux desktop. The same scenarios ran against two production builds served side by side. Each scenario ran 3 times
-  (CPU throttle 1x) and the table shows the median; a 4x CPU throttle ran once (jpeg24 and RAW scenarios).
-- **Not done:** the Galaxy Note10 (the wireless adb connection did not answer during this session) and the DevTools MCP
-  (it failed to connect). The phone numbers are the open item.
-- **Data:** 130 JPEGs of 24 MP (6000 x 4000, about 0.8 MB each, from 8 distinct pictures), 600 JPEGs of 6 MP, and 45 real
-  Canon CR2 files (26 MB each) from the Bookparty folder. All in the browser's private file system (OPFS).
-- **Scenarios:** *forward* and *backward*: arrow key every 150 ms for 40 photos (RAW: every 700 ms for 30, since a RAW takes
-  about two seconds to open); *paced*: 30 photos every 500 ms (real sorting pace); *jump*: click photo 10, 15 and 120 in the
-  filmstrip (RAW: 10, 15, 40); *zoom*: 12 wheel steps to 5x then a 40-step drag; *grid*: scroll 12 pages of the grid;
-  *steps500*: rate the photo (a catalog write) and advance, 500 times.
-- **Metrics:** *time to show* from the key or click until the photo's own `<img>` is opaque and decoded (the page records both
-  inside the page clock); *wasted decodes* are decodes of photos that were never shown; *PSS* is the proportional set size of
-  all processes of that browser (shared pages counted once), sampled every 250 ms; *RAW embedded-preview decodes* are the
-  `createImageBitmap` calls, which in the grid scenario and the 500-step scenario are also the thumbnail calls; *write time*
-  is each `close()` of a file the app wrote (catalog and database). All timings are in the page; the machine was otherwise
-  idle (the benchmark runs under the test lock).
-- PSS includes the whole headless browser (about 460 MB idle), so a 10 MB change is invisible in it. The JS heap is shown
-  too. Over 500 steps PSS grows by about 250 MB in both builds and then levels off: it is browser-internal caches, not the
-  object URLs we hold (live object URLs after 500 steps: 400 before, 28 after, flat from the first step; PSS did not follow).
+- **Desktop:** a real Google Chrome 159, headless (software GL, no GPU), driven by Playwright over the DevTools protocol, on a
+  12-core Linux machine. CPU throttle 1x (3 repeats, median) and 4x (once).
+- **Phone:** a Galaxy Note10 (SM-N970F, Android 10), Chrome 159, over wireless adb, USB-powered, screen kept on, driven
+  through `adb forward` to Chrome's DevTools socket. Smaller data (70 photos of 24 MP, 250 of 6 MP, 22 CR2), fewer steps
+  (30 a flick, 20 paced, 200 in the long run, 8 grid pages), no CPU throttle and no zoom scenario. Memory is the whole
+  `com.android.chrome` PSS from `dumpsys meminfo`. The two builds ran alternately, 3 repeats each.
+- **Not done:** the DevTools MCP failed to connect in this session; Playwright over CDP did the same job on both devices.
+- **Data:** JPEGs generated in the browser (6000 x 4000 and 3000 x 2000, from 8 distinct pictures) and real Canon CR2 files
+  (26 MB each) from the Bookparty folder, all in the browser's private file system (OPFS).
+- **Scenarios:** *forward* and *backward*: arrow key every 150 ms (RAW: every 700 ms, since a RAW takes about two seconds to
+  open); *paced*: every 500 ms, about real sorting speed; *jump*: click photos 10, 15 and 120 in the filmstrip; *zoom*: 12
+  wheel steps to 5x then a 40-step drag; *grid*: scroll through the grid page by page; *steps500*: rate the photo (a catalog
+  write) and advance, 500 times (200 on the phone).
+- **Metrics:** *time to show* from the key or click until the photo's own `<img>` is opaque and decoded (both in the page
+  clock); *wasted decodes* are decodes of photos that were never shown; *PSS* is the proportional set size of all processes
+  of that browser, sampled every 250 ms (every second or so on the phone); *RAW embedded-preview decodes* are the
+  `createImageBitmap` calls; *write time* is each `close()` of a file the app wrote (catalog and database).
+- PSS includes the whole browser (about 460 MB idle on the desktop), so small changes hide in it. Over 500 steps desktop PSS
+  grows by about 250 MB in both builds and then levels off: it is browser-internal caches, not the object URLs we hold (live
+  URLs: 400 before, 28 after; PSS did not follow).
 
 To repeat it: build the two commits into two folders, serve each with `vite preview --outDir dist --port N`, then run
-`BENCH_URL=http://localhost:N BENCH_LABEL=baseline-r1 BENCH_OUT=<dir> bunx playwright test -c scripts/bench/bench.config.ts`
-(`BENCH_CPU=4` for the throttled pass, `BENCH_ONLY=a,b` to pick scenarios, `BENCH_RAW_DIR` for the CR2 folder) and join the
-runs with `BEFORE=baseline AFTER=after bun scripts/bench/report.ts <dir>`. `scripts/bench/tiling-probe.ts` is the tile probe.
+`BENCH_URL=http://localhost:N BENCH_LABEL=baseline-r1 BENCH_OUT=<dir> bunx playwright test -c scripts/bench/bench.config.ts viewer.bench`
+(`BENCH_CPU=4` for the throttled pass, `BENCH_ONLY=a,b` to pick scenarios, `BENCH_RAW_DIR` for the CR2 folder; for the phone
+`adb forward tcp:9222 localabstract:chrome_devtools_remote`, `adb reverse tcp:N tcp:N`, `BENCH_DEVICE=adb` and labels
+`pbaseline-rN` / `pafter-rN`) and join the runs with `BEFORE=baseline AFTER=after bun scripts/bench/report.ts <dir>`.
+`scripts/bench/tiling-probe.ts` is the tile probe.
 
 ## Findings worth knowing
 
-1. **RAW: much faster.** Stepping through RAW photos at a sorting pace: median time to show 304 ms to 51 ms (-83%), p95
-   650 to 115 ms (-82%); with the CPU slowed 4x, 4,097 to 336 ms (-92%). The cost: more embedded-preview extractions in the
-   background (each reads the file and cuts the JPEG out of it): the memory peak is +8% (forward) and +11% (jump) in two of the
-   three RAW scenarios and unchanged in the third; the end value is -3% and -13% in those two and +10% in the backward run.
-2. **24 MP JPEG: the same, except going back and jumping.** Backward flick -13% (p95 -12%), jump -11% (p95 -24%), flick at
-   4x CPU -20% (p95 -25%, long tasks 8 to 1). Forward flick at 1x +10% median (+4% p95) and the paced runs +5% and +11%
-   median, p95 +14% and +60%: small, inside what three repeats can show, but not an improvement; the paced-backward p95
-   (128 to 205 ms) is the one number I would look at again on a phone.
-3. **6 MP JPEG: fewer decodes.** 500 steps: 1,500 image decodes down to 1,001 (-33%) because a photo that stays in the
-   window is decoded once, and median time to show -12%.
+1. **RAW: much faster.** Stepping through RAW photos at a sorting pace, median time to show: desktop 304 to 50 ms (-83%), p95
+   650 to 88 ms; with the desktop CPU slowed 4x, 4,097 to 336 ms (-92%); on the phone 1,385 to 650 ms (-53%). The cost is more
+   embedded-preview extractions in the background (each reads the file and cuts the JPEG out of it): the desktop memory peak
+   is +2% to +9% in the RAW scenarios.
+2. **24 MP JPEG: faster on the phone, even on the desktop.** Phone, flicking forward -13% median (p95 -20%) with browser memory
+   -10% at the peak and -17% at the end; sorting pace forward -15% (p95 -20%); jump -35%. Desktop: jump -37% (p95 -32%),
+   backward -3%, forward +7% (inside the noise of three repeats).
+3. **6 MP JPEG: fewer decodes.** 500 steps (200 on the phone): image decodes down by a third (1,500 to 1,001; 600 to 401)
+   because a photo that stays in the window is decoded once. Median time to show -14% on the desktop and -26% on the phone.
 4. **A longer look-ahead hurts big photos.** The first version looked three ahead for every photo: 24 MP photos got slower
-   (forward flick median +25%, paced +78%, jump +57%). A decoded 24 MP photo is about 96 MB and Chrome keeps little decoded
+   (desktop forward flick +25%, paced +78%, jump +57%). A decoded 24 MP photo is about 96 MB and Chrome keeps little decoded
    image data, so extra decodes fight the one the user is waiting for. Photos of 12 MP and up now look one ahead, as before;
-   smaller photos and RAW previews use the full window. Likewise, making thumbnails for the filmstrip while stepping slowed the
-   viewer by up to 98%, so the filmstrip shares the viewer's URL (one decode for both) and only the grid makes thumbnails.
-5. **Thumbnails in the grid: no clear memory win.** Scrolling 12 pages of 24 MP photos: PSS at the end -3% and peak +12%,
-   and about 11 s of background decoding (120 thumbnails at about 100 ms: the browser decodes the whole photo to shrink it).
-   Run-to-run spread in this scenario was larger than the effect (an earlier run showed -22% at the end). They are kept
-   because the far-jump stand-in needs them, but they are the first thing to remove if the phone shows no gain.
-6. **Writes did not change.** Catalog write median 0.6 to 0.7 ms in both builds (999 writes in the 500-step scenario).
+   smaller photos and RAW previews use the full window. For the same reason the filmstrip shows the viewer's own URL (one
+   decode for both): making thumbnails for it while stepping slowed the viewer by up to 98%.
+5. **The phone found what the desktop could not.** Grid thumbnails looked neutral on the desktop and janked the phone (long
+   tasks 9 to 77); a RAW decode for a neighbour made the photo in view wait on a jump (+70%); previews released the moment
+   they left the window made going back over RAW photos 8x slower. All three were fixed after the first phone run
+   (thumbnails removed, a lane of its own for the photo in view, previews within 12 places kept). The grid on the phone is
+   now equal to before (long tasks 9 to 9, frames over 50 ms 14 to 12).
+6. **Writes did not change.** Catalog write median 0.6 to 0.7 ms in both builds.
+
+## Still worse, or not understood
+
+- **RAW stepping backward on the phone: +385% median** (156 to 758 ms). The benchmark first flies forward through 20 RAW
+  photos at 40 ms a photo; the old build decodes every one it flies past (wasted work, but a warm cache for the way back), the
+  new build skips them, and a RAW takes 0.3 to 1.3 s on the phone, longer than the 700 ms step. On the desktop (decode 60 ms)
+  it is equal (+1%). Photos you actually looked at are kept within 12 places, so this is the cost of going back over photos
+  you never saw.
+- **RAW jump: phone +42% (p95 +24%), desktop +13%.** The window preloads around every jump target, which competes with the
+  target's own decode on a slow phone.
+- **24 MP paced backward on the desktop: +20% median, p95 +51%** (98 to 118 ms, 128 to 193 ms); on the phone it is equal (+1%,
+  p95 -8%) and backward flicking on the phone is +9%.
+- **500 steps on the phone: long tasks 69 to 220**, although frames over 50 ms fell 17% and the median time to show -26%. Not
+  explained; the desktop shows no long tasks in that scenario.
 
 ## Results
 
 Each table: median of the repeats, change = (after - before) / before. For time, decodes, long tasks and memory, lower is
 better. A "-" means the metric was not measured or was zero in both.
 
-## CPU throttle 1x
+# Desktop
+
+## Desktop, CPU throttle 1x
 
 ### jpeg24-forward
 
@@ -82,22 +100,22 @@ Repeats: before 3, after 3. Median over repeats.
 
 | Metric | Before | After | Change | Note |
 |---|---:|---:|---:|---|
-| Time to show a photo, median (ms) | 106.1 | 116.4 | +10% | lower is better |
-| Time to show a photo, p95 (ms) | 133.7 | 139.1 | +4% |  |
-| Steps whose photo was never shown | 1 | 0 | -100% | the user moved on before it was ready |
+| Time to show a photo, median (ms) | 106.1 | 113.5 | +7% | lower is better |
+| Time to show a photo, p95 (ms) | 133.7 | 134.4 | +1% |  |
+| Steps whose photo was never shown | 1 | 1 | 0% | the user moved on before it was ready |
 | Image decodes (count) | 120 | 120 | 0% |  |
-| Image decode time, total (ms) | 3045.6 | 2923.4 | -4% |  |
-| Wasted decodes (photo never shown) | 5 | 2 | -60% |  |
-| Wasted decode time (ms) | 270.2 | 87.9 | -67% |  |
+| Image decode time, total (ms) | 3045.6 | 2855 | -6% |  |
+| Wasted decodes (photo never shown) | 5 | 5 | 0% |  |
+| Wasted decode time (ms) | 270.2 | 172.8 | -36% |  |
 | Frame time, p95 (ms) | 16.7 | 16.7 | 0% |  |
 | Object URLs created | 52 | 52 | 0% |  |
 | Object URLs revoked | 0 | 24 | - |  |
 | Object URLs, peak active | 52 | 28 | -46% |  |
-| Browser memory (PSS), peak (MB) | 981.1 | 983 | +0% | all browser processes |
-| Browser memory (PSS), average (MB) | 958.8 | 960.9 | +0% |  |
-| Browser memory (PSS), end (MB) | 977 | 982.5 | +1% |  |
-| JS heap, peak (MB) | 23.2 | 23.3 | +0% |  |
-| JS heap, end (MB) | 22.5 | 18.2 | -19% |  |
+| Browser memory (PSS), peak (MB) | 981.1 | 990 | +1% | all browser processes |
+| Browser memory (PSS), average (MB) | 958.8 | 970.7 | +1% |  |
+| Browser memory (PSS), end (MB) | 977 | 986.7 | +1% |  |
+| JS heap, peak (MB) | 23.2 | 23.1 | -0% |  |
+| JS heap, end (MB) | 22.5 | 18 | -20% |  |
 
 ### jpeg24-backward
 
@@ -105,23 +123,23 @@ Repeats: before 3, after 3. Median over repeats.
 
 | Metric | Before | After | Change | Note |
 |---|---:|---:|---:|---|
-| Time to show a photo, median (ms) | 120.3 | 105.1 | -13% | lower is better |
-| Time to show a photo, p95 (ms) | 187.9 | 166 | -12% |  |
-| Steps whose photo was never shown | 10 | 10 | 0% | the user moved on before it was ready |
+| Time to show a photo, median (ms) | 120.3 | 116.1 | -3% | lower is better |
+| Time to show a photo, p95 (ms) | 187.9 | 178.5 | -5% |  |
+| Steps whose photo was never shown | 10 | 7 | -30% | the user moved on before it was ready |
 | Image decodes (count) | 120 | 120 | 0% |  |
-| Image decode time, total (ms) | 10356.2 | 10175.3 | -2% |  |
-| Wasted decodes (photo never shown) | 31 | 32 | +3% |  |
-| Wasted decode time (ms) | 4089.4 | 3408.6 | -17% |  |
+| Image decode time, total (ms) | 10356.2 | 10812.7 | +4% |  |
+| Wasted decodes (photo never shown) | 31 | 23 | -26% |  |
+| Wasted decode time (ms) | 4089.4 | 2082.3 | -49% |  |
 | Frame time, p95 (ms) | 16.7 | 16.7 | 0% |  |
-| Frames over 50 ms | 2 | 0 | -100% |  |
+| Frames over 50 ms | 2 | 1 | -50% |  |
 | Object URLs created | 72 | 107 | +49% |  |
 | Object URLs revoked | 0 | 79 | - |  |
 | Object URLs, peak active | 72 | 28 | -61% |  |
-| Browser memory (PSS), peak (MB) | 1108.7 | 1122.5 | +1% | all browser processes |
-| Browser memory (PSS), average (MB) | 1044 | 1043.2 | -0% |  |
-| Browser memory (PSS), end (MB) | 1107.1 | 1118 | +1% |  |
-| JS heap, peak (MB) | 37.4 | 36.6 | -2% |  |
-| JS heap, end (MB) | 21.9 | 12.9 | -41% |  |
+| Browser memory (PSS), peak (MB) | 1108.7 | 1118.1 | +1% | all browser processes |
+| Browser memory (PSS), average (MB) | 1044 | 1050.7 | +1% |  |
+| Browser memory (PSS), end (MB) | 1107.1 | 1112.4 | +0% |  |
+| JS heap, peak (MB) | 37.4 | 36.1 | -3% |  |
+| JS heap, end (MB) | 21.9 | 22 | +0% |  |
 
 ### raw-forward
 
@@ -129,22 +147,22 @@ Repeats: before 3, after 3. Median over repeats.
 
 | Metric | Before | After | Change | Note |
 |---|---:|---:|---:|---|
-| Time to show a photo, median (ms) | 304 | 51.4 | -83% | lower is better |
-| Time to show a photo, p95 (ms) | 650 | 114.9 | -82% |  |
+| Time to show a photo, median (ms) | 304 | 50.4 | -83% | lower is better |
+| Time to show a photo, p95 (ms) | 650 | 87.8 | -86% |  |
 | Image decodes (count) | 30 | 30 | 0% |  |
-| Image decode time, total (ms) | 463.6 | 470 | +1% |  |
+| Image decode time, total (ms) | 463.6 | 506.4 | +9% |  |
 | RAW embedded-preview decodes (count) | 180 | 189 | +5% | createImageBitmap calls |
-| RAW embedded-preview decode, median (ms) | 63.7 | 64.8 | +2% |  |
-| RAW embedded-preview decode, total (ms) | 12757 | 14363.9 | +13% |  |
-| Long tasks (count) | 14 | 11 | -21% | main thread blocked > 50 ms |
-| Long task time, total (ms) | 724 | 588 | -19% |  |
+| RAW embedded-preview decode, median (ms) | 63.7 | 61.3 | -4% |  |
+| RAW embedded-preview decode, total (ms) | 12757 | 13502.7 | +6% |  |
+| Long tasks (count) | 14 | 9 | -36% | main thread blocked > 50 ms |
+| Long task time, total (ms) | 724 | 466 | -36% |  |
 | Frame time, p95 (ms) | 33.3 | 33.3 | 0% |  |
-| Frames over 50 ms | 10 | 13 | +30% |  |
-| Browser memory (PSS), peak (MB) | 1132.6 | 1226.9 | +8% | all browser processes |
-| Browser memory (PSS), average (MB) | 900.3 | 945.4 | +5% |  |
-| Browser memory (PSS), end (MB) | 960.7 | 932.2 | -3% |  |
-| JS heap, peak (MB) | 42.2 | 49.3 | +17% |  |
-| JS heap, end (MB) | 14.8 | 17.9 | +21% |  |
+| Frames over 50 ms | 10 | 11 | +10% |  |
+| Browser memory (PSS), peak (MB) | 1132.6 | 1158.2 | +2% | all browser processes |
+| Browser memory (PSS), average (MB) | 900.3 | 908 | +1% |  |
+| Browser memory (PSS), end (MB) | 960.7 | 968.2 | +1% |  |
+| JS heap, peak (MB) | 42.2 | 51.3 | +22% |  |
+| JS heap, end (MB) | 14.8 | 36.4 | +146% |  |
 
 ### raw-backward
 
@@ -152,22 +170,22 @@ Repeats: before 3, after 3. Median over repeats.
 
 | Metric | Before | After | Change | Note |
 |---|---:|---:|---:|---|
-| Time to show a photo, median (ms) | 45.9 | 45.3 | -1% | lower is better |
-| Time to show a photo, p95 (ms) | 56.5 | 63.5 | +12% |  |
+| Time to show a photo, median (ms) | 45.9 | 46.5 | +1% | lower is better |
+| Time to show a photo, p95 (ms) | 56.5 | 61 | +8% |  |
 | Image decodes (count) | 30 | 30 | 0% |  |
-| Image decode time, total (ms) | 425.8 | 460.8 | +8% |  |
-| RAW embedded-preview decodes (count) | 29 | 111 | +283% | createImageBitmap calls |
-| RAW embedded-preview decode, median (ms) | 85.2 | 42.6 | -50% |  |
-| RAW embedded-preview decode, total (ms) | 2176 | 6031.2 | +177% |  |
-| Long tasks (count) | 1 | 5 | +400% | main thread blocked > 50 ms |
-| Long task time, total (ms) | 50 | 259 | +418% |  |
+| Image decode time, total (ms) | 425.8 | 453.7 | +7% |  |
+| RAW embedded-preview decodes (count) | 29 | 108 | +272% | createImageBitmap calls |
+| RAW embedded-preview decode, median (ms) | 85.2 | 40.1 | -53% |  |
+| RAW embedded-preview decode, total (ms) | 2176 | 5492.3 | +152% |  |
+| Long tasks (count) | 1 | 3 | +200% | main thread blocked > 50 ms |
+| Long task time, total (ms) | 50 | 155 | +210% |  |
 | Frame time, p95 (ms) | 16.7 | 16.7 | 0% |  |
-| Frames over 50 ms | 4 | 3 | -25% |  |
-| Browser memory (PSS), peak (MB) | 1168.9 | 1166.5 | -0% | all browser processes |
-| Browser memory (PSS), average (MB) | 955.8 | 963 | +1% |  |
-| Browser memory (PSS), end (MB) | 1040.5 | 1141.2 | +10% |  |
-| JS heap, peak (MB) | 59.8 | 49.1 | -18% |  |
-| JS heap, end (MB) | 27.1 | 37.9 | +40% |  |
+| Frames over 50 ms | 4 | 4 | 0% |  |
+| Browser memory (PSS), peak (MB) | 1168.9 | 1241.3 | +6% | all browser processes |
+| Browser memory (PSS), average (MB) | 955.8 | 987.8 | +3% |  |
+| Browser memory (PSS), end (MB) | 1040.5 | 1090.3 | +5% |  |
+| JS heap, peak (MB) | 59.8 | 52.8 | -12% |  |
+| JS heap, end (MB) | 27.1 | 23.5 | -13% |  |
 
 ### jpeg24-jump
 
@@ -175,21 +193,21 @@ Repeats: before 3, after 3. Median over repeats.
 
 | Metric | Before | After | Change | Note |
 |---|---:|---:|---:|---|
-| Time to show a photo, median (ms) | 143.8 | 127.9 | -11% | lower is better |
-| Time to show a photo, p95 (ms) | 211.1 | 159.8 | -24% |  |
+| Time to show a photo, median (ms) | 143.8 | 90.5 | -37% | lower is better |
+| Time to show a photo, p95 (ms) | 211.1 | 143.3 | -32% |  |
 | Image decodes (count) | 9 | 9 | 0% |  |
-| Image decode time, total (ms) | 853 | 777.3 | -9% |  |
+| Image decode time, total (ms) | 853 | 646.1 | -24% |  |
 | Wasted decodes (photo never shown) | 6 | 6 | 0% |  |
-| Wasted decode time (ms) | 592 | 542.4 | -8% |  |
+| Wasted decode time (ms) | 592 | 454.6 | -23% |  |
 | Frame time, p95 (ms) | 16.7 | 16.7 | 0% |  |
-| Object URLs created | 49 | 49 | 0% |  |
+| Object URLs created | 49 | 48 | -2% |  |
 | Object URLs revoked | 0 | 26 | - |  |
 | Object URLs, peak active | 49 | 48 | -2% |  |
-| Browser memory (PSS), peak (MB) | 986.5 | 985.2 | -0% | all browser processes |
-| Browser memory (PSS), average (MB) | 944 | 945.1 | +0% |  |
-| Browser memory (PSS), end (MB) | 979.8 | 985.2 | +1% |  |
-| JS heap, peak (MB) | 17.3 | 16.6 | -4% |  |
-| JS heap, end (MB) | 11.1 | 14 | +26% |  |
+| Browser memory (PSS), peak (MB) | 986.5 | 986.5 | 0% | all browser processes |
+| Browser memory (PSS), average (MB) | 944 | 944.9 | +0% |  |
+| Browser memory (PSS), end (MB) | 979.8 | 982.5 | +0% |  |
+| JS heap, peak (MB) | 17.3 | 15.6 | -10% |  |
+| JS heap, end (MB) | 11.1 | 14.2 | +28% |  |
 
 ### raw-jump
 
@@ -197,22 +215,22 @@ Repeats: before 3, after 3. Median over repeats.
 
 | Metric | Before | After | Change | Note |
 |---|---:|---:|---:|---|
-| Time to show a photo, median (ms) | 607.4 | 566.9 | -7% | lower is better |
-| Time to show a photo, p95 (ms) | 664.1 | 667.5 | +1% |  |
+| Time to show a photo, median (ms) | 607.4 | 687.2 | +13% | lower is better |
+| Time to show a photo, p95 (ms) | 664.1 | 775.9 | +17% |  |
 | Image decodes (count) | 3 | 3 | 0% |  |
-| Image decode time, total (ms) | 44.9 | 53.7 | +20% |  |
+| Image decode time, total (ms) | 44.9 | 48.6 | +8% |  |
 | RAW embedded-preview decodes (count) | 99 | 144 | +45% | createImageBitmap calls |
-| RAW embedded-preview decode, median (ms) | 87.3 | 86.6 | -1% |  |
-| RAW embedded-preview decode, total (ms) | 7907.9 | 12768 | +61% |  |
-| Long tasks (count) | 6 | 9 | +50% | main thread blocked > 50 ms |
-| Long task time, total (ms) | 312 | 464 | +49% |  |
+| RAW embedded-preview decode, median (ms) | 87.3 | 90.9 | +4% |  |
+| RAW embedded-preview decode, total (ms) | 7907.9 | 13578 | +72% |  |
+| Long tasks (count) | 6 | 6 | 0% | main thread blocked > 50 ms |
+| Long task time, total (ms) | 312 | 330 | +6% |  |
 | Frame time, p95 (ms) | 33.3 | 50 | +50% |  |
-| Frames over 50 ms | 8 | 12 | +50% |  |
-| Browser memory (PSS), peak (MB) | 1049.7 | 1169.3 | +11% | all browser processes |
-| Browser memory (PSS), average (MB) | 764.3 | 834.3 | +9% |  |
-| Browser memory (PSS), end (MB) | 728.2 | 637.1 | -13% |  |
-| JS heap, peak (MB) | 47.8 | 27.8 | -42% |  |
-| JS heap, end (MB) | 15.1 | 25.5 | +69% |  |
+| Frames over 50 ms | 8 | 14 | +75% |  |
+| Browser memory (PSS), peak (MB) | 1049.7 | 1147.3 | +9% | all browser processes |
+| Browser memory (PSS), average (MB) | 764.3 | 837.4 | +10% |  |
+| Browser memory (PSS), end (MB) | 728.2 | 827.4 | +14% |  |
+| JS heap, peak (MB) | 47.8 | 36.6 | -23% |  |
+| JS heap, end (MB) | 15.1 | 32 | +112% |  |
 
 ### jpeg24-zoom
 
@@ -223,10 +241,10 @@ Repeats: before 3, after 3. Median over repeats.
 | Frame time, p95 (ms) | 16.7 | 16.7 | 0% |  |
 | Object URLs created | 13 | 13 | 0% |  |
 | Object URLs, peak active | 13 | 13 | 0% |  |
-| Browser memory (PSS), peak (MB) | 883.7 | 934.2 | +6% | all browser processes |
-| Browser memory (PSS), average (MB) | 879.1 | 882 | +0% |  |
-| Browser memory (PSS), end (MB) | 880.2 | 881 | +0% |  |
-| JS heap, peak (MB) | 15.9 | 16.1 | +1% |  |
+| Browser memory (PSS), peak (MB) | 883.7 | 936 | +6% | all browser processes |
+| Browser memory (PSS), average (MB) | 879.1 | 878.7 | -0% |  |
+| Browser memory (PSS), end (MB) | 880.2 | 875.1 | -1% |  |
+| JS heap, peak (MB) | 15.9 | 16.3 | +3% |  |
 | JS heap, end (MB) | 13.6 | 14.1 | +4% |  |
 
 ### jpeg6-steps500
@@ -235,35 +253,35 @@ Repeats: before 3, after 3. Median over repeats.
 
 | Metric | Before | After | Change | Note |
 |---|---:|---:|---:|---|
-| Time to show a photo, median (ms) | 51.1 | 45 | -12% | lower is better |
-| Time to show a photo, p95 (ms) | 68.5 | 74 | +8% |  |
+| Time to show a photo, median (ms) | 51.1 | 44.1 | -14% | lower is better |
+| Time to show a photo, p95 (ms) | 68.5 | 72.8 | +6% |  |
 | Image decodes (count) | 1500 | 1001 | -33% |  |
-| Image decode time, total (ms) | 13428.3 | 13394.9 | -0% |  |
+| Image decode time, total (ms) | 13428.3 | 13226.5 | -2% |  |
 | Wasted decodes (photo never shown) | 2 | 4 | +100% |  |
-| Wasted decode time (ms) | 10.5 | 24.2 | +130% |  |
+| Wasted decode time (ms) | 10.5 | 44.5 | +324% |  |
 | Frame time, p95 (ms) | 16.7 | 16.7 | 0% |  |
 | Object URLs created | 512 | 512 | 0% |  |
 | Object URLs revoked | 112 | 484 | +332% |  |
 | Object URLs, peak active | 401 | 28 | -93% |  |
-| Browser memory (PSS), peak (MB) | 1256.3 | 1264.1 | +1% | all browser processes |
-| Browser memory (PSS), average (MB) | 1158.2 | 1169.3 | +1% |  |
-| Browser memory (PSS), end (MB) | 1252.7 | 1255.2 | +0% |  |
-| JS heap, peak (MB) | 40.8 | 39.2 | -4% |  |
-| JS heap, end (MB) | 20.2 | 22.9 | +13% |  |
+| Browser memory (PSS), peak (MB) | 1256.3 | 1256.3 | 0% | all browser processes |
+| Browser memory (PSS), average (MB) | 1158.2 | 1155.8 | -0% |  |
+| Browser memory (PSS), end (MB) | 1252.7 | 1237.5 | -1% |  |
+| JS heap, peak (MB) | 40.8 | 39.3 | -4% |  |
+| JS heap, end (MB) | 20.2 | 22.8 | +13% |  |
 | Catalog/DB writes (count) | 999 | 999 | 0% | file close() calls |
 | Catalog/DB write time, median (ms) | 0.7 | 0.6 | -14% |  |
-| Catalog/DB write time, total (ms) | 883.8 | 865.2 | -2% |  |
+| Catalog/DB write time, total (ms) | 883.8 | 779.6 | -12% |  |
 
-Memory over 500 rate-and-advance steps (max in a 20-step window):
+Memory over the rate-and-advance steps (max in a window around each point):
 
 | Step | PSS before (MB) | PSS after (MB) | Heap before (MB) | Heap after (MB) | Active URLs before | Active URLs after |
 |---:|---:|---:|---:|---:|---:|---:|
-| 0 | 1003.3 | 1007.2 | 21.2 | 18.6 | 30 | 28 |
-| 100 | 1100.1 | 1113.8 | 38.3 | 36.9 | 130 | 28 |
-| 200 | 1162.8 | 1169.5 | 35.2 | 36.7 | 230 | 28 |
-| 300 | 1220.5 | 1236.7 | 37.1 | 38 | 330 | 28 |
-| 400 | 1252.7 | 1255.8 | 38.5 | 38.9 | 400 | 28 |
-| 500 | 1252.9 | 1262.3 | 32.6 | 33.2 | 400 | 28 |
+| 0 | 1003.3 | 1000.4 | 21.2 | 21.5 | 30 | 28 |
+| 100 | 1100.1 | 1092.2 | 38.3 | 35 | 130 | 28 |
+| 200 | 1162.8 | 1151.7 | 35.2 | 36.3 | 230 | 28 |
+| 300 | 1220.5 | 1219.7 | 37.1 | 37.4 | 330 | 28 |
+| 400 | 1252.7 | 1249.2 | 38.5 | 38.4 | 400 | 28 |
+| 500 | 1252.9 | 1248.1 | 32.6 | 32.8 | 400 | 28 |
 
 ### jpeg24-paced
 
@@ -271,21 +289,21 @@ Repeats: before 3, after 3. Median over repeats.
 
 | Metric | Before | After | Change | Note |
 |---|---:|---:|---:|---|
-| Time to show a photo, median (ms) | 115.1 | 120.8 | +5% | lower is better |
-| Time to show a photo, p95 (ms) | 142.3 | 162.6 | +14% |  |
+| Time to show a photo, median (ms) | 115.1 | 121.5 | +6% | lower is better |
+| Time to show a photo, p95 (ms) | 142.3 | 136.2 | -4% |  |
 | Image decodes (count) | 90 | 90 | 0% |  |
-| Image decode time, total (ms) | 2707.4 | 2590.3 | -4% |  |
+| Image decode time, total (ms) | 2707.4 | 2795.4 | +3% |  |
 | Wasted decodes (photo never shown) | 2 | 2 | 0% |  |
-| Wasted decode time (ms) | 13.1 | 15.2 | +16% |  |
+| Wasted decode time (ms) | 13.1 | 6.3 | -52% |  |
 | Frame time, p95 (ms) | 16.7 | 16.7 | 0% |  |
 | Object URLs created | 42 | 42 | 0% |  |
 | Object URLs revoked | 0 | 14 | - |  |
 | Object URLs, peak active | 42 | 28 | -33% |  |
-| Browser memory (PSS), peak (MB) | 998.9 | 1003 | +0% | all browser processes |
-| Browser memory (PSS), average (MB) | 956.7 | 963.1 | +1% |  |
-| Browser memory (PSS), end (MB) | 998.9 | 997.3 | -0% |  |
-| JS heap, peak (MB) | 23.8 | 24.3 | +2% |  |
-| JS heap, end (MB) | 20.4 | 18.7 | -8% |  |
+| Browser memory (PSS), peak (MB) | 998.9 | 1001.6 | +0% | all browser processes |
+| Browser memory (PSS), average (MB) | 956.7 | 968 | +1% |  |
+| Browser memory (PSS), end (MB) | 998.9 | 999.3 | +0% |  |
+| JS heap, peak (MB) | 23.8 | 23.4 | -2% |  |
+| JS heap, end (MB) | 20.4 | 15.3 | -25% |  |
 
 ### jpeg24-paced-back
 
@@ -293,22 +311,22 @@ Repeats: before 3, after 3. Median over repeats.
 
 | Metric | Before | After | Change | Note |
 |---|---:|---:|---:|---|
-| Time to show a photo, median (ms) | 97.7 | 108.9 | +11% | lower is better |
-| Time to show a photo, p95 (ms) | 127.6 | 204.6 | +60% |  |
+| Time to show a photo, median (ms) | 97.7 | 117.5 | +20% | lower is better |
+| Time to show a photo, p95 (ms) | 127.6 | 193.3 | +51% |  |
 | Image decodes (count) | 90 | 90 | 0% |  |
-| Image decode time, total (ms) | 3161 | 6093 | +93% |  |
+| Image decode time, total (ms) | 3161 | 3821 | +21% |  |
 | Wasted decodes (photo never shown) | 2 | 2 | 0% |  |
-| Wasted decode time (ms) | 17.7 | 26.7 | +51% |  |
+| Wasted decode time (ms) | 17.7 | 25.9 | +46% |  |
 | Frame time, p95 (ms) | 16.7 | 16.7 | 0% |  |
 | Frames over 50 ms | 1 | 0 | -100% |  |
 | Object URLs created | 62 | 87 | +40% |  |
 | Object URLs revoked | 0 | 59 | - |  |
 | Object URLs, peak active | 62 | 28 | -55% |  |
-| Browser memory (PSS), peak (MB) | 1063 | 1065.2 | +0% | all browser processes |
-| Browser memory (PSS), average (MB) | 1025.8 | 1031.7 | +1% |  |
-| Browser memory (PSS), end (MB) | 1055.4 | 1065.2 | +1% |  |
-| JS heap, peak (MB) | 35.7 | 36.9 | +3% |  |
-| JS heap, end (MB) | 13.5 | 11.2 | -17% |  |
+| Browser memory (PSS), peak (MB) | 1063 | 1060.6 | -0% | all browser processes |
+| Browser memory (PSS), average (MB) | 1025.8 | 1030.1 | +0% |  |
+| Browser memory (PSS), end (MB) | 1055.4 | 1059.7 | +0% |  |
+| JS heap, peak (MB) | 35.7 | 36 | +1% |  |
+| JS heap, end (MB) | 13.5 | 23.7 | +76% |  |
 
 ### jpeg24-grid
 
@@ -317,21 +335,18 @@ Repeats: before 3, after 3. Median over repeats.
 | Metric | Before | After | Change | Note |
 |---|---:|---:|---:|---|
 | Images loaded in the grid, after the last page | 40 | 40 | 0% |  |
-| RAW embedded-preview decodes (count) | 0 | 120 | - | createImageBitmap calls |
-| RAW embedded-preview decode, median (ms) | - | 111.2 | - |  |
-| RAW embedded-preview decode, total (ms) | 0 | 13198.1 | - |  |
-| Long tasks (count) | 1 | 0 | -100% | main thread blocked > 50 ms |
-| Long task time, total (ms) | 50 | 0 | -100% |  |
+| Long tasks (count) | 1 | 1 | 0% | main thread blocked > 50 ms |
+| Long task time, total (ms) | 50 | 52 | +4% |  |
 | Frame time, p95 (ms) | 16.7 | 16.7 | 0% |  |
-| Object URLs created | 130 | 133 | +2% |  |
-| Object URLs, peak active | 130 | 133 | +2% |  |
-| Browser memory (PSS), peak (MB) | 1040.2 | 1160.7 | +12% | all browser processes |
-| Browser memory (PSS), average (MB) | 992.7 | 1017.1 | +2% |  |
-| Browser memory (PSS), end (MB) | 1007.4 | 976.5 | -3% |  |
-| JS heap, peak (MB) | 19.9 | 22 | +11% |  |
-| JS heap, end (MB) | 19.9 | 14.3 | -28% |  |
+| Object URLs created | 130 | 130 | 0% |  |
+| Object URLs, peak active | 130 | 130 | 0% |  |
+| Browser memory (PSS), peak (MB) | 1040.2 | 1038.8 | -0% | all browser processes |
+| Browser memory (PSS), average (MB) | 992.7 | 992.5 | -0% |  |
+| Browser memory (PSS), end (MB) | 1007.4 | 994.3 | -1% |  |
+| JS heap, peak (MB) | 19.9 | 24 | +21% |  |
+| JS heap, end (MB) | 19.9 | 24 | +21% |  |
 
-## CPU throttle 4x
+## Desktop, CPU throttle 4x
 
 ### jpeg24-forward
 
@@ -339,25 +354,25 @@ Repeats: before 1, after 1. Median over repeats.
 
 | Metric | Before | After | Change | Note |
 |---|---:|---:|---:|---|
-| Time to show a photo, median (ms) | 215.3 | 171.6 | -20% | lower is better |
-| Time to show a photo, p95 (ms) | 244.7 | 183.2 | -25% |  |
-| Steps whose photo was never shown | 4 | 1 | -75% | the user moved on before it was ready |
+| Time to show a photo, median (ms) | 215.3 | 167.6 | -22% | lower is better |
+| Time to show a photo, p95 (ms) | 244.7 | 222.6 | -9% |  |
+| Steps whose photo was never shown | 4 | 0 | -100% | the user moved on before it was ready |
 | Image decodes (count) | 120 | 120 | 0% |  |
-| Image decode time, total (ms) | 8143.3 | 6646.8 | -18% |  |
-| Wasted decodes (photo never shown) | 14 | 4 | -71% |  |
-| Wasted decode time (ms) | 1209.8 | 308.7 | -74% |  |
-| Long tasks (count) | 8 | 1 | -88% | main thread blocked > 50 ms |
-| Long task time, total (ms) | 469 | 57 | -88% |  |
-| Frame time, p95 (ms) | 66.7 | 50 | -25% |  |
-| Frames over 50 ms | 30 | 3 | -90% |  |
+| Image decode time, total (ms) | 8143.3 | 6392.1 | -22% |  |
+| Wasted decodes (photo never shown) | 14 | 2 | -86% |  |
+| Wasted decode time (ms) | 1209.8 | 49.7 | -96% |  |
+| Long tasks (count) | 8 | 2 | -75% | main thread blocked > 50 ms |
+| Long task time, total (ms) | 469 | 104 | -78% |  |
+| Frame time, p95 (ms) | 66.7 | 33.3 | -50% |  |
+| Frames over 50 ms | 30 | 4 | -87% |  |
 | Object URLs created | 52 | 52 | 0% |  |
 | Object URLs revoked | 0 | 24 | - |  |
 | Object URLs, peak active | 52 | 28 | -46% |  |
-| Browser memory (PSS), peak (MB) | 976 | 984.2 | +1% | all browser processes |
-| Browser memory (PSS), average (MB) | 959.8 | 965.8 | +1% |  |
-| Browser memory (PSS), end (MB) | 976 | 984.2 | +1% |  |
-| JS heap, peak (MB) | 23.8 | 26.3 | +11% |  |
-| JS heap, end (MB) | 18.3 | 14.8 | -19% |  |
+| Browser memory (PSS), peak (MB) | 976 | 981.7 | +1% | all browser processes |
+| Browser memory (PSS), average (MB) | 959.8 | 962.9 | +0% |  |
+| Browser memory (PSS), end (MB) | 976 | 981.7 | +1% |  |
+| JS heap, peak (MB) | 23.8 | 26.2 | +10% |  |
+| JS heap, end (MB) | 18.3 | 18 | -2% |  |
 
 ### jpeg24-backward
 
@@ -365,25 +380,23 @@ Repeats: before 1, after 1. Median over repeats.
 
 | Metric | Before | After | Change | Note |
 |---|---:|---:|---:|---|
-| Time to show a photo, median (ms) | 158.8 | 178.7 | +13% | lower is better |
-| Time to show a photo, p95 (ms) | 254.7 | 238.9 | -6% |  |
-| Steps whose photo was never shown | 18 | 12 | -33% | the user moved on before it was ready |
+| Time to show a photo, median (ms) | 158.8 | 119.3 | -25% | lower is better |
+| Time to show a photo, p95 (ms) | 254.7 | 223 | -12% |  |
+| Steps whose photo was never shown | 18 | 21 | +17% | the user moved on before it was ready |
 | Image decodes (count) | 120 | 120 | 0% |  |
-| Image decode time, total (ms) | 11366.5 | 11350.6 | -0% |  |
-| Wasted decodes (photo never shown) | 55 | 37 | -33% |  |
-| Wasted decode time (ms) | 7037.9 | 4389 | -38% |  |
-| Long tasks (count) | 0 | 2 | - | main thread blocked > 50 ms |
-| Long task time, total (ms) | 0 | 138 | - |  |
+| Image decode time, total (ms) | 11366.5 | 11192.9 | -2% |  |
+| Wasted decodes (photo never shown) | 55 | 64 | +16% |  |
+| Wasted decode time (ms) | 7037.9 | 6841.3 | -3% |  |
 | Frame time, p95 (ms) | 50 | 50 | 0% |  |
-| Frames over 50 ms | 6 | 9 | +50% |  |
+| Frames over 50 ms | 6 | 6 | 0% |  |
 | Object URLs created | 72 | 107 | +49% |  |
 | Object URLs revoked | 0 | 79 | - |  |
 | Object URLs, peak active | 72 | 28 | -61% |  |
-| Browser memory (PSS), peak (MB) | 1102.2 | 1089 | -1% | all browser processes |
-| Browser memory (PSS), average (MB) | 1053.1 | 1049.6 | -0% |  |
-| Browser memory (PSS), end (MB) | 1081.8 | 1089 | +1% |  |
-| JS heap, peak (MB) | 38.5 | 38 | -1% |  |
-| JS heap, end (MB) | 22.9 | 15.8 | -31% |  |
+| Browser memory (PSS), peak (MB) | 1102.2 | 1148.3 | +4% | all browser processes |
+| Browser memory (PSS), average (MB) | 1053.1 | 1060 | +1% |  |
+| Browser memory (PSS), end (MB) | 1081.8 | 1120 | +4% |  |
+| JS heap, peak (MB) | 38.5 | 37.6 | -2% |  |
+| JS heap, end (MB) | 22.9 | 10.8 | -53% |  |
 
 ### raw-forward
 
@@ -391,23 +404,23 @@ Repeats: before 1, after 1. Median over repeats.
 
 | Metric | Before | After | Change | Note |
 |---|---:|---:|---:|---|
-| Time to show a photo, median (ms) | 4096.9 | 335.8 | -92% | lower is better |
-| Time to show a photo, p95 (ms) | 4096.9 | 1135.3 | -72% |  |
-| Steps whose photo was never shown | 29 | 25 | -14% | the user moved on before it was ready |
-| Image decodes (count) | 1 | 5 | +400% |  |
-| Image decode time, total (ms) | 71.3 | 355.7 | +399% |  |
-| RAW embedded-preview decodes (count) | 164 | 150 | -9% | createImageBitmap calls |
-| RAW embedded-preview decode, median (ms) | 676.5 | 232.5 | -66% |  |
-| RAW embedded-preview decode, total (ms) | 131255.9 | 50529.4 | -62% |  |
-| Long tasks (count) | 103 | 79 | -23% | main thread blocked > 50 ms |
-| Long task time, total (ms) | 16724 | 12968 | -22% |  |
+| Time to show a photo, median (ms) | 4096.9 | 493.5 | -88% | lower is better |
+| Time to show a photo, p95 (ms) | 4096.9 | 2185.9 | -47% |  |
+| Steps whose photo was never shown | 29 | 24 | -17% | the user moved on before it was ready |
+| Image decodes (count) | 1 | 6 | +500% |  |
+| Image decode time, total (ms) | 71.3 | 642.9 | +802% |  |
+| RAW embedded-preview decodes (count) | 164 | 165 | +1% | createImageBitmap calls |
+| RAW embedded-preview decode, median (ms) | 676.5 | 350.1 | -48% |  |
+| RAW embedded-preview decode, total (ms) | 131255.9 | 69874.5 | -47% |  |
+| Long tasks (count) | 103 | 93 | -10% | main thread blocked > 50 ms |
+| Long task time, total (ms) | 16724 | 14205 | -15% |  |
 | Frame time, p95 (ms) | 250 | 216.7 | -13% |  |
-| Frames over 50 ms | 156 | 112 | -28% |  |
-| Browser memory (PSS), peak (MB) | 1080 | 1016.2 | -6% | all browser processes |
-| Browser memory (PSS), average (MB) | 838.3 | 803.4 | -4% |  |
-| Browser memory (PSS), end (MB) | 768.2 | 672 | -13% |  |
-| JS heap, peak (MB) | 24.3 | 24 | -1% |  |
-| JS heap, end (MB) | 14.4 | 21.1 | +47% |  |
+| Frames over 50 ms | 156 | 129 | -17% |  |
+| Browser memory (PSS), peak (MB) | 1080 | 1158.9 | +7% | all browser processes |
+| Browser memory (PSS), average (MB) | 838.3 | 822.7 | -2% |  |
+| Browser memory (PSS), end (MB) | 768.2 | 688.4 | -10% |  |
+| JS heap, peak (MB) | 24.3 | 26.4 | +9% |  |
+| JS heap, end (MB) | 14.4 | 20.6 | +43% |  |
 
 ### jpeg24-jump
 
@@ -415,24 +428,24 @@ Repeats: before 1, after 1. Median over repeats.
 
 | Metric | Before | After | Change | Note |
 |---|---:|---:|---:|---|
-| Time to show a photo, median (ms) | 191.8 | 192.1 | +0% | lower is better |
-| Time to show a photo, p95 (ms) | 194.4 | 228.1 | +17% |  |
+| Time to show a photo, median (ms) | 191.8 | 157.4 | -18% | lower is better |
+| Time to show a photo, p95 (ms) | 194.4 | 194.4 | 0% |  |
 | Image decodes (count) | 9 | 9 | 0% |  |
-| Image decode time, total (ms) | 658.2 | 738.2 | +12% |  |
+| Image decode time, total (ms) | 658.2 | 548.4 | -17% |  |
 | Wasted decodes (photo never shown) | 6 | 6 | 0% |  |
-| Wasted decode time (ms) | 452.1 | 516.7 | +14% |  |
+| Wasted decode time (ms) | 452.1 | 427.3 | -5% |  |
 | Long tasks (count) | 4 | 4 | 0% | main thread blocked > 50 ms |
-| Long task time, total (ms) | 253 | 306 | +21% |  |
+| Long task time, total (ms) | 253 | 297 | +17% |  |
 | Frame time, p95 (ms) | 16.7 | 16.7 | 0% |  |
 | Frames over 50 ms | 6 | 6 | 0% |  |
-| Object URLs created | 49 | 49 | 0% |  |
+| Object URLs created | 49 | 48 | -2% |  |
 | Object URLs revoked | 0 | 26 | - |  |
 | Object URLs, peak active | 49 | 48 | -2% |  |
-| Browser memory (PSS), peak (MB) | 982 | 992.5 | +1% | all browser processes |
-| Browser memory (PSS), average (MB) | 949.8 | 960.2 | +1% |  |
-| Browser memory (PSS), end (MB) | 965.9 | 977 | +1% |  |
-| JS heap, peak (MB) | 17.4 | 16.5 | -5% |  |
-| JS heap, end (MB) | 13.6 | 13.9 | +2% |  |
+| Browser memory (PSS), peak (MB) | 982 | 974.7 | -1% | all browser processes |
+| Browser memory (PSS), average (MB) | 949.8 | 946.3 | -0% |  |
+| Browser memory (PSS), end (MB) | 965.9 | 970.5 | +0% |  |
+| JS heap, peak (MB) | 17.4 | 17.4 | 0% |  |
+| JS heap, end (MB) | 13.6 | 11.3 | -17% |  |
 
 ### jpeg24-paced
 
@@ -440,24 +453,24 @@ Repeats: before 1, after 1. Median over repeats.
 
 | Metric | Before | After | Change | Note |
 |---|---:|---:|---:|---|
-| Time to show a photo, median (ms) | 168 | 170.9 | +2% | lower is better |
-| Time to show a photo, p95 (ms) | 227 | 216.1 | -5% |  |
+| Time to show a photo, median (ms) | 168 | 166.1 | -1% | lower is better |
+| Time to show a photo, p95 (ms) | 227 | 220.1 | -3% |  |
 | Image decodes (count) | 90 | 90 | 0% |  |
-| Image decode time, total (ms) | 4948.9 | 5060.9 | +2% |  |
+| Image decode time, total (ms) | 4948.9 | 4876.8 | -1% |  |
 | Wasted decodes (photo never shown) | 2 | 2 | 0% |  |
-| Wasted decode time (ms) | 50.8 | 133.3 | +162% |  |
-| Long tasks (count) | 2 | 0 | -100% | main thread blocked > 50 ms |
-| Long task time, total (ms) | 172 | 0 | -100% |  |
+| Wasted decode time (ms) | 50.8 | 121.1 | +138% |  |
+| Long tasks (count) | 2 | 1 | -50% | main thread blocked > 50 ms |
+| Long task time, total (ms) | 172 | 54 | -69% |  |
 | Frame time, p95 (ms) | 16.7 | 16.7 | 0% |  |
-| Frames over 50 ms | 4 | 5 | +25% |  |
+| Frames over 50 ms | 4 | 1 | -75% |  |
 | Object URLs created | 42 | 42 | 0% |  |
 | Object URLs revoked | 0 | 14 | - |  |
 | Object URLs, peak active | 42 | 28 | -33% |  |
-| Browser memory (PSS), peak (MB) | 985.5 | 1004.2 | +2% | all browser processes |
-| Browser memory (PSS), average (MB) | 958 | 973.5 | +2% |  |
-| Browser memory (PSS), end (MB) | 982.6 | 1003.1 | +2% |  |
-| JS heap, peak (MB) | 23.8 | 24.1 | +1% |  |
-| JS heap, end (MB) | 12.8 | 15.3 | +20% |  |
+| Browser memory (PSS), peak (MB) | 985.5 | 979 | -1% | all browser processes |
+| Browser memory (PSS), average (MB) | 958 | 958.5 | +0% |  |
+| Browser memory (PSS), end (MB) | 982.6 | 974.8 | -1% |  |
+| JS heap, peak (MB) | 23.8 | 24 | +1% |  |
+| JS heap, end (MB) | 12.8 | 12.6 | -2% |  |
 
 ### jpeg24-paced-back
 
@@ -465,22 +478,286 @@ Repeats: before 1, after 1. Median over repeats.
 
 | Metric | Before | After | Change | Note |
 |---|---:|---:|---:|---|
-| Time to show a photo, median (ms) | 135 | 140.1 | +4% | lower is better |
-| Time to show a photo, p95 (ms) | 247.6 | 229.7 | -7% |  |
+| Time to show a photo, median (ms) | 135 | 166.3 | +23% | lower is better |
+| Time to show a photo, p95 (ms) | 247.6 | 220.3 | -11% |  |
 | Image decodes (count) | 90 | 90 | 0% |  |
-| Image decode time, total (ms) | 4827.1 | 6759.5 | +40% |  |
+| Image decode time, total (ms) | 4827.1 | 5763.7 | +19% |  |
 | Wasted decodes (photo never shown) | 2 | 2 | 0% |  |
-| Wasted decode time (ms) | 124.7 | 73.8 | -41% |  |
+| Wasted decode time (ms) | 124.7 | 121.6 | -2% |  |
 | Long tasks (count) | 4 | 0 | -100% | main thread blocked > 50 ms |
 | Long task time, total (ms) | 384 | 0 | -100% |  |
 | Frame time, p95 (ms) | 16.7 | 16.7 | 0% |  |
-| Frames over 50 ms | 10 | 10 | 0% |  |
+| Frames over 50 ms | 10 | 3 | -70% |  |
 | Object URLs created | 62 | 87 | +40% |  |
 | Object URLs revoked | 0 | 59 | - |  |
 | Object URLs, peak active | 62 | 28 | -55% |  |
-| Browser memory (PSS), peak (MB) | 1070.7 | 1076.7 | +1% | all browser processes |
-| Browser memory (PSS), average (MB) | 1032.5 | 1033.8 | +0% |  |
-| Browser memory (PSS), end (MB) | 1069.8 | 1067.4 | -0% |  |
-| JS heap, peak (MB) | 35.8 | 36.3 | +1% |  |
-| JS heap, end (MB) | 27.6 | 34.9 | +26% |  |
+| Browser memory (PSS), peak (MB) | 1070.7 | 1059.9 | -1% | all browser processes |
+| Browser memory (PSS), average (MB) | 1032.5 | 1029 | -0% |  |
+| Browser memory (PSS), end (MB) | 1069.8 | 1050.3 | -2% |  |
+| JS heap, peak (MB) | 35.8 | 34.2 | -4% |  |
+| JS heap, end (MB) | 27.6 | 23.6 | -14% |  |
+
+
+
+# Phone
+
+## Phone (Galaxy Note10), no throttle
+
+### jpeg24-forward
+
+Repeats: before 3, after 3. Median over repeats.
+
+| Metric | Before | After | Change | Note |
+|---|---:|---:|---:|---|
+| Time to show a photo, median (ms) | 651.9 | 568.4 | -13% | lower is better |
+| Time to show a photo, p95 (ms) | 1185.4 | 944.6 | -20% |  |
+| Steps whose photo was never shown | 22 | 22 | 0% | the user moved on before it was ready |
+| Image decodes (count) | 73 | 75 | +3% |  |
+| Image decode time, total (ms) | 25236.9 | 23606.2 | -6% |  |
+| Wasted decodes (photo never shown) | 51 | 49 | -4% |  |
+| Wasted decode time (ms) | 18726.8 | 17723.6 | -5% |  |
+| Long tasks (count) | 52 | 55 | +6% | main thread blocked > 50 ms |
+| Long task time, total (ms) | 12102 | 11568 | -4% |  |
+| Frame time, p95 (ms) | 454.2 | 404.7 | -11% |  |
+| Frames over 50 ms | 69 | 62 | -10% |  |
+| Object URLs created | 41 | 41 | 0% |  |
+| Object URLs revoked | 0 | 14 | - |  |
+| Object URLs, peak active | 41 | 27 | -34% |  |
+| Browser memory (PSS), peak (MB) | 316.1 | 283.1 | -10% | all browser processes |
+| Browser memory (PSS), average (MB) | 303.4 | 250 | -18% |  |
+| Browser memory (PSS), end (MB) | 301.1 | 248.8 | -17% |  |
+| JS heap, peak (MB) | 17 | 17.8 | +5% |  |
+| JS heap, end (MB) | 10.9 | 12.1 | +11% |  |
+
+### jpeg24-backward
+
+Repeats: before 3, after 3. Median over repeats.
+
+| Metric | Before | After | Change | Note |
+|---|---:|---:|---:|---|
+| Time to show a photo, median (ms) | 569.8 | 622 | +9% | lower is better |
+| Time to show a photo, p95 (ms) | 1408.1 | 1315.1 | -7% |  |
+| Steps whose photo was never shown | 18 | 23 | +28% | the user moved on before it was ready |
+| Image decodes (count) | 73 | 75 | +3% |  |
+| Image decode time, total (ms) | 20470.2 | 24320.5 | +19% |  |
+| Wasted decodes (photo never shown) | 44 | 55 | +25% |  |
+| Wasted decode time (ms) | 12648 | 17970.9 | +42% |  |
+| Long tasks (count) | 55 | 64 | +16% | main thread blocked > 50 ms |
+| Long task time, total (ms) | 16494 | 15736 | -5% |  |
+| Frame time, p95 (ms) | 621.8 | 507.4 | -18% |  |
+| Frames over 50 ms | 64 | 76 | +19% |  |
+| Object URLs created | 61 | 85 | +39% |  |
+| Object URLs revoked | 0 | 58 | - |  |
+| Object URLs, peak active | 61 | 27 | -56% |  |
+| Browser memory (PSS), peak (MB) | 271.6 | 266.4 | -2% | all browser processes |
+| Browser memory (PSS), average (MB) | 253.9 | 249.3 | -2% |  |
+| Browser memory (PSS), end (MB) | 245.8 | 248.4 | +1% |  |
+| JS heap, peak (MB) | 18.8 | 17.6 | -6% |  |
+| JS heap, end (MB) | 15.7 | 12.3 | -22% |  |
+
+### raw-forward
+
+Repeats: before 3, after 3. Median over repeats.
+
+| Metric | Before | After | Change | Note |
+|---|---:|---:|---:|---|
+| Time to show a photo, median (ms) | 1385 | 649.7 | -53% | lower is better |
+| Time to show a photo, p95 (ms) | 1385 | 1044.3 | -25% |  |
+| Steps whose photo was never shown | 19 | 13 | -32% | the user moved on before it was ready |
+| Image decodes (count) | 1 | 7 | +600% |  |
+| Image decode time, total (ms) | 29.1 | 250.8 | +762% |  |
+| RAW embedded-preview decodes (count) | 108 | 103 | -5% | createImageBitmap calls |
+| RAW embedded-preview decode, median (ms) | 492.1 | 392.3 | -20% |  |
+| RAW embedded-preview decode, total (ms) | 55700.6 | 43945.7 | -21% |  |
+| Long tasks (count) | 75 | 75 | 0% | main thread blocked > 50 ms |
+| Long task time, total (ms) | 12993 | 12332 | -5% |  |
+| Frame time, p95 (ms) | 185.1 | 135 | -27% |  |
+| Frames over 50 ms | 88 | 90 | +2% |  |
+| Browser memory (PSS), peak (MB) | 324.8 | 331.4 | +2% | all browser processes |
+| Browser memory (PSS), average (MB) | 278.8 | 280.8 | +1% |  |
+| Browser memory (PSS), end (MB) | 251.6 | 252 | +0% |  |
+| JS heap, peak (MB) | 17.5 | 23.2 | +33% |  |
+| JS heap, end (MB) | 14.1 | 16 | +13% |  |
+
+### raw-backward
+
+Repeats: before 3, after 3. Median over repeats.
+
+| Metric | Before | After | Change | Note |
+|---|---:|---:|---:|---|
+| Time to show a photo, median (ms) | 156.3 | 757.5 | +385% | lower is better |
+| Time to show a photo, p95 (ms) | 290.2 | 966.2 | +233% |  |
+| Steps whose photo was never shown | 0 | 4 | - | the user moved on before it was ready |
+| Image decodes (count) | 15 | 11 | -27% |  |
+| Image decode time, total (ms) | 751.1 | 412.7 | -45% |  |
+| RAW embedded-preview decodes (count) | 21 | 58 | +176% | createImageBitmap calls |
+| RAW embedded-preview decode, median (ms) | 274.1 | 182.2 | -34% |  |
+| RAW embedded-preview decode, total (ms) | 5764.9 | 14068.2 | +144% |  |
+| Long tasks (count) | 21 | 41 | +95% | main thread blocked > 50 ms |
+| Long task time, total (ms) | 2162 | 7610 | +252% |  |
+| Frame time, p95 (ms) | 17.4 | 118 | +578% |  |
+| Frames over 50 ms | 29 | 53 | +83% |  |
+| Browser memory (PSS), peak (MB) | 316.1 | 315.8 | -0% | all browser processes |
+| Browser memory (PSS), average (MB) | 270.7 | 260.2 | -4% |  |
+| Browser memory (PSS), end (MB) | 268.8 | 250.5 | -7% |  |
+| JS heap, peak (MB) | 33.2 | 18.8 | -43% |  |
+| JS heap, end (MB) | 26.8 | 13.5 | -50% |  |
+
+### jpeg24-paced
+
+Repeats: before 3, after 3. Median over repeats.
+
+| Metric | Before | After | Change | Note |
+|---|---:|---:|---:|---|
+| Time to show a photo, median (ms) | 618.8 | 526.4 | -15% | lower is better |
+| Time to show a photo, p95 (ms) | 1074.8 | 858.5 | -20% |  |
+| Steps whose photo was never shown | 6 | 3 | -50% | the user moved on before it was ready |
+| Image decodes (count) | 55 | 58 | +5% |  |
+| Image decode time, total (ms) | 20902.6 | 17766.7 | -15% |  |
+| Wasted decodes (photo never shown) | 15 | 9 | -40% |  |
+| Wasted decode time (ms) | 4904.1 | 2051.3 | -58% |  |
+| Long tasks (count) | 43 | 33 | -23% | main thread blocked > 50 ms |
+| Long task time, total (ms) | 9705 | 8140 | -16% |  |
+| Frame time, p95 (ms) | 252.6 | 219.4 | -13% |  |
+| Frames over 50 ms | 54 | 61 | +13% |  |
+| Object URLs created | 31 | 31 | 0% |  |
+| Object URLs revoked | 0 | 4 | - |  |
+| Object URLs, peak active | 31 | 27 | -13% |  |
+| Browser memory (PSS), peak (MB) | 263.1 | 264.8 | +1% | all browser processes |
+| Browser memory (PSS), average (MB) | 247.1 | 249.4 | +1% |  |
+| Browser memory (PSS), end (MB) | 245.9 | 248.2 | +1% |  |
+| JS heap, peak (MB) | 17.4 | 16.9 | -3% |  |
+| JS heap, end (MB) | 12.2 | 15.3 | +25% |  |
+
+### jpeg24-paced-back
+
+Repeats: before 3, after 3. Median over repeats.
+
+| Metric | Before | After | Change | Note |
+|---|---:|---:|---:|---|
+| Time to show a photo, median (ms) | 638.8 | 644.4 | +1% | lower is better |
+| Time to show a photo, p95 (ms) | 1353.9 | 1239.4 | -8% |  |
+| Steps whose photo was never shown | 6 | 8 | +33% | the user moved on before it was ready |
+| Image decodes (count) | 56 | 58 | +4% |  |
+| Image decode time, total (ms) | 14813.5 | 12827.2 | -13% |  |
+| Wasted decodes (photo never shown) | 16 | 24 | +50% |  |
+| Wasted decode time (ms) | 3424.6 | 4983.4 | +46% |  |
+| Long tasks (count) | 37 | 38 | +3% | main thread blocked > 50 ms |
+| Long task time, total (ms) | 11116 | 11644 | +5% |  |
+| Frame time, p95 (ms) | 454 | 455.1 | +0% |  |
+| Frames over 50 ms | 59 | 60 | +2% |  |
+| Object URLs created | 51 | 65 | +27% |  |
+| Object URLs revoked | 0 | 38 | - |  |
+| Object URLs, peak active | 51 | 27 | -47% |  |
+| Browser memory (PSS), peak (MB) | 263.2 | 265.8 | +1% | all browser processes |
+| Browser memory (PSS), average (MB) | 246.6 | 249.7 | +1% |  |
+| Browser memory (PSS), end (MB) | 244.9 | 248.8 | +2% |  |
+| JS heap, peak (MB) | 17.8 | 18 | +1% |  |
+| JS heap, end (MB) | 14.5 | 16.4 | +13% |  |
+
+### jpeg24-jump
+
+Repeats: before 3, after 3. Median over repeats.
+
+| Metric | Before | After | Change | Note |
+|---|---:|---:|---:|---|
+| Time to show a photo, median (ms) | 501.3 | 325.2 | -35% | lower is better |
+| Time to show a photo, p95 (ms) | 639.6 | 654.1 | +2% |  |
+| Image decodes (count) | 9 | 9 | 0% |  |
+| Image decode time, total (ms) | 1732.4 | 1450.1 | -16% |  |
+| Wasted decodes (photo never shown) | 6 | 6 | 0% |  |
+| Wasted decode time (ms) | 1409.1 | 1088.4 | -23% |  |
+| Long tasks (count) | 8 | 8 | 0% | main thread blocked > 50 ms |
+| Long task time, total (ms) | 930 | 613 | -34% |  |
+| Frame time, p95 (ms) | 17.6 | 17.1 | -3% |  |
+| Frames over 50 ms | 15 | 13 | -13% |  |
+| Object URLs created | 47 | 47 | 0% |  |
+| Object URLs revoked | 0 | 25 | - |  |
+| Object URLs, peak active | 47 | 46 | -2% |  |
+| Browser memory (PSS), peak (MB) | 262.8 | 264.8 | +1% | all browser processes |
+| Browser memory (PSS), average (MB) | 237.2 | 240.3 | +1% |  |
+| Browser memory (PSS), end (MB) | 232.4 | 236.9 | +2% |  |
+| JS heap, peak (MB) | 15.5 | 16.6 | +7% |  |
+| JS heap, end (MB) | 12.4 | 12.5 | +1% |  |
+
+### raw-jump
+
+Repeats: before 3, after 3. Median over repeats.
+
+| Metric | Before | After | Change | Note |
+|---|---:|---:|---:|---|
+| Time to show a photo, median (ms) | 1229 | 1751.3 | +42% | lower is better |
+| Time to show a photo, p95 (ms) | 2176.9 | 2707.5 | +24% |  |
+| Image decodes (count) | 3 | 3 | 0% |  |
+| Image decode time, total (ms) | 94.6 | 107.2 | +13% |  |
+| RAW embedded-preview decodes (count) | 57 | 94 | +65% | createImageBitmap calls |
+| RAW embedded-preview decode, median (ms) | 261.7 | 303.8 | +16% |  |
+| RAW embedded-preview decode, total (ms) | 16314.1 | 31643.5 | +94% |  |
+| Long tasks (count) | 41 | 63 | +54% | main thread blocked > 50 ms |
+| Long task time, total (ms) | 5735 | 10487 | +83% |  |
+| Frame time, p95 (ms) | 115.7 | 134.9 | +17% |  |
+| Frames over 50 ms | 52 | 80 | +54% |  |
+| Browser memory (PSS), peak (MB) | 315.3 | 329.8 | +5% | all browser processes |
+| Browser memory (PSS), average (MB) | 255.1 | 268.2 | +5% |  |
+| Browser memory (PSS), end (MB) | 236 | 238.4 | +1% |  |
+| JS heap, peak (MB) | 21 | 18.8 | -10% |  |
+| JS heap, end (MB) | 12.8 | 17.5 | +37% |  |
+
+### jpeg24-grid
+
+Repeats: before 3, after 3. Median over repeats.
+
+| Metric | Before | After | Change | Note |
+|---|---:|---:|---:|---|
+| Images loaded in the grid, after the last page | 20 | 20 | 0% |  |
+| Long tasks (count) | 9 | 9 | 0% | main thread blocked > 50 ms |
+| Long task time, total (ms) | 871 | 863 | -1% |  |
+| Frame time, p95 (ms) | 17.2 | 17.1 | -1% |  |
+| Frames over 50 ms | 14 | 12 | -14% |  |
+| Object URLs created | 70 | 70 | 0% |  |
+| Object URLs, peak active | 70 | 70 | 0% |  |
+| Browser memory (PSS), peak (MB) | 262 | 265.1 | +1% | all browser processes |
+| Browser memory (PSS), average (MB) | 231.5 | 238.2 | +3% |  |
+| Browser memory (PSS), end (MB) | 229.1 | 235.2 | +3% |  |
+| JS heap, peak (MB) | 15.3 | 15.8 | +3% |  |
+| JS heap, end (MB) | 13.2 | 14.2 | +8% |  |
+
+### jpeg6-steps500
+
+Repeats: before 3, after 3. Median over repeats.
+
+| Metric | Before | After | Change | Note |
+|---|---:|---:|---:|---|
+| Time to show a photo, median (ms) | 173.6 | 129.1 | -26% | lower is better |
+| Time to show a photo, p95 (ms) | 243.5 | 228.9 | -6% |  |
+| Image decodes (count) | 600 | 401 | -33% |  |
+| Image decode time, total (ms) | 43472.6 | 18845 | -57% |  |
+| Wasted decodes (photo never shown) | 2 | 4 | +100% |  |
+| Wasted decode time (ms) | 150.9 | 244.4 | +62% |  |
+| Long tasks (count) | 69 | 220 | +219% | main thread blocked > 50 ms |
+| Long task time, total (ms) | 4419 | 12142 | +175% |  |
+| Frame time, p95 (ms) | 50.5 | 50.6 | +0% |  |
+| Frames over 50 ms | 435 | 361 | -17% |  |
+| Object URLs created | 211 | 211 | 0% |  |
+| Object URLs revoked | 0 | 184 | - |  |
+| Object URLs, peak active | 211 | 27 | -87% |  |
+| Browser memory (PSS), peak (MB) | 256.8 | 263.8 | +3% | all browser processes |
+| Browser memory (PSS), average (MB) | 240.5 | 246.7 | +3% |  |
+| Browser memory (PSS), end (MB) | 241.2 | 247.9 | +3% |  |
+| JS heap, peak (MB) | 18.8 | 21.2 | +13% |  |
+| JS heap, end (MB) | 16.5 | 18.6 | +13% |  |
+| Catalog/DB writes (count) | 400 | 400 | 0% | file close() calls |
+| Catalog/DB write time, median (ms) | 4.5 | 4 | -11% |  |
+| Catalog/DB write time, total (ms) | 2656 | 2499.5 | -6% |  |
+
+Memory over the rate-and-advance steps (max in a window around each point):
+
+| Step | PSS before (MB) | PSS after (MB) | Heap before (MB) | Heap after (MB) | Active URLs before | Active URLs after |
+|---:|---:|---:|---:|---:|---:|---:|
+| 0 | 256.8 | 263.8 | 16.6 | 17.7 | 18 | 18 |
+| 40 | 240.6 | 246.9 | 15.2 | 18.9 | 58 | 27 |
+| 80 | 240.6 | 246.8 | 17.2 | 18.7 | 98 | 27 |
+| 120 | 240.5 | 247.4 | 18.4 | 19 | 138 | 27 |
+| 160 | 240.6 | 246.7 | 16 | 18 | 178 | 27 |
+| 200 | 241.2 | 247.9 | 16.6 | 19.7 | 211 | 27 |
 
