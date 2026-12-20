@@ -149,6 +149,14 @@ describe("Thumbnail (click opens, a check button selects)", () => {
     expect(screen.queryByRole("img", { name: /Rating/ })).toBeNull()
   })
 
+  it("marks the loading image with a skeleton that does not shimmer", () => {
+    setup()
+    const skeleton = document.querySelector("span.skeleton")!
+    expect(skeleton.className).toContain("after:hidden")
+    fireEvent.load(document.querySelector("img")!)
+    expect(document.querySelector("span.skeleton")).toBeNull()
+  })
+
   it("falls back to the format placeholder when the picture cannot be decoded", () => {
     setup()
     expect(screen.queryByText("JPG")).toBeNull()

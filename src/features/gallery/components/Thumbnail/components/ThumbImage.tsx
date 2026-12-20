@@ -9,7 +9,11 @@ export const ThumbImage = ({ src, fallback }: ThumbImageProps) => {
   if (state === "error") return <>{fallback}</>
   return (
     <>
-      {state === "loading" && <span aria-hidden="true" className="skeleton absolute! inset-0 rounded-none" />}
+      {/* No shimmer (`after:hidden`): a strip or grid of animated layers over big photos that are still loading slowed
+          the viewer's own decodes (stepping back through 24 MP photos: 100 -> 175 ms median on desktop). */}
+      {state === "loading" && (
+        <span aria-hidden="true" className="skeleton absolute! inset-0 rounded-none after:hidden" />
+      )}
       <img
         src={src}
         alt=""

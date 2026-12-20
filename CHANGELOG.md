@@ -78,6 +78,8 @@ All notable changes to this project are documented in this file.
 
 ### Fixed
 
+- **Stepping back through large photos is faster again.** The loading placeholder of a thumbnail no longer shimmers; a strip or grid of animated layers over big photos that were still loading slowed the viewer's own decodes (24 MP step back, desktop: about 175 ms median, back to about 105 ms).
+
 - **RAW stepping on a phone.** The embedded preview of a RAW photo is now decoded in a small pool of workers instead of on
   the main thread, with a cheaper resize and the photo size read from the JPEG header. On a Galaxy Note10 stepping back
   is 125 ms (was 577), stepping forward 117 ms (was 713) and a long jump 679 ms (was 1097). Falls back to the main
