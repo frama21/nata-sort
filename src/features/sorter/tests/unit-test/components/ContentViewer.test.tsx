@@ -496,6 +496,24 @@ describe("ContentViewer: loupe and zoom", () => {
     expect(tools().className).toContain("max-[719px]:hidden")
   })
 
+  it("lifts a fitted photo above its overlay by the photo's own shape, and not when there is no overlay or it is zoomed", () => {
+    setup({ overlay: <button type="button">Marks</button> })
+    const img = preview("a.jpg")
+    sizeImage(img, { w: 800, h: 400 })
+    fireEvent.load(img)
+    expect(img.parentElement!.style.getPropertyValue("--ratio")).toBe("2")
+    expect(img.style.translate).toContain("cqh")
+    fireEvent.click(screen.getByRole("button", { name: "Zoom in" }))
+    expect(img.style.translate).toBe("")
+  })
+
+  it("does not lift the photo without an overlay", () => {
+    setup()
+    const img = preview("a.jpg")
+    fireEvent.load(img)
+    expect(img.style.translate).toBe("")
+  })
+
   it("lays its overlay over the photo's lower edge, and tells when it is zoomed so the overlay steps aside", () => {
     const onZoomedChange = vi.fn()
     setup({ overlay: <button type="button">Marks</button>, onZoomedChange })

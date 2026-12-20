@@ -15,6 +15,15 @@ import { photoUrl } from "../utils/photo-url.utils"
 import { isReservedShortcutKey, type PhotoFile } from "@/core/project"
 import { LOUPE_SIZE, LOUPE_ZOOM } from "../constants/sorter.constants"
 
+/** About how tall the marks laid over the photo are (two rows of icons and their padding), in px. */
+const OVERLAY_HEIGHT = 96
+/**
+ * Moves a fitted photo up so it sits in the middle of the space above the overlay when there is slack for that, and as
+ * high as it goes when there is not (a portrait photo then runs under the overlay). `--ratio` is the photo's
+ * width / height; the container is a size container, so `cqh`/`cqw` are its own height and width.
+ */
+const LIFT = `0 calc(min(${OVERLAY_HEIGHT}px / 2, (100cqh - min(100cqh, 100cqw / var(--ratio))) / 2) * -1)`
+
 /** How many warm-up decodes may run at once. */
 const WARM_PARALLEL = 2
 /** How many warmed URLs are remembered: a photo that stays in the window is decoded once, not on every step. */
@@ -116,6 +125,8 @@ export const ContentViewer = ({
   const [shown, setShown] = useState<{ key: string; url: string } | null>(null)
   const [trackedKey, setTrackedKey] = useState(photo?.key)
   const imgRef = useRef<HTMLImageElement | null>(null)
+  // Width / height of the photo in view, for lifting it above the overlay (see LIFT).
+  const [ratio, setRatio] = useState(1.5)
   const [loupe, setLoupe] = useState<{
     x: number
     y: number
@@ -170,6 +181,9 @@ export const ContentViewer = ({
     onSwipeLeft: () => onNavigate("next"),
     onSwipeRight: () => onNavigate("prev")
   })
+
+  // With marks laid over the photo's lower edge the fitted photo is lifted (see LIFT); zoomed, the marks are away.
+  const lift = overlay && !isZoomed ? LIFT : undefined
 
   useEffect(() => {
     onZoomedChange?.(isZoomed)
@@ -309,10 +323,10 @@ export const ContentViewer = ({
           <div
             ref={bindContainer}
             className={cn(
-              "relative flex h-full min-h-0 w-full items-center justify-center overflow-hidden",
+              "relative flex h-full min-h-0 w-full items-center justify-center overflow-hidden [container-type:size]",
               isZoomed ? "cursor-grab active:cursor-grabbing" : "cursor-zoom-in"
             )}
-            style={{ touchAction: touchAction }}
+            style={{ touchAction: touchAction, "--ratio": ratio } as React.CSSProperties}
             {...zoomHandlers}
           >
             {/* Previous photo, kept visible until this one is ready and has faded in over it. */}
@@ -323,6 +337,7 @@ export const ContentViewer = ({
                 aria-hidden
                 draggable={false}
                 className="absolute inset-0 m-auto max-h-full w-full object-contain"
+                style={{ translate: lift }}
                 onError={() => setShown(null)} // its blob URL was revoked
               />
             )}
@@ -334,6 +349,7 @@ export const ContentViewer = ({
                 aria-hidden
                 draggable={false}
                 className="absolute inset-0 m-auto max-h-full w-full object-contain blur-md"
+                style={{ translate: lift }}
               />
             )}
             {/* First photo: nothing to hold, so a skeleton marks the space instead. */}
@@ -364,7 +380,7 @@ export const ContentViewer = ({
                   // keyboard action (100+ a day), so no fade.
                   !imgLoaded && "opacity-0"
                 )}
-                style={{ transform, transition }}
+                style={{ transform, transition, translate: lift }}
                 draggable={false}
                 decoding="async"
                 onMouseMove={updateLoupe}
@@ -373,6 +389,7 @@ export const ContentViewer = ({
                   // `load` can fire before the bitmap is decoded; show the photo only once it can paint,
                   // or it would appear blank first. Once shown it is the one held under the next photo.
                   const img = e.currentTarget
+                  if (img.naturalWidth > 0 && img.naturalHeight > 0) setRatio(img.naturalWidth / img.naturalHeight)
                   void img
                     .decode()
                     .catch(() => {})
