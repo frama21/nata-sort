@@ -648,7 +648,7 @@ Grounded in [DEPLOYMENT.md](DEPLOYMENT.md).
 | ID | Requirement |
 | --- | --- |
 | NFR-D1 | The app deploys as a **single container** via `docker compose` — **no separate reverse proxy** in the stack; the only deploy files are `Dockerfile` and `docker-compose.yml`. The same compose file also holds developer-only services under the `development` profile (see §7.9); a plain `up` never starts them. |
-| NFR-D2 | The runtime is unprivileged nginx (`nginxinc/nginx-unprivileged:alpine`) with its config embedded in the `Dockerfile`, running non-root, `EXPOSE 8080`, with a `/healthz` healthcheck. The build stage is `oven/bun:1.4.5-alpine` (no Node image). |
+| NFR-D2 | The runtime is unprivileged nginx (`nginxinc/nginx-unprivileged:alpine`) with its config embedded in the `Dockerfile`, running non-root, `EXPOSE 8080`, with a `/healthz` healthcheck. The build stage is `oven/bun:1.5.0-alpine` (no Node image). |
 | NFR-D3 | Container hardening: read-only root FS + tmpfs `/tmp`, `no-new-privileges`, `cap_drop ALL`, CPU/memory limits (1 CPU / 128 MB), log rotation, `restart: unless-stopped`. |
 | NFR-D4 | For public HTTPS, TLS is terminated at the platform edge and forwarded to the container; HSTS is always sent and honoured by browsers over HTTPS. |
 
@@ -832,7 +832,7 @@ telemetry, local-first** (G1, N1, N6).
 | Library | mediainfo.js | Video metadata. | Its WASM isn't emitted at build; video metadata degrades gracefully. |
 | Framework | React 19.3, React Router 8, Vite 8 (rolldown), Tailwind v4, Base UI (`@base-ui/react`) primitives with in-house components, Zustand, i18next, TanStack Virtual (grid and filmstrip) | App shell & UI. | Major upgrades may require rework. |
 | Runtime | nginx (`nginxinc/nginx-unprivileged:alpine`) | Static server & headers. | Header/CSP regressions would weaken posture. |
-| Build/tooling | bun 1.4.5+ (package manager, `bun test` with happy-dom, `bun check`, `bun fmt`; build stage `oven/bun:1.4.5-alpine`, no Node) (`bun.lock`), oxlint, vite-plugin-pwa (Workbox) | Build, test & PWA. | Toolchain drift; keep lockfile audited. |
+| Build/tooling | bun 1.5.0+ (package manager, `bun test` with happy-dom, `bun check`, `bun fmt`; build stage `oven/bun:1.5.0-alpine`, no Node) (`bun.lock`), oxlint, vite-plugin-pwa (Workbox) | Build, test & PWA. | Toolchain drift; keep lockfile audited. |
 | Library | `ws` (the one runtime dependency of the packed MCP server `dist/mcp`; Node 24+ to run it) | AI-agent (MCP) bridge. | Opt-in feature only; the web app does not use it. |
 
 ### 10.3 Risks & mitigations

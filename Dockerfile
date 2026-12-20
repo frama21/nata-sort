@@ -4,7 +4,7 @@
 # NATA — production image
 #
 # Two stages, no Node anywhere:
-#   1. build   — oven/bun:1.4.5-alpine compiles the SPA (thrown away).
+#   1. build   — oven/bun:1.5.0-alpine compiles the SPA (thrown away).
 #                `--bun` runs every script and tool (`node …`, vite) on bun.
 #   2. runtime — unprivileged nginx serving the static build. The whole nginx
 #                config (security headers, caching, SPA fallback) lives below.
@@ -13,7 +13,7 @@
 # ------------------------------------------------------------
 # Stage 1 — Build the static site with bun
 # ------------------------------------------------------------
-FROM oven/bun:1.4.5-alpine AS build
+FROM oven/bun:1.5.0-alpine AS build
 
 WORKDIR /app
 

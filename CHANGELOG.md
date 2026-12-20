@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file.
 
+## [Unreleased]
+
+### Changed
+
+- **Toolchain: Bun 1.5.0 and TypeScript 7.1.** `package.json` (`packageManager`, `engines`, `@types/bun`, `typescript` `~7.1.2`) and the build stage of the `Dockerfile` (`oven/bun:1.5.0-alpine`) follow. No change to the app. The suite (1,475 tests, 100% coverage in every area, `bun run check`, `bun audit`, build, Playwright) was run on both.
+
 ## [2.11.0] - 2026-12-20
 
 ### Added

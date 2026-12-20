@@ -589,7 +589,7 @@ image stage, and Node appeared in three `FROM` lines (`node:22-slim`, twice
 headers, `$cache_control` map, SPA fallback, 405 for non-GET/HEAD, `/healthz`) is a
 heredoc in the [`Dockerfile`](../Dockerfile), so the repo's only deploy files are
 `Dockerfile` and `docker-compose.yml`. The only other stage is the build stage on
-`oven/bun:1.4.5-alpine` (no Node image; `bun run --bun build`). `server/` is deleted. One extra `location = /mcp` serves the MCP server package that
+`oven/bun:1.5.0-alpine` (no Node image; `bun run --bun build`). `server/` is deleted. One extra `location = /mcp` serves the MCP server package that
 `bun run build` packs into `dist/mcp`.
 
 **Rationale.**

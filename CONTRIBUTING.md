@@ -9,7 +9,7 @@ Read the [README](README.md) first for the features, architecture and commands. 
 
 ## Set up
 
-Requires Node 22.23.4+ and bun 1.4.5+, and a Chromium-based browser (Chrome, Edge, Opera) to run the app.
+Requires Node 22.23.4+ and bun 1.5.0+, and a Chromium-based browser (Chrome, Edge, Opera) to run the app.
 
 ```bash
 bun install

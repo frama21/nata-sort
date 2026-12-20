@@ -554,7 +554,7 @@ The app deploys as a **single container** via `docker compose`. The runtime is a
 
 ```mermaid
 flowchart LR
-    subgraph s1["Stage 1 · build (oven/bun:1.4.5-alpine)"]
+    subgraph s1["Stage 1 · build (oven/bun:1.5.0-alpine)"]
         b2["bun install --frozen-lockfile"] --> b3["bun run --bun build → /app/dist"]
     end
     subgraph s2["Stage 2 · runtime (nginxinc/nginx-unprivileged:alpine)"]
@@ -648,7 +648,7 @@ Layers, top to bottom: `src/features` and `src/shared` (view), `src/app` (adapte
 | `src/test/` | Shared test setup preloaded by `bunfig.toml` (`vite-syntax.ts`, `dom-setup.ts`, `setup.ts`: happy-dom, jest-dom matchers) and shared fakes and helpers (fake file systems, IndexedDB, e2e helpers) |
 | `src/types/` | Ambient declarations (`libraw.d.ts`, `vite-env.d.ts`) |
 | [`vite.config.ts`](../vite.config.ts) | Vite + React + Tailwind + PWA config, `@`→`src` alias, dev COOP/COEP |
-| [`Dockerfile`](../Dockerfile) | Two-stage build (`oven/bun:1.4.5-alpine` → unprivileged nginx) with the nginx config embedded |
+| [`Dockerfile`](../Dockerfile) | Two-stage build (`oven/bun:1.5.0-alpine` → unprivileged nginx) with the nginx config embedded |
 | [`docker-compose.yml`](../docker-compose.yml) | Single-container deployment + hardening (plus the `development` profile for SonarQube) |
 | [`firebase.json`](../firebase.json) | Firebase Hosting target with the same headers |
 
