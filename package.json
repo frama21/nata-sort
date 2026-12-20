@@ -33,6 +33,9 @@
     "test:all": "bun run test && playwright test",
     "test:coverage": "bun test --parallel --timeout=15000 --coverage --coverage-reporter=lcov src mcp",
     "check:coverage": "bun scripts/check-coverage.ts",
+    "sonar": "sh sonarqube/scan.sh",
+    "sonar:setup": "bash sonarqube/setup.sh",
+    "sonar:export": "bun --env-file=sonarqube/.env sonarqube/export-issues.ts",
     "test:guards": "bun test ./scripts/check-coverage.test.ts ./scripts/check-structure.test.ts"
   },
   "dependencies": {

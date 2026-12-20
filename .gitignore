@@ -39,3 +39,10 @@ graphify-out
 playwright-report
 test-results
 coverage
+
+# Local secrets and SonarQube: the token files, the generated report and the scanner work dir
+.env
+.env.*
+!.env.example
+sonarqube/ISSUES.md
+.scannerwork/
