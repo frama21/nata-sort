@@ -113,7 +113,7 @@ Every item must pass:
 ## Releases
 
 Versions follow [Semantic Versioning](https://semver.org). A release sets `version` in `package.json`, turns
-`[Unreleased]` into `[x.y.z] - YYYY-MM-DD` in the changelog, and updates the version in the header of each
+`[Unreleased]` into `[x.y.z] - YYYY-MM-DD` in the changelog (the `[Unreleased]` heading is removed with it, and comes back with the next change), and updates the version in the header of each
 document in `docs/` that carries one (`Version x.y.z` under the title; `docs/PRODUCT_KNOWLEDGE.md` has it in its
 first table).
 

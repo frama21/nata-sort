@@ -782,7 +782,6 @@ timeline
 | 2.8.0 (2026-11-29) | Suite release: shared catalog (rating, label, flag), folder collections, filter bar (now the top bar's filter menu), MCP server, project URLs. |
 | 2.8.1 – 2.10.0 (2026-12) | License files, contributor guide, settings and MCP-setup polish, rename project. |
 | 2.11.0 (2026-12-20) | `bun` toolchain (`bun test`, `bun check`, `bun fmt`), headless engine in `src/core`, every line covered by a test; custom colours for folders and labels; the top bar's Filter button (with a dot) and filter menu (Reset inside, no count on the page; folder filter); start screen and project as two pages (`/` and `/project/:projectId?`); phone single view (marks over the photo, filmstrip toggle, one-tap folder row, pull-down sheets); update bar with Reload only; a preparation window for the photos around the current one and faster, upright RAW previews; shorter recent-log rows and shortcut legend; MCP described for any AI agent; SonarQube dev tooling (developer-only). |
-| Unreleased | Nothing yet. |
 
 #### Post-2.0.1 — Security & deployment hardening (reflected in this doc set)
 
