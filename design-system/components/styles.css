@@ -705,6 +705,9 @@ button, a, [role="button"], [role="tab"], [role="switch"], label.cs-choice, .cs-
 .cs-adj { flex: none; width: 72px; display: flex; flex-direction: column; align-items: center; gap: var(--space-1); padding: 0; border: 0; background: none; color: var(--fg-muted); font: inherit; cursor: pointer; }
 .cs-adj-icon { position: relative; width: 44px; height: 44px; border-radius: 50%; background: var(--surface-3); display: flex; align-items: center; justify-content: center; }
 .cs-adj-dot { position: absolute; top: 2px; right: 2px; width: 5px; height: 5px; border-radius: 50%; background: var(--fg); }
+/* Titik penanda aktif di pojok kanan atas tombol ikon (NATA: tombol Filter di TopBar bila ada filter aktif). Cincin 2 px berwarna latar TopBar memisahkannya dari ikon. */
+.cs-btn-badge { position: relative; }
+.cs-btn-badge::after { content: ""; position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent-strong); box-shadow: 0 0 0 2px var(--surface-1); pointer-events: none; }
 .cs-adj-label { max-width: 100%; font-size: 12px; line-height: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cs-adj[aria-pressed="true"] { color: var(--fg); }
 .cs-adj[aria-pressed="true"] .cs-adj-icon { box-shadow: 0 0 0 2px var(--accent-strong); }

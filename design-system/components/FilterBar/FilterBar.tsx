@@ -50,7 +50,6 @@ export function FilterBar({ active = ["Dipilih"], count = 42, inline }: FilterBa
           ))}
         </div>
         <button type="button" className="cs-chip" aria-pressed={on.includes("Belum disortir")} onClick={() => toggle("Belum disortir")}>Belum disortir</button>
-        <span className="cs-filter-count">{count} dari 128</span>
       </div>
     )
   }
