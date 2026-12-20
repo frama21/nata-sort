@@ -637,6 +637,166 @@ describe("embedded preview by JPEG header", () => {
   })
 })
 
+describe("portrait RAW files", () => {
+  const landscape = { width: 5184, height: 3456, sof: true } as const
+
+  it.each([
+    [6, [0, 1, -1, 0, 1365, 0]],
+    [8, [0, -1, 1, 0, 0, 2048]]
+  ])("stands an orientation-%i preview upright: canvas turned, picture rotated", async (orientation, matrix) => {
+    stubImageBitmap()
+    const canvases = stubOffscreenCanvas()
+    stubObjectUrls()
+    await decoder.decodeRawImage(rawFile([landscape], "shot.cr2", orientation))
+    // the decoded bitmap is 2048 x 1365; the result is 1365 wide and 2048 tall
+    expect(canvases.canvases[0]).toMatchObject({ width: 1365, height: 2048, transform: matrix })
+  })
+
+  it("turns half a turn without swapping the sides", async () => {
+    stubImageBitmap()
+    const canvases = stubOffscreenCanvas()
+    stubObjectUrls()
+    await decoder.decodeRawImage(rawFile([landscape], "shot.cr2", 3))
+    expect(canvases.canvases[0]).toMatchObject({
+      width: 2048,
+      height: 1365,
+      transform: [-1, 0, 0, -1, 2048, 1365]
+    })
+  })
+
+  it("leaves an upright file, and one with no orientation tag, alone", async () => {
+    stubImageBitmap()
+    const canvases = stubOffscreenCanvas()
+    stubObjectUrls()
+    await decoder.decodeRawImage(rawFile([landscape], "shot.cr2", 1))
+    await decoder.decodeRawImage(rawFile([landscape]))
+    expect(canvases.canvases.map(c => c.transform)).toEqual([undefined, undefined])
+  })
+
+  it("does not turn a preview that carries its own EXIF, which the browser already applies", async () => {
+    stubImageBitmap()
+    const canvases = stubOffscreenCanvas()
+    stubObjectUrls()
+    await decoder.decodeRawImage(rawFile([{ ...landscape, exif: true }], "shot.cr2", 6))
+    expect(canvases.canvases[0]).toMatchObject({ width: 2048, height: 1365 })
+    expect(canvases.canvases[0].transform).toBeUndefined()
+  })
+
+  it("also turns the data URL path (no OffscreenCanvas, or no readable header)", async () => {
+    stubImageBitmap()
+    const canvases = stubCanvas()
+    stubGlobal("OffscreenCanvas", undefined)
+    await decoder.decodeRawImage(rawFile([landscape], "shot.cr2", 6))
+    expect(canvases.canvases[0]).toMatchObject({ width: 1365, height: 2048, transform: [0, 1, -1, 0, 1365, 0] })
+    stubOffscreenCanvas()
+    await decoder.decodeRawImage(rawFile([{ width: 3000, height: 2000, sof: "none", size: 100 }], "a.cr2", 8))
+    expect(canvases.canvases[1].transform).toBeDefined()
+    await decoder.decodeRawImage(
+      rawFile([{ width: 3000, height: 2000, sof: "none", size: 100, exif: true }], "b.cr2", 8)
+    )
+  })
+
+  it("reports a portrait RAW's size on its side", async () => {
+    stubImageBitmap()
+    expect(await decoder.getRawDimensions(rawFile([{ width: 600, height: 400 }], "a.cr2", 6))).toEqual({
+      width: 400,
+      height: 600
+    })
+    expect(await decoder.getRawDimensions(rawFile([{ width: 600, height: 400 }], "a.cr2", 1))).toEqual({
+      width: 600,
+      height: 400
+    })
+  })
+
+  it("reads a big-endian TIFF and ignores a directory that is not valid", async () => {
+    stubImageBitmap()
+    const jpeg = [0xff, 0xd8, 0xff, 6, 4, 0]
+    const big = [
+      0x4d,
+      0x4d,
+      0,
+      42,
+      0,
+      0,
+      0,
+      8,
+      0,
+      1,
+      0x01,
+      0x12,
+      0,
+      3,
+      0,
+      0,
+      0,
+      1,
+      0,
+      8,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      ...jpeg
+    ]
+    expect(await decoder.getRawDimensions(new File([new Uint8Array(big)], "a.nef"))).toEqual({
+      width: 400,
+      height: 600
+    })
+    const noTag = [
+      0x49,
+      0x49,
+      42,
+      0,
+      8,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0x0f,
+      0x01,
+      3,
+      0,
+      1,
+      0,
+      0,
+      0,
+      6,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      ...jpeg
+    ]
+    expect(await decoder.getRawDimensions(new File([new Uint8Array(noTag)], "a.nef"))).toEqual({
+      width: 600,
+      height: 400
+    })
+    const badValue = [...noTag]
+    badValue.splice(10, 2, 0x12, 0x01)
+    badValue.splice(18, 1, 9)
+    expect(await decoder.getRawDimensions(new File([new Uint8Array(badValue)], "a.nef"))).toEqual({
+      width: 600,
+      height: 400
+    })
+    const wildOffset = [0x49, 0x49, 42, 0, 0xff, 0, 0, 0, ...new Array<number>(8).fill(0), ...jpeg]
+    expect(await decoder.getRawDimensions(new File([new Uint8Array(wildOffset)], "a.nef"))).toEqual({
+      width: 600,
+      height: 400
+    })
+    const notTiff = [1, 2, ...new Array<number>(14).fill(0), ...jpeg]
+    expect(await decoder.getRawDimensions(new File([new Uint8Array(notTiff)], "a.nef"))).toEqual({
+      width: 600,
+      height: 400
+    })
+  })
+})
+
 describe("browserDecoder", () => {
   it("hands the three RAW functions to the engine under the names of the port", async () => {
     const { browserDecoder } = await import("../../decoder")

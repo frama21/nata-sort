@@ -127,6 +127,9 @@ export const getRawDimensions = async (file: File): Promise<{ width: number; hei
       })
       .sort((a, b) => b.end - b.start - (a.end - a.start))
 
+    // The embedded JPEG is stored unrotated: a portrait shot (EXIF orientation 5-8) is its size turned on its side.
+    const turned = swapsSides(readTiffOrientation(data))
+
     // Return the embedded JPEG with the largest area that actually decodes.
     let best: { width: number; height: number } | null = null
     for (const c of candidates.slice(0, 6)) {
@@ -140,7 +143,7 @@ export const getRawDimensions = async (file: File): Promise<{ width: number; hei
         // Not a decodable JPEG at this offset — skip.
       }
     }
-    return best
+    return best && turned ? { width: best.height, height: best.width } : best
   } catch {
     return null
   }
@@ -282,19 +285,20 @@ const decodeWithLibRaw = async (file: File): Promise<string | null> => {
  * the original (possibly tens-of-MB) source slice.
  * @param bitmap Decoded bitmap.
  * @param maxDim Longest side of the output, in pixels.
+ * @param orientation EXIF orientation (1-8) to stand the picture upright with.
  * @returns A JPEG data URL, or `null` if encoding failed.
  */
-const bitmapToDataUrl = (bitmap: ImageBitmap, maxDim = MAX_PREVIEW_DIM): string | null => {
+const bitmapToDataUrl = (bitmap: ImageBitmap, maxDim = MAX_PREVIEW_DIM, orientation = 1): string | null => {
   try {
     const scale = Math.min(1, maxDim / Math.max(bitmap.width, bitmap.height))
     const w = Math.max(1, Math.round(bitmap.width * scale))
     const h = Math.max(1, Math.round(bitmap.height * scale))
     const canvas = document.createElement("canvas")
-    canvas.width = w
-    canvas.height = h
+    canvas.width = swapsSides(orientation) ? h : w
+    canvas.height = swapsSides(orientation) ? w : h
     const ctx = canvas.getContext("2d")
     if (!ctx) return null
-    ctx.drawImage(bitmap, 0, 0, w, h)
+    drawOriented(ctx, bitmap, orientation, w, h)
     return canvas.toDataURL("image/jpeg", 0.9)
   } catch {
     return null
@@ -339,17 +343,94 @@ const readJpegSize = (data: Uint8Array, start: number, end: number): { width: nu
 }
 
 /**
+ * The EXIF orientation (1-8) a RAW file stores in its first TIFF directory (CR2, NEF, ARW, DNG and the like are TIFF
+ * containers). The embedded preview JPEG is usually stored unrotated, so a portrait shot is only portrait by this tag.
+ * @param data The whole file.
+ * @returns The orientation, or 1 (upright) when the file has no readable tag.
+ */
+const readTiffOrientation = (data: Uint8Array): number => {
+  if (data.length < 16) return 1
+  const little = data[0] === 0x49 && data[1] === 0x49
+  if (!little && !(data[0] === 0x4d && data[1] === 0x4d)) return 1
+  const view = new DataView(data.buffer, data.byteOffset, data.byteLength)
+  const ifd = view.getUint32(4, little)
+  if (ifd + 2 > data.length) return 1
+  const count = view.getUint16(ifd, little)
+  for (let i = 0; i < count && ifd + 2 + (i + 1) * 12 <= data.length; i++) {
+    const entry = ifd + 2 + i * 12
+    if (view.getUint16(entry, little) !== 0x0112) continue
+    const value = view.getUint16(entry + 8, little)
+    return value >= 1 && value <= 8 ? value : 1
+  }
+  return 1
+}
+
+/**
+ * Whether the JPEG at `start` carries its own EXIF block; then the browser rotates it by that and we must not rotate twice.
+ * @param data The whole file.
+ * @param start Offset of the JPEG's SOI marker.
+ * @returns True when an Exif APP1 segment comes first.
+ */
+const hasOwnExif = (data: Uint8Array, start: number): boolean =>
+  data[start + 2] === 0xff &&
+  data[start + 3] === 0xe1 &&
+  data[start + 6] === 0x45 &&
+  data[start + 7] === 0x78 &&
+  data[start + 8] === 0x69 &&
+  data[start + 9] === 0x66
+
+// Canvas transforms (a, b, c, d, e, f) that stand each EXIF orientation 2-8 upright, as functions of the bitmap's w and h.
+const ORIENT_MATRIX: Record<number, (w: number, h: number) => [number, number, number, number, number, number]> = {
+  2: w => [-1, 0, 0, 1, w, 0],
+  3: (w, h) => [-1, 0, 0, -1, w, h],
+  4: (_, h) => [1, 0, 0, -1, 0, h],
+  5: () => [0, 1, 1, 0, 0, 0],
+  6: (_, h) => [0, 1, -1, 0, h, 0],
+  7: (w, h) => [0, -1, -1, 0, h, w],
+  8: w => [0, -1, 1, 0, 0, w]
+}
+
+/**
+ * Draw a bitmap upright for an EXIF orientation, on a canvas already sized for the result.
+ * @param ctx A 2D context of either canvas kind.
+ * @param bitmap The decoded (still unrotated) preview.
+ * @param orientation EXIF orientation 1-8.
+ * @param w Width to draw the bitmap at (before turning).
+ * @param h Height to draw the bitmap at (before turning).
+ */
+const drawOriented = (
+  ctx: OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D,
+  bitmap: ImageBitmap,
+  orientation: number,
+  w = bitmap.width,
+  h = bitmap.height
+): void => {
+  const matrix = ORIENT_MATRIX[orientation]
+  if (matrix) ctx.setTransform(...matrix(w, h))
+  ctx.drawImage(bitmap, 0, 0, w, h)
+}
+
+/**
+ * Whether an orientation turns the picture a quarter (5-8), so its width and height swap.
+ * @param orientation EXIF orientation 1-8.
+ * @returns True when the sides swap.
+ */
+const swapsSides = (orientation: number): boolean => orientation >= 5
+
+/**
  * Decode one candidate straight to a bounded JPEG: the browser downsizes while decoding (the full-size bitmap is
  * never built) and an OffscreenCanvas encodes off the main thread. Without OffscreenCanvas it uses a canvas data URL.
  * @param blob The candidate bytes.
  * @param size The frame size read from its header.
  * @param maxDim Longest side of the output, in pixels.
+ * @param orientation EXIF orientation (1-8) to stand the picture upright with.
  * @returns The preview URL, or `null` if the candidate does not decode or encode.
  */
 const decodeScaled = async (
   blob: Blob,
   size: { width: number; height: number },
-  maxDim: number
+  maxDim: number,
+  orientation: number
 ): Promise<string | null> => {
   let bitmap: ImageBitmap | null = null
   try {
@@ -359,11 +440,15 @@ const decodeScaled = async (
       blob,
       landscape ? { resizeWidth: side, resizeQuality: "medium" } : { resizeHeight: side, resizeQuality: "medium" }
     )
-    if (typeof OffscreenCanvas === "undefined") return bitmapToDataUrl(bitmap, maxDim)
-    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
+    if (typeof OffscreenCanvas === "undefined") return bitmapToDataUrl(bitmap, maxDim, orientation)
+    const turned = swapsSides(orientation)
+    const canvas = new OffscreenCanvas(
+      turned ? bitmap.height : bitmap.width,
+      turned ? bitmap.width : bitmap.height
+    )
     const ctx = canvas.getContext("2d")
     if (!ctx) return null
-    ctx.drawImage(bitmap, 0, 0)
+    drawOriented(ctx, bitmap, orientation)
     return URL.createObjectURL(await canvas.convertToBlob({ type: "image/jpeg", quality: 0.85 }))
   } catch {
     return null // Not a decodable JPEG at this offset.
@@ -378,12 +463,14 @@ const decodeScaled = async (
  * @param data The whole file.
  * @param candidates Byte spans that start with SOI, largest first.
  * @param maxDim Longest side of the output, in pixels.
+ * @param orientation EXIF orientation (1-8) of the RAW, for previews that carry none of their own.
  * @returns The widest decodable preview, or `null`.
  */
 const decodeWidest = async (
   data: Uint8Array,
   candidates: { start: number; end: number }[],
-  maxDim: number
+  maxDim: number,
+  orientation: number
 ): Promise<{ url: string; width: number } | null> => {
   let best: { url: string; width: number } | null = null
   for (const c of candidates.slice(0, 6)) {
@@ -393,7 +480,7 @@ const decodeWidest = async (
       const width = bitmap.width
       if (!best || width > best.width) {
         // Re-encode to a small JPEG so we don't cache the giant source slice.
-        const url = bitmapToDataUrl(bitmap, maxDim)
+        const url = bitmapToDataUrl(bitmap, maxDim, hasOwnExif(data, c.start) ? 1 : orientation)
         bitmap.close()
         if (url) best = { url, width }
       } else {
@@ -448,13 +535,15 @@ const extractEmbeddedPreview = async (
       .map(c => ({ ...c, size: readJpegSize(data, c.start, c.end) }))
       .filter((c): c is typeof c & { size: { width: number; height: number } } => c.size !== null)
       .sort((a, b) => b.size.width - a.size.width || b.end - b.start - (a.end - a.start))
-    if (sized.length === 0) return decodeWidest(data, bySpan, maxDim)
+    const orientation = readTiffOrientation(data)
+    if (sized.length === 0) return decodeWidest(data, bySpan, maxDim, orientation)
 
     for (const c of sized) {
       const url = await decodeScaled(
         new Blob([data.subarray(c.start, c.end)], { type: "image/jpeg" }),
         c.size,
-        maxDim
+        maxDim,
+        hasOwnExif(data, c.start) ? 1 : orientation
       )
       if (url) return { url, width: c.size.width }
     }

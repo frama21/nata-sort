@@ -7,7 +7,7 @@ export interface FakeCanvasOptions {
 }
 
 export interface FakeCanvasLog {
-  canvases: { width: number; height: number; pixels?: Uint8ClampedArray; quality?: number }[]
+  canvases: { width: number; height: number; pixels?: Uint8ClampedArray; quality?: number; transform?: number[] }[]
 }
 
 /**
@@ -38,6 +38,9 @@ export function stubCanvas(options: FakeCanvasOptions = {}): FakeCanvasLog {
       getContext: () => {
         if (options.context === "none") return null
         return {
+          setTransform: (...m: number[]) => {
+            entry.transform = m
+          },
           drawImage: () => {
             if (options.context === "throws") throw new Error("draw failed")
           },
@@ -69,13 +72,26 @@ export function stubCanvas(options: FakeCanvasOptions = {}): FakeCanvasLog {
  * no SOF, like sensor data that merely starts with FF D8 FF.
  */
 export function rawFile(
-  jpegs: { width: number; height: number; size?: number; broken?: boolean; sof?: boolean | "none" }[],
-  name = "shot.nef"
+  jpegs: {
+    width: number
+    height: number
+    size?: number
+    broken?: boolean
+    sof?: boolean | "none"
+    exif?: boolean
+  }[],
+  name = "shot.nef",
+  orientation?: number
 ): File {
-  const parts: number[] = [1, 2, 3]
+  // With an orientation, the file opens like a little-endian TIFF whose first directory holds just that tag.
+  const parts: number[] =
+    orientation === undefined
+      ? [1, 2, 3]
+      : [0x49, 0x49, 42, 0, 8, 0, 0, 0, 1, 0, 0x12, 0x01, 3, 0, 1, 0, 0, 0, orientation, 0, 0, 0, 0, 0, 0, 0]
   for (const j of jpegs) {
     if (j.sof) {
       const head = [0xff, 0xd8, 0xff, 0xe1, 0, 8, j.broken ? 0xee : 0, 0, 0, 0, 0, 0]
+      if (j.exif) head.splice(6, 4, 0x45, 0x78, 0x69, 0x66) // "Exif": the JPEG brings its own orientation
       if (j.sof !== "none") {
         head.push(0xff, 0xc0, 0, 17, 8, j.height >> 8, j.height & 0xff, j.width >> 8, j.width & 0xff, 3)
       }
@@ -128,11 +144,14 @@ export function stubImageBitmap(): FakeBitmapLog {
 
 /** A fake `OffscreenCanvas` whose `convertToBlob` records its options; `context: "none"` has no 2D context. */
 export function stubOffscreenCanvas(context: "ok" | "none" = "ok"): {
-  canvases: { width: number; height: number; options?: { type?: string; quality?: number } }[]
+  canvases: {
+    width: number
+    height: number
+    options?: { type?: string; quality?: number }
+    transform?: number[]
+  }[]
 } {
-  const log: { canvases: { width: number; height: number; options?: { type?: string; quality?: number } }[] } = {
-    canvases: []
-  }
+  const log: ReturnType<typeof stubOffscreenCanvas> = { canvases: [] }
   class FakeOffscreenCanvas {
     entry: (typeof log.canvases)[number]
     constructor(width: number, height: number) {
@@ -140,7 +159,14 @@ export function stubOffscreenCanvas(context: "ok" | "none" = "ok"): {
       log.canvases.push(this.entry)
     }
     getContext() {
-      return context === "none" ? null : { drawImage: () => {} }
+      return context === "none"
+        ? null
+        : {
+            setTransform: (...m: number[]) => {
+              this.entry.transform = m
+            },
+            drawImage: () => {}
+          }
     }
     async convertToBlob(options: { type?: string; quality?: number }) {
       this.entry.options = options
