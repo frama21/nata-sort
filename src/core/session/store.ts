@@ -38,15 +38,19 @@ export const createStore = <S extends object>(initial: S): Store<S> => {
   const listeners = new Set<() => void>()
   const watchers: Watcher<S>[] = []
 
+  // A watcher may `set` (a value derived from another): the watchers then run again on the new state, and the
+  // listeners are told once, after the state has settled.
   const flush = () => {
-    scheduled = false
-    for (const w of watchers) {
-      const next = w.deps(state)
-      if (w.last.length === next.length && w.last.every((v, i) => Object.is(v, next[i]))) continue
-      w.last = next
-      w.cleanup?.()
-      w.cleanup = w.run(state) ?? undefined
-    }
+    do {
+      scheduled = false
+      for (const w of watchers) {
+        const next = w.deps(state)
+        if (w.last.length === next.length && w.last.every((v, i) => Object.is(v, next[i]))) continue
+        w.last = next
+        w.cleanup?.()
+        w.cleanup = w.run(state) ?? undefined
+      }
+    } while (scheduled)
     for (const listener of [...listeners]) listener()
   }
 

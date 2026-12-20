@@ -45,6 +45,8 @@ export const makeFs = (over: Partial<FileSystemHook> = {}): FileSystemHook => {
   const fs = {
     photos: [],
     currentIndex: 0,
+    navEpoch: 0,
+    navDirection: "forward",
     folders: [],
     sortedPhotos: {},
     isLoading: false,
@@ -95,6 +97,7 @@ export const makeFs = (over: Partial<FileSystemHook> = {}): FileSystemHook => {
     jumpToNextUnsorted: vi.fn(),
     recreatePreviewUrl: vi.fn(),
     retryRawDecode: vi.fn(),
+    requestFullRaw: vi.fn(),
     setMoveMode: vi.fn(),
     toggleSelect: vi.fn(),
     selectOnly: vi.fn(),

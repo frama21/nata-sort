@@ -63,6 +63,7 @@ import {
   type CatalogFilter
 } from "./filter"
 import { selectCatalogMarks, selectSelectedIndices, selectVisible } from "./selectors"
+import { NO_TRACK, navWindow, trackNav } from "./window"
 import type {
   AssignResult,
   Session,
@@ -93,6 +94,8 @@ type Move = { key: string; from: string; to: string; handle: FileHandlePort }
 const initialState = (): SessionState => ({
   photos: [],
   currentIndex: 0,
+  navEpoch: 0,
+  navDirection: "forward",
   folders: [],
   sortedPhotos: {},
   isLoading: false,
@@ -169,6 +172,15 @@ export const createSession = (): Session => {
   const rawDecodeQueue = new Set<string>()
   const rawPreviewKeys = new Set<string>()
   const failedRawDecodes = new Set<string>()
+  /** RAW photos whose embedded preview was tried (with or without a result). */
+  const rawEmbeddedDone = new Set<string>()
+  /** RAW photos whose preview is not sharp (or missing): a full decode may improve them. */
+  const rawSoft = new Set<string>()
+  /** RAW photos whose full decode was started, so it runs at most once. */
+  const rawFullKeys = new Set<string>()
+  let rawPumping = false
+  let rawFullTimer: ReturnType<typeof setTimeout> | undefined
+  let rawFullTimerKey: string | undefined
   const rawThumbKeys = new Set<string>()
   const rawThumbQueue = new Set<string>()
   const metaQueue = new Set<string>()
@@ -204,6 +216,9 @@ export const createSession = (): Session => {
     rawThumbUrls.forEach(url => emit({ type: "urlRevoked", url }))
     set({ rawPreviewUrls: new Map(), rawThumbUrls: new Map() })
     rawPreviewKeys.clear()
+    rawEmbeddedDone.clear()
+    rawSoft.clear()
+    rawFullKeys.clear()
     rawThumbKeys.clear()
     rawThumbQueue.clear()
   }
@@ -698,16 +713,35 @@ export const createSession = (): Session => {
     setProjectId(null)
   }
 
+  // === NAVIGATION: which way the user is stepping, and a counter that makes work for an older photo stale ===
+  // Registered before the watchers that read them, so they see the new epoch in the same flush.
+  let track = NO_TRACK
+  let trackedIndex = get().currentIndex
+  watch(
+    s => [s.currentIndex],
+    s => {
+      const visible = selectVisible(s)
+      track = trackNav(track, visible.indexOf(trackedIndex), visible.indexOf(s.currentIndex), Date.now())
+      trackedIndex = s.currentIndex
+      set(cur => ({ navEpoch: cur.navEpoch + 1, navDirection: track.direction }))
+    }
+  )
+
   // === LAZY METADATA: extract for current photo (+ neighbors) on demand ===
   watch(
-    s => [s.currentIndex, s.photos, s.metadataByKey],
-    ({ photos, currentIndex, metadataByKey }) => {
+    s => [s.currentIndex, s.photos, s.metadataByKey, s.navEpoch],
+    s => {
+      const { photos, currentIndex, metadataByKey, navEpoch: epoch } = s
       if (photos.length === 0) return
-      const targets = [currentIndex, currentIndex + 1, currentIndex - 1].filter(i => i >= 0 && i < photos.length)
+      // Most urgent first, following the filter and the direction of travel.
+      const targets = navWindow(selectVisible(s), currentIndex, s.navDirection).filter(
+        i => i >= 0 && i < photos.length
+      )
       let cancelled = false
 
       void (async () => {
         for (const i of targets) {
+          if (get().navEpoch !== epoch) return // stale: the user already moved on, a newer run has the new window
           const p = photos[i]
           if (!p) continue
           if (metaQueue.has(p.key)) continue
@@ -742,44 +776,144 @@ export const createSession = (): Session => {
     }
   )
 
-  // === RAW DECODE: decode current RAW photo on demand ===
-  watch(
-    s => [s.currentIndex, s.photos, s.rawRetryTick],
-    ({ photos, currentIndex }) => {
-      const currentPhoto = photos[currentIndex]
-      if (!currentPhoto || currentPhoto.format.category !== "raw") return
-      if (rawPreviewKeys.has(currentPhoto.key)) return
-      if (rawDecodeQueue.has(currentPhoto.key)) return
-      // Don't retry a decode that already failed for this file.
-      if (failedRawDecodes.has(currentPhoto.key)) return
-
-      const decodeCurrentRaw = async () => {
-        rawDecodeQueue.add(currentPhoto.key)
-        set({ isDecodingRaw: true })
-
-        try {
-          const url = await coreConfig().decoder?.decodeRaw(currentPhoto.file)
-          if (url) {
-            rawPreviewKeys.add(currentPhoto.key)
-            set(s => ({ rawPreviewUrls: new Map(s.rawPreviewUrls).set(currentPhoto.key, url) }))
-            failedRawDecodes.delete(currentPhoto.key)
-          } else {
-            failedRawDecodes.add(currentPhoto.key)
-            set({ rawFailedKeys: new Set(failedRawDecodes) })
-          }
-        } catch (err) {
-          console.error("[Hook] RAW decode failed:", err)
-          failedRawDecodes.add(currentPhoto.key)
-          set({ rawFailedKeys: new Set(failedRawDecodes) })
-        } finally {
-          rawDecodeQueue.delete(currentPhoto.key)
-          set({ isDecodingRaw: false })
-        }
+  // === RAW DECODE: the photo in view first, then its neighbours (embedded previews only, one at a time) ===
+  // The embedded JPEG is quick, so the photos around the current one get it ahead of time. The slow libraw decode runs
+  // only for a photo that stayed in view for FULL_RAW_DELAY_MS with a preview that is not sharp, or when the viewer
+  // asks for it (the user zoomed in).
+  const FULL_RAW_DELAY_MS = 250
+  const isCurrentRaw = (key: string) => {
+    const s = get()
+    return s.photos[s.currentIndex]?.key === key
+  }
+  const inRawWindow = (key: string) => {
+    const s = get()
+    return navWindow(selectVisible(s), s.currentIndex, s.navDirection).some(i => s.photos[i]?.key === key)
+  }
+  const failRaw = (key: string) => {
+    failedRawDecodes.add(key)
+    set({ rawFailedKeys: new Set(failedRawDecodes) })
+  }
+  // Shows a decoded preview, replacing (and revoking) an older one. A photo that left the window while it was being
+  // decoded is not worth the memory: its URL is let go.
+  const storeRawPreview = (key: string, url: string): boolean => {
+    if (!inRawWindow(key)) {
+      emit({ type: "urlRevoked", url })
+      return false
+    }
+    const old = get().rawPreviewUrls.get(key)
+    if (old) emit({ type: "urlRevoked", url: old })
+    rawPreviewKeys.add(key)
+    set(s => ({ rawPreviewUrls: new Map(s.rawPreviewUrls).set(key, url) }))
+    failedRawDecodes.delete(key)
+    return true
+  }
+  // Runs `decode` for a RAW photo; the spinner state (`isDecodingRaw`) covers the photo in view only.
+  const withRawSpinner = async (key: string, decode: () => Promise<void>) => {
+    const current = isCurrentRaw(key)
+    if (current) {
+      rawDecodeQueue.add(key)
+      set({ isDecodingRaw: true })
+    }
+    try {
+      await decode()
+    } finally {
+      if (current) {
+        rawDecodeQueue.delete(key)
+        set({ isDecodingRaw: false })
       }
+    }
+  }
 
-      void decodeCurrentRaw()
+  const decodeEmbeddedRaw = (photo: PhotoFile) =>
+    withRawSpinner(photo.key, async () => {
+      const { key } = photo
+      try {
+        const res = await coreConfig().decoder?.decodeRaw(photo.file)
+        if (!res) {
+          // Nothing to show yet: the full decode may still find a picture.
+          rawEmbeddedDone.add(key)
+          rawSoft.add(key)
+        } else if (storeRawPreview(key, res.url)) {
+          rawEmbeddedDone.add(key)
+          if (!res.sharp) rawSoft.add(key)
+        }
+      } catch (err) {
+        console.error("[Hook] RAW decode failed:", err)
+        rawEmbeddedDone.add(key)
+        rawSoft.add(key)
+        if (isCurrentRaw(key)) failRaw(key)
+      }
+    })
+
+  const decodeFullRaw = async (photo: PhotoFile) => {
+    const { key } = photo
+    if (rawFullKeys.has(key)) return
+    rawFullKeys.add(key)
+    await withRawSpinner(key, async () => {
+      try {
+        const res = await coreConfig().decoder?.decodeRaw(photo.file, { full: true })
+        if (res) {
+          if (!storeRawPreview(key, res.url)) rawFullKeys.delete(key)
+        } else if (!rawPreviewKeys.has(key)) failRaw(key)
+      } catch (err) {
+        console.error("[Hook] full RAW decode failed:", err)
+        if (!rawPreviewKeys.has(key)) failRaw(key)
+      }
+    })
+  }
+
+  const clearFullTimer = () => {
+    clearTimeout(rawFullTimer)
+    rawFullTimerKey = undefined
+  }
+  // Once the photo in view has a preview that is not sharp and has stayed put for FULL_RAW_DELAY_MS, decode it fully.
+  const scheduleFullRaw = () => {
+    const s = get()
+    const photo = s.photos[s.currentIndex]
+    if (!photo || rawFullTimerKey === photo.key) return
+    if (!rawSoft.has(photo.key) || rawFullKeys.has(photo.key) || failedRawDecodes.has(photo.key)) return
+    rawFullTimerKey = photo.key
+    rawFullTimer = setTimeout(() => {
+      rawFullTimerKey = undefined
+      void decodeFullRaw(photo)
+    }, FULL_RAW_DELAY_MS)
+  }
+
+  // The embedded previews of the RAW photos in the window, most urgent first, one at a time. Every round reads the
+  // window again, so a photo the user moved away from is never started and the order follows the direction of travel.
+  const pumpRaw = async () => {
+    if (rawPumping) return
+    rawPumping = true
+    try {
+      for (;;) {
+        const s = get()
+        const photo = navWindow(selectVisible(s), s.currentIndex, s.navDirection)
+          .map(i => s.photos[i])
+          .find(p => p?.format.category === "raw" && !rawEmbeddedDone.has(p.key) && !failedRawDecodes.has(p.key))
+        if (!photo) return
+        await decodeEmbeddedRaw(photo)
+        scheduleFullRaw()
+      }
+    } finally {
+      rawPumping = false
+    }
+  }
+
+  watch(
+    s => [s.currentIndex, s.photos, s.rawRetryTick, s.navEpoch, s.navDirection],
+    () => {
+      void pumpRaw()
+      scheduleFullRaw()
+      return clearFullTimer
     }
   )
+
+  // The viewer asks for the full decode of a RAW (the user zoomed past 1x). Only once per photo, and only when there
+  // is already a preview to improve.
+  const requestFullRaw = (photoKey: string) => {
+    const photo = get().photos.find(p => p.key === photoKey)
+    if (photo?.format.category === "raw" && rawPreviewKeys.has(photoKey)) void decodeFullRaw(photo)
+  }
 
   // === RAW THUMBNAILS: decode small embedded previews for ALL RAW photos in the
   // background (concurrency-capped) so the filmstrip/grid show them. Worker-free
@@ -1525,6 +1659,9 @@ export const createSession = (): Session => {
 
   const retryRawDecode = (photoKey: string) => {
     failedRawDecodes.delete(photoKey)
+    rawEmbeddedDone.delete(photoKey)
+    rawSoft.delete(photoKey)
+    rawFullKeys.delete(photoKey)
     set(s => ({ rawFailedKeys: new Set(failedRawDecodes), rawRetryTick: s.rawRetryTick + 1 }))
   }
 
@@ -1564,6 +1701,7 @@ export const createSession = (): Session => {
     jumpToNextUnsorted,
     recreatePreviewUrl,
     retryRawDecode,
+    requestFullRaw,
     setMoveMode,
     toggleSelect,
     selectOnly,

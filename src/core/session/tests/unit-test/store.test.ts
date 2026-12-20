@@ -93,4 +93,23 @@ describe("session store", () => {
     await tick()
     expect(runs).toBe(2)
   })
+
+  it("settles what a watcher sets before it tells the listeners, once", async () => {
+    const store = createStore({ a: 0, doubled: 0 })
+    store.watch(
+      s => [s.a],
+      s => store.set({ doubled: s.a * 2 })
+    )
+    let calls = 0
+    let seen = -1
+    store.subscribe(() => {
+      calls++
+      seen = store.get().doubled
+    })
+    store.set({ a: 3 })
+    await tick()
+    await tick()
+    expect(calls).toBe(1)
+    expect(seen).toBe(6)
+  })
 })

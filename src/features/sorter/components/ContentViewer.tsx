@@ -15,6 +15,9 @@ import { photoUrl } from "../utils/photo-url.utils"
 import { isReservedShortcutKey, type PhotoFile } from "@/core/project"
 import { LOUPE_SIZE, LOUPE_ZOOM } from "../constants/sorter.constants"
 
+/** How many warm-up decodes may run at once. */
+const WARM_PARALLEL = 2
+
 interface ContentViewerProps {
   photo: PhotoFile | null
   currentIndex: number
@@ -23,9 +26,8 @@ interface ContentViewerProps {
   rawPreviewUrl: string | null
   /** True when this RAW's preview could not be decoded (so "pending" and "failed" can be told apart). */
   rawFailed: boolean
-  /** Preview URLs of the neighbouring photos (null when none or not a plain image), decoded ahead of time. */
-  prevUrl: string | null
-  nextUrl: string | null
+  /** Preview URLs of the photos worth decoding ahead of time, most urgent first (plain images only). */
+  warmUrls: string[]
   onNavigate: (direction: "next" | "prev") => void
   onAssign: (index: number, shortcut: string) => void
   onJumpUnsorted: () => void
@@ -33,6 +35,8 @@ interface ContentViewerProps {
   onPreviewError: (photoKey: string) => void
   /** Retries a RAW decode that failed. */
   onRetryRaw: (photoKey: string) => void
+  /** Asks for the full-quality decode of a RAW; called once per photo, when the user zooms past 1x. */
+  onRequestFullRaw?: (photoKey: string) => void
 }
 
 export const ContentViewer = ({
@@ -42,26 +46,47 @@ export const ContentViewer = ({
   currentFolder,
   rawPreviewUrl,
   rawFailed,
-  prevUrl,
-  nextUrl,
+  warmUrls,
   onNavigate,
   onAssign,
   onJumpUnsorted,
   onUndo,
   onPreviewError,
-  onRetryRaw
+  onRetryRaw,
+  onRequestFullRaw
 }: ContentViewerProps) => {
   const { t } = useTranslation()
 
-  // Decode the neighbours while the user looks at this photo, so stepping to them shows no spinner.
+  // Decode the photos around this one while the user looks at it, so stepping to them shows no spinner. They are
+  // decoded in order, two at a time; when the window moves, the ones that have not started are dropped.
+  const warmKey = warmUrls.join("\n") // a stable dependency: EditorView builds a new array on every render
+  // Shared by every run of the effect: a decode that started for an older window still counts against the limit.
+  const warm = useRef({ inFlight: 0, pump: () => {} })
   useEffect(() => {
-    for (const url of [nextUrl, prevUrl]) {
-      if (!url) continue
-      const img = new Image()
-      img.src = url
-      img.decode().catch(() => {}) // a failed warm-up is not an error: the viewer retries on display
+    const urls = warmKey ? warmKey.split("\n") : [] // blob URLs hold no newline
+    const state = warm.current
+    let cancelled = false
+    let next = 0
+    const pump = () => {
+      while (!cancelled && state.inFlight < WARM_PARALLEL && next < urls.length) {
+        const img = new Image()
+        img.src = urls[next++]
+        state.inFlight++
+        img
+          .decode()
+          .catch(() => {}) // a failed warm-up is not an error: the viewer retries on display
+          .finally(() => {
+            state.inFlight--
+            state.pump() // the newest window's pump, which may not be this run's
+          })
+      }
     }
-  }, [prevUrl, nextUrl])
+    state.pump = pump
+    pump()
+    return () => {
+      cancelled = true
+    }
+  }, [warmKey])
   const [imgLoaded, setImgLoaded] = useState(false)
   const [imgRetries, setImgRetries] = useState(0)
   // Set once the automatic retries are used up (or a video cannot play); shows the error with a manual retry.
@@ -124,6 +149,14 @@ export const ContentViewer = ({
     onSwipeLeft: () => onNavigate("next"),
     onSwipeRight: () => onNavigate("prev")
   })
+
+  // Past 1x the embedded preview runs out of pixels: ask once per RAW for the full decode.
+  const fullAsked = useRef<string | null>(null)
+  useEffect(() => {
+    if (!isZoomed || !isRaw || !photo || fullAsked.current === photo.key) return
+    fullAsked.current = photo.key
+    onRequestFullRaw?.(photo.key)
+  }, [isZoomed, isRaw, photo, onRequestFullRaw])
 
   // Desktop hover loupe: track the cursor position over the image.
   const updateLoupe = (e: React.MouseEvent<HTMLImageElement>) => {

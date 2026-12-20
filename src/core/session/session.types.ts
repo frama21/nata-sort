@@ -16,6 +16,7 @@ import type {
 import type { FolderPort } from "../ports/folder.types"
 import type { NoticeParams } from "../ports/notice"
 import type { CatalogFilter } from "./filter"
+import type { NavDirection } from "./window"
 
 /** One sorted photo of an undoable action. */
 export interface UndoItem {
@@ -60,6 +61,10 @@ export interface SessionError {
 export interface SessionState {
   photos: PhotoFile[]
   currentIndex: number
+  /** Counts the moves of `currentIndex`: work started for an older value is stale. */
+  navEpoch: number
+  /** Which way the user is stepping (see `window.ts`): the preparation window leans that way. */
+  navDirection: NavDirection
   folders: SortFolder[]
   sortedPhotos: SortedMapping
   isLoading: boolean
@@ -156,6 +161,8 @@ export interface SessionActions {
   jumpToNextUnsorted: () => void
   recreatePreviewUrl: (photoKey: string) => void
   retryRawDecode: (photoKey: string) => void
+  /** Decodes a RAW photo's full-quality preview once (the user zoomed in); needs its embedded preview first. */
+  requestFullRaw: (photoKey: string) => void
   setMoveMode: (mode: MoveMode) => Promise<void>
   toggleSelect: (photoIndex: number) => void
   selectOnly: (photoIndex: number) => void

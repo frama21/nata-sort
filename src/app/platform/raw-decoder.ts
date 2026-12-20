@@ -147,30 +147,31 @@ export const getRawDimensions = async (file: File): Promise<{ width: number; hei
 }
 
 /**
- * Decode a RAW file to a URL the browser can display.
+ * Decode a RAW file to a URL the browser can display. By default only the embedded JPEG is used (fast and
+ * worker-free), however small it is, and `sharp` says whether it is wide enough to be shown as is. With
+ * `full`, a libraw decode of the sensor data is tried first (the embedded preview is the fallback).
  * @param file RAW file to decode.
- * @returns An object URL for the preview, or `null` on failure.
+ * @param opts `full` tries libraw (when the file is small enough) instead of settling for the embedded preview.
+ * @returns The preview URL and whether it is sharp, or `null` on failure.
  */
-export const decodeRawImage = async (file: File): Promise<string | null> => {
+export const decodeRawImage = async (
+  file: File,
+  opts?: { full?: boolean }
+): Promise<{ url: string; sharp: boolean } | null> => {
   try {
     const embedded = await extractEmbeddedPreview(file)
+    const sharp = embedded !== null && embedded.width >= SHARP_PREVIEW_MIN_WIDTH
 
-    // A large, *validated* embedded preview is sharp and fast — prefer it.
-    if (embedded && embedded.width >= SHARP_PREVIEW_MIN_WIDTH) {
-      return embedded.url
-    }
-
-    // Otherwise decode the sensor data for a high-quality result.
-    if (file.size <= MAX_FULL_DECODE_BYTES) {
+    if (opts?.full && file.size <= MAX_FULL_DECODE_BYTES) {
       const full = await decodeWithLibRaw(file)
       if (full) {
         if (embedded) URL.revokeObjectURL(embedded.url)
-        return full
+        return { url: full, sharp: true }
       }
     }
 
-    // Last resort: whatever (validated) embedded preview we found, even if small.
-    return embedded?.url ?? null
+    // The (validated) embedded preview, even if small, when nothing better was asked for or found.
+    return embedded ? { url: embedded.url, sharp } : null
   } catch {
     return null
   }

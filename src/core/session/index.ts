@@ -12,6 +12,8 @@ export {
   visibleIndices
 } from "./filter"
 export type { CatalogFilter, FilterLabel } from "./filter"
+export { AHEAD, navWindow, trackNav } from "./window"
+export type { NavDirection } from "./window"
 export { createSession } from "./session"
 export {
   selectCanUndo,

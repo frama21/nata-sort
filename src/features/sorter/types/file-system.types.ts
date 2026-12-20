@@ -22,6 +22,10 @@ export type { CatalogDamage }
 export interface FileSystemHook {
   photos: PhotoFile[]
   currentIndex: number
+  /** Counts the moves of the current photo; work started for an older one is stale. */
+  navEpoch: number
+  /** Which way the user is stepping: the photos prepared around the current one lean that way. */
+  navDirection: "forward" | "backward"
   folders: SortFolder[]
   sortedPhotos: SortedMapping
   isLoading: boolean
@@ -136,6 +140,8 @@ export interface FileSystemHook {
   recreatePreviewUrl: (photoKey: string) => void
   /** Retries a RAW preview decode that failed. */
   retryRawDecode: (photoKey: string) => void
+  /** Decodes a RAW's full-quality preview once; the viewer calls it when the user zooms past 1x. */
+  requestFullRaw: (photoKey: string) => void
   setMoveMode: (mode: MoveMode) => void
   toggleSelect: (photoIndex: number) => void
   /** Selects only this photo (or clears the selection when it is already the only one). */

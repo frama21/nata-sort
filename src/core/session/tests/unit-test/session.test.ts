@@ -5,10 +5,26 @@ import { configureCore, CoreError, resetCore, type Notice } from "@/core/ports"
 import { FOLDER_COLORS } from "@/core/project"
 import { createSession, NO_FILTER, type Session, type SessionEvent } from "@/core/session"
 import { asHandle, makeDir, type FakeDir } from "@/test/catalog-fake-fs"
+import { mockModule } from "@/test/mock-module"
+import type { PhotoMetadata } from "@/core/media"
+
+// Every metadata read is recorded; a test can take it over with `reader.run` to hold, fail or answer a read itself.
+const reader = {
+  calls: [] as string[],
+  run: null as null | ((file: File) => Promise<PhotoMetadata>)
+}
+await mockModule<typeof import("@/core/media/metadata")>("@/core/media/metadata", real => ({
+  extractMetadata: (file: File, deep?: boolean) => {
+    reader.calls.push(file.name)
+    return reader.run ? reader.run(file) : real.extractMetadata(file, deep)
+  }
+}))
 
 let notices: Notice[]
 let session: Session
 beforeEach(() => {
+  reader.calls = []
+  reader.run = null
   vi.spyOn(console, "warn").mockImplementation(() => {})
   notices = []
   resetCore()
@@ -195,5 +211,63 @@ describe("headless session", () => {
     expect(session.getState().filter.folders).toEqual([other.id])
     expect(await session.actions.removeFolder(other.id)).toBe(true)
     expect(session.getState().filter).toEqual(NO_FILTER)
+  })
+
+  it("tracks the way the user steps and counts every move, so work for an older photo can be told apart", async () => {
+    await session.actions.openFolder(asHandle(project(["a.jpg", "b.jpg", "c.jpg", "d.jpg", "e.jpg"])))
+    await tick()
+    session.actions.goToIndex(3)
+    session.flush()
+    const start = session.getState().navEpoch
+    expect(session.getState().navDirection).toBe("forward")
+    session.actions.navigatePhoto("prev")
+    session.flush()
+    session.actions.navigatePhoto("prev")
+    session.flush()
+    expect(session.getState().navDirection).toBe("backward")
+    expect(session.getState().navEpoch).toBe(start + 2)
+    session.actions.navigatePhoto("next")
+    session.flush()
+    expect(session.getState().navDirection).toBe("forward")
+  })
+  describe("lazy metadata", () => {
+    const settle = async () => {
+      for (let i = 0; i < 5; i++) {
+        session.flush()
+        await new Promise<void>(resolve => setImmediate(resolve))
+      }
+    }
+    // Reads fail while the folder opens, so nothing is cached and the lazy reader has work to do afterwards.
+    const openUncached = async () => {
+      reader.run = () => Promise.reject(new Error("unreadable"))
+      await session.actions.openFolder(asHandle(project(["a.jpg", "b.jpg", "c.jpg", "d.jpg", "e.jpg"])))
+      await settle()
+      reader.calls = []
+    }
+
+    it("reads the photo in view first, then the window in the direction of travel", async () => {
+      await openUncached()
+      session.actions.goToIndex(3)
+      await settle()
+      expect(reader.calls).toEqual(["d.jpg", "e.jpg", "c.jpg"]) // current, +1, -1
+    })
+
+    it("does not carry on with the old window once the user has moved on", async () => {
+      await openUncached()
+      const held: Array<() => void> = []
+      reader.run = file =>
+        new Promise<PhotoMetadata>((_, reject) => {
+          held.push(() => reject(new Error(`cannot read ${file.name}`)))
+        })
+      session.actions.goToIndex(2) // reads c.jpg, which stays pending
+      await settle()
+      expect(reader.calls).toEqual(["c.jpg"])
+      session.actions.goToIndex(4) // the old run is now stale
+      await settle()
+      expect(reader.calls).toEqual(["c.jpg", "e.jpg"])
+      held[0]() // the old read fails: the old run must not go on to d.jpg or b.jpg
+      await settle()
+      expect(reader.calls).toEqual(["c.jpg", "e.jpg"])
+    })
   })
 })

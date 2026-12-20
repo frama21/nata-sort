@@ -441,16 +441,16 @@ Previewing is where most of the client-side compute lives. Standard raster forma
 
 ### 12.1 RAW preview (`raw-decoder.ts`)
 
-RAW files are not previewable in `<img>`, so the session asks the `DecoderPort` to decode them on demand when a RAW becomes the current photo. The strategy is **quality-first but reliability-biased**:
+RAW files are not previewable in `<img>`, so the session asks the `DecoderPort` to decode them on demand. It decodes the photo in view and then the RAW photos around it (the window of `core/session/window.ts`), embedded preview only, one at a time and in the direction of travel; a result for a photo that left the window is revoked. The slow libraw decode (`decodeRaw(file, { full: true })`) runs only when the photo in view stayed put for 250 ms with a preview under 800 px (or none), or when the viewer asks once the user zooms past 1x (`requestFullRaw`). The strategy is **quality-first but reliability-biased**:
 
 ```mermaid
 flowchart TD
-    start["decodeRawImage(file)"] --> scan["Scan bytes for JPEG SOI markers (FF D8 FF)"]
+    start["decodeRawImage(file, opts?)"] --> scan["Scan bytes for JPEG SOI markers (FF D8 FF)"]
     scan --> cands["Slice each candidate SOI→next SOI, cap 40MB, sort widest-first"]
     cands --> valid["Validate up to 6 via createImageBitmap(); keep the widest"]
     valid --> sharp{"embedded preview<br/>width ≥ 800px?"}
-    sharp -->|yes| reenc["Re-encode to bounded JPEG ≤ 2048px"] --> done["object URL"]
-    sharp -->|no| size{"file ≤ 80MB?"}
+    sharp -->|"yes, or no full option"| reenc["Re-encode to bounded JPEG ≤ 2048px"] --> done["object URL + sharp flag"]
+    sharp -->|"no, and full: true"| size{"file ≤ 80MB?"}
     size -->|yes| libraw["libraw-wasm full decode<br/>half-size · AHD · sRGB · 20s timeout"]
     size -->|no| fallback["use small embedded preview if any"]
     libraw --> checks["patch worker hang · all-white check · terminate worker"]

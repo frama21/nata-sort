@@ -1,7 +1,7 @@
 import { act, renderHook } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test"
 import { stubGlobal } from "@/test/globals"
-import { waitUntil } from "@/test/wait"
+import { advanceTimers, waitUntil } from "@/test/wait"
 import {
   FakeDir,
   asDir,
@@ -447,7 +447,7 @@ describe("useSessionFacade: RAW previews", () => {
   })
 
   it("does not decode the same RAW preview again when going back to it", async () => {
-    const decode = vi.fn(async () => "blob:x")
+    const decode = vi.fn(async () => ({ url: "blob:x", sharp: true }))
     overrides.decodeRawImage = decode as never
     const view = await openWith(project(["a.cr2", "b.jpg"]))
     await waitUntil(() => expect(view.result.current.rawPreviewUrls.size).toBe(1))
@@ -486,5 +486,271 @@ describe("useSessionFacade: RAW previews", () => {
     const raw = view.result.current.photos[1]
     act(() => view.result.current.recreatePreviewUrl(raw.key))
     expect(view.result.current.photos[1]).toBe(raw)
+  })
+})
+
+describe("useSessionFacade: RAW preload", () => {
+  type Answer = { url: string; sharp: boolean } | null
+  interface Call {
+    name: string
+    full: boolean
+    answer: (result: Answer) => void
+    fail: (error: Error) => void
+  }
+  let calls: Call[]
+  let answered: number
+
+  /** Replaces the RAW decoder by one the test answers by hand, call by call. */
+  const control = () => {
+    calls = []
+    answered = 0
+    overrides.decodeRawImage = ((file: File, opts?: { full?: boolean }) =>
+      new Promise<Answer>((answer, fail) =>
+        calls.push({ name: file.name, full: Boolean(opts?.full), answer, fail })
+      )) as never
+  }
+  const turn = () => act(async () => void (await new Promise(r => setImmediate(r))))
+  /** Answers the oldest unanswered call (a sharp embedded preview unless told otherwise). */
+  const release = async (sharp = true, result?: Answer) => {
+    const call = calls[answered++]
+    await act(async () => {
+      call.answer(
+        result === undefined ? { url: `blob:${call.full ? "full" : "emb"}-${call.name}`, sharp } : result
+      )
+      for (let i = 0; i < 5; i++) await new Promise(r => setImmediate(r))
+    })
+  }
+  const started = () => calls.map(c => `${c.name}${c.full ? "+" : ""}`)
+  const names = (n: number) => Array.from({ length: n }, (_, i) => `${String.fromCharCode(97 + i)}.cr2`)
+  const go = (view: Awaited<ReturnType<typeof openWith>>, index: number) =>
+    act(async () => {
+      view.result.current.goToIndex(index)
+      await new Promise(r => setImmediate(r))
+    })
+
+  it("decodes the window one photo at a time, the one in view first", async () => {
+    control()
+    const view = await openWith(project(names(6)))
+    await turn()
+    expect(started()).toEqual(["a.cr2"])
+    expect(view.result.current.isDecodingRaw).toBe(true)
+    await release()
+    expect(started()).toEqual(["a.cr2", "b.cr2"])
+    expect(view.result.current.isDecodingRaw).toBe(false) // a neighbour is no spinner
+    await release()
+    await release()
+    await release()
+    // [current, +1, +2, +3]: e and f are out of the window.
+    expect(started()).toEqual(["a.cr2", "b.cr2", "c.cr2", "d.cr2"])
+    expect([...view.result.current.rawPreviewUrls.keys()]).toEqual(["a.cr2", "b.cr2", "c.cr2", "d.cr2"])
+    expect(view.result.current.rawPreviewUrls.get("d.cr2")).toBe("blob:emb-d.cr2")
+  })
+
+  it("follows the direction of travel and decodes the new current photo before the rest", async () => {
+    control()
+    const view = await openWith(project(names(6)))
+    await turn()
+    await go(view, 4)
+    await act(async () => {
+      view.result.current.navigatePhoto("prev")
+      await new Promise(r => setImmediate(r))
+    })
+    await act(async () => {
+      view.result.current.navigatePhoto("prev")
+      await new Promise(r => setImmediate(r))
+    })
+    expect(view.result.current.currentIndex).toBe(2)
+    expect(started()).toEqual(["a.cr2"]) // still the one in flight
+    await release()
+    await release()
+    await release()
+    await release()
+    // Facing back at c: [c, b, d, a] minus a, which is done.
+    expect(started()).toEqual(["a.cr2", "c.cr2", "b.cr2", "d.cr2"])
+  })
+
+  it("keeps the result of a photo that is still in the window after a move", async () => {
+    control()
+    const revoke = vi.spyOn(URL, "revokeObjectURL")
+    const view = await openWith(project(names(6)))
+    await turn()
+    await go(view, 1)
+    await release()
+    expect(view.result.current.rawPreviewUrls.get("a.cr2")).toBe("blob:emb-a.cr2")
+    expect(revoke).not.toHaveBeenCalledWith("blob:emb-a.cr2")
+  })
+
+  it("revokes, and does not keep, the result of a photo that left the window", async () => {
+    control()
+    const revoke = vi.spyOn(URL, "revokeObjectURL")
+    const view = await openWith(project(names(6)))
+    await turn()
+    await go(view, 5)
+    await release()
+    expect(revoke).toHaveBeenCalledWith("blob:emb-a.cr2")
+    expect(view.result.current.rawPreviewUrls.has("a.cr2")).toBe(false)
+    // It is not started again, and the new window follows: f, then e behind it.
+    await release()
+    await release()
+    expect(started()).toEqual(["a.cr2", "f.cr2", "e.cr2"])
+  })
+
+  it("does nothing for a project that closed while a photo was decoding", async () => {
+    control()
+    const revoke = vi.spyOn(URL, "revokeObjectURL")
+    const view = await openWith(project(names(2)))
+    await turn()
+    act(() => view.result.current.closeProject())
+    await release()
+    expect(revoke).toHaveBeenCalledWith("blob:emb-a.cr2")
+    expect(view.result.current.rawPreviewUrls.size).toBe(0)
+    expect(started()).toEqual(["a.cr2"])
+  })
+
+  describe("full decode", () => {
+    afterEach(() => vi.useRealTimers())
+
+    it("runs once, after 250 ms in view, and only for a preview that is not sharp", async () => {
+      control()
+      const view = await openWith(project(names(3)))
+      await turn()
+      vi.useFakeTimers()
+      await release(false) // a: small preview
+      await advanceTimers(200)
+      expect(started()).toEqual(["a.cr2", "b.cr2"])
+      await advanceTimers(100)
+      expect(started()).toEqual(["a.cr2", "b.cr2", "a.cr2+"])
+      expect(view.result.current.isDecodingRaw).toBe(true)
+      await release(true) // b (sharp)
+      await release() // a, full
+      expect(view.result.current.rawPreviewUrls.get("a.cr2")).toBe("blob:full-a.cr2")
+      expect(view.result.current.isDecodingRaw).toBe(false)
+      await release() // c
+      // Back and forth: no second full decode of a, none for the sharp b.
+      await act(async () => {
+        view.result.current.goToIndex(1)
+        await advanceTimers(400)
+        view.result.current.goToIndex(0)
+        await advanceTimers(400)
+      })
+      expect(started().filter(n => n.endsWith("+"))).toEqual(["a.cr2+"])
+    })
+
+    it("does not run while the user keeps moving", async () => {
+      control()
+      const view = await openWith(project(names(4)))
+      await turn()
+      vi.useFakeTimers()
+      await release(false)
+      for (const to of [1, 2, 1, 0, 1, 2]) {
+        await act(async () => {
+          view.result.current.goToIndex(to)
+          await advanceTimers(100)
+        })
+      }
+      expect(started().some(n => n.endsWith("+"))).toBe(false)
+    })
+
+    it("revokes the old preview when the full one replaces it", async () => {
+      control()
+      const revoke = vi.spyOn(URL, "revokeObjectURL")
+      await openWith(project(names(1)))
+      await turn()
+      vi.useFakeTimers()
+      await release(false)
+      await advanceTimers(260)
+      await release()
+      expect(revoke).toHaveBeenCalledWith("blob:emb-a.cr2")
+    })
+
+    it("tries the full decode for a RAW without an embedded preview, and fails it when that fails too", async () => {
+      control()
+      const view = await openWith(project(names(1)))
+      await turn()
+      vi.useFakeTimers()
+      await release(true, null)
+      expect(view.result.current.rawFailedKeys.size).toBe(0)
+      await advanceTimers(260)
+      expect(started()).toEqual(["a.cr2", "a.cr2+"])
+      await release(true, null)
+      expect([...view.result.current.rawFailedKeys]).toEqual(["a.cr2"])
+      // Retrying starts over with the embedded preview.
+      act(() => view.result.current.retryRawDecode("a.cr2"))
+      await turn()
+      expect(started()).toEqual(["a.cr2", "a.cr2+", "a.cr2"])
+    })
+
+    it("treats a neighbour whose decode throws as soft: it gets the full decode once it is in view", async () => {
+      control()
+      const view = await openWith(project(names(2)))
+      await turn()
+      vi.useFakeTimers()
+      await release()
+      await act(async () => {
+        calls[1].fail(new Error("boom"))
+        await advanceTimers(10)
+      })
+      expect(view.result.current.rawFailedKeys.size).toBe(0)
+      await act(async () => {
+        view.result.current.goToIndex(1)
+        await advanceTimers(260)
+      })
+      expect(started()).toEqual(["a.cr2", "b.cr2", "b.cr2+"])
+      await act(async () => {
+        calls[2].fail(new Error("boom"))
+        await advanceTimers(10)
+      })
+      expect([...view.result.current.rawFailedKeys]).toEqual(["b.cr2"])
+    })
+  })
+
+  describe("requestFullRaw", () => {
+    it("decodes a RAW in full once, and only when it has a preview", async () => {
+      control()
+      const view = await openWith(project(["a.cr2", "b.jpg", ...names(3).slice(2)]))
+      await turn()
+      act(() => view.result.current.requestFullRaw("a.cr2")) // no preview yet
+      act(() => view.result.current.requestFullRaw("nope.cr2")) // unknown
+      expect(started()).toEqual(["a.cr2"])
+      await release()
+      act(() => view.result.current.requestFullRaw("b.jpg")) // not a RAW
+      act(() => view.result.current.requestFullRaw("a.cr2"))
+      act(() => view.result.current.requestFullRaw("a.cr2"))
+      await turn()
+      expect(started().filter(n => n.endsWith("+"))).toEqual(["a.cr2+"])
+    })
+
+    it("keeps the preview when the full decode gives nothing or throws", async () => {
+      control()
+      const view = await openWith(project(names(2)))
+      await turn()
+      await release()
+      act(() => view.result.current.requestFullRaw("a.cr2"))
+      await turn()
+      await release() // b, embedded: it was already in flight
+      await release(true, null) // a, full
+      expect(view.result.current.rawFailedKeys.size).toBe(0)
+      expect(view.result.current.rawPreviewUrls.get("a.cr2")).toBe("blob:emb-a.cr2")
+    })
+
+    it("lets go of a full result that arrives after the photo left the window, and may ask again", async () => {
+      control()
+      const revoke = vi.spyOn(URL, "revokeObjectURL")
+      const view = await openWith(project(names(7)))
+      await turn()
+      await release()
+      act(() => view.result.current.requestFullRaw("a.cr2"))
+      await go(view, 6)
+      const full = calls.findIndex(c => c.full)
+      await act(async () => {
+        calls[full].answer({ url: "blob:late-full", sharp: true })
+        await new Promise(r => setImmediate(r))
+      })
+      expect(revoke).toHaveBeenCalledWith("blob:late-full")
+      expect(view.result.current.rawPreviewUrls.get("a.cr2")).toBe("blob:emb-a.cr2")
+      await go(view, 0)
+      act(() => view.result.current.requestFullRaw("a.cr2"))
+      expect(calls.filter(c => c.full)).toHaveLength(2)
+    })
   })
 })

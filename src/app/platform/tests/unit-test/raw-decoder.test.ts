@@ -47,6 +47,8 @@ const plainRaw = () => new File([new Uint8Array([1, 2, 3, 4, 5])], "plain.nef")
 const settle = async () => {
   for (let i = 0; i < 10; i++) await new Promise(resolve => setImmediate(resolve))
 }
+/** The URL of a full decode (embedded preview first, libraw when it is not sharp), or null. */
+const fullUrl = async (file: File) => (await decoder.decodeRawImage(file, { full: true }))?.url ?? null
 type WorkerHandlers = { onmessage: (event: unknown) => void; onerror: (event: unknown) => void }
 const rgb = (pixels: number[]) => new Uint8Array(pixels)
 
@@ -157,8 +159,9 @@ describe("decodeRawImage", () => {
   it("returns a sharp embedded preview without touching libraw", async () => {
     stubImageBitmap()
     stubCanvas()
-    const url = await decoder.decodeRawImage(rawFile([{ width: 1600, height: 1000 }]))
-    expect(url).toMatch(/^data:image\/jpeg/)
+    const result = await decoder.decodeRawImage(rawFile([{ width: 1600, height: 1000 }]))
+    expect(result?.url).toMatch(/^data:image\/jpeg/)
+    expect(result?.sharp).toBe(true)
     expect(instances).toHaveLength(0)
   })
 
@@ -169,36 +172,73 @@ describe("decodeRawImage", () => {
     expect(canvases.canvases[0]).toMatchObject({ width: 2048, height: 1536 })
   })
 
-  it("prefers the libraw result over a small embedded preview and frees the preview", async () => {
+  it("by default returns a small embedded preview as not sharp, without libraw", async () => {
+    stubImageBitmap()
+    stubCanvas()
+    const result = await decoder.decodeRawImage(rawFile([{ width: 200, height: 100 }]))
+    expect(result).toEqual({ url: "data:image/jpeg;canvas-1", sharp: false })
+    expect(instances).toHaveLength(0)
+  })
+
+  it("by default is null, and never starts libraw, for a RAW without an embedded preview", async () => {
+    expect(await decoder.decodeRawImage(plainRaw())).toBeNull()
+    expect(instances).toHaveLength(0)
+  })
+
+  it("with full, prefers the libraw result over a small embedded preview and frees the preview", async () => {
     stubImageBitmap()
     stubCanvas()
     const urls = stubObjectUrls()
     plan.thumbnailData = async () => ({ format: "jpeg", data: rgb([0xff, 0xd8, 1, 2]) })
-    const url = await decoder.decodeRawImage(rawFile([{ width: 200, height: 100 }]))
-    expect(url).toBe("blob:fake-1")
+    const result = await decoder.decodeRawImage(rawFile([{ width: 200, height: 100 }]), { full: true })
+    expect(result).toEqual({ url: "blob:fake-1", sharp: true })
     expect(urls.revoked).toEqual(["data:image/jpeg;canvas-1"])
   })
 
-  it("falls back to the small embedded preview when libraw yields nothing", async () => {
+  it("with full, decodes with libraw even when the embedded preview is sharp", async () => {
+    stubImageBitmap()
+    stubCanvas()
+    const urls = stubObjectUrls()
+    plan.thumbnailData = async () => ({ format: "jpeg", data: rgb([0xff, 0xd8, 1, 2]) })
+    const result = await decoder.decodeRawImage(rawFile([{ width: 1600, height: 1000 }]), { full: true })
+    expect(result).toEqual({ url: "blob:fake-1", sharp: true })
+    expect(urls.revoked).toEqual(["data:image/jpeg;canvas-1"])
+  })
+
+  it("with full, keeps a sharp embedded preview when libraw yields nothing", async () => {
     stubImageBitmap()
     stubCanvas()
     plan.open = () => Promise.reject(new Error("bad raw"))
-    expect(await decoder.decodeRawImage(rawFile([{ width: 200, height: 100 }]))).toBe("data:image/jpeg;canvas-1")
+    const result = await decoder.decodeRawImage(rawFile([{ width: 1600, height: 1000 }]), { full: true })
+    expect(result).toEqual({ url: "data:image/jpeg;canvas-1", sharp: true })
   })
 
-  it("skips libraw for a file over 80 MB", async () => {
+  it("with full, falls back to the small embedded preview when libraw yields nothing", async () => {
+    stubImageBitmap()
+    stubCanvas()
+    plan.open = () => Promise.reject(new Error("bad raw"))
+    expect(await decoder.decodeRawImage(rawFile([{ width: 200, height: 100 }]), { full: true })).toEqual({
+      url: "data:image/jpeg;canvas-1",
+      sharp: false
+    })
+  })
+
+  it("with full, skips libraw for a file over 80 MB", async () => {
     stubImageBitmap()
     stubCanvas()
     const huge = rawFile([{ width: 200, height: 100 }])
     Object.defineProperty(huge, "size", { value: 90 * 1024 * 1024 })
-    expect(await decoder.decodeRawImage(huge)).toBe("data:image/jpeg;canvas-1")
+    expect(await decoder.decodeRawImage(huge, { full: true })).toEqual({
+      url: "data:image/jpeg;canvas-1",
+      sharp: false
+    })
     expect(instances).toHaveLength(0)
   })
 
   it("is null when neither source works", async () => {
     stubImageBitmap()
     plan.open = () => Promise.reject(new Error("bad raw"))
-    expect(await decoder.decodeRawImage(plainRaw())).toBeNull()
+    expect(await fullUrl(plainRaw())).toBeNull()
   })
 
   it("is null when something unexpected throws", async () => {
@@ -208,7 +248,7 @@ describe("decodeRawImage", () => {
         throw new Error("boom")
       }
     })
-    expect(await decoder.decodeRawImage(file)).toBeNull()
+    expect(await decoder.decodeRawImage(file, { full: true })).toBeNull()
   })
 })
 
@@ -218,7 +258,7 @@ describe("libraw decode", () => {
     const opened: unknown[] = []
     plan.open = async () => void opened.push(1)
     plan.thumbnailData = async () => ({ format: "jpeg", data: rgb([9, 9, 9]) })
-    expect(await decoder.decodeRawImage(plainRaw())).toBe("blob:fake-1")
+    expect(await fullUrl(plainRaw())).toBe("blob:fake-1")
     expect(opened).toHaveLength(1)
     expect(urls.created[0].type).toBe("image/jpeg")
   })
@@ -226,13 +266,13 @@ describe("libraw decode", () => {
   it("recognises a JPEG thumbnail by its marker when the format says otherwise", async () => {
     stubObjectUrls()
     plan.thumbnailData = async () => ({ format: "bitmap", data: rgb([0xff, 0xd8, 0, 0]) })
-    expect(await decoder.decodeRawImage(plainRaw())).toBe("blob:fake-1")
+    expect(await fullUrl(plainRaw())).toBe("blob:fake-1")
   })
 
   it("converts a bitmap thumbnail to a data URL", async () => {
     const canvases = stubCanvas()
     plan.thumbnailData = async () => ({ format: "bitmap", width: 1, height: 2, data: rgb([1, 2, 3, 4, 5, 6]) })
-    expect(await decoder.decodeRawImage(plainRaw())).toMatch(/^data:image\/jpeg/)
+    expect(await fullUrl(plainRaw())).toMatch(/^data:image\/jpeg/)
     expect(Array.from(canvases.canvases[0].pixels!)).toEqual([1, 2, 3, 255, 4, 5, 6, 255])
     expect(canvases.canvases[0].quality).toBe(0.92)
   })
@@ -252,17 +292,17 @@ describe("libraw decode", () => {
     stubCanvas()
     plan.thumbnailData = thumbnailData
     plan.imageData = async () => ({ width: 1, height: 1, data: rgb([10, 20, 30]) })
-    expect(await decoder.decodeRawImage(plainRaw())).toMatch(/^data:image\/jpeg/)
+    expect(await fullUrl(plainRaw())).toMatch(/^data:image\/jpeg/)
   })
 
   it("decodes the sensor data in RGB, RGBA and grayscale", async () => {
     const canvases = stubCanvas()
     plan.imageData = async () => ({ width: 2, height: 1, data: rgb([1, 2, 3, 4, 5, 6]) })
-    await decoder.decodeRawImage(plainRaw())
+    await fullUrl(plainRaw())
     plan.imageData = async () => ({ width: 1, height: 1, data: rgb([1, 2, 3, 77]) })
-    await decoder.decodeRawImage(plainRaw())
+    await fullUrl(plainRaw())
     plan.imageData = async () => ({ width: 2, height: 1, data: rgb([8, 9]) })
-    await decoder.decodeRawImage(plainRaw())
+    await fullUrl(plainRaw())
     expect(Array.from(canvases.canvases[0].pixels!)).toEqual([1, 2, 3, 255, 4, 5, 6, 255])
     expect(Array.from(canvases.canvases[1].pixels!)).toEqual([1, 2, 3, 77])
     expect(Array.from(canvases.canvases[2].pixels!)).toEqual([8, 8, 8, 255, 9, 9, 9, 255])
@@ -272,7 +312,7 @@ describe("libraw decode", () => {
     const canvases = stubCanvas()
     plan.metadata = async () => ({ width: 1, height: 1 })
     plan.imageData = async () => ({ data: rgb([1, 2, 3]) })
-    await decoder.decodeRawImage(plainRaw())
+    await fullUrl(plainRaw())
     expect(canvases.canvases[0]).toMatchObject({ width: 1, height: 1 })
   })
 
@@ -280,7 +320,7 @@ describe("libraw decode", () => {
     stubCanvas()
     plan.metadata = () => Promise.reject(new Error("no meta"))
     plan.imageData = async () => ({ width: 1, height: 1, data: rgb([1, 2, 3]) })
-    expect(await decoder.decodeRawImage(plainRaw())).toMatch(/^data:image\/jpeg/)
+    expect(await fullUrl(plainRaw())).toMatch(/^data:image\/jpeg/)
   })
 
   it.each([
@@ -294,44 +334,44 @@ describe("libraw decode", () => {
   ])("gives up on %s", async (_, imageData) => {
     stubCanvas()
     plan.imageData = imageData
-    expect(await decoder.decodeRawImage(plainRaw())).toBeNull()
+    expect(await fullUrl(plainRaw())).toBeNull()
   })
 
   it("gives up when the canvas has no 2D context or throws", async () => {
     plan.imageData = async () => ({ width: 1, height: 1, data: rgb([1, 2, 3]) })
     stubCanvas({ context: "none" })
-    expect(await decoder.decodeRawImage(plainRaw())).toBeNull()
+    expect(await fullUrl(plainRaw())).toBeNull()
     vi.restoreAllMocks()
     stubCanvas({ context: "throws" })
-    expect(await decoder.decodeRawImage(plainRaw())).toBeNull()
+    expect(await fullUrl(plainRaw())).toBeNull()
   })
 
   it("scans a huge all-white buffer by sampling", async () => {
     stubCanvas()
     plan.imageData = async () => ({ width: 100, height: 100, data: rgb(new Array(30000).fill(255)) })
-    expect(await decoder.decodeRawImage(plainRaw())).toBeNull()
+    expect(await fullUrl(plainRaw())).toBeNull()
   })
 
   it("terminates the worker after every decode, also when terminate throws or is missing", async () => {
     let terminated = 0
     plan.worker = { terminate: () => void terminated++ }
-    await decoder.decodeRawImage(plainRaw())
+    await fullUrl(plainRaw())
     expect(terminated).toBe(1)
     plan.worker = {
       terminate: () => {
         throw new Error("gone")
       }
     }
-    expect(await decoder.decodeRawImage(plainRaw())).toBeNull()
+    expect(await fullUrl(plainRaw())).toBeNull()
     plan.worker = {}
-    expect(await decoder.decodeRawImage(plainRaw())).toBeNull()
+    expect(await fullUrl(plainRaw())).toBeNull()
   })
 
   it("gives up after 20 seconds when the worker never answers", async () => {
     vi.useFakeTimers()
     try {
       plan.open = () => new Promise(() => {})
-      const result = decoder.decodeRawImage(plainRaw())
+      const result = fullUrl(plainRaw())
       await settle()
       await advanceTimers(20_000)
       expect(await result).toBeNull()
@@ -344,7 +384,7 @@ describe("libraw decode", () => {
     vi.useFakeTimers()
     try {
       plan.imageData = () => new Promise(() => {})
-      const result = decoder.decodeRawImage(plainRaw())
+      const result = fullUrl(plainRaw())
       await settle()
       await advanceTimers(20_000)
       expect(await result).toBeNull()
@@ -363,7 +403,7 @@ describe("libraw worker patch", () => {
         raw.waitForWorker = { return: resolve, error: reject }
         send(raw.worker as unknown as WorkerHandlers, raw)
       })
-    return decoder.decodeRawImage(plainRaw())
+    return fullUrl(plainRaw())
   }
 
   it("resolves the pending call with the worker output", async () => {
@@ -392,14 +432,14 @@ describe("libraw worker patch", () => {
     }
     plan.thumbnailData = async () => ({ format: "jpeg", data: rgb([1, 2]) })
     stubObjectUrls()
-    expect(await decoder.decodeRawImage(plainRaw())).toBe("blob:fake-1")
+    expect(await fullUrl(plainRaw())).toBe("blob:fake-1")
   })
 
   it("leaves an instance without a worker alone", async () => {
     plan.worker = null
     plan.thumbnailData = async () => ({ format: "jpeg", data: rgb([1, 2]) })
     stubObjectUrls()
-    expect(await decoder.decodeRawImage(plainRaw())).toBe("blob:fake-1")
+    expect(await fullUrl(plainRaw())).toBe("blob:fake-1")
   })
 
   it("resolves with an undefined output when the message has no data", async () => {

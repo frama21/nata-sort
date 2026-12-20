@@ -25,8 +25,7 @@ const baseProps = (over: Partial<Props> = {}): Props => ({
   currentFolder: null,
   rawPreviewUrl: null,
   rawFailed: false,
-  prevUrl: null,
-  nextUrl: null,
+  warmUrls: [],
   onNavigate: vi.fn(),
   onAssign: vi.fn(),
   onJumpUnsorted: vi.fn(),
@@ -108,12 +107,60 @@ describe("ContentViewer: what is shown", () => {
     expect(img.className).not.toContain("opacity-0")
   })
 
-  it("decodes the neighbouring photos ahead of time, ignoring a failure", () => {
+  it("decodes the photos around this one ahead of time, ignoring a failure", () => {
     const decode = vi
       .spyOn(HTMLImageElement.prototype, "decode")
       .mockImplementation(() => Promise.reject(new Error("x")))
-    setup({ prevUrl: "blob:prev", nextUrl: "blob:next" })
+    setup({ warmUrls: ["blob:next", "blob:prev"] })
     expect(decode).toHaveBeenCalledTimes(2)
+  })
+
+  describe("warm-up queue", () => {
+    /** Decodes that stay pending until the test settles them; `started` lists their URLs in call order. */
+    const controlled = () => {
+      const started: string[] = []
+      const settle: Array<() => void> = []
+      vi.spyOn(HTMLImageElement.prototype, "decode").mockImplementation(function (this: HTMLImageElement) {
+        started.push(this.getAttribute("src") ?? "")
+        return new Promise<void>(resolve => settle.push(resolve))
+      })
+      return { started, settle }
+    }
+    const flush = () => act(() => new Promise<void>(resolve => setImmediate(resolve)))
+
+    it("decodes in order, two at a time, and starts the next one when a decode ends", async () => {
+      const { started, settle } = controlled()
+      setup({ warmUrls: ["blob:1", "blob:2", "blob:3", "blob:4"] })
+      expect(started).toEqual(["blob:1", "blob:2"])
+      settle[0]()
+      await flush()
+      expect(started).toEqual(["blob:1", "blob:2", "blob:3"])
+      settle[1]()
+      settle[2]()
+      await flush()
+      expect(started).toEqual(["blob:1", "blob:2", "blob:3", "blob:4"])
+    })
+
+    it("skips the items that have not started when the window moves, and the new window waits for the free slots", async () => {
+      const { started, settle } = controlled()
+      const { again } = setup({ warmUrls: ["blob:1", "blob:2", "blob:3"] })
+      again({ warmUrls: ["blob:9", "blob:8"] })
+      expect(started).toEqual(["blob:1", "blob:2"]) // the two old decodes still hold both slots
+      settle[0]()
+      await flush()
+      expect(started).toEqual(["blob:1", "blob:2", "blob:9"])
+      settle[1]()
+      settle[2]()
+      await flush()
+      expect(started).toEqual(["blob:1", "blob:2", "blob:9", "blob:8"]) // blob:3 was never started
+    })
+
+    it("does not start over when the same URLs arrive in a new array", () => {
+      const { started } = controlled()
+      const { again } = setup({ warmUrls: ["blob:1"] })
+      again({ warmUrls: ["blob:1"] })
+      expect(started).toEqual(["blob:1"])
+    })
   })
 
   it("keeps the previous photo under a loading chip until the next one has loaded", async () => {
@@ -363,6 +410,31 @@ describe("ContentViewer: loupe and zoom", () => {
     fireEvent.click(screen.getByRole("button", { name: "Zoom in" }))
     fireEvent.click(screen.getAllByRole("button", { name: "Reset zoom" })[1])
     expect(fit().textContent).toBe("100%")
+  })
+
+  it("asks for the full RAW decode once per photo, when it is zoomed past 1x", () => {
+    const onRequestFullRaw = vi.fn()
+    const raw = makePhoto("r.nef", "raw")
+    const { again } = setup({ photo: raw, rawPreviewUrl: "blob:preview", onRequestFullRaw })
+    expect(onRequestFullRaw).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole("button", { name: "Zoom in" }))
+    expect(onRequestFullRaw).toHaveBeenCalledTimes(1)
+    expect(onRequestFullRaw).toHaveBeenCalledWith("r.nef")
+    // Zooming out and in again, or a new object for the same photo, does not ask again.
+    fireEvent.click(screen.getByRole("button", { name: "Zoom out" }))
+    fireEvent.click(screen.getByRole("button", { name: "Zoom in" }))
+    again({ photo: makePhoto("r.nef", "raw") })
+    expect(onRequestFullRaw).toHaveBeenCalledTimes(1)
+  })
+
+  it("does not ask for a full decode of a plain image, or when no handler is given", () => {
+    const onRequestFullRaw = vi.fn()
+    const first = setup({ onRequestFullRaw })
+    fireEvent.click(screen.getByRole("button", { name: "Zoom in" }))
+    expect(onRequestFullRaw).not.toHaveBeenCalled()
+    first.unmount()
+    setup({ photo: makePhoto("r.nef", "raw"), rawPreviewUrl: "blob:preview" })
+    expect(() => fireEvent.click(screen.getByRole("button", { name: "Zoom in" }))).not.toThrow()
   })
 
   it("drops the loupe when another photo comes up", () => {

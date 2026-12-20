@@ -4,7 +4,7 @@
 // and run on the fake folder; a test that needs one of them to fail sets `overrides.<name>`.
 import { vi } from "bun:test"
 import { useStatusStore } from "@/shared/stores/status.store"
-import { configureCore } from "@/core/ports"
+import { configureCore, type DecoderPort } from "@/core/ports"
 import { mockModule } from "./mock-module"
 import { MemoryDirectoryHandle, MemoryFileHandle } from "./global-mocks/file-system"
 
@@ -95,7 +95,13 @@ export const overrides: Record<string, Fn | undefined> = {}
 export const captureDates: Record<string, string> = {}
 
 /** Names the default RAW decoders fail for. */
-export const rawFails = { preview: new Set<string>(), thumb: new Set<string>(), previewThrows: new Set<string>() }
+export const rawFails = {
+  preview: new Set<string>(),
+  thumb: new Set<string>(),
+  previewThrows: new Set<string>(),
+  /** Names whose embedded preview is small (not sharp): only a `full` decode gives a sharp one. */
+  soft: new Set<string>()
+}
 
 /** The recent-projects list the replaced service keeps (the real one uses IndexedDB). */
 export const recents = new Map<string, Record<string, unknown>>()
@@ -106,6 +112,7 @@ export const resetFakes = () => {
   rawFails.preview.clear()
   rawFails.thumb.clear()
   rawFails.previewThrows.clear()
+  rawFails.soft.clear()
   recents.clear()
 }
 
@@ -124,10 +131,12 @@ export async function installHookFakes(): Promise<void> {
   configureCore({
     decoder: {
       rawDimensions: async () => null,
-      decodeRaw: through("decodeRawImage", (async (file: File) => {
+      decodeRaw: through("decodeRawImage", (async (file: File, opts?: { full?: boolean }) => {
         if (rawFails.previewThrows.has(file.name)) throw new Error("decode crashed")
-        return rawFails.preview.has(file.name) ? null : `blob:preview-${file.name}`
-      }) as Fn) as unknown as (file: File) => Promise<string | null>,
+        if (rawFails.preview.has(file.name)) return null
+        if (opts?.full) return { url: `blob:full-${file.name}`, sharp: true }
+        return { url: `blob:preview-${file.name}`, sharp: !rawFails.soft.has(file.name) }
+      }) as Fn) as unknown as DecoderPort["decodeRaw"],
       rawThumbnail: through("decodeRawThumbnail", (async (file: File) => {
         if (rawFails.thumb.has(file.name)) throw new Error("no thumbnail")
         return file.name.includes("nothumb") ? null : `blob:thumb-${file.name}`

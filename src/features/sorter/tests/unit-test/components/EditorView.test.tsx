@@ -51,6 +51,45 @@ beforeEach(() => {
   stubGetter(HTMLElement.prototype, "clientHeight", () => 600)
 })
 
+describe("EditorView: photos prepared around the current one", () => {
+  const five = ["a", "b", "c", "d", "e"].map(n => makePhoto(`${n}.jpg`))
+  /** The photos the viewer decodes ahead, in the order it starts them. */
+  const warmed = async (over: Partial<FileSystemHook>) => {
+    const srcs: string[] = []
+    vi.spyOn(HTMLImageElement.prototype, "decode").mockImplementation(function (this: HTMLImageElement) {
+      srcs.push(this.getAttribute("src")!.replace("blob:", ""))
+      return Promise.resolve()
+    })
+    setup({ photos: five, ...over })
+    await act(() => new Promise<void>(resolve => setImmediate(resolve)))
+    return srcs
+  }
+
+  it("goes next, previous, then further ahead when facing forward", async () => {
+    expect(await warmed({ currentIndex: 1, visible: [0, 1, 2, 3, 4] })).toEqual([
+      "c.jpg",
+      "a.jpg",
+      "d.jpg",
+      "e.jpg"
+    ])
+  })
+
+  it("goes previous, next, then further back when facing backward", async () => {
+    expect(await warmed({ currentIndex: 3, navDirection: "backward", visible: [0, 1, 2, 3, 4] })).toEqual([
+      "c.jpg",
+      "e.jpg",
+      "b.jpg",
+      "a.jpg"
+    ])
+  })
+
+  it("follows the filter and leaves out videos and photos with no preview", async () => {
+    const mixed = [five[0], makePhoto("v.mp4", "video"), five[2], makePhoto("r.nef", "raw"), five[4]]
+    expect(await warmed({ photos: mixed, currentIndex: 0, visible: [0, 1, 2, 3, 4] })).toEqual(["c.jpg"])
+    expect(await warmed({ currentIndex: 0, visible: [0, 3, 4] })).toEqual(["d.jpg", "e.jpg"])
+  })
+})
+
 describe("EditorView: wide layout", () => {
   it("shows the folders, the photo and its details side by side", () => {
     const { fs } = setup()

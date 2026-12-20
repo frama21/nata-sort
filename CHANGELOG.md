@@ -18,6 +18,7 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
+- **RAW previews are ready before you step to them.** The embedded JPEG of the photos around the one in view is decoded ahead (one at a time, in the direction you are going); the slow sensor decode runs only when a photo with a small preview stays in view for a moment, or when you zoom past 100%.
 - **The shared catalog `.creative-suite.json` is `schemaVersion` 2.** A v1 file is still read and rewritten as v2; a
   build that only knows v1 opens a v2 catalog read-only, and a version above 2 is read-only here too.
 - **The folder palette is seven presets plus a custom colour.** `bg-folder-8` is no longer offered; it is still read

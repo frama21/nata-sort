@@ -36,7 +36,7 @@ import { Stats } from "./Stats"
 import { StatusBar } from "./StatusBar"
 
 import type { FileSystemHook } from "../types/file-system.types"
-import { NO_FILTER, activeFilterCount, isFiltering, stepVisible } from "@/core/session"
+import { NO_FILTER, activeFilterCount, isFiltering, navWindow } from "@/core/session"
 import { NO_MARKS } from "@/core/project"
 import { catalogShortcut } from "../utils/catalog-marks.utils"
 
@@ -161,6 +161,11 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
     const p = index === null ? undefined : fs.photos[index]
     return p && p.format.category !== "video" ? photoUrl(p) : null
   }
+  // The window around the current photo, most urgent first (the current one is already on screen).
+  const warmUrls = navWindow(visible, fs.currentIndex, fs.navDirection)
+    .slice(1)
+    .map(previewUrlAt)
+    .filter((u): u is string => u !== null)
 
   // With a multi-selection active, sorting (folder button or shortcut) applies to
   // the WHOLE selection; otherwise it sorts just the given (current) photo.
@@ -301,13 +306,13 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
                 currentFolder={fs.getCurrentFolder()}
                 rawPreviewUrl={currentRawPreview}
                 rawFailed={currentPhoto ? fs.rawFailedKeys.has(currentPhoto.key) : false}
-                prevUrl={previewUrlAt(stepVisible(visible, fs.currentIndex, -1))}
-                nextUrl={previewUrlAt(stepVisible(visible, fs.currentIndex, 1))}
+                warmUrls={warmUrls}
                 onNavigate={fs.navigatePhoto}
                 onJumpUnsorted={fs.jumpToNextUnsorted}
                 onUndo={fs.undoLastOperation}
                 onPreviewError={fs.recreatePreviewUrl}
                 onRetryRaw={fs.retryRawDecode}
+                onRequestFullRaw={fs.requestFullRaw}
                 onAssign={(_, shortcut) => {
                   const key = shortcut.toLowerCase()
                   const folder = fs.folders.find(f => f.shortcut?.toLowerCase() === key)

@@ -51,6 +51,8 @@ const bindActions = (session: Session) => {
 const facade = (a: ReturnType<typeof bindActions>, s: SessionState): FileSystemHook => ({
   photos: s.photos,
   currentIndex: s.currentIndex,
+  navEpoch: s.navEpoch,
+  navDirection: s.navDirection,
   folders: s.folders,
   sortedPhotos: s.sortedPhotos,
   isLoading: s.isLoading,
@@ -104,6 +106,7 @@ const facade = (a: ReturnType<typeof bindActions>, s: SessionState): FileSystemH
   jumpToNextUnsorted: a.jumpToNextUnsorted,
   recreatePreviewUrl: a.recreatePreviewUrl,
   retryRawDecode: a.retryRawDecode,
+  requestFullRaw: a.requestFullRaw,
   setMoveMode: a.setMoveMode,
   toggleSelect: a.toggleSelect,
   selectOnly: a.selectOnly,
