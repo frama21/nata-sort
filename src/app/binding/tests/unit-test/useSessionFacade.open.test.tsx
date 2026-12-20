@@ -530,13 +530,13 @@ describe("useSessionFacade: RAW preload", () => {
       await new Promise(r => setImmediate(r))
     })
 
-  it("decodes the photo in view and one neighbour at a time, the one in view first", async () => {
+  it("decodes the photo in view first, then one neighbour at a time", async () => {
     control()
     const view = await openWith(project(names(6)))
     await turn()
-    expect(started()).toEqual(["a.cr2", "b.cr2"]) // the photo in view has a lane of its own
+    expect(started()).toEqual(["a.cr2"]) // no neighbour starts while the photo in view has no preview
     expect(view.result.current.isDecodingRaw).toBe(true)
-    await release() // a
+    await release() // a: b follows
     expect(started()).toEqual(["a.cr2", "b.cr2"])
     expect(view.result.current.isDecodingRaw).toBe(false) // a neighbour is no spinner
     await release() // b: c follows
@@ -562,13 +562,14 @@ describe("useSessionFacade: RAW preload", () => {
       await new Promise(r => setImmediate(r))
     })
     expect(view.result.current.currentIndex).toBe(2)
-    expect(started()).toEqual(["a.cr2", "b.cr2"]) // both lanes are still busy with the old window
-    await release() // a: the lane takes the photo in view now
-    await release() // b: the neighbour lane takes the next of the window
+    expect(started()).toEqual(["a.cr2"]) // the lane is still busy with the old photo in view
+    await release() // a: the lane takes the photo in view now, no neighbour before it is done
+    expect(started()).toEqual(["a.cr2", "c.cr2"])
+    await release() // c: the neighbours follow
     await release()
     await release()
-    // Facing back at c: [c, b, d, a] minus a and b, which are done.
-    expect(started()).toEqual(["a.cr2", "b.cr2", "c.cr2", "d.cr2"])
+    // Facing back at c: [c, b, d, a] minus a and c, which are done.
+    expect(started()).toEqual(["a.cr2", "c.cr2", "b.cr2", "d.cr2"])
   })
 
   it("keeps the result of a photo that is still in the window after a move", async () => {
@@ -592,10 +593,46 @@ describe("useSessionFacade: RAW preload", () => {
     expect(revoke).toHaveBeenCalledWith("blob:emb-p0.cr2")
     expect(view.result.current.rawPreviewUrls.has("p0.cr2")).toBe(false)
     // It is not started again, and the new window follows: the photo in view, then the one behind it.
-    await release() // p1
-    await release()
-    await release()
+    await release() // p39
+    await release() // p38
+    expect(started()).toEqual(["p0.cr2", "p39.cr2", "p38.cr2"])
+  })
+
+  it("starts no neighbour of the new position after a far jump before the target's preview arrives", async () => {
+    control()
+    const view = await openWith(project(many))
+    await turn()
+    await release() // p0: p1 follows
+    await go(view, 39)
+    expect(started()).toEqual(["p0.cr2", "p1.cr2", "p39.cr2"]) // the old neighbour cannot be cancelled
+    await release() // p1: the pump must not start anything for the old or the new position
+    await turn()
+    expect(started()).toEqual(["p0.cr2", "p1.cr2", "p39.cr2"])
+    await release() // p39: its neighbour follows
     expect(started()).toEqual(["p0.cr2", "p1.cr2", "p39.cr2", "p38.cr2"])
+    expect(view.result.current.rawPreviewUrls.has("p39.cr2")).toBe(true)
+  })
+
+  it("releases the neighbours when the photo in view fails", async () => {
+    control()
+    const view = await openWith(project(names(3)))
+    await turn()
+    expect(started()).toEqual(["a.cr2"])
+    await act(async () => {
+      calls[0].fail(new Error("boom"))
+      for (let i = 0; i < 5; i++) await new Promise(r => setImmediate(r))
+    })
+    expect([...view.result.current.rawFailedKeys]).toEqual(["a.cr2"])
+    expect(started()).toEqual(["a.cr2", "b.cr2"])
+  })
+
+  it("does not hold the neighbours back while a photo that is not a RAW is in view", async () => {
+    control()
+    await openWith(project(["a.jpg", "b.cr2", "c.cr2"]))
+    await turn()
+    expect(started()).toEqual(["b.cr2"])
+    await release()
+    expect(started()).toEqual(["b.cr2", "c.cr2"])
   })
 
   describe("previews outside the window", () => {
@@ -644,11 +681,9 @@ describe("useSessionFacade: RAW preload", () => {
     await turn()
     act(() => view.result.current.closeProject())
     await release()
-    await release()
     expect(revoke).toHaveBeenCalledWith("blob:emb-a.cr2")
-    expect(revoke).toHaveBeenCalledWith("blob:emb-b.cr2")
     expect(view.result.current.rawPreviewUrls.size).toBe(0)
-    expect(started()).toEqual(["a.cr2", "b.cr2"])
+    expect(started()).toEqual(["a.cr2"])
   })
 
   describe("full decode", () => {
@@ -755,7 +790,7 @@ describe("useSessionFacade: RAW preload", () => {
       await turn()
       act(() => view.result.current.requestFullRaw("a.cr2")) // no preview yet
       act(() => view.result.current.requestFullRaw("nope.cr2")) // unknown
-      expect(started()).toEqual(["a.cr2", "c.cr2"])
+      expect(started()).toEqual(["a.cr2"])
       await release()
       act(() => view.result.current.requestFullRaw("b.jpg")) // not a RAW
       act(() => view.result.current.requestFullRaw("a.cr2"))

@@ -183,7 +183,7 @@ export const decodeRawImage = async (
  * sensor decode entirely, so many thumbnails can be decoded in the background.
  * Returns null when the RAW has no embedded preview.
  * @param file RAW file to decode.
- * @returns A small preview data URL, or `null` if none was found.
+ * @returns A small preview URL (blob URL; the caller revokes it), or `null` if none was found.
  */
 export const decodeRawThumbnail = async (file: File): Promise<string | null> => {
   const embedded = await extractEmbeddedPreview(file, RAW_THUMB_DIM)
@@ -301,16 +301,120 @@ const bitmapToDataUrl = (bitmap: ImageBitmap, maxDim = MAX_PREVIEW_DIM): string 
   }
 }
 
+// JPEG frame headers (SOF) hold the size; C4 (DHT), C8 (JPG) and CC (DAC) share the range but are not frames.
+const isSof = (marker: number): boolean =>
+  marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc
+
+// A real preview declares its frame size within the first few header segments.
+const HEADER_SCAN_BYTES = 64 * 1024
+
 /**
- * Find the embedded JPEG previews in a RAW file and return the one with the
- * largest *decoded* width. Each candidate is sliced from its SOI marker
- * (0xFFD8FF) to the next SOI (or end of file) and handed to the JPEG decoder,
- * which finds the real EOI itself and ignores trailing bytes. This avoids
- * truncating the preview — the failure mode of a hand-rolled EOI scan on formats
- * like Sony ARW. Only candidates that actually decode are returned.
+ * Read the frame size of a JPEG from its header without decoding it: walk the marker segments after SOI until
+ * the SOF. Anything else (no SOF in the first 64 KB, an odd marker, a truncated segment) is "not a JPEG".
+ * @param data The whole file.
+ * @param start Offset of the SOI marker.
+ * @param end Offset where this candidate stops.
+ * @returns The declared size, or `null`.
+ */
+const readJpegSize = (data: Uint8Array, start: number, end: number): { width: number; height: number } | null => {
+  const limit = Math.min(end, start + HEADER_SCAN_BYTES)
+  let pos = start + 2
+  while (pos + 4 <= limit && data[pos] === 0xff) {
+    const marker = data[pos + 1]
+    if (marker === 0xff) {
+      pos++ // fill byte
+      continue
+    }
+    if (isSof(marker)) {
+      if (pos + 9 > limit) return null
+      const height = (data[pos + 5] << 8) | data[pos + 6]
+      const width = (data[pos + 7] << 8) | data[pos + 8]
+      return width > 0 && height > 0 ? { width, height } : null
+    }
+    // Only segments with a length can precede the SOF (not RST/EOI/SOS/TEM/stuffing).
+    if (marker < 0xc0 || (marker >= 0xd0 && marker <= 0xda)) return null
+    pos += 2 + ((data[pos + 2] << 8) | data[pos + 3])
+  }
+  return null
+}
+
+/**
+ * Decode one candidate straight to a bounded JPEG: the browser downsizes while decoding (the full-size bitmap is
+ * never built) and an OffscreenCanvas encodes off the main thread. Without OffscreenCanvas it uses a canvas data URL.
+ * @param blob The candidate bytes.
+ * @param size The frame size read from its header.
+ * @param maxDim Longest side of the output, in pixels.
+ * @returns The preview URL, or `null` if the candidate does not decode or encode.
+ */
+const decodeScaled = async (
+  blob: Blob,
+  size: { width: number; height: number },
+  maxDim: number
+): Promise<string | null> => {
+  let bitmap: ImageBitmap | null = null
+  try {
+    const landscape = size.width >= size.height
+    const side = Math.min(maxDim, landscape ? size.width : size.height)
+    bitmap = await createImageBitmap(
+      blob,
+      landscape ? { resizeWidth: side, resizeQuality: "medium" } : { resizeHeight: side, resizeQuality: "medium" }
+    )
+    if (typeof OffscreenCanvas === "undefined") return bitmapToDataUrl(bitmap, maxDim)
+    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
+    const ctx = canvas.getContext("2d")
+    if (!ctx) return null
+    ctx.drawImage(bitmap, 0, 0)
+    return URL.createObjectURL(await canvas.convertToBlob({ type: "image/jpeg", quality: 0.85 }))
+  } catch {
+    return null // Not a decodable JPEG at this offset.
+  } finally {
+    bitmap?.close()
+  }
+}
+
+/**
+ * The old path, for files whose candidates have no readable header: decode up to the 6 largest spans in full and
+ * keep the one with the widest decoded bitmap, re-encoded as a data URL.
+ * @param data The whole file.
+ * @param candidates Byte spans that start with SOI, largest first.
+ * @param maxDim Longest side of the output, in pixels.
+ * @returns The widest decodable preview, or `null`.
+ */
+const decodeWidest = async (
+  data: Uint8Array,
+  candidates: { start: number; end: number }[],
+  maxDim: number
+): Promise<{ url: string; width: number } | null> => {
+  let best: { url: string; width: number } | null = null
+  for (const c of candidates.slice(0, 6)) {
+    const blob = new Blob([data.slice(c.start, c.end)], { type: "image/jpeg" })
+    try {
+      const bitmap = await createImageBitmap(blob)
+      const width = bitmap.width
+      if (!best || width > best.width) {
+        // Re-encode to a small JPEG so we don't cache the giant source slice.
+        const url = bitmapToDataUrl(bitmap, maxDim)
+        bitmap.close()
+        if (url) best = { url, width }
+      } else {
+        bitmap.close()
+      }
+    } catch {
+      // Not a decodable JPEG at this offset — skip.
+    }
+  }
+  return best
+}
+
+/**
+ * Find the embedded JPEG previews in a RAW file and return the widest one that decodes, re-encoded to at most
+ * `maxDim` px. Candidates run from a SOI marker (0xFFD8FF) to the next SOI (or end of file); the decoder finds
+ * the real EOI itself, so the preview is never truncated by a hand-rolled EOI scan (Sony ARW). Candidates are
+ * ranked by the size in their JPEG header, so sensor data that merely starts with FF D8 FF is never decoded and
+ * only the winner is decoded. Files with no readable header fall back to decoding the largest spans.
  * @param file RAW file to scan.
  * @param maxDim Longest side of the output, in pixels.
- * @returns The widest embedded preview as a data URL, or `null`.
+ * @returns The preview URL (a blob URL, or a data URL on the fallbacks) with the original preview width, or `null`.
  */
 const extractEmbeddedPreview = async (
   file: File,
@@ -319,51 +423,42 @@ const extractEmbeddedPreview = async (
   try {
     const data = new Uint8Array(await file.arrayBuffer())
 
-    // Collect SOI offsets (a JPEG starts with FF D8 FF ...).
+    // SOI offsets (FF D8 FF), found with native jumps between the 0xFF bytes.
     const sois: number[] = []
-    for (let i = 0; i + 2 < data.length; i++) {
-      if (data[i] === 0xff && data[i + 1] === 0xd8 && data[i + 2] === 0xff) {
-        sois.push(i)
-      }
+    for (let i = data.indexOf(0xff); i !== -1 && i + 2 < data.length; i = data.indexOf(0xff, i + 1)) {
+      if (data[i + 1] === 0xd8 && data[i + 2] === 0xff) sois.push(i)
     }
     if (sois.length === 0) return null
 
-    // Each candidate spans from its SOI to the next SOI (or EOF), capped. Larger
-    // spans are more likely to hold the full preview, so try those first.
-    const candidates = sois
-      .map((start, idx) => {
-        const next = idx + 1 < sois.length ? sois[idx + 1] : data.length
-        return { start, end: Math.min(next, start + MAX_CANDIDATE_BYTES) }
-      })
-      .sort((a, b) => b.end - b.start - (a.end - a.start))
+    // Each candidate spans from its SOI to the next SOI (or EOF), capped.
+    const spans = sois.map((start, idx) => {
+      const next = idx + 1 < sois.length ? sois[idx + 1] : data.length
+      return { start, end: Math.min(next, start + MAX_CANDIDATE_BYTES) }
+    })
+    const bySpan = [...spans].sort((a, b) => b.end - b.start - (a.end - a.start))
 
     if (typeof createImageBitmap !== "function") {
       // No validation available — trust the largest candidate.
-      const c = candidates[0]
+      const c = bySpan[0]
       const blob = new Blob([data.slice(c.start, c.end)], { type: "image/jpeg" })
       return { url: URL.createObjectURL(blob), width: Number.MAX_SAFE_INTEGER }
     }
 
-    let best: { url: string; width: number } | null = null
-    for (const c of candidates.slice(0, 6)) {
-      const blob = new Blob([data.slice(c.start, c.end)], { type: "image/jpeg" })
-      try {
-        const bitmap = await createImageBitmap(blob)
-        const width = bitmap.width
-        if (!best || width > best.width) {
-          // Re-encode to a small JPEG so we don't cache the giant source slice.
-          const url = bitmapToDataUrl(bitmap, maxDim)
-          bitmap.close()
-          if (url) best = { url, width }
-        } else {
-          bitmap.close()
-        }
-      } catch {
-        // Not a decodable JPEG at this offset — skip.
-      }
-    }
+    const sized = bySpan
+      .map(c => ({ ...c, size: readJpegSize(data, c.start, c.end) }))
+      .filter((c): c is typeof c & { size: { width: number; height: number } } => c.size !== null)
+      .sort((a, b) => b.size.width - a.size.width || b.end - b.start - (a.end - a.start))
+    if (sized.length === 0) return decodeWidest(data, bySpan, maxDim)
 
-    return best
+    for (const c of sized) {
+      const url = await decodeScaled(
+        new Blob([data.subarray(c.start, c.end)], { type: "image/jpeg" }),
+        c.size,
+        maxDim
+      )
+      if (url) return { url, width: c.size.width }
+    }
+    return null
   } catch {
     return null
   }

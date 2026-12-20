@@ -899,6 +899,16 @@ export const createSession = (): Session => {
     try {
       for (;;) {
         const s = get()
+        // Strict priority: no neighbour starts while the photo in view still waits for its own preview (its lane is on
+        // it); the lane calls `pumpRaw` again when it ends, success or failure. A decode that is already running cannot
+        // be cancelled, but this re-read after it keeps the old position's next items from starting.
+        const current = s.photos[s.currentIndex]
+        if (
+          current?.format.category === "raw" &&
+          !rawEmbeddedDone.has(current.key) &&
+          !failedRawDecodes.has(current.key)
+        )
+          return
         const photo = navWindow(selectVisible(s), s.currentIndex, s.navDirection)
           .map(i => s.photos[i])
           .find(

@@ -1,7 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it, mock, vi } from "bun:test"
 import { stubGlobal } from "@/test/globals"
 import { advanceTimers } from "@/test/wait"
-import { rawFile, stubCanvas, stubImageBitmap, stubObjectUrls } from "./media-fakes"
+import { rawFile, stubCanvas, stubImageBitmap, stubObjectUrls, stubOffscreenCanvas } from "./media-fakes"
 
 /** What the next fake LibRaw instance does; each test sets the parts it cares about. */
 interface Plan {
@@ -446,6 +446,194 @@ describe("libraw worker patch", () => {
     plan.thumbnailData = async () => ({ format: "jpeg", data: rgb([1, 2]) })
     stubObjectUrls()
     expect(await talk(worker => worker.onmessage({}))).toBe("blob:fake-1")
+  })
+})
+
+describe("embedded preview by JPEG header", () => {
+  const medium = (side: number): ImageBitmapOptions => ({ resizeWidth: side, resizeQuality: "medium" })
+
+  it("decodes only the real preview: a bogus big candidate and the thumbnail are never decoded", async () => {
+    const bitmaps = stubImageBitmap()
+    const canvases = stubOffscreenCanvas()
+    const urls = stubObjectUrls()
+    const file = rawFile([
+      { width: 160, height: 120, sof: true, size: 100 },
+      { width: 0, height: 0, sof: "none", size: 20000 },
+      { width: 5184, height: 3456, sof: true, size: 5000 }
+    ])
+    const result = await decoder.decodeRawImage(file)
+    // the sharpness rule sees the ORIGINAL width, the URL is the re-encoded blob
+    expect(result).toEqual({ url: "blob:fake-1", sharp: true })
+    expect(bitmaps.options).toEqual([medium(2048)])
+    expect(bitmaps.sizes).toEqual([{ width: 2048, height: 1365 }])
+    expect(canvases.canvases).toEqual([
+      { width: 2048, height: 1365, options: { type: "image/jpeg", quality: 0.85 } }
+    ])
+    expect(urls.created).toHaveLength(1)
+    expect(bitmaps.closed()).toBe(1)
+  })
+
+  it("ranks candidates by header width, not by span", async () => {
+    const bitmaps = stubImageBitmap()
+    stubOffscreenCanvas()
+    stubObjectUrls()
+    const file = rawFile([
+      { width: 1000, height: 500, sof: true, size: 5000 },
+      { width: 3000, height: 2000, sof: true, size: 50 }
+    ])
+    await decoder.decodeRawImage(file)
+    expect(bitmaps.sizes[0]).toEqual({ width: 2048, height: 1365 })
+  })
+
+  it("breaks a width tie with the larger span", async () => {
+    const bitmaps = stubImageBitmap()
+    stubOffscreenCanvas()
+    stubObjectUrls()
+    const file = rawFile([
+      { width: 3000, height: 1000, sof: true, size: 50 },
+      { width: 3000, height: 2000, sof: true, size: 5000 }
+    ])
+    await decoder.decodeRawImage(file)
+    expect(bitmaps.sizes[0]).toEqual({ width: 2048, height: 1365 })
+  })
+
+  it("falls through to the next candidate when the first does not decode, and stops at the first that does", async () => {
+    const bitmaps = stubImageBitmap()
+    stubOffscreenCanvas()
+    stubObjectUrls()
+    const file = rawFile([
+      { width: 3000, height: 2000, sof: true, broken: true, size: 5000 },
+      { width: 1000, height: 700, sof: true, size: 400 },
+      { width: 600, height: 400, sof: true, size: 100 }
+    ])
+    expect(await decoder.decodeRawImage(file)).toEqual({ url: "blob:fake-1", sharp: true })
+    expect(bitmaps.options).toEqual([medium(2048), medium(1000)])
+    expect(bitmaps.closed()).toBe(1)
+  })
+
+  it("resizes by height for portrait frames and by width for landscape and square ones", async () => {
+    const bitmaps = stubImageBitmap()
+    stubOffscreenCanvas()
+    stubObjectUrls()
+    await decoder.decodeRawImage(rawFile([{ width: 2000, height: 3000, sof: true }]))
+    await decoder.decodeRawImage(rawFile([{ width: 3000, height: 3000, sof: true }]))
+    await decoder.decodeRawImage(rawFile([{ width: 3000, height: 2000, sof: true }]))
+    expect(bitmaps.options).toEqual([{ resizeHeight: 2048, resizeQuality: "medium" }, medium(2048), medium(2048)])
+  })
+
+  it("never upscales a small preview and uses the thumbnail size for RAW thumbnails", async () => {
+    const bitmaps = stubImageBitmap()
+    stubOffscreenCanvas()
+    stubObjectUrls()
+    expect(await decoder.decodeRawThumbnail(rawFile([{ width: 4000, height: 3000, sof: true }]))).toBe(
+      "blob:fake-1"
+    )
+    expect(await decoder.decodeRawThumbnail(rawFile([{ width: 300, height: 200, sof: true }]))).toBe("blob:fake-2")
+    expect(bitmaps.options).toEqual([medium(512), medium(300)])
+  })
+
+  it("closes the bitmap when there is no 2D context (and tries the next candidate), or encoding fails", async () => {
+    const bitmaps = stubImageBitmap()
+    stubOffscreenCanvas("none")
+    const file = rawFile([
+      { width: 3000, height: 2000, sof: true },
+      { width: 1000, height: 700, sof: true }
+    ])
+    expect(await decoder.decodeRawThumbnail(file)).toBeNull()
+    expect(bitmaps.sizes).toHaveLength(2)
+    expect(bitmaps.closed()).toBe(2)
+
+    class Failing {
+      getContext = () => ({ drawImage: () => {} })
+      convertToBlob = () => Promise.reject(new Error("encode"))
+    }
+    stubGlobal("OffscreenCanvas", Failing)
+    expect(await decoder.decodeRawThumbnail(rawFile([{ width: 3000, height: 2000, sof: true }]))).toBeNull()
+    expect(bitmaps.closed()).toBe(3)
+  })
+
+  it("is null when no candidate with a header decodes", async () => {
+    stubImageBitmap()
+    stubOffscreenCanvas()
+    expect(
+      await decoder.decodeRawThumbnail(rawFile([{ width: 3000, height: 2000, sof: true, broken: true }]))
+    ).toBeNull()
+  })
+
+  it("re-encodes through a canvas data URL when OffscreenCanvas is missing", async () => {
+    const bitmaps = stubImageBitmap()
+    const canvases = stubCanvas()
+    stubGlobal("OffscreenCanvas", undefined)
+    const result = await decoder.decodeRawImage(rawFile([{ width: 5184, height: 3456, sof: true }]))
+    expect(result).toEqual({ url: "data:image/jpeg;canvas-1", sharp: true })
+    expect(bitmaps.options).toEqual([medium(2048)])
+    expect(canvases.canvases[0]).toMatchObject({ width: 2048, height: 1365 })
+    expect(bitmaps.closed()).toBe(1)
+  })
+
+  it("revokes the blob URL when the libraw result replaces it", async () => {
+    stubImageBitmap()
+    stubOffscreenCanvas()
+    const urls = stubObjectUrls()
+    plan.thumbnailData = async () => ({ format: "jpeg", data: rgb([0xff, 0xd8, 1, 2]) })
+    const result = await decoder.decodeRawImage(rawFile([{ width: 5184, height: 3456, sof: true }]), {
+      full: true
+    })
+    expect(result).toEqual({ url: "blob:fake-2", sharp: true })
+    expect(urls.revoked).toEqual(["blob:fake-1"])
+  })
+
+  /** A file whose only JPEG is these bytes (after SOI FF D8) padded with filler. */
+  const withHeader = (...bytes: number[]) =>
+    new File([new Uint8Array([1, 0xff, 0xd8, ...bytes, ...new Array(20).fill(7)])], "x.nef")
+  const sof = (width: number, height: number) => [
+    0xff,
+    0xc0,
+    0,
+    17,
+    8,
+    height >> 8,
+    height & 255,
+    width >> 8,
+    width & 255
+  ]
+
+  it("skips fill bytes before a marker", async () => {
+    const bitmaps = stubImageBitmap()
+    stubOffscreenCanvas()
+    stubObjectUrls()
+    await decoder.decodeRawImage(withHeader(0xff, 0xff, ...sof(4000, 3000)))
+    expect(bitmaps.options).toEqual([medium(2048)])
+  })
+
+  it.each([
+    ["an SOS before any SOF", withHeader(0xff, 0xda, 0, 4, 1, 1, ...sof(4000, 3000))],
+    ["a stray byte instead of a marker", withHeader(0xff, 0xe0, 0, 4, 1, 1, 9, ...sof(4000, 3000))],
+    ["a zero width", withHeader(...sof(0, 3000))],
+    ["a zero height", withHeader(...sof(4000, 0))],
+    ["a DHT that is not a frame header", withHeader(0xff, 0xc4, 0, 4, 1, 1, 0xff, 0xd9)],
+    [
+      "an SOF cut off by the end of the file",
+      new File([new Uint8Array([0xff, 0xd8, 0xff, 0xc0, 0, 17, 8])], "x.nef")
+    ]
+  ])("falls back to decoding the largest spans for %s", async (_, file) => {
+    const bitmaps = stubImageBitmap()
+    stubCanvas()
+    await decoder.decodeRawImage(file)
+    expect(bitmaps.options).toEqual([undefined])
+  })
+
+  it("falls back to the old data URL path when no candidate has a readable header", async () => {
+    const bitmaps = stubImageBitmap()
+    stubCanvas()
+    stubOffscreenCanvas()
+    const file = rawFile([
+      { width: 0, height: 0, sof: "none", size: 300 },
+      { width: 0, height: 0, sof: "none", size: 100 }
+    ])
+    // the fake reads sizes from the filler bytes here; what matters is the plain decode and the data URL
+    expect(await decoder.decodeRawImage(file)).toEqual({ url: "data:image/jpeg;canvas-1", sharp: true })
+    expect(bitmaps.options).toEqual([undefined, undefined])
   })
 })
 

@@ -64,13 +64,26 @@ export function stubCanvas(options: FakeCanvasOptions = {}): FakeCanvasLog {
  * Builds a RAW-like file: filler bytes with embedded "JPEGs" that start with FF D8 FF.
  * Byte 3 of each JPEG is its width in units of 100 px, byte 4 its height in units of 100 px, and byte 5 = 0xEE marks
  * a JPEG the fake decoder rejects. `size` is the total payload bytes of one JPEG (header included).
+ * With `sof`, the JPEG instead carries a real header: SOI, an APP1 segment (byte 6 = 0xEE marks "does not decode"),
+ * then an SOF0 segment declaring `width` x `height` as 16-bit numbers. With `sof: "none"` it has the same APP1 but
+ * no SOF, like sensor data that merely starts with FF D8 FF.
  */
 export function rawFile(
-  jpegs: { width: number; height: number; size?: number; broken?: boolean }[],
+  jpegs: { width: number; height: number; size?: number; broken?: boolean; sof?: boolean | "none" }[],
   name = "shot.nef"
 ): File {
   const parts: number[] = [1, 2, 3]
   for (const j of jpegs) {
+    if (j.sof) {
+      const head = [0xff, 0xd8, 0xff, 0xe1, 0, 8, j.broken ? 0xee : 0, 0, 0, 0, 0, 0]
+      if (j.sof !== "none") {
+        head.push(0xff, 0xc0, 0, 17, 8, j.height >> 8, j.height & 0xff, j.width >> 8, j.width & 0xff, 3)
+      }
+      const body = new Array<number>(Math.max(head.length, j.size ?? 0)).fill(7)
+      body.splice(0, head.length, ...head)
+      parts.push(...body)
+      continue
+    }
     const body = new Array<number>(Math.max(6, j.size ?? 6)).fill(7)
     body.splice(0, 6, 0xff, 0xd8, 0xff, j.width / 100, j.height / 100, j.broken ? 0xee : 0)
     parts.push(...body)
@@ -78,15 +91,64 @@ export function rawFile(
   return new File([new Uint8Array(parts)], name)
 }
 
-/** `createImageBitmap` that reads the width and height out of the bytes `rawFile` wrote. Returns the closed-count. */
-export function stubImageBitmap(): { closed: () => number } {
+/** What `stubImageBitmap` saw: the resize options of each call and how many bitmaps were closed. */
+export interface FakeBitmapLog {
+  closed: () => number
+  options: (ImageBitmapOptions | undefined)[]
+  /** Decoded sizes of the calls, in order (after resizing). */
+  sizes: { width: number; height: number }[]
+}
+
+/**
+ * `createImageBitmap` that reads the width and height out of the bytes `rawFile` wrote (the SOF for `sof` files).
+ * Honors `resizeWidth`/`resizeHeight` like a browser, and logs every call.
+ */
+export function stubImageBitmap(): FakeBitmapLog {
   let closed = 0
-  stubGlobal("createImageBitmap", async (blob: Blob) => {
+  const log: FakeBitmapLog = { closed: () => closed, options: [], sizes: [] }
+  stubGlobal("createImageBitmap", async (blob: Blob, options?: ImageBitmapOptions) => {
     const bytes = new Uint8Array(await blob.arrayBuffer())
-    if (bytes[5] === 0xee) throw new Error("bad jpeg")
-    return { width: bytes[3] * 100, height: bytes[4] * 100, close: () => void closed++ }
+    log.options.push(options)
+    const real = bytes[3] === 0xe1
+    if ((real ? bytes[6] : bytes[5]) === 0xee) throw new Error("bad jpeg")
+    let width = real ? (bytes[19] << 8) | bytes[20] : bytes[3] * 100
+    let height = real ? (bytes[17] << 8) | bytes[18] : bytes[4] * 100
+    if (options?.resizeWidth) {
+      height = Math.round((height * options.resizeWidth) / width)
+      width = options.resizeWidth
+    } else if (options?.resizeHeight) {
+      width = Math.round((width * options.resizeHeight) / height)
+      height = options.resizeHeight
+    }
+    log.sizes.push({ width, height })
+    return { width, height, close: () => void closed++ }
   })
-  return { closed: () => closed }
+  return log
+}
+
+/** A fake `OffscreenCanvas` whose `convertToBlob` records its options; `context: "none"` has no 2D context. */
+export function stubOffscreenCanvas(context: "ok" | "none" = "ok"): {
+  canvases: { width: number; height: number; options?: { type?: string; quality?: number } }[]
+} {
+  const log: { canvases: { width: number; height: number; options?: { type?: string; quality?: number } }[] } = {
+    canvases: []
+  }
+  class FakeOffscreenCanvas {
+    entry: (typeof log.canvases)[number]
+    constructor(width: number, height: number) {
+      this.entry = { width, height }
+      log.canvases.push(this.entry)
+    }
+    getContext() {
+      return context === "none" ? null : { drawImage: () => {} }
+    }
+    async convertToBlob(options: { type?: string; quality?: number }) {
+      this.entry.options = options
+      return new Blob(["jpeg"], { type: options.type })
+    }
+  }
+  stubGlobal("OffscreenCanvas", FakeOffscreenCanvas)
+  return log
 }
 
 /** `URL.createObjectURL`/`revokeObjectURL` that count and name the blobs. */
