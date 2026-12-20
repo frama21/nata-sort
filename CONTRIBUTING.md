@@ -37,7 +37,7 @@ These are not style preferences. A change that breaks one is not merged.
 - **Never overwrite user files.** Name new files with `getUniqueFileName`. Copy is the default mode, and
   destructive actions stay undoable.
 - **Project database writes** go through `enqueue` / `writeChain` in
-  `src/core/db/stores/project-db.store.ts`. The shared catalog `.creative-suite.json` is written only
+  `src/core/db/stores/db-session.store.ts` (`project-db.store.ts` calls them). The shared catalog `.creative-suite.json` is written only
   through `src/core/catalog/services/catalog.service.ts`. The operation log and the database never hold file
   handles or `File` objects.
 - **Input is hostile.** Validate and bound files, database fields and folder names. No `dangerouslySetInnerHTML`
@@ -46,7 +46,9 @@ These are not style preferences. A change that breaks one is not merged.
   or DOM), the adapter `src/app`, and the UI in `src/features` and `src/shared`. Imports go one way, outside code
   reaches the engine only through its doors (`@/core/<engine>`: `ports`, `project`, `catalog`, `collections`, `db`, `files`, `folders`, `recent`, `media`,
   `session`), and another feature only through its `index.ts`. Sorting logic goes in `src/core`, not in
-  a component or a hook. `bun run check:architecture` and oxlint enforce this. See the README section
+  a component or a hook. `bun run check:architecture` and oxlint enforce this. Inside the engines and the feature
+  modules the folder structure is fixed too (one folder per kind, one suffixed file per topic, a barrel per folder),
+  checked by `bun run check:structure` and the oxlint rule `nata/structure`. See the README section
   "Architecture" for the rules and for adding or removing a feature.
 - **UI text.** No hard-coded strings. Add each key to both `locales/en.json` and `locales/id.json` in the folder
   that uses it (a key used by several layers goes in the lowest one), and render it with `t()`. `src/app/i18n`
@@ -54,7 +56,7 @@ These are not style preferences. A change that breaks one is not merged.
 - **UI look.** Components follow the suite guide in [`design-system/`](design-system/README.md). That folder is a
   synced copy: do not edit it here. If a component or pattern you need is missing from the guide, raise it so it
   is added to the guide first, then build it in `src/`. Restyling must not remove an existing feature.
-- **File formats** are added only in `src/core/media/helpers/file-formats.helpers.ts`.
+- **File formats** are added only in `src/core/media/constants/file-formats.constants.ts`.
 - **Resources.** Revoke blob URLs and terminate WASM workers when done. Wrap user-facing async work in
   `try/catch/finally` and tell the user (a toast or the status indicator) when it fails.
 - **Dependencies.** Keep production dependencies few. Build tools go in `devDependencies`. Pin vulnerable
@@ -77,13 +79,17 @@ tests are in `mcp/tests/`. The shared setup and test doubles are in `src/test/` 
 | Command | Runs |
 | --- | --- |
 | `bun run test` | `bun test --parallel` over `src` and `mcp` (unit, integration, mcp) |
-| `bun run test:coverage`, then `bun run check:coverage` | Every area of the code is at 100% line coverage (`scripts/coverage-baseline.json`); a drop fails. Add tests for new code |
+| `bun run test:coverage`, then `bun run check:coverage` | Every area of the code (8 in `scripts/coverage-baseline.json`) is at 100% line coverage; a drop fails. Add tests for new code |
 | `bun run test:unit`, `test:integration`, `test:mcp` | One of the three groups |
 | `bun run test:e2e` | Playwright on a production build (Chromium; `*.webkit.spec.ts` on WebKit iPhone 14) |
 
 A bug fix comes with a test that fails without the fix. A new feature comes with unit tests for its logic and,
 when it changes a user flow, an end-to-end test. Unit and integration tests use the in-memory file system in
 `src/test/global-mocks/file-system.ts`; Playwright tests use real handles in the browser's private file system.
+
+Static analysis is optional and local: `bun run sonar:setup` once, then `bun run sonar` runs the tests with coverage
+and scans the project with SonarQube in Docker (see [sonarqube/README.md](sonarqube/README.md)). The scan stays at 0
+issues: fix a finding in the code instead of silencing it.
 
 UI changes are also checked by hand in the browser at a desktop width (about 1280 px) and a phone width (about
 390 px), in both English and Indonesian.
@@ -92,7 +98,7 @@ UI changes are also checked by hand in the browser at a desktop width (about 128
 
 Every item must pass:
 
-- [ ] `bun run check` (lint, typecheck, architecture, contrast, tokens, test:guards)
+- [ ] `bun run check` (lint, typecheck, architecture, structure, contrast, tokens, test:guards)
 - [ ] `bun run format:check`
 - [ ] `bun run test` and `bun run test:coverage` then `bun run check:coverage`, plus `bun run test:e2e` when a
       user flow changed
@@ -107,8 +113,9 @@ Every item must pass:
 ## Releases
 
 Versions follow [Semantic Versioning](https://semver.org). A release sets `version` in `package.json`, turns
-`[Unreleased]` into `[x.y.z] - YYYY-MM-DD` in the changelog, and updates the version in the headers of
-`docs/SECURITY.md` and `docs/PRODUCT_KNOWLEDGE.md`.
+`[Unreleased]` into `[x.y.z] - YYYY-MM-DD` in the changelog, and updates the version in the header of each
+document in `docs/` that carries one (`Version x.y.z` under the title; `docs/PRODUCT_KNOWLEDGE.md` has it in its
+first table).
 
 ## License
 

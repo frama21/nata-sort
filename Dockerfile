@@ -22,7 +22,7 @@ COPY package.json bun.lock ./
 RUN --mount=type=cache,id=bun-cache,target=/root/.bun/install/cache \
     bun install --frozen-lockfile
 
-# Build the production bundle (bun check && vite build → /app/dist).
+# Build the production bundle (bun check, vite build and the MCP bundle → /app/dist).
 COPY . .
 RUN bun run --bun build
 
@@ -38,7 +38,7 @@ FROM nginxinc/nginx-unprivileged:alpine AS runtime
 #    it (nginx drops inherited add_header as soon as a location sets its own).
 #    Per-path Cache-Control therefore comes from the `$cache_control` map.
 #  - CSP: same-origin everything, WASM compilation, blob:/data: for local
-#    previews, inline styles (Tailwind/Radix). No remote script/connect/frame.
+#    previews, inline styles (Tailwind, Base UI). No remote script/connect/frame.
 #  - COOP + COEP + CORP enable cross-origin isolation for the WASM workers.
 COPY <<'EOF' /etc/nginx/conf.d/default.conf
 map $uri $cache_control {

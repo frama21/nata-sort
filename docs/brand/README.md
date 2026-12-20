@@ -23,7 +23,7 @@ them one readable idea.
 | Wordmark only | `svg/nata-wordmark-{black,reversed,white,teal}.svg` | Only when the symbol is already nearby |
 | App icon | `svg/nata-app-icon.svg`, `svg/nata-app-icon-maskable.svg` | PWA / home screen (maskable keeps the symbol inside the 80 % safe zone) |
 | Favicon | `svg/nata-favicon.svg` | Browser tab, ≤ 32 px. The symbol is enlarged in the tile so the piece survives 16 px |
-| PNG | `png/` | Symbol and icons at 512 px; lockups at 1200 px wide |
+| PNG | `png/` | Symbol (`color`, `reversed`) and icons (app icon, favicon) at 512 px; horizontal and stacked lockups (`color`, `reversed`) at 1200 px wide |
 
 Variant names: `color` = ink + teal on light · `reversed` = paper + teal on dark · `black` / `white` / `teal` = one colour.
 

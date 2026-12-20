@@ -2,7 +2,7 @@
 
 How to build, run, and host NATA. Two first-class targets are supported — a **single hardened Docker container** and **Firebase Hosting** — and both ship the **same** strict security headers.
 
-Version 2.10.0 · Last audited against the code 2026-12-17 · Status: Living document
+Version 2.10.0 · Last audited against the code 2026-12-20 · Status: Living document
 
 > **Guiding principles.** This guide and the codebase follow six code principles — **Clean Code**, **YAGNI**, **DRY**, **KISS**, **Semantic** naming/HTML, and **A11y**. In deployment they show up as a deliberately minimal, single-purpose runtime (KISS/YAGNI), one canonical security-header definition mirrored across targets (DRY), and readable, self-documenting config. Full definitions: **[PRINCIPLES.md](PRINCIPLES.md)**.
 
@@ -44,14 +44,14 @@ docker compose down             # stop & remove
 
 A two-stage [`Dockerfile`](../Dockerfile):
 
-1. **build** (`oven/bun:1.4.5-alpine`) — no Node in the image chain. `bun install --frozen-lockfile` (with `package.json` + `bun.lock` copied first) then `bun run --bun build` → `dist/` (`--bun` runs the `node …` scripts, tsc and vite on bun): the SPA, plus `dist/mcp`, the MCP server package built by `scripts/build-mcp.ts` (see §5). Of `design-system/`, only `lib/` is in the build context (`.dockerignore`).
+1. **build** (`oven/bun:1.4.5-alpine`) — no Node in the image chain. `bun install --frozen-lockfile` (with `package.json` + `bun.lock` copied first) then `bun run --bun build` → `dist/` (`--bun` runs vite, tsc and the build scripts on bun): the SPA, plus `dist/mcp`, the MCP server package built by `scripts/build-mcp.ts` (see §5). Of `design-system/`, only `lib/` is in the build context (`.dockerignore`).
 2. **runtime** (`nginxinc/nginx-unprivileged:alpine`) — the nginx config is a heredoc in the `Dockerfile` (the repo's only deploy files are `Dockerfile` and `docker-compose.yml`); `dist/` is copied to `/usr/share/nginx/html`. Runs non-root on `:8080`. No Node, no toolchain, no frontend deps.
 
 The nginx config is described in §5.
 
 ### Compose hardening
 
-[`docker-compose.yml`](../docker-compose.yml) is production-ready by default:
+[`docker-compose.yml`](../docker-compose.yml) is production-ready by default for the `web` service (the only one a plain `docker compose up` starts; the `sonarqube`, `sonar-scanner` and `sonarqube-mcp` services belong to the `development` profile, see [`sonarqube/README.md`](../sonarqube/README.md), and are never part of a deployment):
 
 | Setting | Effect |
 | --- | --- |

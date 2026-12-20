@@ -9,7 +9,7 @@ project (`nata`). It runs only under the `development` Compose profile, never fr
 bun run sonar:setup
 ```
 
-It starts SonarQube and the SonarQube MCP server, and while `SONAR_TOKEN` is empty it:
+It needs Docker with Compose v2, `openssl` and `curl`. It starts SonarQube and the SonarQube MCP server, and while `SONAR_TOKEN` is empty it:
 
 1. creates `sonarqube/.env` from `.env.example` (and an empty root `.env` when there is none);
 2. replaces the default `admin`/`admin` password with a random one (`SONAR_ADMIN_PASSWORD` in `sonarqube/.env`, so you
@@ -36,7 +36,7 @@ would starve the tests if they ran first), waits for it, and runs the scanner co
 http://localhost:9000/dashboard?id=nata (`${SONARQUBE_PORT:-9000}`).
 
 The scan config is `sonarqube/sonar-project.properties`. The coverage is bun's `coverage/lcov.info`, the same file
-`bun run check:coverage` reads. `bun run sonar` stays at **0 issues**: fix a finding in code, and where a rule is
+`bun run check:coverage` reads. `bun run sonar` stays at **0 issues** and 100% coverage: fix a finding in code, and where a rule is
 genuinely wrong for the case use `// NOSONAR: <reason>` on that line.
 
 ## MCP server (`sonarqube-mcp`)
@@ -71,8 +71,11 @@ Pulls every open issue (and the hotspots pending review) through the SonarQube w
 ## What is configured
 
 - `docker-compose.yml`: the `sonarqube` (pinned to 26.9 community, embedded H2 so the data does not survive
-  `docker compose down -v`), `sonar-scanner` and `sonarqube-mcp` services, all in the `development` profile.
-- `sonarqube/sonar-project.properties`: the sources, the test files, the exclusions and the lcov path.
+  `docker compose down -v`), `sonar-scanner` (`sonarsource/sonar-scanner-cli`) and `sonarqube-mcp` services, all in
+  the `development` profile.
+- `sonarqube/sonar-project.properties`: the sources, the test files, the exclusions (and the files left out of the
+  coverage), the tsconfig per project and the lcov path.
+- `sonarqube/.env.example`: the template of `sonarqube/.env` (`SONAR_TOKEN`, and the ports if you change them).
 - `sonarqube/setup.sh`, `scan.sh`, `export-issues.ts`: the three commands above.
 
 ## Stopping it
