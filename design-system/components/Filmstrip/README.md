@@ -15,3 +15,5 @@ Strip thumbnail mendatar di bawah kanvas (NATA mode Satu, RONA Develop, KALA Med
 
 ## Fitur RONA yang dipertahankan
 - Panah gulir kiri/kanan (Button `text` `small` ikon, di kedua ujung strip, vertikal di tengah) dan pil Sync / Auto sync di strip (selain di SelectionBar).
+
+- **HP, mode Single (2026-12-20):** Filmstrip dan baris sortir satu ketuk tampil bersamaan, Filmstrip tepat di atas baris folder. Pegangan sembunyi/tampil (tinggi 24 px, tombol 64×20 px dengan chevron) ada di atas Filmstrip; saat tersembunyi, kanvas mengisi ruangnya. Tanda katalog thumbnail di kanan atas sejajar tombol centang (lihat MediaThumbnail).
