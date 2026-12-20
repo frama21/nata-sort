@@ -527,7 +527,7 @@ src/
     editor/   ruang kerja setelah folder terbuka: EditorView (tata letak, pintasan, bar aksi, StatusBar, ProgressBar)
     viewer/   foto besar: ContentViewer (zoom, geser, loupe, swipe, keyboard)
     gallery/  GridView (virtual scroll) dan Filmstrip
-    catalog/  CatalogPanel, MarksBar, FilterPopover, FilterSummary, dialog dan banner katalog bersama
+    catalog/  CatalogPanel, MarksBar, FilterPopover, dialog dan banner katalog bersama
     folders/  FolderManager (folder tujuan, pintasan, warna, mode pindah)
     inspector/ MetadataPanel, OperationLog, Stats
     mcp-bridge/ AgentBridge (jembatan tab ↔ server MCP; hook useAgentBridge)

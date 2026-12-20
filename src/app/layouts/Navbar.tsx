@@ -149,6 +149,14 @@ export const Navbar = ({ navRoutes }: NavbarProps) => {
               onClick={() => setFilterOpen(!filterOpen)}
             >
               <ListFilter />
+              {/* A dot while a filter is on (design-system/components/TopBar, `.cs-btn-badge`): the state at a glance. */}
+              {filterCount > 0 && (
+                <span
+                  aria-hidden
+                  data-slot="filter-dot"
+                  className="pointer-events-none absolute top-1 right-1 size-[7px] rounded-full bg-accent-strong ring-2 ring-surface"
+                />
+              )}
             </Button>
           )}
           {/* GitHub: the start screen only, before Help, on desktop and phone (design-system TopBar, 2026-12-14). */}

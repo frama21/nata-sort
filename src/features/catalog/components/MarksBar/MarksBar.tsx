@@ -8,24 +8,20 @@ import { LABEL_KEYS } from "@/shared/lib/label-keys"
 import { Group, IconButton } from "@/shared/components/ui/icon-group"
 import { LABEL_COLORS, RATINGS } from "../../constants"
 import { labelAction } from "../../helpers"
-import { FilterSummary } from "../FilterSummary"
 import type { MarksBarProps } from "./types"
 
 /**
  * The marks of the photo in view as rows of icons you tap, for the phone's single view (there is no catalog panel
  * beside the photo there): the rating's five stars, the label's circles and a custom cell, and Picked and Rejected.
- * Tapping what is on clears it. While a filter narrows the view, its count and a Reset show at the end.
+ * Tapping what is on clears it.
  * @param props The component props.
  * @param props.marks Rating, label and flag of the photo in view.
  * @param props.writable False while the shared catalog is read-only or damaged: the controls are disabled.
  * @param props.onAction Called with the action to apply (a repeat of the current value clears it).
- * @param props.shown How many photos are in view (optional, with `total` and `onReset`).
- * @param props.total How many photos the folder has.
- * @param props.onReset Called by Reset; shown only while `shown` differs from `total`.
  * @param props.className Extra classes for the row.
  * @returns The marks row.
  */
-export const MarksBar = ({ marks, writable, onAction, shown, total, onReset, className }: MarksBarProps) => {
+export const MarksBar = ({ marks, writable, onAction, className }: MarksBarProps) => {
   const { t } = useTranslation()
   const off = !writable && "pointer-events-none opacity-45"
   return (
@@ -100,10 +96,6 @@ export const MarksBar = ({ marks, writable, onAction, shown, total, onReset, cla
           }}
         />
       </Group>
-
-      {shown !== undefined && total !== undefined && onReset && shown !== total && (
-        <FilterSummary filtering shown={shown} total={total} onReset={onReset} />
-      )}
     </div>
   )
 }

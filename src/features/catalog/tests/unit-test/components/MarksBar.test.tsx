@@ -7,9 +7,8 @@ import { NO_MARKS, type Marks } from "@/core/catalog"
 
 const setup = (marks: Marks = NO_MARKS, over: Partial<Parameters<typeof MarksBar>[0]> = {}) => {
   const onAction = vi.fn()
-  const onReset = vi.fn()
-  render(<MarksBar marks={marks} writable onAction={onAction} shown={24} total={24} onReset={onReset} {...over} />)
-  return { onAction, onReset }
+  render(<MarksBar marks={marks} writable onAction={onAction} {...over} />)
+  return { onAction }
 }
 
 describe("MarksBar", () => {
@@ -91,14 +90,7 @@ describe("MarksBar", () => {
     expect(screen.getByRole("radio", { name: "No color" })).toBeDisabled()
   })
 
-  it("shows the count and Reset only while a filter narrows the view", async () => {
-    const { onReset } = setup(NO_MARKS, { shown: 3, total: 24 })
-    expect(screen.getByRole("toolbar")).toHaveTextContent("3 of 24")
-    await userEvent.click(screen.getByRole("button", { name: "Reset" }))
-    expect(onReset).toHaveBeenCalled()
-  })
-
-  it("has no count or Reset when everything is in view", () => {
+  it("has no count or Reset of the filter (that is the filter menu's)", () => {
     setup()
     expect(screen.queryByRole("button", { name: "Reset" })).toBeNull()
   })

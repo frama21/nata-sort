@@ -35,7 +35,6 @@
   "filter.ratingAtLeast": "{count}+ stars",
   "filter.ratingExact": "5 stars",
   "filter.unsorted": "Unsorted",
-  "filter.count": "{shown} of {total}",
   "filter.reset": "Reset",
   "filter.folder": "Folder"
 }

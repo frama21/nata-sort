@@ -35,7 +35,6 @@
   "filter.ratingAtLeast": "{count}+ bintang",
   "filter.ratingExact": "5 bintang",
   "filter.unsorted": "Belum disortir",
-  "filter.count": "{shown} dari {total}",
   "filter.reset": "Reset",
   "filter.folder": "Folder"
 }

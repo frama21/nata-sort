@@ -94,6 +94,10 @@ describe("Navbar with a project open", () => {
       expect(useViewMode.getState().filterOpen).toBe(false)
       act(() => useViewMode.getState().setFilterCount(2))
       expect(screen.getByRole("button", { name: "Filter" })).toHaveAttribute("aria-pressed", "true")
+      // A dot on the button while a filter is on, gone when none is.
+      expect(document.querySelector('[data-slot="filter-dot"]')).not.toBeNull()
+      act(() => useViewMode.getState().setFilterCount(0))
+      expect(document.querySelector('[data-slot="filter-dot"]')).toBeNull()
       useViewMode.setState({ filterCount: 0 })
     })
 

@@ -86,7 +86,7 @@ NATA runs entirely in the browser, on desktop, tablet and phone. It scans the to
   as `#rrggbb` in `.nata-sort-db.json`, a custom label as `#rrggbb` in the catalog.
 - **Filter bar** — above the grid and the filmstrip: minimum rating, colour labels (several; the
   "Custom" chip matches any custom colour), flag and
-  Unsorted, with "12 of 240" and Reset. Filters only narrow the view: arrows, folder shortcuts, `U` and
+  Unsorted. The Filter button wears a dot while a filter is on, and the menu has Reset beside its title. Filters only narrow the view: arrows, folder shortcuts, `U` and
   the selection follow the photos in view, and a photo you just marked stays until you move on. The
   filter is kept per project on this device, not in the catalog.
 - **Phones** — folders open with the system folder picker (Chrome on Android); a handle whose `move()`

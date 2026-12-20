@@ -1,6 +1,9 @@
 import { Popover } from "@base-ui/react/popover"
 import { useTranslation } from "react-i18next"
 
+import { Button } from "@/shared/components/ui/button"
+import { NO_FILTER, isFiltering } from "@/core/session"
+
 import { FilterControls } from "./components"
 import type { FilterPopoverProps } from "./types"
 
@@ -43,9 +46,17 @@ export const FilterPopover = ({ open, onOpenChange, filter, onChange, folders }:
             data-slot="filter-popover"
             className="flex w-72 max-w-[calc(100vw-1rem)] origin-(--transform-origin) flex-col items-stretch gap-4 rounded-lg border border-border bg-surface-raised p-4 text-foreground shadow-e1 transition-[opacity,scale] duration-(--dur-base) ease-(--ease-out) outline-none data-ending-style:scale-[calc(1-0.05*var(--motion))] data-ending-style:opacity-0 data-starting-style:scale-[calc(1-0.05*var(--motion))] data-starting-style:opacity-0"
           >
-            <Popover.Title className="text-sm leading-5 font-medium text-foreground">
-              {t("filter.title")}
-            </Popover.Title>
+            {/* The title, and while a filter is on its Reset on the same line (design-system/components/FilterBar). */}
+            <div className="-my-1 flex min-h-7 items-center justify-between gap-2">
+              <Popover.Title className="text-sm leading-5 font-medium text-foreground">
+                {t("filter.title")}
+              </Popover.Title>
+              {isFiltering(filter) && (
+                <Button variant="text" size="small" onClick={() => onChange(NO_FILTER)}>
+                  {t("filter.reset")}
+                </Button>
+              )}
+            </div>
             <FilterControls filter={filter} onChange={onChange} folders={folders} />
           </Popover.Popup>
         </Popover.Positioner>

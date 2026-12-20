@@ -1,6 +1,4 @@
-import { FilterSummary } from "@/features/catalog"
 import { Filmstrip } from "@/features/gallery"
-import { isFiltering } from "@/core/session"
 import { cn } from "@/shared/lib/utils"
 
 import type { EditorPartProps } from "../types"
@@ -9,21 +7,14 @@ import { OneTapSort } from "./OneTapSort"
 
 /**
  * What sits under the single view's photo, at the bottom of the canvas column and as wide as it (design-system
- * Filmstrip): the filter count (from 720 px), on a phone the strip's handle, the strip and the one-tap sort row.
+ * Filmstrip): on a phone the strip's handle, the strip and the one-tap sort row.
  * @returns The strip and its rows.
  */
 export const SingleStrip = ({ fs, layout, model }: EditorPartProps) => {
   const { isMid, zoomed, filmstripOpen, setFilmstripOpen, setSheet } = layout
-  const { visible, totalPhotos, resetFilter, onSelect, assignToFolder } = model
+  const { visible, onSelect, assignToFolder } = model
   return (
     <>
-      {/* From 720 px the left panel has the marks, so only, while a filter set in the grid narrows the view, its
-          count and Reset (the filter itself is the grid's). */}
-      {isMid && isFiltering(fs.filter) && (
-        <div className="mt-auto flex min-h-10 shrink-0 items-center">
-          <FilterSummary filtering shown={visible.length} total={totalPhotos} onReset={resetFilter} />
-        </div>
-      )}
       {!isMid && (
         <FilmstripToggle open={filmstripOpen} zoomed={zoomed} onToggle={() => setFilmstripOpen(!filmstripOpen)} />
       )}

@@ -1,6 +1,4 @@
-import { FilterSummary } from "@/features/catalog"
 import { GridView } from "@/features/gallery"
-import { isFiltering } from "@/core/session"
 import { NO_MARKS } from "@/core/catalog"
 
 import type { EditorPartProps } from "../types"
@@ -9,23 +7,17 @@ import { NoMatchState } from "./NoMatchState"
 import { SelectionDock } from "./SelectionDock"
 
 /**
- * The grid view: its filter summary, the grid with the selection bar over its bottom edge, and on a phone the
+ * The grid view: the grid with the selection bar over its bottom edge, and on a phone the
  * dock of a selection.
  * @returns The grid area.
  */
 export const GridArea = ({ fs, layout, model }: EditorPartProps) => {
   const { isMid, setViewMode, setSheet } = layout
-  const { visible, totalPhotos, selectedCount, resetFilter, assignToFolder } = model
+  const { visible, selectedCount, resetFilter, assignToFolder } = model
   return (
     // The grid and its selection bar share one box: the bar overlays the bottom of the grid and stays put
     // while the grid scrolls (design-system SelectionBar), with no band of its own under the grid.
     <>
-      {/* The filter is the top bar's Filter button; here only, while it narrows the view, its count and Reset. */}
-      {isFiltering(fs.filter) && (
-        <div className="flex min-h-10 shrink-0 items-center">
-          <FilterSummary filtering shown={visible.length} total={totalPhotos} onReset={resetFilter} />
-        </div>
-      )}
       <div className="relative flex min-h-0 flex-1 flex-col">
         {model.noMatch ? (
           <NoMatchState onReset={resetFilter} />

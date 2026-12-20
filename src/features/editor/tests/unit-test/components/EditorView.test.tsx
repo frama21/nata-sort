@@ -228,13 +228,6 @@ describe("EditorView: wide layout", () => {
     expect(screen.queryByRole("button", { name: "Reset" })).toBeNull()
   })
 
-  it("shows only the count and Reset under the photo while a filter set in the grid narrows the view", () => {
-    const { fs } = setup({ visible: [0, 1], filter: { ...NO_FILTER, unsorted: true } })
-    expect(screen.getByText("2 of 3")).toBeInTheDocument()
-    fireEvent.click(screen.getByRole("button", { name: "Reset" }))
-    expect(fs.setFilter).toHaveBeenCalledWith(NO_FILTER)
-  })
-
   it("passes the metadata read lazily to the details panel", () => {
     setup({ metadataByKey: new Map([["a.jpg", { ...photos[0].metadata, cameraModel: "Z6" }]]) })
     expect(screen.getByText("Z6")).toBeInTheDocument()

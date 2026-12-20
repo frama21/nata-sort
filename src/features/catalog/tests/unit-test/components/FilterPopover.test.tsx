@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "bun:test"
 
-import { FilterPopover, FilterSummary } from "../../../components"
+import { FilterPopover } from "../../../components"
 import type { SortFolder } from "@/core/project"
 import { NO_FILTER, type CatalogFilter } from "@/core/session"
 
@@ -24,16 +24,18 @@ const setup = async (filter: CatalogFilter = NO_FILTER, folders: SortFolder[] = 
   return onChange
 }
 
-describe("FilterSummary", () => {
-  it("shows the count, and Reset only while a filter is on", async () => {
-    const onReset = vi.fn()
-    const { rerender } = render(<FilterSummary filtering={false} shown={240} total={240} onReset={onReset} />)
-    expect(screen.getByText("240 of 240")).toBeInTheDocument()
+describe("FilterPopover header", () => {
+  it("has no Reset while no filter is on", async () => {
+    await setup()
     expect(screen.queryByRole("button", { name: "Reset" })).toBeNull()
-    rerender(<FilterSummary filtering shown={12} total={240} onReset={onReset} />)
-    expect(screen.getByText("12 of 240")).toBeInTheDocument()
-    await userEvent.click(screen.getByRole("button", { name: "Reset" }))
-    expect(onReset).toHaveBeenCalledTimes(1)
+  })
+
+  it("puts Reset on the title's line while a filter is on, and it clears every filter", async () => {
+    const onChange = await setup({ ...NO_FILTER, rating: 3, unsorted: true })
+    const reset = screen.getByRole("button", { name: "Reset" })
+    expect(reset.parentElement).toBe(screen.getByRole("heading", { name: "Filter" }).parentElement)
+    await userEvent.click(reset)
+    expect(onChange).toHaveBeenCalledWith(NO_FILTER)
   })
 })
 

@@ -6,6 +6,5 @@ export {
   CatalogPanel,
   CollectionSyncDialog,
   FilterPopover,
-  FilterSummary,
   MarksBar
 } from "./components"

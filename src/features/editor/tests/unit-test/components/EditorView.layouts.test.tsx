@@ -1,5 +1,5 @@
 import { NO_FILTER } from "@/core/session"
-import { act, fireEvent, render, screen, within } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "bun:test"
 
 import { stubGetter, stubGlobal } from "@/test/globals"
@@ -84,18 +84,15 @@ describe("EditorView: phone", () => {
     expect(strip().className).not.toContain("hidden")
   })
 
-  it("shows the filter's count and Reset in the single view while a grid filter narrows it", () => {
-    const { fs } = setup({ visible: [0, 1] }, 400)
-    fireEvent.click(screen.getByRole("button", { name: "Reset" }))
-    expect(fs.setFilter).toHaveBeenCalled()
-  })
-
-  it("in the grid shows only the filter's count and Reset while a filter narrows it (the filter itself is the top bar's)", () => {
+  it("shows no count or Reset beside the single view or the grid while a filter narrows it (the filter menu has Reset)", () => {
+    setup({ filter: { ...NO_FILTER, rating: 3 }, visible: [0] }, 400)
+    expect(screen.queryByRole("button", { name: "Reset" })).toBeNull()
+    expect(screen.queryByText(/ of \d/)).toBeNull()
+    cleanup()
     useViewMode.setState({ viewMode: "grid" })
-    const { fs } = setup({ filter: { ...NO_FILTER, rating: 3 }, visible: [0] }, 400)
-    expect(screen.queryByRole("toolbar", { name: "Filter" })).toBeNull()
-    fireEvent.click(screen.getByRole("button", { name: "Reset" }))
-    expect(fs.setFilter).toHaveBeenCalledWith(NO_FILTER)
+    setup({ filter: { ...NO_FILTER, rating: 3 }, visible: [0] }, 400)
+    expect(screen.queryByRole("button", { name: "Reset" })).toBeNull()
+    expect(screen.queryByText(/ of \d/)).toBeNull()
   })
 
   it("in the grid shows no marks or folder buttons until photos are selected, then a dock with both", () => {

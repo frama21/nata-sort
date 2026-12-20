@@ -685,7 +685,7 @@ Every `src/features/<module>` follows the same checks (`SCOPES = ["core", "featu
 | `editor` | The workspace once a folder is open: layout, keys, status and action bars | `EditorView` |
 | `viewer` | The big photo: zoom, pan, swipe, loupe, single-view keys | `ContentViewer` |
 | `gallery` | Virtualized grid and filmstrip | `GridView`, `Filmstrip` |
-| `catalog` | Marks, filter menu, shared-catalog dialogs and banners | `CatalogPanel`, `MarksBar`, `FilterPopover`, `FilterSummary`, `CatalogAmbiguityDialog`, `CatalogDamageBanner`, `CollectionSyncDialog` |
+| `catalog` | Marks, filter menu, shared-catalog dialogs and banners | `CatalogPanel`, `MarksBar`, `FilterPopover`, `CatalogAmbiguityDialog`, `CatalogDamageBanner`, `CollectionSyncDialog` |
 | `folders` | Sort-folder panel: shortcuts, colours, copy/cut | `FolderManager` |
 | `inspector` | Read-only side panels | `MetadataPanel`, `OperationLog`, `Stats` |
 | `mcp-bridge` | The tab's end of the MCP bridge (AI agent) | `AgentBridge` |

@@ -45,17 +45,21 @@ test.beforeEach(async ({ page }) => {
 })
 
 // The filter is the top bar's Filter button, which opens a menu of the filters; it works in the grid and the single
-// view alike, and the page shows only the count and Reset while it is on.
+// view alike. While it is on the Filter button wears a dot, and Reset sits beside the menu's title.
 const toGrid = (page: Page) => page.getByRole("radio", { name: "Grid" }).click()
 const closeMenu = (page: Page) => page.keyboard.press("Escape")
+/** The photos in view: what the filmstrip lists (the single view, from 720 px). */
+const inView = (page: Page) => page.getByRole("listbox", { name: "Photo filmstrip" }).getByRole("option")
 
-test("a rating filter narrows the view: the current photo follows, arrows stay inside, the count shows", async ({
-  page
-}) => {
+test("a rating filter narrows the view: the current photo follows, arrows stay inside", async ({ page }) => {
   const menu = await openFilter(page)
+  await expect(menu.getByRole("button", { name: "Reset" })).toBeHidden() // nothing to reset yet
+  await expect(page.locator('[data-slot="filter-dot"]')).toHaveCount(0)
   await menu.getByRole("radio", { name: "3+ stars" }).click()
+  await expect(menu.getByRole("button", { name: "Reset" })).toBeVisible() // beside the title
   await closeMenu(page)
-  await expect(page.getByText("1 of 3")).toBeVisible()
+  await expect(page.locator('[data-slot="filter-dot"]')).toBeVisible() // the Filter button says a filter is on
+  await expect(inView(page)).toHaveCount(1)
   await expect(page.getByRole("img", { name: "photo_2.png" })).toBeVisible() // the current photo moved into view
   await page.keyboard.press("ArrowRight")
   await expect(page.getByRole("img", { name: "photo_2.png" })).toBeVisible() // nothing else to go to
@@ -64,7 +68,7 @@ test("a rating filter narrows the view: the current photo follows, arrows stay i
 
   // Clearing its rating takes it out of the filter, but it stays until you move on.
   await page.keyboard.press("Shift+3")
-  await expect(page.getByText("1 of 3")).toBeVisible()
+  await expect(inView(page)).toHaveCount(1)
   await expect(page.getByRole("img", { name: "photo_2.png" })).toBeVisible()
 })
 
@@ -74,7 +78,6 @@ test("no match shows the empty state, and Reset brings every photo back", async 
   await menu.getByRole("radio", { name: "Picked" }).click()
   await closeMenu(page)
   await expect(page.getByRole("heading", { name: "No photos match" })).toBeVisible()
-  await expect(page.getByText("0 of 3")).toBeVisible()
 
   await page.getByRole("button", { name: "Reset filters" }).click()
   await expect(page.getByRole("heading", { name: "No photos match" })).toBeHidden()
@@ -87,10 +90,9 @@ test("Unsorted follows the sorting, and the grid shows only what is in view", as
   await closeMenu(page)
   await page.keyboard.press("1") // sorts photo_1 into Keep (shortcut 1) and moves on
   await expect(page.getByRole("img", { name: "photo_2.png" })).toBeVisible()
-  await expect(page.getByText("2 of 3")).toBeVisible()
+  await expect(inView(page)).toHaveCount(2)
 
   await toGrid(page)
-  await expect(page.getByText("2 of 3")).toBeVisible()
   await expect(page.getByRole("button", { name: "photo_1.png", exact: true })).toHaveCount(0)
 })
 
@@ -101,11 +103,11 @@ test("a folder chip shows only the photos sorted into it, and choosing it turns 
   await expect(page.getByRole("img", { name: "photo_2.png" })).toBeVisible()
   let menu = await openFilter(page)
   await menu.getByRole("button", { name: "Unsorted" }).click()
-  await expect(page.getByText("2 of 3")).toBeVisible()
+  await expect(inView(page)).toHaveCount(2)
   await menu.getByRole("group", { name: "Folder" }).getByRole("button", { name: "Keep" }).click()
   await expect(menu.getByRole("button", { name: "Unsorted" })).toHaveAttribute("aria-pressed", "false")
   await closeMenu(page)
-  await expect(page.getByText("1 of 3")).toBeVisible()
+  await expect(inView(page)).toHaveCount(1)
   await toGrid(page)
   await expect(page.getByRole("button", { name: "photo_1.png", exact: true })).toBeVisible()
   await expect(page.getByRole("button", { name: "photo_3.png", exact: true })).toHaveCount(0)

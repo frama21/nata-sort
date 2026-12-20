@@ -11,16 +11,13 @@ import { NoMatchState } from "./NoMatchState"
  * @returns The viewer.
  */
 export const SingleViewer = ({ fs, layout, model, photoWindow }: SingleViewerProps) => {
-  const { currentPhoto, visible, totalPhotos, viewPos, resetFilter, assignToFolder } = model
+  const { currentPhoto, visible, viewPos, resetFilter, assignToFolder } = model
   if (model.noMatch) return <NoMatchState onReset={resetFilter} />
   const marksOverlay = !layout.isMid && currentPhoto && (
     <MarksBar
       marks={fs.catalogMarks.get(currentPhoto.key) ?? NO_MARKS}
       writable={fs.catalogWritable}
       onAction={fs.applyCatalogAction}
-      shown={visible.length}
-      total={totalPhotos}
-      onReset={resetFilter}
     />
   )
   return (
