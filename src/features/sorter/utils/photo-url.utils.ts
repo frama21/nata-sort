@@ -39,3 +39,16 @@ export const revokeAllPhotoUrls = (): void => {
   for (const url of urls.values()) URL.revokeObjectURL(url)
   urls.clear()
 }
+
+/**
+ * Revokes (and forgets) every URL whose file is not in `keep`: the viewer keeps only the photos around the one in
+ * view, so a long run of steps does not pile up decoded previews. A kept file keeps its URL.
+ * @param keep The files to keep.
+ */
+export const retainPhotoUrls = (keep: ReadonlySet<File>): void => {
+  for (const [file, url] of urls) {
+    if (keep.has(file)) continue
+    URL.revokeObjectURL(url)
+    urls.delete(file)
+  }
+}

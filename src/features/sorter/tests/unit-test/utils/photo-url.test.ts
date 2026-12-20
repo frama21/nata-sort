@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "bun:test"
 import { stubGlobal } from "@/test/globals"
 
-import { dropPhotoUrl, photoUrl, revokeAllPhotoUrls } from "../../../utils/photo-url.utils"
+import { dropPhotoUrl, photoUrl, retainPhotoUrls, revokeAllPhotoUrls } from "../../../utils/photo-url.utils"
 import type { PhotoFile } from "@/core/project"
 
 const photo = (name: string, previewable = true) =>
@@ -42,5 +42,19 @@ describe("photoUrl (lazy, bounded)", () => {
     expect(photoUrl(p)).not.toBe(u)
     revokeAllPhotoUrls()
     expect(revoke).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe("retainPhotoUrls", () => {
+  it("revokes and forgets the URLs of files outside the set, and leaves the others as they were", () => {
+    const keep = photo("keep.jpg")
+    const gone = photo("gone.jpg")
+    const kept = photoUrl(keep)
+    const old = photoUrl(gone)
+    retainPhotoUrls(new Set([keep.file]))
+    expect(revoke).toHaveBeenCalledTimes(1)
+    expect(revoke).toHaveBeenCalledWith(old)
+    expect(photoUrl(keep)).toBe(kept)
+    expect(photoUrl(gone)).not.toBe(old)
   })
 })

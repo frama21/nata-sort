@@ -908,6 +908,29 @@ export const createSession = (): Session => {
     }
   )
 
+  // A RAW preview outside the window is let go (its URL revoked, its bookkeeping forgotten so the photo decodes again
+  // when the user comes back). The photo in view is always inside the window. Registered after the navigation watcher,
+  // so it sees the new epoch.
+  watch(
+    s => [s.currentIndex, s.photos, s.navEpoch, s.navDirection, s.filter],
+    s => {
+      if (s.rawPreviewUrls.size === 0) return
+      const keep = new Set(navWindow(selectVisible(s), s.currentIndex, s.navDirection).map(i => s.photos[i]?.key))
+      const gone = [...s.rawPreviewUrls].filter(([key]) => !keep.has(key))
+      if (gone.length === 0) return
+      const next = new Map(s.rawPreviewUrls)
+      for (const [key, url] of gone) {
+        emit({ type: "urlRevoked", url })
+        next.delete(key)
+        rawPreviewKeys.delete(key)
+        rawEmbeddedDone.delete(key)
+        rawSoft.delete(key)
+        rawFullKeys.delete(key)
+      }
+      set({ rawPreviewUrls: next })
+    }
+  )
+
   // The viewer asks for the full decode of a RAW (the user zoomed past 1x). Only once per photo, and only when there
   // is already a preview to improve.
   const requestFullRaw = (photoKey: string) => {

@@ -7,7 +7,7 @@ import { folderPaint } from "@/shared/lib/paint"
 import { cn } from "@/shared/lib/utils"
 import { ThumbCatalogChips, ThumbCompactChip } from "@/shared/components/ui/catalog-marks"
 import { WithTooltip } from "@/shared/components/ui/tooltip"
-import { photoUrl } from "../utils/photo-url.utils"
+import { useThumbUrl } from "../utils/thumb-url.utils"
 import { type Marks, type PhotoFile } from "@/core/project"
 
 /** The image, with a skeleton until it paints and the format placeholder if it cannot be decoded. */
@@ -79,7 +79,8 @@ export const Thumbnail = ({
   const { t } = useTranslation()
   const isVideo = photo.format.category === "video"
   const isRaw = photo.format.category === "raw"
-  const thumbSrc = isVideo ? null : isRaw ? (rawPreviewUrl ?? null) : photoUrl(photo)
+  const thumb = useThumbUrl(photo) // a small JPEG; null while it is made, the full photo where it cannot be (RAW and video: null)
+  const thumbSrc = isVideo ? null : isRaw ? (rawPreviewUrl ?? null) : thumb
 
   const placeholder = (
     <span className="flex h-full w-full flex-col items-center justify-center gap-1 text-muted-foreground">

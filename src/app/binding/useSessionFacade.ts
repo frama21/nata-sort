@@ -19,6 +19,7 @@ import {
 } from "@/core/session"
 import type { FileSystemHook } from "@/features/sorter/types/file-system.types"
 import { dropPhotoUrl, revokeAllPhotoUrls } from "@/features/sorter/utils/photo-url.utils"
+import { revokeAllThumbUrls } from "@/features/sorter/utils/thumb-url.utils"
 import { validationText } from "@/features/sorter/utils/validation-text"
 import { haptic } from "@/shared/lib/haptics"
 import { droppedFolder, pickDirectory } from "../platform/folder-picker"
@@ -27,8 +28,10 @@ import { droppedFolder, pickDirectory } from "../platform/folder-picker"
 const onSessionEvent = (event: SessionEvent) => {
   if (event.type === "haptic") haptic(event.kind)
   else if (event.type === "photoUrlDropped") dropPhotoUrl(event.photo)
-  else if (event.type === "photoUrlsCleared") revokeAllPhotoUrls()
-  else URL.revokeObjectURL(event.url)
+  else if (event.type === "photoUrlsCleared") {
+    revokeAllPhotoUrls()
+    revokeAllThumbUrls()
+  } else URL.revokeObjectURL(event.url)
 }
 
 // The actions of a session as the UI calls them: each delivers its state change at once (React batches the rest).

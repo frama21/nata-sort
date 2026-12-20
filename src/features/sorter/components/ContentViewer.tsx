@@ -17,6 +17,8 @@ import { LOUPE_SIZE, LOUPE_ZOOM } from "../constants/sorter.constants"
 
 /** How many warm-up decodes may run at once. */
 const WARM_PARALLEL = 2
+/** How many warmed URLs are remembered: a photo that stays in the window is decoded once, not on every step. */
+const WARMED_KEPT = 12
 
 interface ContentViewerProps {
   photo: PhotoFile | null
@@ -28,6 +30,8 @@ interface ContentViewerProps {
   rawFailed: boolean
   /** Preview URLs of the photos worth decoding ahead of time, most urgent first (plain images only). */
   warmUrls: string[]
+  /** A small thumbnail of the photo, shown blurred while the real one is not decoded yet (a far jump). */
+  placeholderUrl?: string | null
   onNavigate: (direction: "next" | "prev") => void
   onAssign: (index: number, shortcut: string) => void
   onJumpUnsorted: () => void
@@ -47,6 +51,7 @@ export const ContentViewer = ({
   rawPreviewUrl,
   rawFailed,
   warmUrls,
+  placeholderUrl = null,
   onNavigate,
   onAssign,
   onJumpUnsorted,
@@ -61,20 +66,25 @@ export const ContentViewer = ({
   // decoded in order, two at a time; when the window moves, the ones that have not started are dropped.
   const warmKey = warmUrls.join("\n") // a stable dependency: EditorView builds a new array on every render
   // Shared by every run of the effect: a decode that started for an older window still counts against the limit.
-  const warm = useRef({ inFlight: 0, pump: () => {} })
+  const warm = useRef({ inFlight: 0, pump: () => {}, done: new Set<string>() })
   useEffect(() => {
-    const urls = warmKey ? warmKey.split("\n") : [] // blob URLs hold no newline
     const state = warm.current
+    // What was warmed recently is not decoded again (every step shifts the window by one photo, so only its far
+    // edge is new); an old entry that fell out of the memory is simply decoded again when it comes back.
+    const urls = (warmKey ? warmKey.split("\n") : []).filter(url => !state.done.has(url)) // blob URLs hold no newline
     let cancelled = false
     let next = 0
     const pump = () => {
       while (!cancelled && state.inFlight < WARM_PARALLEL && next < urls.length) {
+        const url = urls[next++]
         const img = new Image()
-        img.src = urls[next++]
+        img.src = url
         state.inFlight++
+        state.done.add(url)
+        if (state.done.size > WARMED_KEPT) state.done.delete(state.done.values().next().value as string)
         img
           .decode()
-          .catch(() => {}) // a failed warm-up is not an error: the viewer retries on display
+          .catch(() => state.done.delete(url)) // a failed warm-up is not an error: the viewer retries on display
           .finally(() => {
             state.inFlight--
             state.pump() // the newest window's pump, which may not be this run's
@@ -124,6 +134,7 @@ export const ContentViewer = ({
   // A RAW with no preview yet that has not failed is still being decoded.
   const rawPending = isRaw && !hasPreview && !rawFailed
   const held = !isVideo && shown && shown.key !== photo?.key ? shown : null
+  const placeholder = imgLoaded ? null : placeholderUrl
 
   const retryLoad = () => {
     if (!photo) return
@@ -279,7 +290,7 @@ export const ContentViewer = ({
             controls
             onError={() => setLoadFailed(true)}
           />
-        ) : hasPreview || (held && rawPending) ? (
+        ) : hasPreview || ((held || placeholder) && rawPending) ? (
           <div
             ref={bindContainer}
             className={cn(
@@ -300,14 +311,24 @@ export const ContentViewer = ({
                 onError={() => setShown(null)} // its blob URL was revoked
               />
             )}
+            {/* A far jump: the photo's small thumbnail, blurred, until the real one is decoded. */}
+            {placeholder && (
+              <img
+                src={placeholder}
+                alt=""
+                aria-hidden
+                draggable={false}
+                className="absolute inset-0 m-auto max-h-[75dvh] w-full object-contain blur-md min-[720px]:max-h-full"
+              />
+            )}
             {/* First photo: nothing to hold, so a skeleton marks the space instead. */}
-            {!held && !imgLoaded && (
+            {!held && !placeholder && !imgLoaded && (
               <div className="absolute inset-0 skeleton rounded-none flex items-center justify-center">
                 <Spinner className="size-8 opacity-70" />
               </div>
             )}
             {/* Delayed, so a photo that is ready within a beat never flashes it. */}
-            {held && !imgLoaded && (
+            {(held || placeholder) && !imgLoaded && (
               <div
                 role="status"
                 className="absolute top-3 left-1/2 z-(--z-sticky) flex -translate-x-1/2 items-center gap-2 rounded-full border border-border bg-surface-raised px-3 py-1.5 text-xs shadow-e1 [animation-delay:150ms] animate-fade-in"

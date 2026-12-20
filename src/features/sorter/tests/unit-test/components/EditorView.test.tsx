@@ -10,6 +10,7 @@ import { EditorView } from "../../../components/EditorView"
 import type { FileSystemHook } from "../../../types/file-system.types"
 import type { SortFolder } from "@/core/project"
 import { NO_FILTER } from "@/core/session"
+import { photoUrl } from "../../../utils/photo-url.utils"
 
 stubGlobal(
   "URL",
@@ -87,6 +88,108 @@ describe("EditorView: photos prepared around the current one", () => {
     const mixed = [five[0], makePhoto("v.mp4", "video"), five[2], makePhoto("r.nef", "raw"), five[4]]
     expect(await warmed({ photos: mixed, currentIndex: 0, visible: [0, 1, 2, 3, 4] })).toEqual(["c.jpg"])
     expect(await warmed({ currentIndex: 0, visible: [0, 3, 4] })).toEqual(["d.jpg", "e.jpg"])
+  })
+})
+
+describe("EditorView: preview URLs of photos outside the window", () => {
+  const five = ["a", "b", "c", "d", "e"].map(n => makePhoto(`${n}.jpg`))
+
+  it("lets go of the ones outside the window, keeps the window's, and again when the window moves", () => {
+    let n = 0
+    vi.spyOn(URL, "createObjectURL").mockImplementation(f => `blob:${(f as File).name}#${n++}`)
+    const e1 = photoUrl(five[4]) // from an earlier look at `e`; the window of `a` (facing forward) is a, b, c, d
+    const { rerender, fs } = setup({ photos: five, currentIndex: 0, visible: [0, 1, 2, 3, 4] })
+    const a1 = (screen.getByAltText("a.jpg") as HTMLImageElement).getAttribute("src")
+    expect(photoUrl(five[0])).toBe(a1)
+    expect(photoUrl(five[4])).not.toBe(e1)
+    // The same window again changes nothing.
+    rerender(<EditorView fs={fs} />)
+    expect(photoUrl(five[0])).toBe(a1)
+    // Moving to `e`: the window is e and d.
+    rerender(<EditorView fs={session({ photos: five, currentIndex: 4, visible: [0, 1, 2, 3, 4] })} />)
+    const e2 = (screen.getByAltText("e.jpg") as HTMLImageElement).getAttribute("src")
+    expect(photoUrl(five[4])).toBe(e2)
+    expect(photoUrl(five[0])).not.toBe(a1)
+  })
+})
+
+describe("EditorView: thumbnail while a photo loads", () => {
+  const raws = [makePhoto("r1.nef", "raw"), makePhoto("r2.nef", "raw"), makePhoto("r3.nef", "raw")]
+  const thumbs = new Map([
+    ["r1.nef", "blob:t1"],
+    ["r2.nef", "blob:t2"],
+    ["r3.nef", "blob:t3"]
+  ])
+  const at = (currentIndex: number) =>
+    session({
+      photos: raws,
+      visible: [0, 1, 2],
+      currentIndex,
+      getCurrentPhoto: vi.fn(() => raws[currentIndex]),
+      rawThumbUrls: thumbs
+    })
+
+  it("shows the small thumbnail of the target after a far jump, not after a step", () => {
+    const { rerender } = setup({
+      photos: raws,
+      visible: [0, 1, 2],
+      currentIndex: 0,
+      getCurrentPhoto: vi.fn(() => raws[0]),
+      rawThumbUrls: thumbs
+    })
+    expect(document.querySelector("img.blur-md")).toBeNull() // opening: nothing to jump from
+    rerender(<EditorView fs={at(1)} />) // one step
+    expect(document.querySelector("img.blur-md")).toBeNull()
+    rerender(<EditorView fs={at(0)} />)
+    rerender(
+      <EditorView
+        fs={session({
+          photos: raws,
+          visible: [0, 1, 2],
+          currentIndex: 2,
+          getCurrentPhoto: vi.fn(() => raws[2]),
+          rawThumbUrls: thumbs
+        })}
+      />
+    ) // 0 -> 2
+    expect(document.querySelector('img.blur-md[src="blob:t3"]')).not.toBeNull()
+  })
+
+  it("counts a move to or from a photo the filter hides as a jump", () => {
+    const { rerender } = setup({
+      photos: raws,
+      visible: [0, 2],
+      currentIndex: 0,
+      getCurrentPhoto: vi.fn(() => raws[0]),
+      rawThumbUrls: thumbs
+    })
+    rerender(
+      <EditorView
+        fs={session({
+          photos: raws,
+          visible: [0, 2],
+          currentIndex: 1,
+          getCurrentPhoto: vi.fn(() => raws[1]),
+          rawThumbUrls: thumbs
+        })}
+      />
+    )
+    expect(document.querySelector('img.blur-md[src="blob:t2"]')).not.toBeNull()
+  })
+
+  it("has none for a photo that has no thumbnail yet", () => {
+    const { rerender } = setup({
+      photos: raws,
+      visible: [0, 1, 2],
+      currentIndex: 0,
+      getCurrentPhoto: vi.fn(() => raws[0])
+    })
+    rerender(
+      <EditorView
+        fs={session({ photos: raws, visible: [0, 1, 2], currentIndex: 2, getCurrentPhoto: vi.fn(() => raws[2]) })}
+      />
+    )
+    expect(document.querySelector("img.blur-md")).toBeNull()
   })
 })
 

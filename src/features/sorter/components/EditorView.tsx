@@ -17,7 +17,8 @@ import { ContentViewer } from "./ContentViewer"
 import { FilterPopover, FilterSummary } from "./FilterBar"
 import { MarksBar } from "./MarksBar"
 import { SelectionDock } from "./SelectionDock"
-import { photoUrl } from "../utils/photo-url.utils"
+import { photoUrl, retainPhotoUrls } from "../utils/photo-url.utils"
+import { thumbUrl } from "../utils/thumb-url.utils"
 import { Filmstrip } from "./Filmstrip"
 import { GridView } from "./GridView"
 import { BatchActionBar } from "./BatchActionBar"
@@ -162,10 +163,38 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
     return p && p.format.category !== "video" ? photoUrl(p) : null
   }
   // The window around the current photo, most urgent first (the current one is already on screen).
-  const warmUrls = navWindow(visible, fs.currentIndex, fs.navDirection)
+  const windowIndices = navWindow(visible, fs.currentIndex, fs.navDirection)
+  const warmUrls = windowIndices
     .slice(1)
     .map(previewUrlAt)
     .filter((u): u is string => u !== null)
+  // Preview URLs outside the window (and the photo in view, which is always in it) are let go; only when the window
+  // moves or the photos change.
+  const windowKey = windowIndices.join(",")
+  const { photos } = fs
+  useEffect(() => {
+    const keep = new Set<File>()
+    for (const i of windowKey.split(",")) {
+      const p = photos[Number(i)]
+      if (p) keep.add(p.file)
+    }
+    retainPhotoUrls(keep)
+  }, [windowKey, photos])
+  // A far jump (more than one place in the list, or to or from a photo out of view) shows the small thumbnail of the
+  // target while its photo is still decoding. A step to the next photo keeps the previous one on screen instead.
+  const position = visible.indexOf(fs.currentIndex)
+  const [lastPosition, setLastPosition] = useState(position)
+  const [farJump, setFarJump] = useState(false)
+  if (position !== lastPosition) {
+    setLastPosition(position)
+    setFarJump(position < 0 || lastPosition < 0 || Math.abs(position - lastPosition) > 1)
+  }
+  const placeholderUrl =
+    farJump && currentPhoto
+      ? currentPhoto.format.category === "raw"
+        ? (fs.rawThumbUrls.get(currentPhoto.key) ?? null)
+        : thumbUrl(currentPhoto)
+      : null
 
   // With a multi-selection active, sorting (folder button or shortcut) applies to
   // the WHOLE selection; otherwise it sorts just the given (current) photo.
@@ -307,6 +336,7 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
                 rawPreviewUrl={currentRawPreview}
                 rawFailed={currentPhoto ? fs.rawFailedKeys.has(currentPhoto.key) : false}
                 warmUrls={warmUrls}
+                placeholderUrl={placeholderUrl}
                 onNavigate={fs.navigatePhoto}
                 onJumpUnsorted={fs.jumpToNextUnsorted}
                 onUndo={fs.undoLastOperation}

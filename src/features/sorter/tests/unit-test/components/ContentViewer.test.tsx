@@ -155,6 +155,39 @@ describe("ContentViewer: what is shown", () => {
       expect(started).toEqual(["blob:1", "blob:2", "blob:9", "blob:8"]) // blob:3 was never started
     })
 
+    it("does not decode a photo again while it stays in the window: only the new edge is decoded", async () => {
+      const { started, settle } = controlled()
+      const { again } = setup({ warmUrls: ["blob:1", "blob:2"] })
+      settle[0]()
+      settle[1]()
+      await flush()
+      again({ warmUrls: ["blob:2", "blob:3"] })
+      await flush()
+      expect(started).toEqual(["blob:1", "blob:2", "blob:3"])
+    })
+
+    it("decodes a failed warm-up again, and forgets the oldest ones after twelve", async () => {
+      const started: string[] = []
+      let fail = true
+      vi.spyOn(HTMLImageElement.prototype, "decode").mockImplementation(function (this: HTMLImageElement) {
+        started.push(this.getAttribute("src") ?? "")
+        return fail ? Promise.reject(new Error("decode failed")) : Promise.resolve()
+      })
+      const { again } = setup({ warmUrls: ["blob:1"] })
+      await flush()
+      fail = false
+      again({ warmUrls: ["blob:1", "blob:2"] })
+      await flush()
+      expect(started).toEqual(["blob:1", "blob:1", "blob:2"]) // blob:1 failed, so it is tried again
+      for (let i = 3; i <= 14; i++) {
+        again({ warmUrls: [`blob:${i}`] })
+        await flush()
+      }
+      again({ warmUrls: ["blob:1", "blob:14"] }) // blob:1 was forgotten, blob:14 is still remembered
+      await flush()
+      expect(started.slice(-1)).toEqual(["blob:1"])
+    })
+
     it("does not start over when the same URLs arrive in a new array", () => {
       const { started } = controlled()
       const { again } = setup({ warmUrls: ["blob:1"] })
@@ -236,6 +269,36 @@ describe("ContentViewer: load errors", () => {
     expect(screen.getByRole("alert")).toBeInTheDocument()
     again({ photo: makePhoto("b.jpg") })
     expect(screen.queryByRole("alert")).toBeNull()
+  })
+})
+
+describe("ContentViewer: placeholder while loading", () => {
+  const placeholder = () => document.querySelector('img[src="blob:thumb"]') as HTMLImageElement | null
+
+  it("shows the thumbnail, blurred and hidden from readers, with the loading chip, until the photo is decoded", async () => {
+    setup({ placeholderUrl: "blob:thumb" })
+    expect(placeholder()).not.toBeNull()
+    expect(placeholder()!.alt).toBe("")
+    expect(placeholder()!.getAttribute("aria-hidden")).toBe("true")
+    expect(placeholder()!.className).toContain("blur")
+    expect(screen.getByText("Loading…")).toBeInTheDocument()
+    expect(document.querySelector(".skeleton")).toBeNull()
+    await finishLoad(preview("a.jpg"))
+    expect(placeholder()).toBeNull()
+    expect(screen.queryByText("Loading…")).toBeNull()
+  })
+
+  it("shows nothing extra without a placeholder", () => {
+    setup()
+    expect(placeholder()).toBeNull()
+    expect(document.querySelector(".skeleton")).not.toBeNull()
+    expect(screen.queryByText("Loading…")).toBeNull()
+  })
+
+  it("stands in for a RAW whose preview is not decoded yet", () => {
+    setup({ photo: makePhoto("r.nef", "raw"), placeholderUrl: "blob:thumb" })
+    expect(placeholder()).not.toBeNull()
+    expect(screen.getByText("Decoding RAW…")).toBeInTheDocument()
   })
 })
 

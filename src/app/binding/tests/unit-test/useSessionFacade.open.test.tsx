@@ -595,6 +595,43 @@ describe("useSessionFacade: RAW preload", () => {
     expect(started()).toEqual(["a.cr2", "f.cr2", "e.cr2"])
   })
 
+  describe("previews outside the window", () => {
+    const decodeFour = async () => {
+      control()
+      const view = await openWith(project(names(6)))
+      await turn()
+      for (let i = 0; i < 4; i++) await release()
+      expect([...view.result.current.rawPreviewUrls.keys()]).toEqual(["a.cr2", "b.cr2", "c.cr2", "d.cr2"])
+      return view
+    }
+
+    it("revokes and forgets every preview after a far jump, and decodes them again on the way back", async () => {
+      const revoke = vi.spyOn(URL, "revokeObjectURL")
+      const view = await decodeFour()
+      await go(view, 5)
+      for (const n of ["a", "b", "c", "d"]) expect(revoke).toHaveBeenCalledWith(`blob:emb-${n}.cr2`)
+      expect(view.result.current.rawPreviewUrls.size).toBe(0)
+      await go(view, 0) // f is still in flight: its result is let go on arrival
+      await release()
+      await release()
+      expect(started().slice(0, 6)).toEqual(["a.cr2", "b.cr2", "c.cr2", "d.cr2", "f.cr2", "a.cr2"])
+      expect(view.result.current.rawPreviewUrls.get("a.cr2")).toBe("blob:emb-a.cr2")
+    })
+
+    it("keeps the photo in view and the ones around it when the window moves by a step", async () => {
+      const revoke = vi.spyOn(URL, "revokeObjectURL")
+      const view = await decodeFour()
+      await go(view, 1)
+      expect(revoke).not.toHaveBeenCalled()
+      await go(view, 3)
+      // Window [d, e, c, f]: a and b are let go, the photo in view is not.
+      expect(revoke).toHaveBeenCalledWith("blob:emb-a.cr2")
+      expect(revoke).toHaveBeenCalledWith("blob:emb-b.cr2")
+      expect(revoke).not.toHaveBeenCalledWith("blob:emb-d.cr2")
+      expect([...view.result.current.rawPreviewUrls.keys()]).toEqual(["c.cr2", "d.cr2"])
+    })
+  })
+
   it("does nothing for a project that closed while a photo was decoding", async () => {
     control()
     const revoke = vi.spyOn(URL, "revokeObjectURL")
@@ -747,8 +784,13 @@ describe("useSessionFacade: RAW preload", () => {
         await new Promise(r => setImmediate(r))
       })
       expect(revoke).toHaveBeenCalledWith("blob:late-full")
-      expect(view.result.current.rawPreviewUrls.get("a.cr2")).toBe("blob:emb-a.cr2")
+      // The embedded preview left with the window; back in it, the photo decodes again before a full decode can follow.
+      expect(view.result.current.rawPreviewUrls.has("a.cr2")).toBe(false)
       await go(view, 0)
+      for (let i = 0; i < 10 && !view.result.current.rawPreviewUrls.has("a.cr2"); i++) {
+        if (answered < calls.length) await release()
+        else await turn()
+      }
       act(() => view.result.current.requestFullRaw("a.cr2"))
       expect(calls.filter(c => c.full)).toHaveLength(2)
     })

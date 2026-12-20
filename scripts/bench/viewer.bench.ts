@@ -1,0 +1,526 @@
+/// <reference lib="dom" />
+import { execFileSync } from "node:child_process"
+import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs"
+import { join } from "node:path"
+import { chromium, expect, test, type BrowserContext, type CDPSession, type Page } from "@playwright/test"
+
+import { probe } from "./page-probe"
+
+// Viewer benchmark: how fast the viewer shows photos while stepping, jumping and zooming, and what it costs in memory.
+// It drives a real Chrome (headless) against a built copy of the app (BENCH_URL), with data written to the browser's
+// private file system (OPFS), and writes one JSON per run to BENCH_OUT. Run the same scenarios on two builds and compare.
+//   BENCH_URL      the app, e.g. http://localhost:4300
+//   BENCH_LABEL    baseline | after (names the output file)
+//   BENCH_CPU      CPU throttle, 1 (default) or 4
+//   BENCH_ONLY     comma list of scenario ids to run (default all)
+//   BENCH_RAW_DIR  folder with the real CR2 files (default ../Bookparty)
+const URL = process.env.BENCH_URL ?? "http://localhost:4300"
+const LABEL = process.env.BENCH_LABEL ?? "run"
+const CPU = Number(process.env.BENCH_CPU ?? 1)
+const OUT = process.env.BENCH_OUT ?? "/tmp/nata-bench"
+const ONLY = (process.env.BENCH_ONLY ?? "").split(",").filter(Boolean)
+const RAW_DIR = process.env.BENCH_RAW_DIR ?? join(process.cwd(), "..", "Bookparty")
+const PROFILE = `/tmp/nata-bench-profile-${LABEL}-${process.pid}`
+const CHROME = process.env.CHROME_PATH ?? "/opt/google/chrome/chrome"
+
+const sleep = (ms: number) => new Promise<void>(r => setTimeout(r, ms))
+const pad = (n: number) => String(n).padStart(4, "0")
+const sorted = (a: number[]) => [...a].sort((x, y) => x - y)
+const pct = (a: number[], p: number) =>
+  a.length === 0 ? null : sorted(a)[Math.min(a.length - 1, Math.floor((p / 100) * a.length))]
+const round = (n: number | null, d = 1) => (n === null ? null : Math.round(n * 10 ** d) / 10 ** d)
+const stats = (a: number[]) => ({
+  n: a.length,
+  median: round(pct(a, 50)),
+  p95: round(pct(a, 95)),
+  max: round(a.length ? Math.max(...a) : null),
+  total: round(a.reduce((x, y) => x + y, 0))
+})
+
+// ---- process memory of the browser (PSS, so shared pages are not counted twice) ----
+const pssMB = () => {
+  try {
+    const rows = execFileSync("ps", ["-e", "-o", "pid=,ppid=,args="], { encoding: "utf8" })
+      .split("\n")
+      .map(l => /^\s*(\d+)\s+(\d+)\s+(.*)$/.exec(l))
+      .filter((m): m is RegExpExecArray => m !== null)
+      .map(m => ({ pid: Number(m[1]), ppid: Number(m[2]), args: m[3] }))
+    const mine = new Set(rows.filter(r => r.args.includes(PROFILE) && !r.args.includes("--type=")).map(r => r.pid))
+    let grew = true
+    while (grew) {
+      grew = false
+      for (const r of rows) {
+        if (mine.has(r.pid) || !mine.has(r.ppid)) continue
+        mine.add(r.pid)
+        grew = true
+      }
+    }
+    let kb = 0
+    for (const pid of mine) {
+      try {
+        const m = /Pss:\s+(\d+) kB/.exec(readFileSync(`/proc/${pid}/smaps_rollup`, "utf8"))
+        if (m) kb += Number(m[1])
+      } catch {
+        // the process ended
+      }
+    }
+    return kb / 1024
+  } catch {
+    return 0
+  }
+}
+
+interface Sample {
+  t: number
+  step: number
+  pss: number
+  heap: number
+  urls: number
+}
+
+const startSampler = (page: Page, cdp: CDPSession, stepOf: () => number) => {
+  const samples: Sample[] = []
+  let live = true
+  const loop = (async () => {
+    while (live) {
+      const [heap, urls] = await Promise.all([
+        cdp.send("Runtime.getHeapUsage").then(h => h.usedSize / 1048576),
+        page.evaluate(() => (window as unknown as { __bench: { active: Set<string> } }).__bench.active.size)
+      ])
+      samples.push({ t: Date.now(), step: stepOf(), pss: pssMB(), heap, urls })
+      await sleep(250)
+    }
+  })()
+  return async () => {
+    live = false
+    await loop
+    return samples
+  }
+}
+
+// ---- data ----
+const seedJpeg = (page: Page, folder: string, count: number, w: number, h: number) =>
+  page.evaluate(
+    async ([folder, count, w, h]) => {
+      const root = await navigator.storage.getDirectory()
+      await root.removeEntry(folder, { recursive: true }).catch(() => {})
+      const dir = await root.getDirectoryHandle(folder, { create: true })
+      const frames: Blob[] = []
+      for (let k = 0; k < 8; k++) {
+        const c = new OffscreenCanvas(w, h)
+        const g = c.getContext("2d")!
+        const grad = g.createLinearGradient(0, 0, w, h)
+        grad.addColorStop(0, `hsl(${k * 45},60%,40%)`)
+        grad.addColorStop(1, `hsl(${k * 45 + 120},60%,70%)`)
+        g.fillStyle = grad
+        g.fillRect(0, 0, w, h)
+        for (let i = 0; i < 1500; i++) {
+          g.fillStyle = `hsla(${Math.random() * 360},70%,50%,0.35)`
+          g.fillRect(Math.random() * w, Math.random() * h, 20 + Math.random() * 200, 20 + Math.random() * 200)
+        }
+        frames.push(await c.convertToBlob({ type: "image/jpeg", quality: 0.85 }))
+      }
+      for (let i = 1; i <= count; i++) {
+        const f = await dir.getFileHandle(`photo_${String(i).padStart(4, "0")}.jpg`, { create: true })
+        const wr = await f.createWritable()
+        await wr.write(frames[i % frames.length])
+        await wr.close()
+      }
+    },
+    [folder, count, w, h] as const
+  )
+
+const seedRaw = async (page: Page, folder: string, count: number) => {
+  const names = readdirSync(RAW_DIR)
+    .filter(n => n.toLowerCase().endsWith(".cr2"))
+    .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+    .slice(0, count)
+  await page.route("**/__bench/raw/*", route => {
+    const name = decodeURIComponent(new globalThis.URL(route.request().url()).pathname.split("/").pop()!)
+    return route.fulfill({ body: readFileSync(join(RAW_DIR, name)), contentType: "application/octet-stream" })
+  })
+  await page.evaluate(
+    async ([folder, names]) => {
+      const root = await navigator.storage.getDirectory()
+      await root.removeEntry(folder, { recursive: true }).catch(() => {})
+      const dir = await root.getDirectoryHandle(folder, { create: true })
+      for (const n of names) {
+        const res = await fetch(`/__bench/raw/${encodeURIComponent(n)}`)
+        const f = await dir.getFileHandle(n, { create: true })
+        const wr = await f.createWritable()
+        await wr.write(await res.blob())
+        await wr.close()
+      }
+    },
+    [folder, names] as const
+  )
+  return names
+}
+
+const datasets: Record<string, { folder: string; names: string[] }> = {}
+
+// ---- driving the app ----
+const openProject = async (page: Page, cdp: CDPSession, folder: string) => {
+  await page.goto(URL)
+  await page.evaluate(f => {
+    ;(window as unknown as { showDirectoryPicker: () => Promise<FileSystemDirectoryHandle> }).showDirectoryPicker =
+      async () => (await navigator.storage.getDirectory()).getDirectoryHandle(f)
+  }, folder)
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 })
+  await page.getByRole("button", { name: "Open folder" }).click()
+  await page.waitForFunction(
+    () => (window as unknown as { __bench: { shown: unknown[] } }).__bench.shown.length > 0,
+    null,
+    {
+      timeout: 120_000
+    }
+  )
+  await sleep(1500)
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: CPU })
+}
+
+const resetProbe = (page: Page) =>
+  page.evaluate(() => {
+    const b = (
+      window as unknown as {
+        __bench: Record<string, unknown[]> & { sampling: boolean; peakActive: number; active: Set<string> }
+      }
+    ).__bench
+    for (const k of ["decodes", "bitmaps", "workerCalls", "writes", "longtasks", "keys", "frames", "shown"])
+      b[k].length = 0
+    b.peakActive = b.active.size
+    b.sampling = true
+  })
+
+interface Snap {
+  decodes: { url: string; ms: number }[]
+  bitmaps: { bytes: number; ms: number }[]
+  workerCalls: { ms: number }[]
+  writes: { ms: number }[]
+  longtasks: { ms: number }[]
+  shown: { name: string; url: string; t: number }[]
+  keys: { key: string; t: number }[]
+  frames: number[]
+  urlsCreated: number
+  urlsRevoked: number
+  peakActive: number
+  active: number
+}
+
+const snapshot = (page: Page): Promise<Snap> =>
+  page.evaluate(() => {
+    const b = (window as unknown as { __bench: Snap & { active: Set<string> } }).__bench
+    return { ...b, active: b.active.size } as Snap
+  })
+
+// time to show: for each input (key or pointer) the first time its expected photo is shown after it
+const timings = (snap: Snap, inputs: { t: number; expect: string }[]) => {
+  const tts: number[] = []
+  let skipped = 0
+  for (const inp of inputs) {
+    const hit = snap.shown.find(s => s.name === inp.expect && s.t >= inp.t)
+    if (hit) tts.push(hit.t - inp.t)
+    else skipped++
+  }
+  return { tts: stats(tts), skipped, steps: inputs.length }
+}
+
+const summarize = (snap: Snap, samples: Sample[], inputs: { t: number; expect: string }[]) => {
+  const shownUrls = new Set(snap.shown.map(s => s.url))
+  const wasted = snap.decodes.filter(d => !shownUrls.has(d.url))
+  const frames = snap.frames.filter(f => f > 0)
+  const mem = (pick: (s: Sample) => number) => ({
+    peak: round(Math.max(...samples.map(pick))),
+    avg: round(samples.reduce((a, s) => a + pick(s), 0) / Math.max(1, samples.length)),
+    end: round(pick(samples[samples.length - 1]))
+  })
+  return {
+    ...timings(snap, inputs),
+    shownCount: new Set(snap.shown.map(s => s.name)).size,
+    imageDecode: stats(snap.decodes.map(d => d.ms)),
+    wastedDecodes: { n: wasted.length, ms: round(wasted.reduce((a, d) => a + d.ms, 0)) },
+    bitmapDecode: stats(snap.bitmaps.map(d => d.ms)),
+    workerRoundTrip: stats(snap.workerCalls.map(d => d.ms)),
+    writes: stats(snap.writes.map(d => d.ms)),
+    longTasks: { n: snap.longtasks.length, totalMs: round(snap.longtasks.reduce((a, l) => a + l.ms, 0)) },
+    frames: {
+      n: frames.length,
+      p95: round(pct(frames, 95)),
+      max: round(Math.max(0, ...frames)),
+      over50ms: frames.filter(f => f > 50).length
+    },
+    urls: {
+      created: snap.urlsCreated,
+      revoked: snap.urlsRevoked,
+      peakActive: snap.peakActive,
+      endActive: snap.active
+    },
+    pssMB: mem(s => s.pss),
+    heapMB: mem(s => s.heap),
+    samples: samples.length
+  }
+}
+
+const settle = async (page: Page, last: string, ms = 20_000) => {
+  const t = Date.now()
+  while (Date.now() - t < ms) {
+    if ((await snapshot(page)).shown.some(s => s.name === last)) break
+    await sleep(100)
+  }
+  await sleep(1500)
+}
+
+// presses `key` n times, every `every` ms, and returns what each press should show
+const stepKeys = async (
+  page: Page,
+  key: string,
+  n: number,
+  every: number,
+  start: number,
+  dir: 1 | -1,
+  names: string[],
+  count: () => void
+) => {
+  const expectAt: string[] = []
+  for (let i = 1; i <= n; i++) {
+    expectAt.push(names[start + dir * i])
+    await page.keyboard.press(key)
+    count()
+    await sleep(every)
+  }
+  return expectAt
+}
+
+const inputsFrom = (snap: Snap, kind: "key" | "pointer", expects: string[]) =>
+  snap.keys
+    .filter(k => (kind === "key" ? k.key !== "pointer" : k.key === "pointer"))
+    .map((k, i) => ({ t: k.t, expect: expects[i] }))
+    .filter(x => x.expect !== undefined)
+
+const results: Record<string, unknown> = {}
+
+const scenario = (id: string, run: (page: Page, cdp: CDPSession, ctx: BrowserContext) => Promise<unknown>) =>
+  test(id, async () => {
+    test.skip(ONLY.length > 0 && !ONLY.includes(id))
+    const ctx = await chromium.launchPersistentContext(PROFILE, {
+      executablePath: CHROME,
+      headless: true,
+      viewport: { width: 1280, height: 800 },
+      serviceWorkers: "block",
+      args: ["--enable-precise-memory-info", "--js-flags=--expose-gc", "--disable-features=Translate"]
+    })
+    try {
+      await ctx.addInitScript(probe)
+      const page = ctx.pages()[0] ?? (await ctx.newPage())
+      const cdp = await ctx.newCDPSession(page)
+      await cdp.send("Runtime.enable")
+      results[id] = await run(page, cdp, ctx)
+    } finally {
+      await ctx.close()
+      mkdirSync(OUT, { recursive: true })
+      const file = join(OUT, `${LABEL}-cpu${CPU}.json`)
+      // A later run of other scenarios under the same label adds to the file instead of replacing it.
+      let before: Record<string, unknown> = {}
+      try {
+        before = (JSON.parse(readFileSync(file, "utf8")) as { results: Record<string, unknown> }).results
+      } catch {
+        // no earlier file
+      }
+      writeFileSync(
+        file,
+        JSON.stringify({ label: LABEL, cpu: CPU, url: URL, results: { ...before, ...results } }, null, 2)
+      )
+    }
+  })
+
+test.describe.configure({ mode: "serial" })
+
+test.beforeAll(async () => {
+  rmSync(PROFILE, { recursive: true, force: true })
+  const ctx = await chromium.launchPersistentContext(PROFILE, {
+    executablePath: CHROME,
+    headless: true,
+    serviceWorkers: "block"
+  })
+  const page = ctx.pages()[0] ?? (await ctx.newPage())
+  await page.goto(URL)
+  const need = (id: string) => ONLY.length === 0 || ONLY.some(o => o.startsWith(id))
+  if (need("jpeg24")) {
+    await seedJpeg(page, "b-jpeg24", 130, 6000, 4000)
+    datasets.jpeg24 = {
+      folder: "b-jpeg24",
+      names: Array.from({ length: 130 }, (_, i) => `photo_${pad(i + 1)}.jpg`)
+    }
+  }
+  if (need("jpeg6")) {
+    await seedJpeg(page, "b-jpeg6", 600, 3000, 2000)
+    datasets.jpeg6 = { folder: "b-jpeg6", names: Array.from({ length: 600 }, (_, i) => `photo_${pad(i + 1)}.jpg`) }
+  }
+  if (need("raw")) datasets.raw = { folder: "b-raw", names: await seedRaw(page, "b-raw", 45) }
+  await ctx.close()
+})
+
+test.afterAll(() => rmSync(PROFILE, { recursive: true, force: true }))
+
+const forward = (ds: string, n: number, every: number) => async (page: Page, cdp: CDPSession) => {
+  const { folder, names } = datasets[ds]
+  await openProject(page, cdp, folder)
+  await resetProbe(page)
+  let step = 0
+  const stop = startSampler(page, cdp, () => step)
+  const exp = await stepKeys(page, "ArrowRight", n, every, 0, 1, names, () => step++)
+  await settle(page, exp[exp.length - 1])
+  const snap = await snapshot(page)
+  return summarize(snap, await stop(), inputsFrom(snap, "key", exp))
+}
+
+const backward = (ds: string, n: number, every: number, from: number) => async (page: Page, cdp: CDPSession) => {
+  const { folder, names } = datasets[ds]
+  await openProject(page, cdp, folder)
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 })
+  for (let i = 0; i < from; i++) {
+    await page.keyboard.press("ArrowRight")
+    await sleep(40)
+  }
+  await settle(page, names[from], 30_000)
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: CPU })
+  await resetProbe(page)
+  let step = 0
+  const stop = startSampler(page, cdp, () => step)
+  const exp = await stepKeys(page, "ArrowLeft", n, every, from, -1, names, () => step++)
+  await settle(page, exp[exp.length - 1])
+  const snap = await snapshot(page)
+  return summarize(snap, await stop(), inputsFrom(snap, "key", exp))
+}
+
+const stripJump = async (page: Page, n: number, name: string) => {
+  await page.evaluate(n => {
+    let el: HTMLElement | null = document.querySelector('ul[role="listbox"][aria-orientation="horizontal"]')
+    while (el && !(el.scrollWidth > el.clientWidth + 10 && getComputedStyle(el).overflowX !== "visible"))
+      el = el.parentElement
+    if (el) el.scrollLeft = Math.max(0, (n - 1) * 152 - 500)
+  }, n)
+  await sleep(400)
+  if (process.env.BENCH_DEBUG) {
+    console.log(
+      await page.evaluate(() => {
+        const ul = document.querySelector('ul[role="listbox"]')
+        const btns = [...document.querySelectorAll('ul[role="listbox"] button')].map(b =>
+          b.getAttribute("aria-label")
+        )
+        let el: HTMLElement | null = ul as HTMLElement
+        const chain: string[] = []
+        while (el) {
+          chain.push(
+            `${el.tagName}:${el.scrollWidth}/${el.clientWidth}:${getComputedStyle(el).overflowX}:${el.scrollLeft}`
+          )
+          el = el.parentElement
+        }
+        return JSON.stringify({
+          total: btns.length,
+          has: btns.includes("photo_0010.jpg"),
+          last: btns.slice(-3),
+          chain: chain.slice(0, 3)
+        })
+      })
+    )
+  }
+  await page.locator(`ul[role="listbox"] button[aria-label="${name}"]`).first().click()
+}
+
+const jump = (ds: string, targets: number[]) => async (page: Page, cdp: CDPSession) => {
+  const { folder, names } = datasets[ds]
+  await openProject(page, cdp, folder)
+  const per: Record<string, unknown> = {}
+  const stop = startSampler(page, cdp, () => 0)
+  await resetProbe(page)
+  const exp: string[] = []
+  for (const n of targets) {
+    exp.push(names[n - 1])
+    await stripJump(page, n, names[n - 1])
+    await settle(page, names[n - 1], 15_000)
+  }
+  const snap = await snapshot(page)
+  Object.assign(per, summarize(snap, await stop(), inputsFrom(snap, "pointer", exp)))
+  per.targets = targets
+  return per
+}
+
+const zoom = async (page: Page, cdp: CDPSession) => {
+  const { folder } = datasets.jpeg24
+  await openProject(page, cdp, folder)
+  await resetProbe(page)
+  const stop = startSampler(page, cdp, () => 0)
+  await page.mouse.move(640, 330)
+  const t0 = await page.evaluate(() => performance.now())
+  for (let i = 0; i < 12; i++) {
+    await page.mouse.wheel(0, -300)
+    await sleep(60)
+  }
+  await sleep(1500)
+  await page.mouse.down()
+  for (let i = 0; i < 40; i++) {
+    await page.mouse.move(640 - i * 8, 330 - i * 3)
+    await sleep(16)
+  }
+  await page.mouse.up()
+  await sleep(1500)
+  const snap = await snapshot(page)
+  const out = summarize(snap, await stop(), [])
+  return {
+    ...out,
+    zoomSettleMsFromFirstWheel: round(
+      snap.frames.length ? await page.evaluate(t => performance.now() - t, t0) : null
+    )
+  }
+}
+
+const steps500 = async (page: Page, cdp: CDPSession) => {
+  const { folder, names } = datasets.jpeg6
+  await openProject(page, cdp, folder)
+  await resetProbe(page)
+  let step = 0
+  const stop = startSampler(page, cdp, () => step)
+  const exp: string[] = []
+  for (let i = 1; i <= 500; i++) {
+    await page.keyboard.press("Shift+3") // rates the photo (a catalog write) ...
+    await page.keyboard.press("ArrowRight") // ... and moves on
+    exp.push(names[i])
+    step = i
+    await sleep(100)
+  }
+  await settle(page, names[500])
+  const snap = await snapshot(page)
+  const samples = await stop()
+  const curve = [0, 100, 200, 300, 400, 500].map(s => {
+    const at = samples.filter(x => x.step >= s && x.step < s + 20)
+    const pick = (k: "pss" | "heap" | "urls") => round(at.length ? Math.max(...at.map(x => x[k])) : null)
+    return { step: s, pssMB: pick("pss"), heapMB: pick("heap"), activeUrls: pick("urls") }
+  })
+  const keys = snap.keys.filter(k => k.key === "ArrowRight")
+  return {
+    ...summarize(
+      snap,
+      samples,
+      keys.map((k, i) => ({ t: k.t, expect: exp[i] }))
+    ),
+    curve
+  }
+}
+
+// JPEG: a fast flick (150 ms a photo). RAW: a realistic sorting pace (700 ms), since a RAW takes about two seconds to open.
+scenario("jpeg24-forward", forward("jpeg24", 40, 150))
+scenario("jpeg24-backward", backward("jpeg24", 40, 150, 60))
+scenario("raw-forward", forward("raw", 30, 700))
+scenario("raw-backward", backward("raw", 30, 700, 40))
+// The pace of real sorting: about two photos a second, and the other way.
+scenario("jpeg24-paced", forward("jpeg24", 30, 500))
+scenario("jpeg24-paced-back", backward("jpeg24", 30, 500, 50))
+scenario("jpeg24-jump", (p, c) => jump("jpeg24", [10, 15, 120])(p, c))
+scenario("raw-jump", (p, c) => jump("raw", [10, 15, 40])(p, c))
+scenario("jpeg24-zoom", zoom)
+scenario("jpeg6-steps500", steps500)
+
+test("report", () => {
+  expect(Object.keys(results).length).toBeGreaterThan(0)
+})
