@@ -2,7 +2,7 @@
 
 A product-level specification for NATA, a 100% client-side, keyboard-driven photo & video sorter that runs entirely in the browser and never uploads a byte.
 
-Version 2.0.1 · Last updated 2026-12-13 · Status: Living document
+Version 2.11.0 · Last updated 2026-12-20 · Status: Living document
 
 > **Guiding principles.** This product and its codebase follow six code principles — **Clean Code**, **YAGNI**, **DRY**, **KISS**, **Semantic** naming/HTML, and **A11y** (accessibility). The requirements deliberately prioritize a small, focused, accessible product with no feature bloat (YAGNI/A11y). Full definitions: **[PRINCIPLES.md](PRINCIPLES.md)**.
 
@@ -29,7 +29,7 @@ Version 2.0.1 · Last updated 2026-12-13 · Status: Living document
 
 **NATA** is a browser-based application that lets a person open a local
 folder of photos and videos, review each file in chronological order, and file
-it into one of up to nine destination sub-folders using single-key shortcuts.
+it into a destination sub-folder using single-key shortcuts (the first nine folders get the keys `1`–`9`; any folder's key can be rebound).
 Files are copied or moved directly on the local disk through the
 [File System Access API](https://developer.mozilla.org/en-US/docs/Web/API/File_System_API).
 
@@ -51,22 +51,25 @@ user's own file handles.
 | Pillar | What it means in practice |
 | --- | --- |
 | **Local-first & private** | All processing is client-side via `window.showDirectoryPicker`. No uploads, no accounts, no tracking. |
-| **Keyboard-native speed** | Keys `1`–`9` assign the current file; `←`/`→`/`Space` navigate; `U` jumps to the next unsorted file; `Ctrl/Cmd+Z` undoes. |
+| **Keyboard-native speed** | Keys `1`–`9` assign the current file; `←`/`→`/`Space` navigate; `U` jumps to the next unsorted file; `Ctrl/Cmd+Z` undoes; `Shift+0`–`Shift+5`, `Shift+6`–`Shift+9`, `P`, `X` mark rating, colour label and pick/reject. |
 | **Broad format fluency** | Standard raster, SVG, a deep list of camera RAW formats, and common video containers — including a robust RAW-preview pipeline. |
 | **Resilient & recoverable** | Copy/Cut with full undo, collision-safe naming, and an auto-persisted project database written inside the opened folder. |
 | **Installable & offline** | A PWA with a precaching service worker: install it, then keep sorting with no network. |
 | **Hardened by default** | Strict Content-Security-Policy, cross-origin isolation, and a defense-in-depth server and container (see [SECURITY.md](SECURITY.md)). |
+| **Suite-ready & agent-ready** | Marks live in the shared catalog `.creative-suite.json`, read by RONA and KALA; an opt-in MCP server lets an AI agent sort through the open tab, over a loopback WebSocket only. |
 
-### Current state (2.8.3; first written at v2.0.1)
+### Current state (2.11.0; first written at v2.0.1)
 
-The product was a **single-view application** (no router; since 2.3.0 a thin React Router with `/` and `/project/:projectId?`, and since 2.8.0 a shared catalog, grid view, and an MCP server; current release 2.8.3) that is
-feature-complete for its core triage workflow. Version 2.0 introduced
+The product was a **single-view application**. Since 2.3.0 it has a thin React Router (today `/` is the start (welcome) page and `/project/:projectId?` the project page, two pages of one sorter screen, so the start screen swaps for the workspace in place), and since 2.8.0 a shared catalog, a grid view with a filter menu, and an MCP server; the current release is 2.10.0. Its core triage workflow is feature-complete. Version 2.0 introduced
 chronological ordering, undo, PWA/offline support, lazy cached metadata, and
 collision-safe file operations; version 2.0.1 hardened the RAW-preview pipeline
 against decoder hangs and truncated embedded previews. A dedicated security and
 deployment hardening pass replaced the previous nginx-based container with a
 single hardened Node/Express static server (since replaced by an unprivileged
-nginx configured inside the `Dockerfile`; `server/` was removed).
+nginx configured inside the `Dockerfile`; `server/` was removed). The code is
+a headless engine (`src/core`, plain TypeScript with no React or DOM) behind an
+adapter (`src/app`) and UI-only features (`src/features`); see
+[ARCHITECTURE.md](ARCHITECTURE.md).
 
 ---
 
@@ -134,7 +137,7 @@ NATA exists to remove that trade-off.
 | N1 | **Cloud sync / accounts / sharing.** | Directly contradicts G1 (privacy/local-first). |
 | N2 | **Photo editing / RAW development / retouching.** | The product triages and files; it does not edit pixels. |
 | N3 | **Recursive/library-wide indexing.** | The workflow deliberately scans only the **top level** of the opened folder to keep the mental model and performance simple. |
-| N4 | **A full DAM: ratings, tags, keywords, catalogs, search.** | Out of the "file into piles" scope; may be revisited (see §11). (Since 2.8.0: lightweight rating, colour label, and pick/reject flag marks exist in the shared catalog `.creative-suite.json`, with a filter bar; keywords, tags, and search remain out of scope.) |
+| N4 | **A full DAM: ratings, tags, keywords, catalogs, search.** | Out of the "file into piles" scope; may be revisited (see §11). (Since 2.8.0: lightweight rating, colour label, and pick/reject flag marks exist in the shared catalog `.creative-suite.json`, with a filter menu; keywords, tags, and search remain out of scope.) |
 | N5 | **Cross-browser parity with Firefox/Safari.** | The File System Access API is Chromium-only; a fallback would fundamentally change the architecture. |
 | N6 | **Server-side media processing.** | There is no backend that touches user files; the server ships only static assets. |
 | N7 | **Multi-user collaboration / permissions.** | Single-user, single-device tool by design. |
@@ -183,8 +186,9 @@ primary environment, with a usable mobile experience as a secondary surface.
 - **Context:** Occasionally triages screenshots and clips on a Chromium mobile
   browser.
 - **Needs:** Touch-friendly navigation and one-tap filing.
-- **How NATA helps:** The mobile layout offers a fixed bottom action bar
-  with one colored button per folder and swipe navigation.
+- **How NATA helps:** The phone layout offers a fixed bottom action bar, a
+  one-tap row with one colored button per folder under the photo, marks laid
+  over the photo, and swipe navigation.
 - **Note:** Mobile support depends on File System Access API availability in the
   mobile browser; desktop remains the primary target.
 
@@ -195,7 +199,7 @@ primary environment, with a usable mobile experience as a secondary surface.
 | A — Photographer/creator | Speed + RAW/video breadth | RAW preview, chronological order, Cut mode, undo | Desktop |
 | B — Privacy-conscious | Local-only guarantee | No-egress design, Copy mode, PWA | Desktop |
 | C — Offline user | Works without network | PWA precache, offline decode | Desktop |
-| D — Casual mobile | Touch triage | Mobile action bar, swipe nav | Mobile |
+| D — Casual mobile | Touch triage | Bottom action bar, one-tap folder row, swipe nav | Mobile |
 
 ---
 
@@ -257,6 +261,11 @@ table in §6.
   are restored.
 - **AC-1.2.2** Given a missing, corrupt, or incompatible-version database, when
   it is loaded, then it is reset to defaults and a **visible warning** is shown.
+- **AC-1.2.3** Given a recent project (listed on the start screen, which can
+  rename or remove it), when I reopen it or reload the page at its own
+  `/project/<id>` URL, then the browser's permission is asked again and the
+  project resumes; leaving the project page for another route asks for
+  confirmation first.
 
 ---
 
@@ -281,8 +290,10 @@ table in §6.
 - **AC-2.2.1** Given a standard raster image (JPEG/PNG/WebP/AVIF/GIF/BMP/TIFF) or
   SVG, when selected, then it previews inline.
 - **AC-2.2.2** Given a RAW file, when selected, then the app extracts and shows
-  the largest embedded JPEG preview; if none is sharp enough, it falls back to a
-  full `libraw-wasm` decode (subject to size/timeout guards).
+  the largest embedded JPEG preview (upright, whatever its orientation tag); if
+  it is not sharp enough, a full `libraw-wasm` decode replaces it once the photo
+  has stayed in view for a moment or is zoomed past 100% (subject to size/timeout
+  guards).
 - **AC-2.2.3** Given a video, when selected, then it previews using the native
   player where the container/codec is browser-supported.
 - **AC-2.2.4** Given a HEIC/HEIF file, then it is marked **non-previewable**
@@ -300,8 +311,18 @@ table in §6.
 - **AC-2.3.2** Given a video, then the panel shows duration, fps, codecs,
   bitrate, and dimensions (via mediainfo.js) where available.
 - **AC-2.3.3** Given navigation to a file, then metadata is extracted **lazily**
-  (current file plus neighbors), read header-only for images (first 2MB), and
-  **cached** in memory and in the project database.
+  (the current file plus the few photos ahead and behind it), read header-only for
+  images (first 2MB), and **cached** in memory and in the project database.
+
+**US-2.4 — Step through photos without waiting**
+
+> As a user, I want the next photo to be ready when I press the key.
+
+- **AC-2.4.1** Given I step forward, then the photos ahead of the current one (and
+  the one behind) are prepared in that order; after two steps back in a row the
+  preparation turns to face backwards, and it follows the active filter.
+- **AC-2.4.2** Given a long session, then previews, RAW previews and filmstrip
+  images far from the photo in view are released, so memory stays bounded.
 
 ---
 
@@ -325,7 +346,7 @@ table in §6.
 - **AC-3.2.1** Given the default state, then the mode is **Copy** (original
   stays; a duplicate is written to the target).
 - **AC-3.2.2** Given Cut mode, when I sort, then the file is moved (native
-  `handle.move()` when available, else copy-then-delete) and marked `moved`.
+  `handle.move()` when available, else copy-then-delete) and its file handle is re-acquired at the new location.
 
 **US-3.3 — Never overwrite silently**
 
@@ -343,7 +364,7 @@ table in §6.
   then the last operation is fully reversed (copy removed, or moved file restored
   to source).
 - **AC-3.4.2** Given repeated undos, then up to **20** operations can be undone
-  from the undo stack.
+  from the undo stack (one entry per single or batch sort).
 
 **US-3.5 — Skip to the next unsorted**
 
@@ -372,13 +393,18 @@ table in §6.
 > As a user, I want to create the destination folders I'll sort into.
 
 - **AC-4.1.1** Given the folder manager, when I add a folder, then a sub-folder is
-  created inside the opened folder and assigned a shortcut (`1`–`9`) and a color.
+  created inside the opened folder and assigned a color (one of seven presets, or a custom colour from the colour picker) and, for the first nine
+  folders, the shortcut `1`–`9`. A folder's key can be rebound to any key that is
+  not reserved (`U`, `P`, `X`, `Space`, arrows, `Esc`, `Enter`, `Tab`, `?`) or used by
+  another folder. A directory that already exists under that name is refused, never adopted.
 - **AC-4.1.2** Given an invalid folder name (path separators, reserved/device
   names such as `CON`/`PRN`/`AUX`/`NUL`/`COM1`–`9`/`LPT1`–`9`, control chars,
   `.`/`..`, trailing dot/space, or > 200 chars), then it is **rejected** before
   creation.
-- **AC-4.1.3** Given a non-empty folder, when I attempt removal, then the app
-  handles it safely (it does not leave the app in an inconsistent state).
+- **AC-4.1.3** Given a sort folder, when I remove it, then only files NATA put there
+  are cleared (copies deleted, cut files moved back to the opened folder), the
+  folder stays on disk if anything else is in it, and its mappings and undo
+  entries are dropped.
 
 ---
 
@@ -417,6 +443,57 @@ table in §6.
 
 ---
 
+#### Epic 6 — Mark, filter, batch, and hand over to an agent
+
+**US-6.1 — Mark a file**
+
+> As a user, I want to rate, label, and pick or reject a file while I sort.
+
+- **AC-6.1.1** Given the current file, when I press `Shift+0`–`Shift+5`,
+  `Shift+6`–`Shift+9`, `P`, or `X`, then its rating, colour label (red, yellow,
+  green, blue, purple, or a custom colour), or pick/reject flag is set (pressing the same one again toggles it
+  off) and written to the shared catalog `.creative-suite.json`.
+- **AC-6.1.2** Given a damaged or newer-schema catalog, then it is never
+  overwritten silently: a banner offers restore from backup or a fresh start.
+
+**US-6.2 — Filter and batch**
+
+> As a user, I want to narrow the view and sort several files at once.
+
+- **AC-6.2.1** Given the top bar's Filter button (in the grid and the single view),
+  when I set the filter menu (minimum rating, flag, labels incl. any custom colour,
+  unsorted only, sort folders), then only matching files are shown in the grid and
+  filmstrip and `←`/`→`/`U` stay inside that view; the button wears a dot and the
+  menu shows Reset while a filter is on, and an empty result offers "Reset filters".
+- **AC-6.2.2** Given a multi-selection in the grid (the check on each photo,
+  Shift+click range, long press on touch, `Ctrl/Cmd+A`), when I sort or mark, then
+  the whole selection is filed in one batch and undone as one entry.
+
+**US-6.3 — Let an AI agent sort**
+
+> As a user, I want an AI agent to sort through the app I have open.
+
+- **AC-6.3.1** Given Settings → MCP is switched on, then the agent reaches the tab
+  only through a loopback WebSocket; Cut, deleting a folder, and sorting more than
+  20 files ask for confirmation, and each call is logged in `.nata-sort-mcp-log.jsonl`.
+
+---
+
+#### Epic 7 — Sort on a phone
+
+**US-7.1 — One-handed triage**
+
+> As a phone user, I want to mark and file a photo with a tap.
+
+- **AC-7.1.1** Given the single view below 720 px, then the rating, label and flag
+  rows lie over the photo's lower edge, a round button hides or shows the
+  filmstrip, and a one-tap row under it files the photo into a folder.
+- **AC-7.1.2** Given the grid, then it has no folder row until photos are selected;
+  a dock then offers the marks and one-tap folder buttons for the whole selection.
+- **AC-7.1.3** Given a sheet (folders, details), then pulling it down closes it.
+
+---
+
 ## 6. Functional requirements (MoSCoW)
 
 Priorities: **Must** = required for the product to fulfill its purpose (all
@@ -452,20 +529,28 @@ desirable future enhancements; **Won't** = explicitly excluded for now.
 | FR-S3 | Jump to next unsorted (`U`) and "all sorted" completion state. | US-3.5 | Shipped |
 | FR-S4 | Installable PWA with offline precache (incl. libraw WASM). | US-5.2 | Shipped |
 | FR-S5 | Recent operation log (≤ 50, serializable) and stats. | US-5.1 | Shipped |
-| FR-S6 | Responsive desktop (multi-panel; originally a 12-col grid) & mobile (bottom action bar + swipe) layouts. | US-3.6 | Shipped |
-| FR-S7 | Light/dark theme with system option (default dark). | — | Shipped |
+| FR-S6 | Responsive desktop (folders panel, canvas, details panel from 1080 px) & phone (bottom action bar, sheets, swipe) layouts. | US-3.6 | Shipped |
+| FR-S7 | Light/dark theme (default dark; no system-follow option) and an accent colour. | — | Shipped |
 | FR-S8 | Graceful degradation of video metadata when its WASM isn't emitted. | US-2.3 | Shipped (known limitation) |
 | FR-S9 | Automatic image-preview retry on load failure. | US-2.2 | Shipped |
+| FR-S10 | Rating, colour label, and pick/reject flag in the shared catalog `.creative-suite.json`; the top bar's filter menu (rating, flag, label, unsorted, folder) over grid and filmstrip. | US-6.1, US-6.2 | Shipped (2.8.0; filter menu and folder filter since) |
+| FR-S11 | Grid view with multi-select and batch sort. | US-6.2 | Shipped (2.1.0) |
+| FR-S12 | Customizable folder shortcuts. | US-4.1 | Shipped (2.3.0) |
+| FR-S13 | Opt-in MCP server (tools, loopback bridge, confirmation for destructive calls, audit log). | US-6.3 | Shipped (2.8.0) |
+| FR-S14 | Recent projects (rename, remove), project URLs with a resume screen, and reload when `.nata-sort-db.json` changes outside the app. | US-1.2 | Shipped |
+| FR-S15 | Custom colours (a colour picker with hex field and eyedropper) for sort folders and colour labels. | US-4.1, US-6.1 | Shipped (unreleased) |
+| FR-S16 | Phone layout of the single view: marks over the photo, filmstrip toggle, one-tap folder row, pull-down sheets; selection dock in the grid. | US-7.1 | Shipped (unreleased) |
+| FR-S17 | Preparation window: metadata, image decode and RAW preview are prepared ahead in the direction of travel and released outside it. | US-2.4 | Shipped (unreleased) |
 
 ### 6.3 Could have (candidate future work)
 
 | ID | Requirement | Notes |
 | --- | --- | --- |
 | FR-C1 | Redo (forward of undo) in addition to undo. | Natural complement to FR-M10. |
-| FR-C2 | Configurable/extended shortcuts beyond `1`–`9` (e.g. more than 9 folders). | Originally capped by the 9 number keys. (Since 2.3.0: folder sort-shortcuts are customizable.) |
-| FR-C3 | Bulk/multi-select filing. | Speed enhancement for repetitive runs. (Since 2.1.0: grid view with multi-select and batch sort.) |
+| FR-C2 | Configurable/extended shortcuts beyond `1`–`9` (e.g. more than 9 folders). | Shipped in 2.3.0: any non-reserved key can be bound; folders past the ninth start without a key. |
+| FR-C3 | Bulk/multi-select filing. | Shipped in 2.1.0: grid view with multi-select and batch sort. |
 | FR-C4 | HEIC decode support if/when a viable in-browser decoder is available. | Currently non-previewable. |
-| FR-C5 | Ratings/flags or lightweight tags. | Would broaden beyond pure filing (see N4). (Since 2.8.0: ratings, colour labels, and flags shipped via the shared catalog; tags did not.) |
+| FR-C5 | Ratings/flags or lightweight tags. | Ratings, colour labels, and flags shipped in 2.8.0 via the shared catalog; tags and keywords did not (see N4). |
 | FR-C6 | Optional recursive scan mode. | Would relax N3 behind a toggle. |
 | FR-C7 | Export/import of the project database or a sort report. | Portability/audit. |
 
@@ -499,7 +584,7 @@ in the `Dockerfile` config (verified live).
 
 | ID | Requirement |
 | --- | --- |
-| NFR-S1 | Strict CSP: `script-src 'self' 'wasm-unsafe-eval'` (no `unsafe-inline`/`unsafe-eval` for scripts); `object-src 'none'`; `frame-ancestors 'none'`; `base-uri 'self'`; `img-src 'self' blob: data:`; `worker-src 'self' blob:`; `upgrade-insecure-requests`. |
+| NFR-S1 | Strict CSP: `script-src 'self' 'wasm-unsafe-eval'` (no `unsafe-inline`/`unsafe-eval` for scripts); `object-src 'none'`; `frame-ancestors 'none'`; `base-uri 'self'`; `img-src 'self' blob: data:`; `worker-src 'self' blob:`; `connect-src 'self' blob: data:` plus only the loopback MCP bridge `ws://127.0.0.1:41174` and `ws://localhost:41174`; `upgrade-insecure-requests`. |
 | NFR-S2 | Cross-origin isolation: COOP `same-origin` + COEP `require-corp` + CORP `same-origin`. |
 | NFR-S3 | Full header set: HSTS (`max-age=63072000; includeSubDomains; preload`), `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, restrictive `Permissions-Policy`. |
 | NFR-S4 | DB load path hardened against prototype pollution and unbounded memory (`sanitizeState`/`safeRecord`, null-prototype objects, bounded collection sizes). |
@@ -516,6 +601,8 @@ in the `Dockerfile` config (verified live).
 | NFR-Perf4 | Blob URLs are created on load and **revoked** on reload/unmount to avoid memory leaks. |
 | NFR-Perf5 | DB writes are serialized through one promise chain to prevent lost updates under rapid input. |
 | NFR-Perf6 | Metadata and decoded previews are cached in memory and (metadata) in the DB to avoid recomputation. |
+| NFR-Perf7 | Photos around the one in view are prepared ahead in the direction of travel (the window `[current, +1, −1, +2, +3]`, one ahead only for photos of 12 MP or more); RAW embedded previews are decoded off the main thread in a small worker pool. Measured at a sorting pace (see [PERFORMANCE_REPORT_2026-12.md](PERFORMANCE_REPORT_2026-12.md)): RAW time-to-show median 304 → 50 ms on the desktop and 1,385 → 650 ms on the phone. |
+| NFR-Perf8 | Memory is let go outside the window: preview URLs outside it are revoked (live object URLs over 500 steps fell from 400 to 28) and RAW previews more than 12 places away are dropped. |
 
 ### 7.4 Browser compatibility
 
@@ -531,8 +618,9 @@ in the `Dockerfile` config (verified live).
 | --- | --- |
 | NFR-A1 | The entire workflow is operable by keyboard. |
 | NFR-A2 | Navigation and folder-action buttons carry `aria-label`s; theme and language are labelled radio groups in Settings. |
-| NFR-A3 | Focus-visible ring (`outline-ring/50`) is present for keyboard focus. |
+| NFR-A3 | A two-tone focus-visible ring (`--focus-inner`/`--focus-outer` tokens) is present on every focusable element. |
 | NFR-A4 | Keyboard shortcuts are ignored while typing in inputs to avoid conflicts. |
+| NFR-A5 | Touch targets of the colour picker are 44 px on coarse pointers; every flag, star and label has a name (tooltip and accessible name) and the recent-log icons have accessible names; "Reduce motion" is a setting. |
 
 ### 7.6 Reliability & data safety
 
@@ -549,9 +637,9 @@ in the `Dockerfile` config (verified live).
 
 | ID | Requirement |
 | --- | --- |
-| NFR-O1 | Installable PWA (standalone display; 192/512 icons; theme/background `#0a0f1a`). |
-| NFR-O2 | Workbox precaches JS/CSS/HTML/WASM etc. (`maximumFileSizeToCacheInBytes` 4MB to cover the ~1.3MB libraw WASM); `autoUpdate`/`skipWaiting`/`clientsClaim`. |
-| NFR-O3 | The service worker is registered manually in `main.tsx` (no inline script) to keep the strict CSP intact. |
+| NFR-O1 | Installable PWA (standalone display; 192/512 and maskable icons; theme/background `#1C1C1C`). |
+| NFR-O2 | Workbox precaches JS/CSS/HTML/WASM etc. (`maximumFileSizeToCacheInBytes` 4MB to cover the ~1.3MB libraw WASM); update strategy `prompt`: a new service worker waits until the user accepts it in the update bar. |
+| NFR-O3 | The service worker is registered by `registerPwa()` (called from `main.tsx`; no inline script) to keep the strict CSP intact. |
 
 ### 7.8 Deployment & operability
 
@@ -559,10 +647,17 @@ Grounded in [DEPLOYMENT.md](DEPLOYMENT.md).
 
 | ID | Requirement |
 | --- | --- |
-| NFR-D1 | The app deploys as a **single container** via `docker compose` — **no separate reverse proxy** in the stack; the only deploy files are `Dockerfile` and `docker-compose.yml`. |
-| NFR-D2 | The runtime is unprivileged nginx (`nginxinc/nginx-unprivileged:stable-alpine`) with its config embedded in the `Dockerfile`, running non-root, `EXPOSE 8080`, with a `/healthz` healthcheck. The build stage is `oven/bun:1.4.5-alpine` (no Node image). |
+| NFR-D1 | The app deploys as a **single container** via `docker compose` — **no separate reverse proxy** in the stack; the only deploy files are `Dockerfile` and `docker-compose.yml`. The same compose file also holds developer-only services under the `development` profile (see §7.9); a plain `up` never starts them. |
+| NFR-D2 | The runtime is unprivileged nginx (`nginxinc/nginx-unprivileged:alpine`) with its config embedded in the `Dockerfile`, running non-root, `EXPOSE 8080`, with a `/healthz` healthcheck. The build stage is `oven/bun:1.4.5-alpine` (no Node image). |
 | NFR-D3 | Container hardening: read-only root FS + tmpfs `/tmp`, `no-new-privileges`, `cap_drop ALL`, CPU/memory limits (1 CPU / 128 MB), log rotation, `restart: unless-stopped`. |
 | NFR-D4 | For public HTTPS, TLS is terminated at the platform edge and forwarded to the container; HSTS is always sent and honoured by browsers over HTTPS. |
+
+### 7.9 Developer tooling (not part of the product)
+
+| ID | Requirement |
+| --- | --- |
+| NFR-T1 | A local SonarQube (with its scanner and MCP server) runs in Docker under the compose `development` profile, driven by `bun run sonar:setup`, `bun run sonar` and `bun run sonar:export`; its credentials stay in a git-ignored environment file. It is for developers only: `sonarqube/` is in `.dockerignore` and only `dist` reaches the runtime image, so nothing from it ships to users. |
+| NFR-T2 | Structure and quality are guarded by `bun run check` (oxlint, type check, architecture, structure, contrast, tokens and test guards) and `bun run check:coverage`. |
 
 ---
 
@@ -620,7 +715,8 @@ success; instrumentation is deliberately external.
 
 The following maps shipped scope to the [CHANGELOG](../CHANGELOG.md). Version
 1.0 predates the recorded changelog entries and is described as the inferred
-initial baseline.
+initial baseline. Releases after 2.0.1 are listed in the table at the end of §9.1;
+the CHANGELOG holds the detail.
 
 ```mermaid
 timeline
@@ -629,6 +725,7 @@ timeline
     1.1.0 (2025-05) : Video preview + video metadata (mediainfo.js) : Migrated to shadcn/Radix (later replaced by in-house primitives and Base UI) : Zustand status store : DB not reset on reload
     2.0.0 (2026-06-14) : Chronological ordering : Undo + jump-to-unsorted + all-sorted : Installable PWA / offline : Lazy cached metadata : Collision-safe writes : CSP + security headers : Docker : Error boundary : DB schema 2.0 (breaking)
     2.0.1 (2026-06-14) : RAW worker-hang fix (20s timeout + terminate) : Truncated Sony ARW preview fix : thumbnailData() fallback : bounded preview re-encode : libraw-wasm ^1.4.0
+    2.1.0 – 2.11.0 (2026-07 to 2026-12) : Grid view, filmstrip, zoom : Bilingual UI, custom shortcuts, router : Shared catalog, filter menu, MCP server : Headless engine in src/core
 ```
 
 ### 9.1 Milestone detail
@@ -666,7 +763,7 @@ timeline
   status-toast race; `removeFolder` on non-empty folders; duplicate/invalid
   folder names; camera make/model duplication; broken HEIC/favicon references.
 
-#### v2.0.1 — RAW pipeline hardening (2026-06-14) — *current*
+#### v2.0.1 — RAW pipeline hardening (2026-06-14)
 
 - **Fixed:** RAW preview no longer hangs on libraw worker errors ("n is not a
   function"); truncated/broken Sony ARW embedded JPEGs now extracted correctly.
@@ -674,6 +771,18 @@ timeline
   worker termination after each decode; `thumbnailData()` fallback for RAW
   without an embedded JPEG; previews re-encoded to a bounded JPEG; libraw-wasm
   bumped to `^1.4.0`.
+
+#### 2.1.0 – 2.10.0 — Later releases (summary; see the [CHANGELOG](../CHANGELOG.md))
+
+| Release | Theme |
+| --- | --- |
+| 2.1.0 (2026-07-14) | Security audit; filmstrip, grid view, zoom and pan; user zoom restored. |
+| 2.3.0 (2026-07-19) | Rebrand to NATA; English and Indonesian UI; customizable folder shortcuts; React Router. |
+| 2.7.0 (2026-10-24) | Visible updates (a Reload / Later bar; the "Later" button was removed afterwards), install from Settings, install-dialog screenshots. |
+| 2.8.0 (2026-11-29) | Suite release: shared catalog (rating, label, flag), folder collections, filter bar (now the top bar's filter menu), MCP server, project URLs. |
+| 2.8.1 – 2.10.0 (2026-12) | License files, contributor guide, settings and MCP-setup polish, rename project. |
+| 2.11.0 (2026-12-20) | `bun` toolchain (`bun test`, `bun check`, `bun fmt`), headless engine in `src/core`, every line covered by a test; custom colours for folders and labels; the top bar's Filter button (with a dot) and filter menu (Reset inside, no count on the page; folder filter); start screen and project as two pages (`/` and `/project/:projectId?`); phone single view (marks over the photo, filmstrip toggle, one-tap folder row, pull-down sheets); update bar with Reload only; a preparation window for the photos around the current one and faster, upright RAW previews; shorter recent-log rows and shortcut legend; MCP described for any AI agent; SonarQube dev tooling (developer-only). |
+| Unreleased | Nothing yet. |
 
 #### Post-2.0.1 — Security & deployment hardening (reflected in this doc set)
 
@@ -685,17 +794,16 @@ Not a numbered app-feature release, but a material posture change captured in
   [CHANGELOG.md](../CHANGELOG.md).)*
 - exifreader bumped `^4.38.1 → ^4.41.0` (patches DoS advisories in untrusted
   image parsing); `shadcn` CLI moved to devDependencies; transitive dev/build
-  advisories pinned via `pnpm.overrides`; DB load path hardened
+  advisories pinned via `overrides` (then `pnpm.overrides`; now `package.json` `overrides` under bun); DB load path hardened
   (`sanitizeState`/`safeRecord`); folder-name validation added.
 
 ### 9.2 Forward-looking view (indicative, not committed)
 
 | Horizon | Candidate theme | Draws from |
 | --- | --- | --- |
-| Near | Redo, export of a sort report, preview-retry polish. | FR-C1, FR-C7 |
-| Mid | Multi-select filing; more-than-9-folders shortcut scheme. | FR-C2, FR-C3 |
+| Near | Redo, export of a sort report. | FR-C1, FR-C7 |
 | Mid | HEIC preview if a viable in-browser decoder emerges. | FR-C4 |
-| Later | Optional recursive scan (behind a toggle); lightweight flags/tags. | FR-C5, FR-C6 |
+| Later | Optional recursive scan (behind a toggle); lightweight tags or keywords. | FR-C5, FR-C6 |
 
 Any future work must preserve the non-negotiable pillars: **no uploads, no
 telemetry, local-first** (G1, N1, N6).
@@ -723,9 +831,10 @@ telemetry, local-first** (G1, N1, N6).
 | Library | `libraw-wasm` (^1.6.0) | RAW full-decode fallback. | Upstream bugs (already patched for worker hang); ~1.3MB WASM size. |
 | Library | ExifReader (^4.56.0) | Image EXIF parsing of untrusted files. | Security-sensitive; kept ≥ patched (4.39.0); `bun audit` clean. |
 | Library | mediainfo.js | Video metadata. | Its WASM isn't emitted at build; video metadata degrades gracefully. |
-| Framework | React 19.3, React Router 8, Vite 8 (rolldown), Tailwind v4, Base UI (`@base-ui/react`) primitives with in-house components, Zustand, i18next | App shell & UI. | Major upgrades may require rework. |
-| Runtime | nginx (`nginx-unprivileged:stable-alpine`) | Static server & headers. | Header/CSP regressions would weaken posture. |
-| Build/tooling | bun 1.4.5+ (build stage `oven/bun:1.4.5-alpine`, no Node) (`bun.lock`), vite-plugin-pwa (Workbox) | Build & PWA. | Toolchain drift; keep lockfile audited. |
+| Framework | React 19.3, React Router 8, Vite 8 (rolldown), Tailwind v4, Base UI (`@base-ui/react`) primitives with in-house components, Zustand, i18next, TanStack Virtual (grid and filmstrip) | App shell & UI. | Major upgrades may require rework. |
+| Runtime | nginx (`nginxinc/nginx-unprivileged:alpine`) | Static server & headers. | Header/CSP regressions would weaken posture. |
+| Build/tooling | bun 1.4.5+ (package manager, `bun test` with happy-dom, `bun check`, `bun fmt`; build stage `oven/bun:1.4.5-alpine`, no Node) (`bun.lock`), oxlint, vite-plugin-pwa (Workbox) | Build, test & PWA. | Toolchain drift; keep lockfile audited. |
+| Library | `ws` (the one runtime dependency of the packed MCP server `dist/mcp`; Node 24+ to run it) | AI-agent (MCP) bridge. | Opt-in feature only; the web app does not use it. |
 
 ### 10.3 Risks & mitigations
 
@@ -735,7 +844,7 @@ telemetry, local-first** (G1, N1, N6).
 | R2 | Data loss during Cut/undo damages trust. | Low | High | Collision-safe writes, native `move()` with copy-then-delete fallback, 20-entry undo, atomic-ish DB writes. |
 | R3 | RAW decoder hangs/crashes freeze the UI. | Medium | High | Upstream worker-hang patch, 20s timeout, all-white check, worker termination, 80MB skip. |
 | R4 | Corrupt/incompatible DB breaks a returning session. | Low | Medium | Version check + reset with visible warning; `sanitizeState` hardening. |
-| R5 | Untrusted-image parsing DoS (exifreader advisories). | Medium | High | Bumped to ^4.41.0; header-only reads; bounded collections. |
+| R5 | Untrusted-image parsing DoS (exifreader advisories). | Medium | High | Bumped (now ^4.56.0); header-only reads; bounded collections. |
 | R6 | Video metadata missing due to un-emitted WASM. | Known | Low | Extractor catches failure and returns defaults; documented functional limitation. |
 | R7 | Large libraries strain memory (blob URLs, caches). | Medium | Medium | Lazy metadata, bounded preview re-encode, blob-URL revocation, bounded caches. |
 | R8 | Misconfigured HTTPS/edge weakens HSTS. | Low | Medium | TLS-at-edge guidance; hardened container defaults. |
@@ -755,19 +864,18 @@ telemetry, local-first** (G1, N1, N6).
   (N5/FR-W3).
 - **Server-side media processing** — the server ships static assets only
   (N6/FR-W4).
-- **Full DAM features** (catalogs, keyword search, ratings pipelines) — N4.
+- **Full DAM features** (keywords, tags, search, import catalogs) — N4. Rating, colour label, and pick/reject flag are in scope (2.8.0).
 
 ### 11.2 Future ideas (unprioritized backlog)
 
 - **Redo** to complement undo; extend the reversible-history window.
-- **Multi-select / bulk filing** for repetitive triage.
-- **More than nine destinations** via a modifier or chorded shortcut scheme.
 - **HEIC preview** once a viable in-browser decoder is available.
-- **Lightweight flags/ratings/tags** (without becoming a full DAM).
+- **Lightweight tags or keywords** (without becoming a full DAM; ratings, labels, and flags already exist).
 - **Optional recursive scan** behind an explicit toggle.
 - **Export/import** of the project database and a human-readable sort report.
 - **Additional accessibility** enhancements (screen-reader flows, high-contrast
   themes) and localization beyond the current English and Indonesian UI.
+- **Follow-the-system theme** (today the choice is light or dark, default dark).
 
 Everything above remains subordinate to the invariant pillars: **no uploads, no
 telemetry, local-first, hardened by default**.
@@ -783,10 +891,12 @@ telemetry, local-first, hardened by default**.
 | **File System Access API** | Browser API (`window.showDirectoryPicker`) enabling read/write to user-selected local folders; Chromium-only. |
 | **Copy mode** | Sorting duplicates the file into the target folder; the original stays. **Default.** |
 | **Cut mode** | Sorting moves the file into the target folder (native `handle.move()` or copy-then-delete). |
-| **Sort folder** | A destination sub-folder (created inside the opened folder) bound to a `1`–`9` shortcut and a color. |
+| **Sort folder** | A destination sub-folder (created inside the opened folder) with a color and an optional shortcut (`1`–`9` by default for the first nine; rebindable). |
 | **Project database** | `.nata-sort-db.json` written inside the opened folder; holds folders, per-file mapping, mode, `currentIndex`, operation log, metadata cache, stats. Schema `2.0`. |
 | **Embedded preview** | The JPEG a camera stores inside a RAW file; extracted for fast, sharp previews. |
 | **PWA** | Progressive Web App; installable with an offline-capable service worker. |
+| **Shared catalog** | `.creative-suite.json` in the opened folder: rating, colour label, flag, and sort-folder collections that NATA, RONA, and KALA share. |
+| **MCP** | Model Context Protocol: lets an AI agent drive the open NATA tab through a local server (`dist/mcp`, opt-in). |
 | **Cross-origin isolation** | COOP + COEP + CORP configuration enabling powerful, isolated web-platform features. |
 
 ### 12.2 Reference documents
@@ -799,12 +909,15 @@ telemetry, local-first, hardened by default**.
 
 ### 12.3 Key source references
 
-- Controller / app state: [src/features/sorter/hooks/useFileSystem.ts](../src/features/sorter/hooks/useFileSystem.ts)
+- Session engine (state, actions, undo): [src/core/session/services/session.service.ts](../src/core/session/services/session.service.ts) · React binding: [src/app/binding/useSessionFacade.ts](../src/app/binding/useSessionFacade.ts)
 - App shell and routes: [src/app/App.tsx](../src/app/App.tsx) · Entry: [src/app/main.tsx](../src/app/main.tsx)
-- Persistence: [src/features/sorter/services/project-db.service.ts](../src/features/sorter/services/project-db.service.ts)
-- Metadata: [src/features/media/services/metadata.service.ts](../src/features/media/services/metadata.service.ts)
-- RAW decode: [src/features/media/services/raw-decoder.service.ts](../src/features/media/services/raw-decoder.service.ts)
-- Format registry: [src/features/media/config/file-formats.ts](../src/features/media/config/file-formats.ts)
-- Name safety: [src/features/sorter/utils/folder-name.utils.ts](../src/features/sorter/utils/folder-name.utils.ts)
-- Types: [src/features/sorter/types/sorter.types.ts](../src/features/sorter/types/sorter.types.ts)
+- Persistence: [src/core/db/stores/project-db.store.ts](../src/core/db/stores/project-db.store.ts)
+- Shared catalog: [src/core/catalog/services/catalog.service.ts](../src/core/catalog/services/catalog.service.ts)
+- File operations (copy, move, unique names): [src/core/files/services/file-ops.service.ts](../src/core/files/services/file-ops.service.ts)
+- Metadata: [src/core/media/services/metadata.service.ts](../src/core/media/services/metadata.service.ts)
+- RAW decode: [src/app/platform/raw-decoder.ts](../src/app/platform/raw-decoder.ts)
+- Format registry: [src/core/media/helpers/file-formats.helpers.ts](../src/core/media/helpers/file-formats.helpers.ts)
+- Name safety: [src/core/folders/helpers/folder-name.helpers.ts](../src/core/folders/helpers/folder-name.helpers.ts)
+- Types: [src/core/project/types/project.types.ts](../src/core/project/types/project.types.ts)
+- MCP server: [mcp/server.ts](../mcp/server.ts)
 - Static server config: [Dockerfile](../Dockerfile)

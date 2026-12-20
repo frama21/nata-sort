@@ -1,32 +1,28 @@
 // No-tab mode: reads a project folder on disk and writes rating, label and flag to the shared catalog with the
 // same rules as the app (design-system/foundations/Katalog.mdx, "Aturan tulis"): re-read, three-way merge,
-// `revision + 1`, `.bak`, `writer.app` = nata-sort, everything validated. Imports are leaf files of `src`
-// (no aliases, React or i18n) so Node can run them.
-import { randomUUID } from "node:crypto"
-import { openAsBlob, readFileSync } from "node:fs"
-import { appendFile, readdir, readFile, realpath, rename, stat, writeFile } from "node:fs/promises"
+// `revision + 1`, `.bak`, `writer.app` = nata-sort: the writer is the engine's, over `nodeFolder`. Imports are
+// leaf files of `src` (no aliases, React or i18n).
+import { readFileSync } from "node:fs"
+import { readdir, readFile, realpath, stat } from "node:fs/promises"
 import { basename, join, resolve } from "node:path"
 
-import { isSupportedImage } from "../src/features/media/config/file-formats.ts"
+import { configureCore, type FolderPort } from "../src/core/ports/index.ts"
+import { isSupportedImage } from "../src/core/media/index.ts"
+import { appendAudit as appendAuditTo } from "../src/core/project/index.ts"
 import {
   CATALOG_SCHEMA_VERSION,
+  NO_MARKS,
   catalogStatus,
-  mergeCatalog,
-  type Catalog,
-  type CatalogFile,
-  type CatalogStatus,
-  type Flag,
-  type LabelColor,
-  type Rating
-} from "../src/shared/lib/catalog/catalog.ts"
-import { fingerprint } from "../src/shared/lib/catalog/fingerprint.ts"
-import { PROJECT_DB_FILES, readProjectDb } from "../src/shared/lib/project-db/project-db.ts"
+  loadMarks,
+  readCatalog,
+  writeMarks,
+  type Marks
+} from "../src/core/catalog/index.ts"
+import { PROJECT_DB_FILES, readProjectDb } from "../src/core/db/index.ts"
 import { ToolError } from "./errors.ts"
+import { nodeFolder } from "./node-folder.ts"
 
-const CATALOG_FILE = ".creative-suite.json"
-const BACKUP_FILE = ".creative-suite.json.bak"
-export const LOG_FILE = ".nata-sort-mcp-log.jsonl"
-export const LOG_MAX_LINES = 1000
+export type { Marks }
 
 declare const __MCP_VERSION__: string | undefined // set by scripts/build-mcp.ts in the npx package, where package.json is not beside the code
 const VERSION: string =
@@ -35,11 +31,8 @@ const VERSION: string =
     : (JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string })
         .version
 
-export interface Marks {
-  rating: Rating
-  colorLabel: LabelColor | null
-  flag: Flag
-}
+// The engine writes `writer.version` from its config: the package version, not the engine's default.
+configureCore({ appVersion: VERSION })
 
 export interface DiskPhoto extends Marks {
   name: string
@@ -56,8 +49,6 @@ export interface DiskProject {
   folders: { id: string; name: string; photos: number }[]
   photos: DiskPhoto[]
 }
-
-const NO_MARKS: Marks = { rating: 0, colorLabel: null, flag: null }
 
 /**
  * Checks a photo name from outside: a bare file name, never a path.
@@ -123,8 +114,7 @@ export const readProject = async (projectPath: string): Promise<DiskProject> => 
     // unreadable: Copy, the safe default
   }
 
-  const catalog = await readCatalogFile(root)
-  const marks = marksByPath(catalog.catalog)
+  const marks = await loadMarks(nodeFolder(root))
   // A cut moved the file into its sort folder: it is no longer at the root but still a photo of the project.
   const names = new Set(rootPhotos)
   const cut = [...sorted.keys()].filter(k => !names.has(k))
@@ -157,54 +147,44 @@ export const readProject = async (projectPath: string): Promise<DiskProject> => 
 
 // ---- the shared catalog -------------------------------------------------------------------------------------
 
-interface CatalogRead {
-  status: CatalogStatus | "none"
-  catalog: Catalog | null
-  text: string | null
+// What a file the disk does not have looks like to the engine: it cannot be fingerprinted, so it gets no new entry.
+const absent = (name: string): File => {
+  const file = new File([], name)
+  file.slice = () => ({ arrayBuffer: () => Promise.reject(new Error("not on disk")) }) as unknown as Blob
+  return file
 }
 
-const readCatalogFile = async (root: string): Promise<CatalogRead> => {
-  const text = await readText(join(root, CATALOG_FILE))
-  if (text === null) return { status: "none", catalog: null, text: null }
-  const status = catalogStatus(text)
-  return { status, catalog: status === "corrupt" ? null : (JSON.parse(text) as Catalog), text }
+// The file at a project path (`name` or `Folder/name`).
+const fileAt = async (root: FolderPort, path: string): Promise<File> => {
+  const parts = path.split("/")
+  let dir = root
+  for (const part of parts.slice(0, -1)) dir = await dir.getDirectoryHandle(part)
+  return (await dir.getFileHandle(parts.at(-1)!)).getFile()
 }
 
-const marksByPath = (catalog: Catalog | null): Map<string, Marks> => {
-  const map = new Map<string, Marks>()
-  for (const f of Object.values(catalog?.files ?? {}))
-    if (f.rating || f.colorLabel || f.flag)
-      map.set(f.path, { rating: f.rating, colorLabel: f.colorLabel, flag: f.flag })
-  return map
-}
+// The marks as a catalog would hold them: the engine writes what it is given, so this is where a value that
+// is not a rating, label or flag is stopped.
+const validMarks = (marks: Marks): boolean =>
+  catalogStatus(
+    JSON.stringify({
+      app: "creative-suite",
+      schemaVersion: CATALOG_SCHEMA_VERSION,
+      revision: 0,
+      updatedAt: "",
+      writer: { app: "nata-sort", version: "0" },
+      files: { x: { path: "x", size: 0, mtime: 0, fp: "x", ...marks, keywords: [] } },
+      collections: [],
+      ext: {}
+    })
+  ) === "valid"
 
-const emptyCatalog = (): Catalog => ({
-  app: "creative-suite",
-  schemaVersion: CATALOG_SCHEMA_VERSION,
-  revision: 0,
-  updatedAt: new Date(0).toISOString(),
-  writer: { app: "nata-sort", version: VERSION },
-  files: {},
-  collections: [],
-  ext: {}
-})
-
-/**
- * Writes a file through a temporary name and a rename, so a crash never leaves half a file.
- * @param path The target file.
- * @param text Its new content.
- */
-const writeAtomic = async (path: string, text: string) => {
-  const tmp = `${path}.${randomUUID()}.tmp`
-  await writeFile(tmp, text)
-  await rename(tmp, path)
-}
-
-// One catalog write at a time (read-merge-write must not interleave).
+// One catalog write at a time, from the read of the photo's marks to the write: a patch that sets one field must
+// not be written with a stale copy of another.
 let chain: Promise<unknown> = Promise.resolve()
 
 /**
- * Sets rating, label and/or flag of photos in the shared catalog, with no app open.
+ * Sets rating, label and/or flag of photos in the shared catalog, with no app open. The write is the engine's
+ * (re-read, three-way merge, `revision + 1`, `.bak`), over the project folder as a Node folder.
  * @param projectPath The project folder.
  * @param names Photo names (as `readProject` lists them).
  * @param patch The values to set; omitted fields stay.
@@ -217,51 +197,32 @@ export const setMarksOnDisk = (projectPath: string, names: string[], patch: Part
     const targets = names.map(n => {
       const p = byName.get(validPhotoName(n))
       if (!p) throw new ToolError("NOT_FOUND", `No photo named "${n}" in the project`)
-      return { path: p.path, abs: join(project.path, p.path) }
+      return { path: p.path, marks: { rating: p.rating, colorLabel: p.colorLabel, flag: p.flag, ...patch } }
     })
 
-    const first = await readCatalogFile(project.path)
+    const root = nodeFolder(project.path)
+    const first = await readCatalog(root)
     if (first.status === "readonly")
       throw new ToolError("FAILED", "The shared catalog is from a newer version: read-only")
     if (first.status === "corrupt")
       throw new ToolError("FAILED", "The shared catalog is damaged: open NATA to repair it")
-    const base = first.catalog ?? emptyCatalog()
-    const mine = structuredClone(base)
+    const known = new Set(Object.values(first.catalog?.files ?? {}).map(f => f.path))
+    const files = []
     for (const t of targets) {
-      const id = Object.keys(mine.files).find(k => mine.files[k].path === t.path)
-      if (id) {
-        Object.assign(mine.files[id], patch)
-        continue
-      }
-      let info
+      if (!validMarks(t.marks)) throw new ToolError("FAILED", "The catalog would not be valid: nothing written")
+      let file: File
       try {
-        info = await stat(t.abs)
+        file = await fileAt(root, t.path)
       } catch {
-        throw new ToolError("NOT_FOUND", `The file "${t.path}" is not on disk`)
+        if (!known.has(t.path)) throw new ToolError("NOT_FOUND", `The file "${t.path}" is not on disk`)
+        file = absent(basename(t.path))
       }
-      const entry: CatalogFile = {
-        path: t.path,
-        size: info.size,
-        mtime: info.mtimeMs,
-        fp: await fingerprint(await openAsBlob(t.abs)),
-        ...NO_MARKS,
-        ...patch,
-        keywords: []
-      }
-      mine.files[randomUUID()] = entry
+      files.push({ ...t, file })
     }
 
-    const again = await readCatalogFile(project.path)
-    if (again.status === "readonly" || again.status === "corrupt")
-      throw new ToolError("FAILED", "The shared catalog changed while writing: try again")
-    const merged = mergeCatalog(base, mine, again.catalog ?? emptyCatalog())
-    merged.updatedAt = new Date().toISOString()
-    merged.writer = { app: "nata-sort", version: VERSION }
-    const text = JSON.stringify(merged, null, 2) + "\n"
-    if (catalogStatus(text) !== "valid")
-      throw new ToolError("FAILED", "The catalog would not be valid: nothing written")
-    if (again.text !== null) await writeAtomic(join(project.path, BACKUP_FILE), again.text)
-    await writeAtomic(join(project.path, CATALOG_FILE), text)
+    const result = await writeMarks(root, files)
+    if (result === "failed") throw new ToolError("FAILED", "The shared catalog could not be written")
+    if (result !== "written") throw new ToolError("FAILED", "The shared catalog changed while writing: try again")
     return targets.length
   }
   const result = chain.then(run, run)
@@ -272,16 +233,13 @@ export const setMarksOnDisk = (projectPath: string, names: string[], patch: Part
 // ---- audit log ------------------------------------------------------------------------------------------------
 
 /**
- * Appends one line to `.nata-sort-mcp-log.jsonl` in the project folder, keeping the last 1,000 lines.
+ * Appends one line to `.nata-sort-mcp-log.jsonl` in the project folder, keeping the last 1,000 lines (the engine's
+ * audit writer). Never throws: a log that cannot be written must not fail the call.
  * @param projectPath The project folder.
  * @param entry What happened.
+ * @returns Resolves when the line is written (or the attempt failed).
  */
-export const appendAudit = async (
+export const appendAudit = (
   projectPath: string,
   entry: { tool: string; params: unknown; ok: boolean; summary?: string; error?: string }
-) => {
-  const file = join(await resolveProjectPath(projectPath), LOG_FILE)
-  await appendFile(file, JSON.stringify({ at: new Date().toISOString(), ...entry }) + "\n")
-  const lines = (await readFile(file, "utf8")).split("\n").filter(Boolean)
-  if (lines.length > LOG_MAX_LINES) await writeAtomic(file, lines.slice(-LOG_MAX_LINES).join("\n") + "\n")
-}
+) => appendAuditTo(nodeFolder(resolve(projectPath)), { at: new Date().toISOString(), ...entry })

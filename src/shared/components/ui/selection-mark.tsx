@@ -7,7 +7,7 @@ import { cn } from "@/shared/lib/utils"
  * items the user picked (a thumbnail), never for other states.
  * @returns The decorative corner piece.
  */
-export function SelectionMark({ className }: { className?: string }) {
+export function SelectionMark({ className }: Readonly<{ className?: string }>) {
   return (
     <span
       aria-hidden

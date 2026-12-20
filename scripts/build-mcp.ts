@@ -1,12 +1,16 @@
 // Packs the MCP server for `npx -y <origin>/mcp` (design-system/foundations/Mcp.mdx):
-// one bundled JS file (app code and dependencies included, nothing to install) as the file dist/mcp. Node refuses to
+// one bundled JS file (app code and dependencies included, except `ws`, which npx installs) as the file dist/mcp. Node refuses to
 // strip types inside node_modules, so the file is real JS. Runs after `vite build`.
 import { execFileSync } from "node:child_process"
 import { copyFileSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs"
 import { build } from "vite"
 
 const root = new URL("..", import.meta.url).pathname
-const { version } = JSON.parse(readFileSync(`${root}package.json`, "utf8")) as { version: string }
+const rootPackage = JSON.parse(readFileSync(`${root}package.json`, "utf8")) as {
+  version: string
+  devDependencies: Record<string, string>
+}
+const { version } = rootPackage
 const pkgDir = `${root}dist/.mcp-pkg`
 const outDir = `${root}dist/.mcp-out`
 
@@ -45,13 +49,15 @@ writeFileSync(
       license: "Apache-2.0",
       type: "module",
       bin: { "nata-mcp": "launcher.mjs" },
+      // Vite leaves `ws` out of the bundle (it is the one dependency it does not inline), so npx installs it.
+      dependencies: { ws: rootPackage.devDependencies.ws },
       engines: { node: ">=24" }
     },
     null,
     2
   )
 )
-const packed = execFileSync("bun", ["pm", "pack", "--quiet", "--destination", outDir], {
+const packed = execFileSync(process.execPath, ["pm", "pack", "--quiet", "--destination", outDir], {
   cwd: pkgDir,
   encoding: "utf8"
 }).trim() // the tarball's full path

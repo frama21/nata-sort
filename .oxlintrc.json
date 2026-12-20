@@ -123,7 +123,8 @@
     "use-isnan": "error",
     "valid-typeof": "error",
     "nata/require-jsdoc": "error",
-    "nata/check-param-names": "error"
+    "nata/check-param-names": "error",
+    "nata/structure": "error"
   },
   "overrides": [
     {
@@ -148,12 +149,99 @@
       }
     },
     {
+      "files": ["src/core/**/*.{ts,tsx}"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "zustand",
+                "message": "The engine uses zustand/vanilla: zustand itself is the React binding."
+              },
+              {
+                "name": "i18next",
+                "message": "The engine raises notices and errors with a code; the app translates."
+              },
+              {
+                "name": "react-i18next",
+                "message": "The engine knows no UI library."
+              }
+            ],
+            "patterns": [
+              {
+                "group": ["react", "react-dom", "react/**", "react-dom/**"],
+                "message": "The engine knows no UI framework."
+              },
+              {
+                "regex": "^@/(shared|app|features)(/|$)",
+                "message": "The engine imports nothing outside src/core."
+              }
+            ]
+          }
+        ],
+        "no-restricted-globals": [
+          "error",
+          {
+            "name": "document",
+            "message": "The engine is headless: no DOM globals."
+          },
+          {
+            "name": "window",
+            "message": "The engine is headless: no DOM globals."
+          },
+          {
+            "name": "navigator",
+            "message": "The engine is headless: no DOM globals."
+          },
+          {
+            "name": "localStorage",
+            "message": "Go through the KeyValuePort."
+          },
+          {
+            "name": "sessionStorage",
+            "message": "Go through the KeyValuePort."
+          },
+          {
+            "name": "indexedDB",
+            "message": "Go through a port."
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/core/**/tests/**"],
+      "rules": {
+        "no-restricted-globals": "off"
+      }
+    },
+    {
+      "files": ["src/app/**/*.{ts,tsx}"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^@/core/[^/]+/.+",
+                "message": "Import an engine through its door: @/core/<engine>."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": ["src/shared/**/*.{ts,tsx}"],
       "rules": {
         "no-restricted-imports": [
           "error",
           {
             "patterns": [
+              {
+                "regex": "^@/core/[^/]+/.+",
+                "message": "Import an engine through its door: @/core/<engine>."
+              },
               {
                 "regex": "^@/app(/|$)",
                 "message": "Only app/ composes the application; features and shared must not import it."
@@ -168,38 +256,36 @@
       }
     },
     {
-      "files": ["src/features/media/**/*.{ts,tsx}"],
+      "files": [
+        "src/features/catalog/**/*.{ts,tsx}",
+        "src/features/editor/**/*.{ts,tsx}",
+        "src/features/folders/**/*.{ts,tsx}",
+        "src/features/gallery/**/*.{ts,tsx}",
+        "src/features/inspector/**/*.{ts,tsx}",
+        "src/features/mcp-bridge/**/*.{ts,tsx}",
+        "src/features/media/**/*.{ts,tsx}",
+        "src/features/project/**/*.{ts,tsx}",
+        "src/features/settings/**/*.{ts,tsx}",
+        "src/features/shortcuts-help/**/*.{ts,tsx}",
+        "src/features/suite-workflow/**/*.{ts,tsx}",
+        "src/features/viewer/**/*.{ts,tsx}",
+        "src/features/welcome/**/*.{ts,tsx}"
+      ],
       "rules": {
         "no-restricted-imports": [
           "error",
           {
             "patterns": [
               {
-                "regex": "^@/app(/|$)",
-                "message": "Only app/ composes the application; features and shared must not import it."
+                "regex": "^@/core/[^/]+/.+",
+                "message": "Import an engine through its door: @/core/<engine>."
               },
-              {
-                "regex": "^@/features/sorter/.+",
-                "message": "Import another feature only through its public API: @/features/<name>."
-              }
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "files": ["src/features/sorter/**/*.{ts,tsx}"],
-      "rules": {
-        "no-restricted-imports": [
-          "error",
-          {
-            "patterns": [
               {
                 "regex": "^@/app(/|$)",
                 "message": "Only app/ composes the application; features and shared must not import it."
               },
               {
-                "regex": "^@/features/media/.+",
+                "regex": "^@/features/[^/]+/.+",
                 "message": "Import another feature only through its public API: @/features/<name>."
               }
             ]

@@ -1,11 +1,11 @@
-// Skema katalog bersama `.creative-suite.json` v1 (E2-1). Hanya tipe dan konstanta: app memvalidasi dengan zod sendiri.
+// Skema katalog bersama `.creative-suite.json` v2 (E2-1). Hanya tipe dan konstanta: app memvalidasi dengan zod sendiri.
 // Sumber keputusan: halaman Notion "Spesifikasi konvensi folder project" (E0-4), dirapikan di sini sebagai kontrak.
 import type { LabelColor } from "./apps.ts"
 
 export type Rating = 0 | 1 | 2 | 3 | 4 | 5
 /** Penanda pilihan: dipilih (pick), ditolak (reject), atau tanpa penanda. */
 export type Flag = "pick" | "reject" | null
-export const CATALOG_SCHEMA_VERSION = 1
+export const CATALOG_SCHEMA_VERSION = 2
 
 /** Data bersama satu file media. Data khusus app (edit, timeline, operasi) TIDAK masuk sini. */
 export interface CatalogFile {
@@ -17,6 +17,7 @@ export interface CatalogFile {
   /** Fingerprint: ukuran + hash tiga sampel 64 KB (awal, tengah, akhir); hash penuh hanya untuk kasus ambigu. */
   fp: string
   rating: Rating
+  /** null, nama preset, atau hex kanonik `#rrggbb` huruf kecil (v2; v1 hanya preset). */
   colorLabel: LabelColor | null
   flag: Flag
   keywords: string[]

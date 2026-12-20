@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react"
 import { createMemoryRouter, RouterProvider } from "react-router"
-import { describe, expect, it, vi } from "vitest"
+import { describe, expect, it, vi } from "bun:test"
 
 import { ThemeProvider } from "@/app/providers"
 import { createAppRoutes } from "@/app/routes"

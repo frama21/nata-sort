@@ -23,12 +23,13 @@ test("the manifest is linked and every icon and screenshot it lists is served", 
     short_name: "NATA",
     launch_handler: { client_mode: "navigate-existing" }
   })
-  const files = [...manifest.icons, ...manifest.screenshots].map((i: { src: string }) => i.src)
+  const files: { src: string; type: string }[] = [...manifest.icons, ...manifest.screenshots]
   expect(files.length).toBeGreaterThanOrEqual(5)
-  for (const src of files) {
+  for (const { src, type } of files) {
     const file = await request.get(src)
     expect(file.ok(), src).toBe(true)
-    expect(file.headers()["content-type"], src).toContain("image/png")
+    // Each file is served as the type the manifest declares for it (icons are PNG, screenshots WebP).
+    expect(file.headers()["content-type"], src).toContain(type)
   }
   expect(manifest.icons.map((i: { purpose: string }) => i.purpose)).toContain("maskable")
 })
@@ -50,25 +51,36 @@ test("once installed, the app opens offline at / and at a nested address", async
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible()
 })
 
-test("Settings explains how to install, and offers the button only when the browser allows it", async ({
+test("Settings keeps an Install button until NATA is installed: a hint without the browser's offer, its prompt with it", async ({
   page
 }) => {
   await page.goto("/")
   await page.getByRole("button", { name: "Settings" }).click()
   await page.getByRole("tab", { name: "About" }).click()
-  await expect(page.getByText("Use your browser's install option")).toBeVisible()
-  await expect(page.getByRole("button", { name: "Install app" })).toHaveCount(0)
+  const install = page.getByRole("button", { name: "Install NATA" })
+  await expect(install).toBeVisible()
 
-  // Chromium's install event: the page keeps it and shows exactly one button.
+  // The browser has made no install offer: the button says where its own install option is.
+  await install.click()
+  await expect(page.getByText("Use your browser's install option")).toBeVisible()
+
+  // Chromium's install event: the page keeps it, and the button now opens the browser's prompt.
   await page.evaluate(() => {
+    const w = window as unknown as { prompted: number }
+    w.prompted = 0
     const event = Object.assign(new Event("beforeinstallprompt", { cancelable: true }), {
-      prompt: () => Promise.resolve(),
+      prompt: () => {
+        w.prompted++
+        return Promise.resolve()
+      },
       userChoice: Promise.resolve({ outcome: "dismissed" })
     })
     window.dispatchEvent(event)
   })
-  await expect(page.getByRole("button", { name: "Install app" })).toHaveCount(1)
-  await page.getByRole("button", { name: "Install app" }).click()
-  await expect(page.getByRole("button", { name: "Install app" })).toHaveCount(0)
-  await expect(page.getByText("Use your browser's install option")).toBeVisible()
+  await install.click()
+  await expect.poll(() => page.evaluate(() => (window as unknown as { prompted: number }).prompted)).toBe(1)
+
+  // Once the app is installed the button is gone.
+  await page.evaluate(() => window.dispatchEvent(new Event("appinstalled")))
+  await expect(install).toHaveCount(0)
 })

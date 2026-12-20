@@ -2,6 +2,108 @@
 
 All notable changes to this project are documented in this file.
 
+## [Unreleased]
+
+## [2.11.0] - 2026-12-20
+
+### Added
+
+- **Custom colours for folders and labels.** A folder's colour popover and the Label row of the catalog panel end in a
+  custom cell (a rainbow ring) that opens a colour picker: a saturation/brightness area, a hue slider, a hex field
+  (3 or 6 digits, with or without `#`) and, where the browser has `EyeDropper`, an eyedropper. The colour previews
+  live and is saved once, on pointer release, Enter or an eyedropper result; Escape closes and keeps what was saved.
+  Arrow keys move 1 unit, Shift+arrows 10; touch targets are 44 px. A custom folder colour is stored as `#rrggbb` in
+  `folders[].color`, a custom label as `colorLabel: "#rrggbb"` in the shared catalog.
+- **A "Custom" chip in the filter bar** matches every photo whose label is a custom colour.
+- **MCP `set_marks` accepts a hex label** (a lowercase `#rrggbb`) next to the five presets and `none`, in the tab and
+  without one; the `list_photos` label filter takes `custom` for any hex label.
+
+### Changed
+
+- **Core engines are flat.** `catalog`, `collections`, `db`, `files`, `folders` and `recent` are now engines of their own under `src/core`, beside `project`, `session`, `media` and `ports`, each with its own door (`@/core/<engine>`). No behaviour change.
+- **`src/features/sorter` is split into feature modules** (`project`, `welcome`, `editor`, `viewer`, `gallery`, `catalog`, `folders`, `inspector`, `mcp-bridge`, `shortcuts-help`, `settings`, `suite-workflow`, next to `media`) that follow the structure rules, enforced by `bun run check:structure` and the oxlint rule `nata/structure`. Helpers shared by several modules moved to `src/shared`. No behaviour change.
+- **Developer tooling: SonarQube.** `bun run sonar:setup`, `bun run sonar` and `bun run sonar:export` start a local SonarQube (and its MCP server) in Docker, scan the project with coverage and export the open issues, as in RONA. The scan is at 0 issues and 100% coverage.
+- **Code quality pass (SonarQube, knip).** Every SonarQube finding is fixed (nested ternaries, cognitive complexity, ARIA
+  roles replaced by `<output>`, `<fieldset>` and `<section>` where the look is the same, read-only props, modern array and
+  number APIs), and the dead exports and empty test folders knip found are gone. Two small behaviour changes: while a batch
+  sort runs, a failing progress callback no longer logs a spurious failed operation for a photo that was sorted, and an MCP
+  `where.folder` that is not text is answered `INVALID` (it was `NOT_FOUND`). `mcp/tools/index.ts` is now
+  `mcp/tools/register.ts`, so its coverage is measured. Fixed waits in two e2e specs are polls.
+- **Recent log rows are simpler.** Each row shows the file name with "to Good" under it (no "Copied" or "Moved": the icon says which, and has an accessible name), and the time at the right.
+- **Filter: a dot on the button, Reset in the menu.** While a filter is on, the top bar's Filter button wears a small dot and the filter menu shows Reset on the same line as its title. The result count ("12 of 240") and Reset that sat under the photos and the grid are gone, on a phone and on the desktop (an empty result keeps its "Reset filters").
+- **The shortcut legend under the canvas is shorter.** It lists only "Sort into a folder", "Previous or next" and "Undo"; "Rate", "Next unsorted" and "All shortcuts" are no longer in it (the shortcuts still work and stay in the guide).
+- **The start screen and the workspace are two pages.** `/` is the `WelcomePage` of the `welcome` module and `/project/:projectId?` the `ProjectPage` of the `project` module. The app keeps one session (and the AI agent bridge and the error banner) in a `SessionLayout` around both, so opening a project, Back and the lift-away of the start screen behave as before. No user-visible change.
+- **The MCP bridge and the Settings MCP tab no longer carry "Claude" in code names** (`ClaudeBridge` is `AgentBridge`, `ClaudeCodeTab` is `McpTab`; AI agent wording). No user-visible change.
+- **`src/core` follows the frontend structure rules.** One folder per kind of content (`constants/`, `types/`, `helpers/`, `services/`, `stores/`), one suffixed file per topic, a barrel in every folder, imports only through barrels, layers pointing down, files of at most 300 lines (`createSession` is now composed from 18 topic services), and tests in a unit/integration/fixtures/mocks pyramid. Enforced by `bun run check:structure` and the oxlint rule `nata/structure`. No behaviour change.
+
+- **Phone single view: the marks lie over the photo.** The rating, label and flag rows are laid over the lower edge of the photo
+  (a portrait photo then fills the whole area); a small round button above the strip hides or shows the filmstrip. While the
+  photo is zoomed in, the marks and the strip step aside, the photo takes their room and the zoom tools appear; they go back
+  when the photo is fitted again.
+- **The update bar has no "Later".** A new version of the app is always taken: the bar offers **Reload** only (still disabled while a save is running), and the router brings the user back to the same page.
+- **The photos around the current one are prepared in the direction you are going.** The window is `[current, +1, -1, +2, +3]`
+  going forward and flips to `[current, -1, +1, -2, -3]` after two steps back in a row; it follows the filter. The image
+  warm-up (two decodes at a time), the metadata reader and the RAW preload use it, most urgent first, and skip work for a
+  photo you already left. Photos of 12 MP and up look one ahead only (a longer look-ahead slowed them in the benchmark), and a
+  photo that stays in the window is not decoded again.
+- **Memory is let go outside the window.** Preview URLs outside the window (and the filmstrip cells next to it) are revoked
+  at once, except while the grid is open; the number of live object URLs over 500 steps fell from 400 to 28. RAW previews
+  more than 12 places from the photo in view are revoked too. The photo in view has a RAW decode lane of its own, so a
+  neighbour still being decoded never makes it wait. After a far jump to a RAW its small thumbnail stands in for the
+  previous photo while the preview is made.
+- **The filter menu and the label colour picker have titles, and every flag, star and label has a tooltip** with its name
+  and shortcut.
+- **Before and after numbers** for all of this are in `docs/PERFORMANCE_REPORT_2026-12.md` (RAW stepping 304 to 50 ms median on the desktop, 1,385 to 650 ms on a phone).
+- **RAW previews are ready before you step to them.** The embedded JPEG of the photos around the one in view is decoded ahead (one at a time, in the direction you are going); the slow sensor decode runs only when a photo with a small preview stays in view for a moment, or when you zoom past 100%.
+- **The shared catalog `.creative-suite.json` is `schemaVersion` 2.** A v1 file is still read and rewritten as v2; a
+  build that only knows v1 opens a v2 catalog read-only, and a version above 2 is read-only here too.
+- **The folder palette is seven presets plus a custom colour.** `bg-folder-8` is no longer offered; it is still read
+  and shown, and stays the neutral fallback for an unknown colour. The project database stays at schema `"2.0"`.
+- **Rating, label and flag are rows of icons you tap, not dropdowns.** The grid's filter bar has five stars, label circles (with Custom) and No flag / Picked / Rejected, then Unsorted; on a phone it wraps to two lines instead of scrolling sideways. On a phone, the single view shows the same rows to mark the photo in view, and the Sort sheet holds only the folders and is as tall as they need; on a wider screen the left panel marks the photo, so nothing repeats it under the photo and only the filter's count and Reset show while one is on. The flag has the same icons, names and order everywhere (the filter, the marks row, the left panel, the thumbnail chips): Picked is a flag with a check on the left, No flag an outlined flag in the middle, Rejected a flag with a cross on the right (it was "None", a plain flag and an X). In the 240 px left panel the flag control is icons only.
+- **On a phone the grid is for acting on many photos at once.** With nothing selected the grid goes down to the bottom bar with no folder buttons and no panel. Once photos are selected a dock appears above the bar: the folder buttons on a dark panel, and above them, floating over the grid, the rating, flag and label icons (each group in its own box, with a shadow). The grid has no gap above the dock and its end padding is as tall as the folder panel. Every button acts on all selected photos (a tap on a folder sorts them all, then the selection and the dock go away). The bar reads "N selected", **Sort** (the normal bar's button: the folders sheet, where Copy or Cut is chosen) and Cancel; the "Copy to folder" menu is gone. The single view keeps its one-tap folder row.
+- **The top bar has a project menu and a Filter button, on every screen size.** The mark and the project name are one button: Rename project…, Switch project › (the other recent projects) and Close project (the separate Close button is gone). In its place is a Filter button, accented while a filter is on, that opens a menu of every filter (rating, flag, label, Unsorted) in the grid and the single view alike; the filter row above the grid is gone, only the count and Reset show while it is on.
+- **Filter by folder.** The filter menu has a Folder row: the sort folders as chips in a one-line carousel you slide sideways, so many folders never widen the menu. A photo sorted into any chosen folder stays; choosing a folder turns Unsorted off. A removed folder leaves the filter. MCP `where` accepts `folder`.
+- **The phone's details button is a "?" like the desktop's Help button** (it was a panel icon); it still shows and hides the details sheet.
+- **On a phone, Previous and Next show only in the single view**; the grid's bottom bar has just Sort and the switch to Single.
+- **On a phone the grid's filter is one "Filter" dropdown button** (with a count of the filters that are on) holding rating, flag, label and Unsorted; the rows of icons stay on larger screens.
+- **The grid fills the screen on a phone** instead of stopping at 72% of its height with a blank band under it.
+- **Bigger, uniform previews in the grid and the filmstrip.** Every grid cell is the same 3:2 size (portrait photos are cropped to it) and the grid has fewer columns, 5 on a wide desktop, then 4, 3 and 2 on a phone, so a picture is about 130 px or more instead of 85 px. The filmstrip items are 144 x 96 px (96 x 64 px on a phone) instead of 108 x 72 (72 x 48); the strip is 112 px high (80 px). The design system documents it as NATA's exception.
+- **The install dialog shows real-looking screenshots.** `public/screenshots/` holds four WebP images (sorting and grid view, on a 1280x800 desktop and a 390x844 phone at 2x) of a demo folder of generated landscapes with EXIF, replacing the two old PNGs of grey gradients. The manifest lists all four; `scripts/capture-screenshots.ts`, which only made the old ones, is gone.
+- **`PRODUCT_KNOWLEDGE.md` moved to `docs/`.** The README now opens with the NATA logo, a tagline and badges, like RONA's. Four empty folders left over from earlier moves were removed.
+- **`bun test` replaces Vitest, `happy-dom` replaces jsdom, `bun check` replaces `tsc`, `bun fmt` replaces
+  Prettier.** The tests run in about 7 seconds instead of 19, the type check takes under a second, and every package
+  script runs on bun (`[run] bun = true`), not on a Node found by shebang. The formatting options moved from
+  `.prettierrc` into `bunfig.toml`; the formatting is the same.
+- **The app logic is a headless engine.** `src/core` is plain TypeScript with no React, DOM or translations (checked by
+  its own DOM-free type project, lint rules and `bun run check`): the project database, the shared catalog, folders and
+  files, recent projects, metadata and the sorter session itself (`createSession`: state, subscribe, actions). It reaches
+  the browser through ports (a folder, small storage, the RAW decoder) and speaks with notice codes, not text. `src/app`
+  is the adapter: it hands the engine its ports, turns notices into toasts, and binds the session to React
+  (`useSessionFacade`, `SessionBound`). `useFileSystem` (1,970 lines) is gone and the screens only draw. Nothing
+  changes for users: 3,000 photos open in the same time, sort and undo the same, on desktop and on a phone.
+- **The MCP server without a tab uses the same engine.** `mcp/disk.ts` no longer has its own copy of the shared catalog
+  writer: a Node `FolderPort` (`mcp/node-folder.ts`, over `node:fs`, with atomic writes) lets it call the engine's
+  `readCatalog`, `writeMarks` and `appendAudit`, the code the tab already runs. What agents see does not change.
+- **Every line of the app is covered by a test** (1,097 tests, up from 413). `bun run test:coverage` writes the
+  coverage and `bun run check:coverage` fails when an area drops below its baseline. Two guards no input could reach
+  were removed (`undoLastOperation`, `decodeRawThumbnail`); behaviour is the same.
+
+### Fixed
+
+- **Stepping back through large photos is faster again.** The loading placeholder of a thumbnail no longer shimmers; a strip or grid of animated layers over big photos that were still loading slowed the viewer's own decodes (24 MP step back, desktop: about 175 ms median, back to about 105 ms).
+
+- **RAW stepping on a phone.** The embedded preview of a RAW photo is now decoded in a small pool of workers instead of on
+  the main thread, with a cheaper resize and the photo size read from the JPEG header. On a Galaxy Note10 stepping back
+  is 125 ms (was 577), stepping forward 117 ms (was 713) and a long jump 679 ms (was 1097). Falls back to the main
+  thread where workers are unavailable.
+
+- **Portrait RAW photos show upright.** The embedded preview of a CR2 (and other TIFF-based RAW files) is stored sideways;
+  the orientation tag of the file is now applied to the preview and the thumbnail, and to the size shown in the details.
+- **The first-photo loading spinner is centred** in the viewer (the skeleton no longer drops out of its absolute position).
+- A failed save of a folder's colour said "Failed to save shortcut"; it has its own message now.
+- The packed MCP server (`npx -y <origin>/mcp`) imported `ws` without declaring it, so it could not start on a machine
+  without `ws`; the package now lists it as a dependency.
+
 ## [2.10.0] - 2026-12-14
 
 ### Added

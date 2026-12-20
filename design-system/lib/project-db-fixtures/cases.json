@@ -34,6 +34,36 @@
     "why": "DB NATA 2.0 lengkap; operations, metadataCache, stats, dan kunci tak dikenal diabaikan; file = sortedPhotos (nama file ke id folder)"
   },
   {
+    "file": "nata-valid-hex-folder.json",
+    "app": "nata",
+    "expect": "valid",
+    "view": {
+      "app": "nata",
+      "version": "2.0",
+      "folders": [
+        {
+          "id": "f1",
+          "name": "Pilihan"
+        },
+        {
+          "id": "f2",
+          "name": "Cadangan"
+        }
+      ],
+      "files": [
+        {
+          "path": "IMG_0001.jpg",
+          "folder": "f1"
+        },
+        {
+          "path": "IMG_0002.jpg",
+          "folder": "f2"
+        }
+      ]
+    },
+    "why": "Warna folder NATA boleh hex kanonik atau kelas lama (bg-folder-3); warna itu milik NATA dan tidak masuk tampilan netral, jadi tampilan sama"
+  },
+  {
     "file": "nata-valid-minimal.json",
     "app": "nata",
     "expect": "valid",
@@ -146,6 +176,53 @@
       "name": "Pernikahan Dina"
     },
     "why": "DB RONA schemaVersion 2; edit, riwayat, dan koleksi diabaikan; 'none' dan 0 tidak dibawa; label tak dikenal dibuang"
+  },
+  {
+    "file": "rona-valid-hex-label.json",
+    "app": "rona",
+    "expect": "valid",
+    "view": {
+      "app": "rona",
+      "version": "2",
+      "folders": [],
+      "files": [
+        {
+          "path": "DSC_0001.jpg",
+          "rating": 4,
+          "colorLabel": "#14b8a6"
+        },
+        {
+          "path": "DSC_0002.jpg",
+          "rating": 2,
+          "colorLabel": "blue"
+        }
+      ],
+      "name": "Label custom"
+    },
+    "why": "colorLabel hex kanonik dibawa ke tampilan, berdampingan dengan label preset"
+  },
+  {
+    "file": "rona-hex-label-uppercase.json",
+    "app": "rona",
+    "expect": "valid",
+    "view": {
+      "app": "rona",
+      "version": "2",
+      "folders": [],
+      "files": [
+        {
+          "path": "DSC_0001.jpg",
+          "rating": 4
+        },
+        {
+          "path": "DSC_0002.jpg",
+          "rating": 2,
+          "colorLabel": "blue"
+        }
+      ],
+      "name": "Label custom"
+    },
+    "why": "hex huruf besar bukan kanonik: label dibuang dari tampilan, file tetap valid (seperti label tak dikenal)"
   },
   {
     "file": "rona-valid-v1.json",

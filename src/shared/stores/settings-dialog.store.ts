@@ -1,7 +1,7 @@
 import { create } from "zustand"
 
 /** The Settings tabs (design-system/components/SettingsDialog). */
-export type SettingsTab = "shortcuts" | "appearance" | "about" | "claude" | "changelog"
+export type SettingsTab = "shortcuts" | "appearance" | "about" | "mcp" | "changelog"
 
 interface SettingsDialogState {
   open: boolean
@@ -26,7 +26,7 @@ interface SettingsDialogState {
  */
 export const KEYBOARD_LAYOUT_QUERY = "(min-width: 720px) and (pointer: fine)"
 
-/** Whether the Settings dialog is open and on which tab (the dialog itself is in `app/layouts/settings`). */
+/** Whether the Settings dialog is open and on which tab (the dialog itself is in `features/settings`). */
 export const useSettingsDialog = create<SettingsDialogState>(set => ({
   open: false,
   tab: "about",

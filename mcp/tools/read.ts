@@ -3,7 +3,8 @@ import { z } from "zod"
 import { readProject, setMarksOnDisk, type DiskPhoto, type Marks } from "../disk.ts"
 import { ToolError } from "../errors.ts"
 import { auditDisk, noSource, paged, usesTab, type Ctx } from "./context.ts"
-import { flagFilter, label, limit, offset, photoNames, projectPath } from "./schemas.ts"
+import { isHexColor } from "../../src/core/project/index.ts"
+import { flagFilter, label, labelToSet, limit, offset, photoNames, projectPath } from "./schemas.ts"
 
 const compactPhoto = (p: DiskPhoto) => ({
   name: p.name,
@@ -95,7 +96,7 @@ export const listPhotos = async (ctx: Ctx, a: ListPhotosArgs) => {
       (!a.unsorted || !x.folder) &&
       (!folder || x.folder?.toLowerCase() === folder) &&
       x.rating >= (a.min_rating ?? 0) &&
-      (!a.label || x.colorLabel === a.label) &&
+      (!a.label || (a.label === "custom" ? isHexColor(x.colorLabel) : x.colorLabel === a.label)) &&
       (!a.flag || (a.flag === "none" ? x.flag === null : x.flag === a.flag))
   )
   return {
@@ -110,10 +111,11 @@ export const setMarksSchema = {
   project_path: projectPath,
   photos: photoNames,
   rating: z.number().int().min(0).max(5).optional().describe("0 clears the rating"),
-  label: z
-    .union([label, z.literal("none")])
+  label: labelToSet
     .optional()
-    .describe('"none" clears the label'),
+    .describe(
+      'A preset (red, yellow, green, blue, purple), a lowercase hex such as "#rrggbb", or "none" to clear it'
+    ),
   flag: flagFilter.optional().describe('"none" clears the flag')
 }
 type SetMarksArgs = { project_path?: string; photos: string[]; rating?: number; label?: string; flag?: string }

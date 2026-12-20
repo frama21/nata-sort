@@ -15,6 +15,13 @@ const ICON: Record<BannerTone, ReactNode> = {
   danger: <CircleAlert className="text-destructive" />
 }
 
+const BORDER: Record<BannerTone, string> = {
+  info: "border-border",
+  success: "border-success",
+  warning: "border-warning",
+  danger: "border-destructive"
+}
+
 /**
  * The banner.
  * @param props The component props.
@@ -35,19 +42,10 @@ export const Banner = ({
   children?: ReactNode
   action?: ReactNode
 }) => (
-  <div
+  <div // NOSONAR: the role switches between alert and status; <output> has no alert equivalent
     data-slot="banner"
     role={tone === "danger" ? "alert" : "status"}
-    className={cn(
-      "flex items-start gap-3 rounded-md border bg-surface p-3",
-      tone === "success"
-        ? "border-success"
-        : tone === "warning"
-          ? "border-warning"
-          : tone === "danger"
-            ? "border-destructive"
-            : "border-border"
-    )}
+    className={cn("flex items-start gap-3 rounded-md border bg-surface p-3", BORDER[tone])}
   >
     <span aria-hidden className="inline-flex [&_svg]:size-4">
       {ICON[tone]}

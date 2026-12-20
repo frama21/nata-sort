@@ -2,7 +2,7 @@
 
 How to build, run, and host NATA. Two first-class targets are supported — a **single hardened Docker container** and **Firebase Hosting** — and both ship the **same** strict security headers.
 
-Version 2.8.3 · Last audited against the code 2026-12-13 · Status: Living document
+Version 2.11.0 · Last audited against the code 2026-12-20 · Status: Living document
 
 > **Guiding principles.** This guide and the codebase follow six code principles — **Clean Code**, **YAGNI**, **DRY**, **KISS**, **Semantic** naming/HTML, and **A11y**. In deployment they show up as a deliberately minimal, single-purpose runtime (KISS/YAGNI), one canonical security-header definition mirrored across targets (DRY), and readable, self-documenting config. Full definitions: **[PRINCIPLES.md](PRINCIPLES.md)**.
 
@@ -25,7 +25,8 @@ Both targets apply the identical header set documented in [SECURITY.md](SECURITY
 
 ## 2. Prerequisites
 
-- **Build (outside Docker only):** Node 22.23.4+ and bun 1.4.5+ (`engines` and `packageManager` in `package.json`). The Docker build needs neither.
+- **Build (outside Docker only):** bun 1.4.5+ and Node 22.23.4+ (`engines` and `packageManager` in `package.json`; every script runs on bun). The Docker build needs neither.
+- **MCP server (running it, not building it):** Node 24+ (`engines` of the `dist/mcp` package).
 - **Docker target:** Docker Engine + Compose v2.
 - **Firebase target:** the Firebase CLI (`npm i -g firebase-tools`) and access to the Firebase project in [`.firebaserc`](../.firebaserc).
 
@@ -43,14 +44,14 @@ docker compose down             # stop & remove
 
 A two-stage [`Dockerfile`](../Dockerfile):
 
-1. **build** (`oven/bun:1.4.5-alpine`) — no Node in the image chain. `bun install --frozen-lockfile` (with `package.json` + `bun.lock` copied first) then `bun run --bun build` → `dist/` (`--bun` runs the `node …` scripts, tsc and vite on bun). Of `design-system/`, only `lib/` is in the build context (`.dockerignore`).
-2. **runtime** (`nginxinc/nginx-unprivileged:stable-alpine`) — the nginx config is a heredoc in the `Dockerfile` (the repo's only deploy files are `Dockerfile` and `docker-compose.yml`); `dist/` is copied to `/usr/share/nginx/html`. Runs non-root on `:8080`. No Node, no toolchain, no frontend deps.
+1. **build** (`oven/bun:1.4.5-alpine`) — no Node in the image chain. `bun install --frozen-lockfile` (with `package.json` + `bun.lock` copied first) then `bun run --bun build` → `dist/` (`--bun` runs vite, tsc and the build scripts on bun): the SPA, plus `dist/mcp`, the MCP server package built by `scripts/build-mcp.ts` (see §5). Of `design-system/`, only `lib/` is in the build context (`.dockerignore`).
+2. **runtime** (`nginxinc/nginx-unprivileged:alpine`) — the nginx config is a heredoc in the `Dockerfile` (the repo's only deploy files are `Dockerfile` and `docker-compose.yml`); `dist/` is copied to `/usr/share/nginx/html`. Runs non-root on `:8080`. No Node, no toolchain, no frontend deps.
 
 The nginx config is described in §5.
 
 ### Compose hardening
 
-[`docker-compose.yml`](../docker-compose.yml) is production-ready by default:
+[`docker-compose.yml`](../docker-compose.yml) is production-ready by default for the `web` service (the only one a plain `docker compose up` starts; the `sonarqube`, `sonar-scanner` and `sonarqube-mcp` services belong to the `development` profile, see [`sonarqube/README.md`](../sonarqube/README.md), and are never part of a deployment):
 
 | Setting | Effect |
 | --- | --- |
@@ -86,15 +87,20 @@ docker run -d -p 8080:8080 --name nata-sort \
 
 Behavior:
 
-- Sets the strict CSP + full security-header set (`add_header ... always`, declared once at server level) and enables cross-origin isolation (COOP + COEP + CORP). HSTS is always sent; browsers only honour it over HTTPS.
+- Sets the strict CSP + full security-header set (`add_header ... always`, declared once at server level) and enables cross-origin isolation (COOP + COEP + CORP). HSTS is always sent; browsers only honour it over HTTPS. `connect-src` allows `'self'`, `blob:`, `data:` and two loopback WebSocket origins (`ws://127.0.0.1:41174`, `ws://localhost:41174`) for the opt-in AI-agent (MCP) bridge; no remote host.
 - Accepts **`GET`/`HEAD` only** (`405` otherwise); no cookies, no upstream calls.
-- Serves hashed `/assets/*` with `immutable` caching; everything else (HTML, `sw.js`, `manifest.webmanifest`, and the MCP server package `/mcp`, a file made by `bun run build`) with `no-cache`. `Cache-Control` comes from a map and omits `always`, so 404s are never `immutable`.
+- Serves hashed `/assets/*` with `immutable` caching; everything else (HTML, `sw.js`, `manifest.webmanifest`, and the MCP server package `/mcp`) with `no-cache`. `Cache-Control` comes from a map and omits `always`, so 404s are never `immutable`.
 - Emits correct `application/wasm` and `application/manifest+json` MIME types.
-- Serves `/.well-known/security.txt`; exposes `/healthz`.
+- Serves `/.well-known/security.txt`; exposes `/healthz` (`200 ok`, no access log).
+- Serves the MCP server package at `/mcp` (`location = /mcp`, `expires -1`, so it is `no-cache` without a per-location `add_header` that would drop the security headers).
 - SPA fallback: unknown *navigation* paths → `index.html`; missing *assets* (under `/assets/` or with a file extension) → real `404`.
 - Compresses responses with gzip (stock nginx has no brotli).
 
-There are no environment variables. To change a header or cache rule, edit the heredoc in the `Dockerfile` and rebuild.
+There are no environment variables. To change a header or cache rule, edit the heredoc in the `Dockerfile` and rebuild; keep it identical to `firebase.json` (§6).
+
+### The MCP package (`dist/mcp`)
+
+`bun run build` ends with `scripts/build-mcp.ts`, which bundles `mcp/server.ts` into one `server.mjs`, adds the suite's shared launcher (`design-system/lib/mcp-launcher.mjs`) as the `bin`, and packs it with `bun pm pack` into the file `dist/mcp` (an npm tarball named `nata-mcp`, served at `<origin>/mcp`; Settings > MCP copies `npx -y <origin>/mcp`). Everything is bundled except **`ws`**, which is the package's only runtime dependency (version taken from the root `package.json`); it needs Node >= 24. The launcher downloads `/mcp` again on each start, so an update of the site updates the server. In dev, `vite` serves the same route (`mcpDevRoute`).
 
 Run locally against a fresh build:
 
@@ -106,16 +112,16 @@ docker compose up -d --build   # → http://localhost:8080
 
 ## 6. Option C — Firebase Hosting
 
-[`firebase.json`](../firebase.json) mirrors the container's security headers (CSP, COOP/COEP/CORP, HSTS, Referrer-Policy, X-Frame-Options, Permissions-Policy, …), sets immutable caching for `/assets/**`, `no-cache` for `index.html` / `sw.js` / `manifest.webmanifest`, and rewrites unknown paths to `/index.html`. Because Firebase serves over HTTPS, **HSTS is actually effective there**.
+[`firebase.json`](../firebase.json) (site `nata-sort`, public dir `dist`) mirrors the container's 14 security headers (CSP, COOP/COEP/CORP, HSTS, Referrer-Policy, X-Frame-Options, Permissions-Policy, …), sets immutable caching for `/assets/**`, `no-cache` for `index.html` / `/mcp` / `sw.js` / `manifest.webmanifest` (the latter with `Content-Type: application/manifest+json`), and rewrites unknown paths to `/index.html`. Because Firebase serves over HTTPS, **HSTS is actually effective there**.
 
 ```bash
-bun run build                 # produce dist/
+bun run build                 # produce dist/ (the app and dist/mcp)
 firebase deploy --only hosting
 ```
 
 Notes:
 
-- The `ignore` list intentionally does **not** exclude dotfiles, so `dist/.well-known/security.txt` is deployed.
+- The `ignore` list (`firebase.json`, `**/node_modules/**`) intentionally does **not** exclude dotfiles, so `dist/.well-known/security.txt` is deployed.
 - [`.firebaserc`](../.firebaserc) only maps the project alias (`default` → the Firebase project); it holds **no security configuration** — all hosting security lives in `firebase.json`.
 - `firebase.json` and `.firebaserc` are version-controlled (like the `Dockerfile`) because they carry the production security posture.
 
@@ -138,7 +144,8 @@ curl -sSD - http://localhost:8080/ -o /dev/null   # inspect headers
 curl -s http://localhost:8080/healthz             # → ok
 
 # Expect: CSP + COOP/COEP + HSTS + Permissions-Policy present;
-# /assets/* → immutable; POST / → 405; missing /assets/x.js → 404.
+# /assets/* → immutable; POST / → 405; missing /assets/x.js → 404;
+# /mcp → 200, Cache-Control: no-cache.
 ```
 
 See [SECURITY.md](SECURITY.md) §7 for the full verification checklist.

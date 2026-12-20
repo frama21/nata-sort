@@ -1,0 +1,43 @@
+{
+  "parse": [
+    { "in": "#14b8a6", "out": "#14b8a6", "why": "sudah kanonik" },
+    { "in": "14B8A6", "out": "#14b8a6", "why": "tanpa # dan huruf besar" },
+    { "in": "  #F0a  ", "out": "#ff00aa", "why": "tiga digit diperluas, spasi dibuang" },
+    { "in": "fff", "out": "#ffffff", "why": "tiga digit tanpa #" },
+    { "in": "#12345", "out": null, "why": "lima digit" },
+    { "in": "#1234567", "out": null, "why": "tujuh digit" },
+    { "in": "#GGGGGG", "out": null, "why": "bukan hex" },
+    { "in": "", "out": null, "why": "kosong" },
+    { "in": "rgb(1,2,3)", "out": null, "why": "notasi lain" },
+    { "in": "#12 34 56", "out": null, "why": "spasi di dalam" }
+  ],
+  "canonical": [
+    { "in": "#14b8a6", "ok": true },
+    { "in": "#14B8A6", "ok": false, "why": "huruf besar bukan kanonik" },
+    { "in": "#abc", "ok": false, "why": "tiga digit bukan kanonik" },
+    { "in": "red", "ok": false, "why": "nama bukan hex" },
+    { "in": "#14b8a6ff", "ok": false, "why": "alfa tidak didukung" },
+    { "in": null, "ok": false, "why": "bukan string" }
+  ],
+  "hsv": [
+    { "hex": "#000000", "h": 0, "s": 0, "v": 0 },
+    { "hex": "#ffffff", "h": 0, "s": 0, "v": 1 },
+    { "hex": "#ff0000", "h": 0, "s": 1, "v": 1 },
+    { "hex": "#00ff00", "h": 120, "s": 1, "v": 1 },
+    { "hex": "#0000ff", "h": 240, "s": 1, "v": 1 },
+    { "hex": "#808080", "h": 0, "s": 0, "v": 0.50196, "tol": 0.001 },
+    { "hex": "#14b8a6", "h": 173.2, "s": 0.8913, "v": 0.7216, "tol": 0.01 }
+  ],
+  "roundtrip": ["#000000", "#ffffff", "#14b8a6", "#e98aa7", "#d4b07a", "#7a3fd0", "#0e8376", "#fe0001", "#010101"],
+  "contrast": [
+    { "a": "#000000", "b": "#ffffff", "ratio": 21 },
+    { "a": "#ffffff", "b": "#ffffff", "ratio": 1 },
+    { "a": "#777777", "b": "#ffffff", "ratio": 4.48, "tol": 0.02 }
+  ],
+  "readableOn": [
+    { "hex": "#ffffff", "out": "#000000" },
+    { "hex": "#000000", "out": "#ffffff" },
+    { "hex": "#14b8a6", "out": "#000000" },
+    { "hex": "#1d63e0", "out": "#ffffff" }
+  ]
+}

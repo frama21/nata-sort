@@ -29,9 +29,20 @@ dist-ssr
 .firebase
 firebase-debug.log
 
+# Local tooling and scratch files (agent rules and harness folder, knowledge graph, throwaway DevTools seed scripts)
 .claude
+.harness
 graphify-out
+.tmp-*
 
 # Playwright
 playwright-report
 test-results
+coverage
+
+# Local secrets and SonarQube: the token files, the generated report and the scanner work dir
+.env
+.env.*
+!.env.example
+sonarqube/ISSUES.md
+.scannerwork/

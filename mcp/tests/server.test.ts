@@ -1,5 +1,6 @@
 // The server end to end in one process: a real Bridge and the real tools, an SDK client over an in-memory
 // transport (with or without elicitation), and a fake tab that speaks the bridge protocol over a WebSocket.
+import "../../src/test/node-env.ts"
 import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { createServer, type AddressInfo } from "node:net"
@@ -9,10 +10,10 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js"
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import { ElicitRequestSchema } from "@modelcontextprotocol/sdk/types.js"
 import { WebSocket } from "ws"
-import { afterEach, beforeEach, describe, expect, it } from "vitest"
+import { afterEach, beforeEach, describe, expect, it } from "bun:test"
 
 import { Bridge, MAX_MESSAGE_BYTES } from "../bridge.ts"
-import { registerTools } from "../tools/index.ts"
+import { registerTools } from "../tools/register.ts"
 
 const freePort = () =>
   new Promise<number>((resolve, reject) => {
@@ -325,5 +326,204 @@ describe("confirmation", () => {
     expect(
       (await call("sort_photos", { folder: "Good", photos: ["a"], where: { unsorted: true } })).error
     ).toMatch(/^INVALID/)
+  })
+})
+
+describe("reads through the tab", () => {
+  it("get_status adds the tab's own answer to the bridge state", async () => {
+    handler = () => ({ project: "Trip", photos: 4 })
+    await connectClient()
+    await startTab()
+    expect((await call("get_status")).data).toEqual({
+      tab_connected: true,
+      bridge: { connected: true, app_version: "9.9.9", project: "Trip" },
+      source: "tab",
+      project: "Trip",
+      photos: 4
+    })
+    // the folder name of the open project selects the tab too
+    expect((await call("get_status", { project_path: "/anywhere/Trip" })).data?.source).toBe("tab")
+  })
+
+  it("passes list_photos and set_marks on without the project_path", async () => {
+    handler = () => ({ total: 0 })
+    await connectClient()
+    await startTab()
+    await call("list_photos", { project_path: "/x/Trip", min_rating: 2 })
+    await call("set_marks", { project_path: "/x/Trip", photos: ["a.jpg"], rating: 3 })
+    expect(calls).toEqual([
+      { method: "list_photos", params: { min_rating: 2 } },
+      { method: "set_marks", params: { photos: ["a.jpg"], rating: 3 } }
+    ])
+  })
+
+  it("reads another folder from disk even while a tab is open", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "nata-srv-"))
+    cleanup.push(() => rm(dir, { recursive: true, force: true }))
+    await writeFile(join(dir, "a.jpg"), "aaaa")
+    await connectClient()
+    await startTab()
+    const status = (await call("get_status", { project_path: dir })).data
+    expect(status).toMatchObject({ tab_connected: true, source: "disk", photos: 1, sorted: 0, unsorted: 1 })
+    expect(calls).toEqual([])
+  })
+})
+
+describe("reads from disk", () => {
+  let dir: string
+  beforeEach(async () => {
+    dir = await mkdtemp(join(tmpdir(), "nata-srv-"))
+    cleanup.push(() => rm(dir, { recursive: true, force: true }))
+    await writeFile(join(dir, "a.jpg"), "aaaa")
+    await writeFile(join(dir, "b.jpg"), "bbbb")
+    await writeFile(
+      join(dir, ".nata-sort-db.json"),
+      JSON.stringify({
+        version: "2.0",
+        folders: [
+          { id: "f1", name: "Keep", shortcut: "1", color: "red", createdAt: 1 },
+          { id: "f2", name: "Maybe", shortcut: null, color: "blue", createdAt: 2 }
+        ],
+        sortedPhotos: { "a.jpg": "f1" },
+        moveMode: "copy",
+        currentIndex: 0,
+        operations: [],
+        stats: {},
+        timestamp: 1
+      })
+    )
+  })
+
+  it("get_status counts the project folder", async () => {
+    await connectClient()
+    expect((await call("get_status", { project_path: dir })).data).toMatchObject({
+      tab_connected: false,
+      bridge: { connected: false },
+      source: "disk",
+      photos: 2,
+      sorted: 1,
+      unsorted: 1,
+      folders: 2,
+      move_mode: "copy"
+    })
+  })
+
+  it("list_folders pages the sort folders", async () => {
+    await connectClient()
+    expect((await call("list_folders", { project_path: dir, limit: 1, offset: 1 })).data).toEqual({
+      source: "disk",
+      total: 2,
+      offset: 1,
+      folders: [{ name: "Maybe", photos: 0 }]
+    })
+    expect((await call("list_folders", { project_path: dir })).data?.folders).toEqual([
+      { name: "Keep", photos: 1 },
+      { name: "Maybe", photos: 0 }
+    ])
+  })
+
+  it("filters list_photos by folder, label and flag", async () => {
+    await connectClient()
+    await call("set_marks", { project_path: dir, photos: ["b.jpg"], label: "blue", flag: "reject" })
+    const names = async (args: Record<string, unknown>) => {
+      const { data } = await call("list_photos", { project_path: dir, ...args })
+      return (data!.photos as { name: string }[]).map(p => p.name)
+    }
+    expect(await names({ folder: "keep" })).toEqual(["a.jpg"])
+    expect(await names({ unsorted: true })).toEqual(["b.jpg"])
+    expect(await names({ label: "blue" })).toEqual(["b.jpg"])
+    expect(await names({ flag: "reject" })).toEqual(["b.jpg"])
+    expect(await names({ flag: "none" })).toEqual(["a.jpg"])
+  })
+
+  it("sets a hex label on disk, lists it as stored, filters it by custom, and rejects a non-canonical hex", async () => {
+    await connectClient()
+    expect((await call("set_marks", { project_path: dir, photos: ["b.jpg"], label: "#14b8a6" })).error).toBeNull()
+    const names = async (args: Record<string, unknown>) => {
+      const { data } = await call("list_photos", { project_path: dir, ...args })
+      return (data!.photos as { name: string; label?: string }[]).map(p => `${p.name}:${p.label ?? ""}`)
+    }
+    expect(await names({ label: "custom" })).toEqual(["b.jpg:#14b8a6"])
+    expect(await names({ label: "red" })).toEqual([])
+    const before = await readFile(join(dir, ".creative-suite.json"), "utf8")
+    expect((await call("set_marks", { project_path: dir, photos: ["b.jpg"], label: "#14B8A6" })).error).toMatch(
+      /hex/
+    )
+    expect(await readFile(join(dir, ".creative-suite.json"), "utf8")).toBe(before)
+    expect(JSON.parse(before).schemaVersion).toBe(2)
+    expect((await call("set_marks", { project_path: dir, photos: ["b.jpg"], label: "none" })).error).toBeNull()
+  })
+
+  it("answers NO_PROJECT without a source: a tab with no project, or no tab at all", async () => {
+    await connectClient()
+    expect((await call("list_folders")).error).toMatch(/^NO_TAB/)
+    expect((await call("get_status")).data).toMatchObject({ tab_connected: false, hint: expect.any(String) })
+    await startTab(null)
+    expect((await call("list_folders")).error).toMatch(/^NO_PROJECT/)
+    expect((await call("set_marks", { photos: ["a.jpg"], rating: 1 })).error).toMatch(/^NO_PROJECT/)
+  })
+
+  it("reports a failed audit log but still marks the photos", async () => {
+    await mkdir(join(dir, ".nata-sort-mcp-log.jsonl")) // a folder where the log should be
+    await connectClient()
+    const r = await call("set_marks", { project_path: dir, photos: ["a.jpg"], rating: 2 })
+    expect(r.data).toMatchObject({ updated: 1 })
+  })
+
+  it("exposes the project last read from disk as a resource", async () => {
+    await connectClient()
+    await call("list_photos", { project_path: dir })
+    const res = await client.readResource({ uri: "nata://project" })
+    expect(JSON.parse(String((res.contents[0] as { text: string }).text))).toMatchObject({
+      source: "disk",
+      photos: 2
+    })
+  })
+})
+
+describe("the tool wrapper, the resource and the prompts", () => {
+  it("reports a plain error (not a ToolError) as FAILED with its message", async () => {
+    await connectClient()
+    await startTab()
+    bridge.call = () => Promise.reject(new Error("boom")) // anything that is not a ToolError
+    expect((await call("list_folders")).error).toBe("FAILED: boom")
+  })
+
+  it("sends the tab's progress to a client that asked for it", async () => {
+    await connectClient()
+    await startTab()
+    handler = (m, _p, send, id) => {
+      if (m === "plan_sort") return plan(3)
+      send({ type: "progress", id, progress: 0.5, message: "half" })
+      send({ type: "progress", id, progress: 1 })
+      send({ type: "result", id, ok: true, data: { sorted: 3 } })
+      return undefined
+    }
+    const seen: { progress: number; message?: string }[] = []
+    await client.callTool({ name: "sort_photos", arguments: { photos: ["a.jpg"], folder: "Good" } }, undefined, {
+      onprogress: p => seen.push({ progress: p.progress, message: p.message })
+    })
+    await new Promise(r => setTimeout(r, 30))
+    expect(seen.map(s => s.progress)).toEqual([0.5, 1])
+    expect(seen[0].message).toBe("half")
+  })
+
+  it("answers the project resource with the error when the tab fails", async () => {
+    await connectClient()
+    await startTab()
+    handler = (_m, _p, send, id) => {
+      send({ type: "result", id, ok: false, error: { code: "BUSY", message: "A dialog is open" } })
+      return undefined
+    }
+    const res = await client.readResource({ uri: "nata://project" })
+    expect(JSON.parse((res.contents[0] as { text: string }).text)).toEqual({ error: "A dialog is open" })
+  })
+
+  it("serves the two prompts", async () => {
+    await connectClient()
+    for (const name of ["sort_by_rating", "separate_rejected_photos"]) {
+      const prompt = await client.getPrompt({ name })
+      expect(prompt.messages[0].content).toMatchObject({ type: "text" })
+    }
   })
 })

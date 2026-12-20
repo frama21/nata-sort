@@ -1,5 +1,6 @@
 // Project lint rules that oxlint has no native version of (ESLint-compatible rule API, loaded through
 // `jsPlugins` in .oxlintrc.json). Each rule has a valid/invalid test in src/shared/tests/unit-test/lint.
+import { structureRule } from "./structure.ts"
 
 // The parts of the ESTree / rule-context API these rules use (oxlint ships no types for its plugin API).
 interface Comment {
@@ -127,5 +128,5 @@ const checkParamNames = {
 
 export default {
   meta: { name: "nata" },
-  rules: { "require-jsdoc": requireJsdoc, "check-param-names": checkParamNames }
+  rules: { "require-jsdoc": requireJsdoc, "check-param-names": checkParamNames, structure: structureRule }
 }

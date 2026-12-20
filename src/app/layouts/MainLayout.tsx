@@ -6,7 +6,7 @@ import { UpdateBanner } from "@/shared/components/feedback/UpdateBanner"
 import { StatusIndicator } from "@/shared/components/feedback/StatusIndicator"
 import { isModalOpen } from "@/shared/lib/modal"
 import type { FeatureRoute } from "@/shared/types/route.types"
-import { appConfig } from "../config"
+import { appConfig } from "@/shared/lib/app-config"
 import { Navbar } from "./Navbar"
 
 interface MainLayoutProps {
@@ -20,10 +20,7 @@ export const MainLayout = ({ navRoutes }: MainLayoutProps) => {
   const { pathname } = useLocation()
   const mainRef = useRef<HTMLElement>(null)
   const handle = matches.at(-1)?.handle as { title?: string; screen?: string } | undefined
-  const title = matches
-    .map(m => (m.handle as { title?: string } | undefined)?.title)
-    .filter(Boolean)
-    .at(-1)
+  const title = matches.map(m => (m.handle as { title?: string } | undefined)?.title).findLast(Boolean)
   // A screen change, not just a URL change: routes sharing a `screen` (the sorter's "/" and its project
   // URL) stay mounted while the URL moves between them.
   const screen = handle?.screen ?? pathname

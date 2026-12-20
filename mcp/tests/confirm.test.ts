@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest"
+import "../../src/test/node-env.ts"
+import { describe, expect, it } from "bun:test"
 
 import { confirm, type Elicitor } from "../confirm.ts"
 

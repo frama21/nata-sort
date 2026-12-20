@@ -23,7 +23,7 @@ them one readable idea.
 | Wordmark only | `svg/nata-wordmark-{black,reversed,white,teal}.svg` | Only when the symbol is already nearby |
 | App icon | `svg/nata-app-icon.svg`, `svg/nata-app-icon-maskable.svg` | PWA / home screen (maskable keeps the symbol inside the 80 % safe zone) |
 | Favicon | `svg/nata-favicon.svg` | Browser tab, ≤ 32 px. The symbol is enlarged in the tile so the piece survives 16 px |
-| PNG | `png/` | Symbol and icons at 512 px; lockups at 1200 px wide |
+| PNG | `png/` | Symbol (`color`, `reversed`) and icons (app icon, favicon) at 512 px; horizontal and stacked lockups (`color`, `reversed`) at 1200 px wide |
 
 Variant names: `color` = ink + teal on light · `reversed` = paper + teal on dark · `black` / `white` / `teal` = one colour.
 
@@ -42,7 +42,7 @@ In one colour, the piece takes the same colour as the tile; the gap keeps the id
 - **Clear space:** at least the width of the teal piece on every side.
 - **Minimum size:** symbol 16 px (use the favicon below 32 px); horizontal lockup 80 px wide; wordmark 48 px wide.
 - **Lockup ratio:** use the supplied files; don't rebuild the spacing. In code, `NataMark` (24 px) plus
-  `NataWordmark` (14 px tall) with an 8 px gap matches the horizontal lockup.
+  `NataWordmark` (14 px tall) with an 8 px gap matches the horizontal lockup. The top bar uses the symbol alone (24 px); the start screen pairs a 40 px symbol with a 20 px tall wordmark.
 - **Backgrounds:** `color` on white/light grey, `reversed` on `#1C1C1C` or darker, one-colour on photos or busy backgrounds.
 
 **Don't:** recolour the tile teal while the piece stays teal · move, rotate or resize the piece · close the gap ·
@@ -54,6 +54,7 @@ add shadows, gradients or outlines · set "nata" in another font or in capitals 
   and `NataWordmark` (outlines in `currentColor`, decorative, so pair it with a text label).
 - `public/favicon.svg` is `svg/nata-favicon.svg`. `public/icon.png` and `public/pwa-{192x192,512x512}.png` are
   rendered from `svg/nata-app-icon.svg`; `public/pwa-maskable-512x512.png` from `svg/nata-app-icon-maskable.svg`.
-  If you change the SVG, re-render the PNGs.
+  If you change the SVG, re-render the PNGs. The PWA manifest (`vite.config.ts`) lists the three PNG icons and the four install-dialog screenshots in `public/screenshots/` (WebP: sort and grid view, desktop and phone) (screenshots show the app, not the logo, and are not part of this kit).
+- The tokens `--brand-ink`, `--brand-accent` and `--brand-paper` (`src/app/styles/tokens.css`) carry the kit colours (`--brand-paper` is `#F4F4F5` there, a hair off the kit's `#F3F3F3`); the tile follows `currentColor` (`text-brand-ink dark:text-brand-paper`). The boot splash in `index.html` and `BootSplash` draw the same mark.
 
 Trademark clearance is not guaranteed; run a professional search before registering.

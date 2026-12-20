@@ -26,8 +26,7 @@ export const SelectionBar = ({
   onClear: () => void
   children?: ReactNode
 }) => (
-  <div
-    role="region"
+  <section
     aria-label={countLabel}
     data-slot="selection-bar"
     className="absolute inset-x-0 bottom-4 z-10 mx-auto flex w-fit max-w-[640px] shrink-0 animate-rise items-center gap-3 rounded-lg border border-border bg-surface-raised py-2 pr-2 pl-4 shadow-e1"
@@ -37,5 +36,5 @@ export const SelectionBar = ({
     <Button variant="text" size="small" icon label={clearLabel} kbd="Esc" onClick={onClear}>
       <X />
     </Button>
-  </div>
+  </section>
 )

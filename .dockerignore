@@ -16,3 +16,7 @@ design-system/*
 Dockerfile
 docker-compose.yml
 .dockerignore
+coverage
+sonarqube
+.scannerwork
+.env*

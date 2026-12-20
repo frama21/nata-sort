@@ -1,12 +1,35 @@
-# NATA
+<div align="center">
 
-A fast, **100% client-side** photo & video sorter that runs in the browser. Open
-a local folder, preview each file, and copy/move it into sort sub-folders with
-single-key shortcuts. Nothing is uploaded — all processing happens locally via
-the [File System Access API](https://developer.mozilla.org/en-US/docs/Web/API/File_System_API).
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/svg/nata-horizontal-reversed.svg">
+    <img src="docs/brand/svg/nata-horizontal-color.svg" alt="NATA" width="320">
+  </picture>
+</h1>
 
-> Requires a Chromium-based browser (Chrome / Edge / Opera). The File System
-> Access API is not available in Firefox/Safari.
+**A fast photo & video sorter. In your browser. Nothing leaves your device.**
+
+Open a local folder, preview each file, and copy or move it into sort folders with single-key shortcuts. 100% client-side: no uploads, no cloud, no account.
+
+`v2.11.0` · `React 19` · `TypeScript 7` · `Vite 8` · `Tailwind CSS 4` · `Zustand 5` · `File System Access API` · `libraw-wasm` · `PWA`
+
+</div>
+
+---
+
+## Welcome
+
+NATA runs entirely in the browser, on desktop, tablet and phone. It scans the top level of a folder you pick, shows photos (including RAW) and videos in capture order, and sorts them into sub-folders with the keys `1`–`9` or a tap. Copy is the default, nothing is overwritten, and every sort can be undone. Ratings, labels and flags go into a small shared catalog that RONA and KALA read too.
+
+> Requires a Chromium-based browser (Chrome / Edge / Opera). The File System Access API is not available in Firefox or Safari.
+
+### If you're here to…
+
+- **use it:** run it locally ([Getting started](#getting-started)), or install the deployed PWA from the browser's _Install_ / _Add to Home Screen_. It works offline after the first load.
+- **understand it:** read [Architecture](#architecture) and the [docs](#documentation).
+- **contribute:** start with [CONTRIBUTING.md](CONTRIBUTING.md): structure, how to add a feature, testing, and the real pitfalls.
+
+---
 
 ## Features
 
@@ -17,8 +40,8 @@ the [File System Access API](https://developer.mozilla.org/en-US/docs/Web/API/Fi
 - **Chronological order** — files are sorted by capture date/time (EXIF / video
   metadata), falling back to the file's modified date.
 - **Sort with shortcuts** — keys `1`–`9` assign the current file to a folder.
-  Click a folder's badge and press any key to rebind it (arrows, `Space`, `U`,
-  `Esc`, and keys used by another folder are refused).
+  Click a folder's badge and press any key to rebind it (the keys of the fixed actions (arrows, `Space`,
+  `U`, `P`, `X`, `?`, `Esc`, `Enter`, `Tab`) and keys used by another folder are refused).
 - **English & Indonesian UI** — pick the language in **Settings > Appearance**;
   the choice is remembered on the device. Strings live in a `locales/{en,id}.json`
   next to the code that uses them.
@@ -26,9 +49,9 @@ the [File System Access API](https://developer.mozilla.org/en-US/docs/Web/API/Fi
 - **Filmstrip & grid view** — a thumbnail strip under the viewer and a
   toggleable responsive grid (with RAW previews), both showing sort status.
 - **Zoom & pan** — a desktop hover **loupe** magnifier, plus pinch-to-zoom /
-  drag-to-pan and double-tap-to-reset on touch, for pixel-peeping.
-- **Multi-select + batch sort** — select many photos (checkbox, shift-range,
-  "Select unsorted") and sort them all into a folder at once — via the
+  drag-to-pan and double-tap (or double-click) to toggle between 1× and 2×, for pixel-peeping.
+- **Multi-select + batch sort** — select many photos (the selection mark on a thumbnail,
+  `Shift`+click range in the grid and the filmstrip, `Ctrl/Cmd+A`) and sort them all into a folder at once — via the
   folder button or its number shortcut; a batch is a single undo.
 - **Undo** the last action (`Ctrl/Cmd+Z`), covering single and batch sorts.
 - **Jump to next unsorted** (`U`) to skip already-sorted files, plus an
@@ -53,9 +76,19 @@ the [File System Access API](https://developer.mozilla.org/en-US/docs/Web/API/Fi
   shows "Catalog updated by RONA". A damaged catalog shows a banner with one action, "Restore from
   backup" (a valid `.creative-suite.json.bak`) or "Start a new catalog"; the damaged file is first copied
   to `.creative-suite.corrupt-<time>.json`, never deleted. A catalog from a newer version is only read,
-  and keys NATA does not know are kept when it writes.
-- **Filter bar** — above the grid and the filmstrip: minimum rating, colour labels (several), flag and
-  Unsorted, with "12 of 240" and Reset. Filters only narrow the view: arrows, folder shortcuts, `U` and
+  and keys NATA does not know are kept when it writes. The catalog is `schemaVersion` 2: a v1 file is still
+  read and rewritten as v2, and a build that only knows v1 opens a v2 catalog read-only.
+- **Folder and label colours** — a folder gets one of seven preset colours or a custom one; a photo's colour
+  label is one of five presets, or a custom colour. The custom cell (a rainbow ring) opens a colour picker with
+  a saturation/brightness area, a hue slider, a hex field (`#rgb` or `#rrggbb`, with or without `#`) and, where
+  the browser has `EyeDropper`, an eyedropper. The colour is saved when you release the pointer, press Enter or
+  pick with the eyedropper; Escape closes the picker and keeps what was saved. A custom folder colour is stored
+  as `#rrggbb` in `.nata-sort-db.json`, a custom label as `#rrggbb` in the catalog.
+- **Filter** — the Filter button in the top bar (with a project open, in the grid and the single view alike) opens a
+  menu: minimum rating, flag (picked, no flag, rejected), colour labels (several; the "Custom" chip matches any
+  custom colour), Unsorted, and one chip per sort folder (photos sorted into any chosen folder; choosing a folder turns
+  Unsorted off). The button wears a dot while a filter is on, and the menu has Reset beside its title. Filters only
+  narrow the view: arrows, folder shortcuts, `U` and
   the selection follow the photos in view, and a photo you just marked stays until you move on. The
   filter is kept per project on this device, not in the catalog.
 - **Phones** — folders open with the system folder picker (Chrome on Android); a handle whose `move()`
@@ -70,10 +103,11 @@ the [File System Access API](https://developer.mozilla.org/en-US/docs/Web/API/Fi
   details panel floating in from the right between 720 and 1079 px, and a phone
   layout with a sort sheet and swipe navigation below 720 px.
 - **Settings** — the gear opens on About, Appearance (light/dark theme, language,
-  accent colour, reduce animations), Shortcuts and MCP (both on a computer
+  accent colour, reduce animations, and on a computer shortcut hints), Shortcuts and MCP (both on a computer
   only: 720 px and up, with a mouse or trackpad) and Changelog; the Help button
-  (?) opens it on Shortcuts. About and the start screen link to the GitHub
-  repository.
+  (?) opens it on Shortcuts (below 1080 px with a project open it is a menu with Show/Hide details, and on a phone
+  it is the Show/Hide details button). About has the Suite workflow dialog and the install hint, and About and the
+  start screen link to the GitHub repository.
 
 ## Keyboard shortcuts
 
@@ -87,8 +121,8 @@ the [File System Access API](https://developer.mozilla.org/en-US/docs/Web/API/Fi
 | `P` / `X` | Mark picked / rejected (again clears) |
 | `←` / `→` | Previous / next photo |
 | `Space` | Next photo |
-| `Ctrl/Cmd + A` | Select all (grid view) |
-| `Shift + Click` | Select a range (grid view) |
+| `Ctrl/Cmd + A` | Select or deselect all (grid view) |
+| `Shift + Click` | Select a range (grid view and filmstrip) |
 | `Esc` | Clear the selection; close the floating details panel |
 | `?` | Open the shortcut guide |
 | `Ctrl/Cmd + ,` | Open Settings |
@@ -111,10 +145,10 @@ NATA ships an [MCP](https://modelcontextprotocol.io) server, so any AI agent tha
 photos, mark them, make sorting folders, copy or move photos, and undo. It runs on your computer only, and the **Settings > MCP** tab appears only on a computer (a mouse or trackpad). Nothing is uploaded.
 It needs Node 24 on that computer.
 
-1. Open NATA, go to **Settings > MCP** and press **Copy config** under **Connect an AI agent**, then paste it into
-   your agent's MCP config. The config is generated from the app's own address and runs
+1. Open NATA, go to **Settings > MCP**, open your agent's section under **Connect an AI agent** and press its
+   **Copy config for …** button, then paste it into your agent's MCP config. The config is generated from the app's own address and runs
    `npx -y <app address>/mcp`, a small launcher that fetches the latest server on each start, so nothing needs
-   installing. This `mcpServers` form works as is in most agents (for example Claude Code in `.mcp.json`, Claude
+   installing (the package's one dependency is `ws`; npx installs it). This `mcpServers` form works as is in most agents (for example Claude Code in `.mcp.json`, Claude
    Desktop, Cursor, Windsurf and Gemini CLI):
 
    ```json
@@ -180,11 +214,11 @@ Node 24 runs the TypeScript file directly. `bun run mcp` does the same from this
 </details>
 
 What it does through the open tab is the same as the buttons and shortcuts: the screen updates and **Undo** works. It
-asks you to confirm (a prompt in your agent) before it moves photos (Cut), deletes a sort folder, or sorts more than 20
-photos at once. Copy of up to 20 photos, marks and new folders need no confirmation. If your agent cannot ask (it does
+asks you to confirm (a prompt in your agent) before it moves photos (Cut), switches to Cut mode, deletes a sort folder, or
+sorts more than 20 photos at once. Copy of up to 20 photos, marks and new folders need no confirmation. If your agent cannot ask (it does
 not support MCP elicitation), those actions are refused; everything else still works. Every call is logged in `.nata-sort-mcp-log.jsonl` in the project folder (the last 1,000 lines).
 
-Without a tab open, `list_folders`, `list_photos` and `set_marks` also work on a project folder on disk
+Without a tab open, `get_status`, `list_folders`, `list_photos` and `set_marks` also work on a project folder on disk
 (`project_path`); marks are written to the shared catalog `.creative-suite.json` with the same rules as the app.
 Sorting always needs the tab.
 
@@ -198,6 +232,8 @@ Tools: `get_status`, `list_folders`, `list_photos`, `set_marks`, `plan_sort`, `s
 `create_folder`, `delete_folder`, `undo`; resource `nata://project`; prompts "Sort by rating" and "Separate rejected
 photos". Details and the security model: [docs/SECURITY.md](docs/SECURITY.md).
 
+In `set_marks`, `label` is `red`, `yellow`, `green`, `blue`, `purple`, `none` or a lowercase `#rrggbb`; the `list_photos` label filter also takes `custom` (any hex label).
+
 When the project database `.nata-sort-db.json` is changed by something else (another program, a text editor), NATA
 reloads the project in place when the window comes back and says so; if it has unsaved changes it asks you instead
 (**Reload** or **Keep mine**).
@@ -205,12 +241,13 @@ reloads the project in place when the window comes back and says so; if it has u
 ## Tech stack
 
 React 19 · TypeScript (strict) · Vite · React Router · Tailwind CSS v4 · Zustand · i18next ·
-ExifReader · mediainfo.js · libraw-wasm · vite-plugin-pwa. UI primitives live in
-`src/shared/components/ui`: Dialog, Tooltip, Menu, Checkbox and Switch are built on
+ExifReader · mediainfo.js · libraw-wasm · vite-plugin-pwa. The sorting logic is a headless engine in `src/core`
+(plain TypeScript, no React or DOM; see [Architecture](#architecture)). UI primitives live in
+`src/shared/components/ui`: Dialog, Tooltip, Menu, Select, Tabs, Switch, Radio and Popover are built on
 [Base UI](https://base-ui.com) (`@base-ui/react`), styled to the suite guide in
 [`design-system/`](design-system/README.md); the rest are small in-house components, with no Radix or
-shadcn dependency. Tests: Vitest + React Testing Library +
-Playwright. Production server: nginx, configured inside the
+shadcn dependency. The toolchain is bun only: `bun test` (happy-dom) + React Testing Library + Playwright,
+`bun check` for types, `bun fmt` for formatting. Production server: nginx, configured inside the
 [`Dockerfile`](Dockerfile) (see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)).
 
 ## Getting started
@@ -222,58 +259,95 @@ bun install
 bun run dev --port 5174      # start the dev server (5174 is NATA's port in the suite and the MCP origin)
 bun run build                # typecheck + production build + MCP package (dist/mcp)
 bun run preview              # preview the production build
-bun run check                # lint + typecheck + architecture + contrast + tokens
-bun run lint                 # oxlint (JSDoc, React rules, import boundaries; warnings fail)
-bun run format:check         # Prettier
-bun run typecheck            # tsc -b
+bun run check                # lint + typecheck + architecture + structure + contrast + tokens + test:guards
+bun run lint                 # oxlint (JSDoc, React rules, import boundaries, nata/structure; warnings fail)
+bun run format:check         # bun fmt --check
+bun run typecheck            # bun check --no-script -b (4 TypeScript projects: app, node, mcp, core)
 bun run check:architecture   # module boundaries on resolved paths + import cycles
-bun run test                 # Vitest (see Testing)
+bun run check:structure      # folder and file structure of src/core and src/features (see Architecture)
+bun run test                 # bun test --parallel (see Testing)
+bun run test:coverage        # the same tests with coverage, then `bun run check:coverage` (every area 100)
+bun run test:e2e             # Playwright on a production build (builds and previews it itself)
 bun run mcp                  # run the MCP server from source
 ```
 
-Use `bun run test`, not `bun test`: the second is bun's own test runner, not Vitest.
+`bun run test` runs `bun test --parallel` over `src` and `mcp`; Playwright specs run with `bun run test:e2e`.
 How to propose a change: [CONTRIBUTING.md](CONTRIBUTING.md).
+
+**Static analysis (dev only).** `bun run sonar:setup` (once) and `bun run sonar` start a local SonarQube in Docker
+(Compose profile `development`, never started by a plain `docker compose up`), run the tests with coverage and scan
+`src/`, `mcp/` and `scripts/`; `bun run sonar:export` writes the open issues to `sonarqube/ISSUES.md`. The project is at 0
+issues. Details: [`sonarqube/README.md`](sonarqube/README.md).
 
 ## Architecture
 
-The code is organized by feature. A feature owns its UI, logic, routes, and
-tests, so you can change or delete it mostly inside its own folder.
+The code has three layers. The **engine** (`src/core`) holds the sorting logic and knows no UI. The **app**
+(`src/app`) connects the engine to the browser. **Features** (`src/features`) are the UI, and a feature owns its
+components, routes and tests, so you can change or delete it mostly inside its own folder.
 
 ```text
 src/
-├── app/        # composition: providers, router + route discovery, layout, error boundary, styles, i18n setup
+├── core/       # the engine: pure TypeScript, no React, DOM or translations. Outside code imports only
+│   │           # its doors: @/core/<engine> (ports, project, catalog, collections, db, files, folders, recent, media, session)
+│   ├── ports/  # what the engine needs from the platform: FolderPort, KeyValuePort, RecordStorePort,
+│   │           # DecoderPort, Notice/CoreError, configureCore
+│   ├── project/# base domain model: photo/folder/operation types, colours, the MCP audit log, save tracking
+│   ├── catalog/# shared catalog (.creative-suite.json): marks, matching, tracking moved files
+│   ├── collections/ # each sort folder as a collection of the shared catalog
+│   ├── db/     # the project database (.nata-sort-db.json) and the reader of the other apps' databases
+│   ├── files/  # file operations on handles: unique names, write, move, assign
+│   ├── folders/# sort-folder name and shortcut validation
+│   ├── recent/ # recent projects for the start screen
+│   ├── media/  # format registry (constants/file-formats.constants.ts, lookups in helpers/) and metadata extraction
+│   └── session/# createSession(): the whole sorter session (state, subscribe, actions, events)
+├── app/        # the adapter and composition: providers, router + route discovery, layout, i18n setup,
+│   │           # browser ports (platform/), session wiring (binding/, session/, routes/SessionLayout.tsx)
 ├── features/
-│   ├── sorter/ # the sorting workspace (route "/"): controller hook, components, project DB
-│   └── media/  # format registry, metadata extraction, RAW decoding (no routes, public API in index.ts)
-├── shared/     # business-agnostic building blocks: UI primitives, small Zustand stores, the shared
-│               # catalog (.creative-suite.json), read-only RONA/KALA DB readers, cn(), route types
-└── test/       # global test setup and test doubles (in-memory File System Access handles)
+│   ├── welcome/        # the route "/": start screen, recent projects, resume project
+│   ├── project/        # the route "/project/:projectId?": the page that shows the workspace (same screen as "/")
+│   ├── editor/         # the workspace once a folder is open (layout, keys, status and action bars)
+│   ├── viewer/ gallery/ catalog/ folders/ inspector/   # the big photo, grid + filmstrip, marks + filter, sort folders, side panels
+│   ├── mcp-bridge/     # the tab's end of the AI agent (MCP) bridge
+│   ├── shortcuts-help/ settings/ suite-workflow/        # shortcut guide, Settings dialog, "Suite workflow" dialog
+│   └── media/          # display formatters (size, date, duration, bitrate)
+├── shared/     # business-agnostic building blocks: UI primitives, small Zustand stores, cn(), route types
+└── test/       # global test setup (bunfig.toml preload) and test doubles (in-memory File System Access handles)
 mcp/            # the MCP server (Node) and its tests; packaged into dist/mcp by the build
 oxlint/         # custom oxlint rules (plugin.ts)
-scripts/        # build and check scripts (architecture, contrast, tokens, MCP package)
+scripts/        # build and check scripts (architecture, structure, contrast, tokens, coverage, MCP package), bench/
 design-system/  # suite guide copied by the sync script; reference only (see Documentation)
 ```
 
-Each feature uses only the folders it needs (`components/`, `hooks/`, `pages/`,
-`services/`, `types/`, `utils/`, `config/`, `tests/`). It may also have:
+`createSession()` is the one place the sorter's state and actions live. `WelcomePage` (`src/features/welcome`) and `ProjectPage` (`src/features/project`) receive it as a `session`
+prop from `app/routes/SessionLayout.tsx`, and the UI reads it through `app/binding/useSessionFacade.ts`. The same
+engine runs outside the browser: `mcp/node-folder.ts` is a `FolderPort` over `node:fs`, so the MCP server without
+a tab (`mcp/disk.ts`) writes the catalog and the audit log with the same code as the app.
+
+Features and the engine follow the structure rules (one folder per kind, one suffixed file per topic, a barrel per
+folder), checked by `bun run check:structure` and the oxlint rule `nata/structure`. A feature module has these
+kind folders, only the ones it needs (`components/`, `hooks/`, `pages/`, `services/`, `helpers/`, `types/`,
+`constants/`, `schemas/`, `stores/`, `contexts/`, `locales/`, `tests/`). It may also have:
 
 - **`routes.ts`** declares the feature's pages. It is found automatically, see below.
-- **`index.ts`** is the feature's public API. Only `media` and `sorter` have one,
-  because only they have consumers. If a feature has no `index.ts`, other features cannot import it.
+- **`index.ts`** is the feature's public API: the only door other modules (and `src/app`) may use. A module that
+  nobody imports (`project`, which has only routes) keeps an `index.ts` with no exports.
 - **`README.md`** documents the feature's purpose, contract, and how to remove it safely.
 
 ### Import boundaries
 
 | From | May import | Must not import |
 | --- | --- | --- |
-| `app/` | `shared/`, feature routes (via discovery) | feature internals |
-| `features/<name>/` | its own files (relative paths), `shared/`, another feature's `index.ts` (`@/features/<other>`) | `app/`, another feature's internal files |
-| `shared/` | `shared/`, packages | `app/`, `features/` |
+| `core/` | `core/`, packages | everything outside `core/`; React, `zustand` (use `zustand/vanilla`), i18next; DOM globals |
+| `app/` | `core/` doors, `shared/`, feature routes (via discovery), a feature's `index.ts` | feature internals, core internals |
+| `features/<name>/` | its own files (relative paths), `core/` doors, `shared/`, another feature's `index.ts` (`@/features/<other>`) | `app/`, another feature's internal files, core internals |
+| `shared/` | `shared/`, `core/` doors, packages | `app/`, `features/`, core internals |
 
-These rules are enforced in two places:
+A door is `core/<engine>/index.ts`. These rules are enforced in three places:
 
+- **`tsconfig.core.json`** has no DOM lib, so an engine file that names `document` or `window` does not
+  compile.
 - **oxlint** (`no-restricted-imports`, in `.oxlintrc.json`) checks alias imports and gives feedback in
-  the editor. It generates one rule block per folder in `src/features`.
+  the editor. It has one rule block for `core`, `app`, `shared` and each feature.
 - **`bun run check:architecture`** checks the resolved paths, so relative escapes
   like `../other-feature/...` are caught too. It also reports import cycles and
   unresolved imports. Test files may import the internals they test.
@@ -290,6 +364,7 @@ export const routes: FeatureRoute[] = [
     lazy: () => import("./pages/AboutPage").then(m => ({ Component: m.AboutPage })),
     title: "about.title", // i18n key of the document title
     nav: { label: "nav.about", order: 10 } // optional link in the main navigation (i18n key)
+    // optional: screen (routes sharing it stay mounted), session: true (the page gets the open project)
   }
 ]
 ```
@@ -302,10 +377,12 @@ export const routes: FeatureRoute[] = [
   that route.
 - **Not found:** unknown URLs show a not-found page.
 - **One screen, several URLs:** routes with the same `screen` stay mounted while the URL moves between
-  them (no enter animation, scroll or focus reset). The sorter uses it for `/` and `/project/:projectId`:
-  an open project lives at its own URL (its id in the recent list), a refresh reopens it (or asks for
+  them (no enter animation, scroll or focus reset). The `welcome` module (`/`) and the `project` module
+  (`/project/:projectId?`) share `screen: "sorter"`: an open project lives at its own URL (its id in the recent list), a refresh reopens it (or asks for
   folder access with one click when the browser dropped it), Back asks before closing it, and an unknown
   id or a bare `/project` goes to `/`.
+- **Session:** a route with `session: true` gets the open project as a `session` prop; the app creates one session for all
+  such routes and disposes it when the URL leaves them (`SessionLayout`), so the open project survives a move between them. Routes that share a `screen` swap in place, with no enter animation.
 - **Not supported yet:** nested routes, per-route layouts, and auth guards. Add
   them to `FeatureRoute` when a feature needs them.
 
@@ -318,28 +395,30 @@ routes with no registry to edit. A dev server picks this up on restart.
 2. If it has pages, add `routes.ts`.
 3. If other features need it, export a minimal public API from `index.ts`.
 4. Put its tests in `tests/unit-test/`, `tests/integration-test/`, or `tests/e2e-test/`.
-5. Add a `README.md` (copy `src/features/sorter/README.md` as a template).
+5. Add a `README.md` (copy `src/features/welcome/README.md` as a template).
 
 ### Removing a feature
 
 Delete its folder, then run `bun run typecheck && bun run check:architecture && bun run test`.
 
-- **No dependents:** removing `sorter` needs no other change. It was verified this way,
-  including the build and the remaining tests.
-- **Has dependents:** `sorter` depends on `media`, so deleting `media` fails at
-  `tsc` and `check:architecture` with "unresolved import". It never fails
-  silently at runtime. Each feature README lists its dependencies.
+- **Has dependents:** most features have consumers. For example `project` uses `welcome` and `editor`, and
+  `src/app` imports `settings`, `welcome` and `mcp-bridge`, so deleting one of those fails at `bun check` and
+  `check:architecture` with "unresolved import". It never fails silently at runtime. Each feature README
+  lists its dependencies.
+- **No dependents:** a feature nothing imports (and whose routes nothing links to) can be deleted with no
+  other change.
 
 ## Testing
 
 | Command | Runs |
 | --- | --- |
-| `bun run test` | all Vitest projects (unit + integration + mcp) |
+| `bun run test` | `bun test --parallel` (happy-dom): unit + integration + mcp |
 | `bun run test:unit` | `src/**/tests/unit-test/**/*.test.ts(x)` |
 | `bun run test:integration` | `src/**/tests/integration-test/**/*.test.ts(x)` |
 | `bun run test:mcp` | `mcp/tests/**/*.test.ts` (the MCP server) |
 | `bun run test:e2e` | Playwright on a production build (`src/**/tests/e2e-test/*.spec.ts`, Chromium; `*.webkit.spec.ts` on WebKit iPhone 14) |
-| `bun run test:all` | Vitest, then Playwright |
+| `bun run test:all` | `bun run test`, then Playwright |
+| `bun run test:coverage` | The same tests with coverage; `bun run check:coverage` fails if any area drops below its baseline (`scripts/coverage-baseline.json`, every area is 100) |
 
 - **Folder picker in E2E:** Playwright can't drive the native folder picker.
   Instead, the E2E suite points `showDirectoryPicker()` at a folder in the
@@ -347,15 +426,17 @@ Delete its folder, then run `bun run typecheck && bun run check:architecture && 
   handles, so copy, move, undo, and the project database run against actual
   files.
 - **Unit and integration tests** use the in-memory handles in
-  `src/test/global-mocks/file-system.ts`.
+  `src/test/global-mocks/file-system.ts`. `bunfig.toml` preloads the shared setup in `src/test/`.
+- **Where tests live:** next to the code they cover (`tests/unit-test/` and friends), in `src/core/**`, `src/app`,
+  `src/features/*` and `src/shared`, plus `mcp/tests/`.
 
 ## Run with Docker
 
 Deployment is a **single container** driven by `docker compose`. A two-stage
 `Dockerfile` builds the app with bun on `oven/bun:1.4.5-alpine` (no Node
 appears), then an unprivileged `nginx` runtime serves the static output. The
-whole nginx config lives in the `Dockerfile` (the repo's only deploy files are
-`Dockerfile` and `docker-compose.yml`): strict CSP + security headers,
+whole nginx config lives in the `Dockerfile` (the deploy files are
+`Dockerfile` and `docker-compose.yml`, plus `firebase.json` for Firebase Hosting): strict CSP + security headers,
 cross-origin isolation, SPA routing, immutable asset caching, and correct
 PWA/WASM MIME types. The final image contains only nginx and the built assets —
 no Node, no toolchain — and it runs as a **non-root** user.
@@ -370,7 +451,8 @@ filesystem, `no-new-privileges`, all Linux capabilities dropped, resource
 limits, log rotation, and a health check. For public HTTPS, terminate TLS at
 your platform edge (Cloudflare, a load balancer, Caddy/Traefik) and forward to
 the container. See [docs/SECURITY.md](docs/SECURITY.md)
-for the full deployment hardening details.
+for the full deployment hardening details. The Compose file also holds the SonarQube services of the `development`
+profile; a plain `docker compose up` does not start them.
 
 Or without Compose:
 
@@ -422,9 +504,8 @@ A full security policy, threat model, and audit report is in
 ## Documentation
 
 Detailed project documentation lives in [`docs/`](docs/). At the root:
-[CONTRIBUTING.md](CONTRIBUTING.md) (how to contribute), [CHANGELOG.md](CHANGELOG.md) (release
-history), and [PRODUCT_KNOWLEDGE.md](PRODUCT_KNOWLEDGE.md) (a full product and code reference, in
-Indonesian).
+[CONTRIBUTING.md](CONTRIBUTING.md) (how to contribute) and [CHANGELOG.md](CHANGELOG.md) (release
+history). The full product and code reference, in Indonesian, is [PRODUCT_KNOWLEDGE.md](docs/PRODUCT_KNOWLEDGE.md).
 
 | Document | Purpose |
 | --- | --- |
@@ -437,14 +518,15 @@ Indonesian).
 | [PRINCIPLES.md](docs/PRINCIPLES.md) | Engineering & product principles (Clean Code · YAGNI · DRY · KISS · Semantic · A11y). |
 | [DEPLOYMENT.md](docs/DEPLOYMENT.md) | Deployment guide — Docker Compose, nginx, and Firebase Hosting. |
 | [SECURITY.md](docs/SECURITY.md) | Security policy, threat model, and audit report. |
+| [PERFORMANCE_REPORT_2026-12.md](docs/PERFORMANCE_REPORT_2026-12.md) | Viewer performance measurements (December 2026) and the benchmark in `scripts/bench/`. |
 | [brand/](docs/brand/README.md) | Logo kit (SVG/PNG), colours, and usage rules. |
 
 ### Suite design system guide
 
 [`design-system/`](design-system/README.md) is the shared guide for NATA, RONA, and KALA: spec, tokens,
 component guidance and previews, logos, and the `.creative-suite.json` contract. It is a reference, not app
-code: nothing in `src/` imports it, and it is excluded from oxlint, Prettier, Tailwind's class scan, Vite's
-dependency scan, and the Docker build context. It is included in the graphify knowledge graph, so the design
+code: nothing in `src/` imports it, and it is excluded from oxlint, `bun fmt`, Tailwind's class scan, Vite's
+dependency scan, and the Docker build context (except `design-system/lib`, the shared contracts the build imports). It is included in the graphify knowledge graph, so the design
 language is searchable alongside the code.
 
 Do not edit it here. It is a copy of the single source at the root of the creative-suite workspace and is

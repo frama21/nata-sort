@@ -27,3 +27,8 @@ Dialog di tengah (desktop) dan sheet bawah (mobile) dengan judul, isi, dan aksi.
 
 ## Fitur RONA yang dipertahankan
 - Dialog Copy diagnostics: menampilkan teks diagnostik (area teks baca saja, monospace 12 px) untuk ditinjau, lalu tombol Salin (flat accent) dan Tutup, satu baris.
+
+- **Sheet bawah dan dock di HP (2026-12-20):** kepala 44 px (hanya pegangan di tengah, tanpa ikon X; tombol tutup tersisa tersembunyi untuk pembaca layar) tetap di atas dan tidak ikut menggulir; hanya isi di bawahnya yang menggulir. Tarik kepala ke bawah menutup sheet seperti sheet native: sheet mengikuti jari, menutup bila ditarik lebih dari 96 px atau disentak cepat (lebih dari 24 px, kecepatan di atas 0,6 px/ms), kalau tidak kembali ke posisi semula. Escape (dan scrim pada sheet modal) tetap menutup.
+
+
+- **Dialog tengah di HP (2026-12-20):** di bawah 640 px dialog tengah (mis. Settings) tampil sebagai sheet bawah dengan kepala yang sama dan bisa ditarik ke bawah; ikon X tidak terlihat di HP. **Aturan ikon X:** bila dialog sudah punya tombol Batal atau Tutup sendiri di footer, jangan tambah ikon X (prop `closeButton={false}`); tombol tersembunyi tetap ada agar tarik ke bawah dan pembaca layar bisa menutup.

@@ -44,7 +44,7 @@ const save = (s: Pick<McpState, "enabled" | "port">) => {
   }
 }
 
-/** Settings for the AI agent (MCP) and the bridge's live status; the bridge itself is in `features/sorter/mcp`. */
+/** Settings for the AI agent (MCP) and the bridge's live status; the bridge itself is in `features/mcp-bridge`. */
 export const useMcpStore = create<McpState>(set => ({
   ...load(),
   status: "off",

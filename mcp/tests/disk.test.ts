@@ -1,10 +1,12 @@
+import "../../src/test/node-env.ts"
 import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { afterEach, beforeEach, describe, expect, it } from "vitest"
+import { afterEach, beforeEach, describe, expect, it } from "bun:test"
 
-import { catalogStatus, type Catalog } from "../../src/shared/lib/catalog/catalog.ts"
-import { LOG_FILE, LOG_MAX_LINES, appendAudit, readProject, setMarksOnDisk, validPhotoName } from "../disk.ts"
+import { AUDIT_LOG_FILENAME as LOG_FILE, AUDIT_LOG_MAX_LINES as LOG_MAX_LINES } from "../../src/core/project"
+import { catalogStatus, type Catalog } from "../../src/core/catalog"
+import { appendAudit, readProject, setMarksOnDisk, validPhotoName } from "../disk.ts"
 
 let dir: string
 const DB = {
@@ -69,7 +71,7 @@ describe("setMarksOnDisk", () => {
       [
         ["a.jpg", 4, "pick", "11"],
         ["b.jpg", 4, "pick", "11"]
-      ].sort()
+      ].sort() as never
     )
 
     await setMarksOnDisk(dir, ["a.jpg"], { colorLabel: "red", rating: 0 })
@@ -113,6 +115,25 @@ describe("setMarksOnDisk", () => {
     await expect(setMarksOnDisk(dir, ["nope.jpg"], { rating: 3 })).rejects.toMatchObject({ code: "NOT_FOUND" })
     await expect(setMarksOnDisk(dir, ["../a.jpg"], { rating: 3 })).rejects.toMatchObject({ code: "INVALID" })
     expect((await readdir(dir)).includes(".creative-suite.json")).toBe(false)
+  })
+  it("marks a photo that a cut moved into its sort folder, and one that is gone but has an entry", async () => {
+    await setMarksOnDisk(dir, ["cut.jpg"], { rating: 2 })
+    await setMarksOnDisk(dir, ["cut.jpg"], { flag: "pick" }) // a partial patch keeps the rating
+    const cut = Object.values((await catalogOf()).files)[0]
+    expect([cut.path, cut.rating, cut.flag, cut.fp.split(":")[0]]).toEqual(["Keep/cut.jpg", 2, "pick", "14"])
+    await rm(join(dir, "Keep", "cut.jpg"))
+    expect(await setMarksOnDisk(dir, ["cut.jpg"], { colorLabel: "blue" })).toBe(1)
+    const after = Object.values((await catalogOf()).files)
+    expect(after).toHaveLength(1)
+    expect([after[0].rating, after[0].flag, after[0].colorLabel, after[0].fp]).toEqual([2, "pick", "blue", cut.fp])
+  })
+  it("says so when the catalog cannot be written", async () => {
+    await setMarksOnDisk(dir, ["a.jpg"], { rating: 1 })
+    await mkdir(join(dir, ".creative-suite.json.bak")) // a folder where the backup goes
+    await expect(setMarksOnDisk(dir, ["a.jpg"], { rating: 2 })).rejects.toMatchObject({
+      code: "FAILED",
+      message: "The shared catalog could not be written"
+    })
   })
   it("serializes quick writes", async () => {
     await Promise.all(["a.jpg", "b.jpg", "c.png"].map(n => setMarksOnDisk(dir, [n], { rating: 5 })))

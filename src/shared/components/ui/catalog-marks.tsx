@@ -1,8 +1,10 @@
-import { Flag as FlagIcon, X } from "lucide-react"
+import type { TFunction } from "i18next"
 import { useTranslation } from "react-i18next"
 
+import { FlagCheckIcon, FlagXIcon } from "@/shared/components/ui/flag-icons"
 import { WithTooltip } from "@/shared/components/ui/tooltip"
-import type { Flag, LabelColor, Rating } from "@/shared/lib/catalog"
+import { isHexColor } from "@/core/project"
+import { type Flag, type LabelColor, type Rating } from "@/core/catalog"
 import { cn } from "@/shared/lib/utils"
 
 // design-system/components/CatalogMarks and the chips of MediaThumbnail: rating, color label and flag from the
@@ -25,14 +27,21 @@ const Star = ({ on, className }: { on: boolean; className?: string }) => (
   </svg>
 )
 
-/** The label's dot: 10 px, filled with the `label-*` token. */
-const LabelDot = ({ color }: { color: LabelColor }) => (
-  <span
-    aria-hidden="true"
-    className="size-2.5 shrink-0 rounded-full"
-    style={{ backgroundColor: `var(--label-${color})` }}
-  />
-)
+/** The label's value in words: a preset's name, or the hex itself for a custom colour. */
+const labelName = (t: TFunction, label: LabelColor) => (isHexColor(label) ? label : t(`catalog.color.${label}`))
+const flagName = (t: TFunction, flag: Flag) => (flag === "pick" ? t("catalog.pick") : t("catalog.reject"))
+
+/** The dot's fill: the `label-*` token, or a custom colour (validated), which also gets a thin inner line so white and black show. */
+const labelFill = (label: LabelColor) => ({
+  className: isHexColor(label) ? "shadow-[inset_0_0_0_1px_var(--border-strong)]" : undefined,
+  style: { backgroundColor: isHexColor(label) ? label : `var(--label-${label})` }
+})
+
+/** The label's dot: 10 px, filled with the `label-*` token or the custom colour. */
+const LabelDot = ({ color }: { color: LabelColor }) => {
+  const { className, style } = labelFill(color)
+  return <span aria-hidden="true" className={cn("size-2.5 shrink-0 rounded-full", className)} style={style} />
+}
 
 interface CatalogMarksProps {
   rating?: Rating
@@ -92,7 +101,7 @@ export const CatalogMarks = ({ rating = 0, label, flag, onRating, disabled }: Ca
       {label && (
         <span
           role="img"
-          aria-label={t("catalog.labelValue", { name: t(`catalog.color.${label}`) })}
+          aria-label={t("catalog.labelValue", { name: labelName(t, label) })}
           className="inline-flex"
         >
           <LabelDot color={label} />
@@ -100,13 +109,13 @@ export const CatalogMarks = ({ rating = 0, label, flag, onRating, disabled }: Ca
       )}
       {flag === "pick" && (
         <span className="inline-flex items-center gap-1 text-xs text-success">
-          <FlagIcon className="size-4" aria-hidden="true" />
+          <FlagCheckIcon className="size-4" aria-hidden="true" />
           {t("catalog.pick")}
         </span>
       )}
       {flag === "reject" && (
         <span className="inline-flex items-center gap-1 text-xs text-destructive">
-          <X className="size-4" aria-hidden="true" />
+          <FlagXIcon className="size-4" aria-hidden="true" />
           {t("catalog.reject")}
         </span>
       )}
@@ -140,34 +149,42 @@ export const ThumbCatalogChips = ({
     <>
       {rating > 0 && (
         <ThumbChip>
-          <span
-            role="img"
-            aria-label={t("catalog.rating", { count: rating })}
-            className="inline-flex items-center gap-1"
-          >
-            <Star on className="size-3" />
-            {rating}
-          </span>
+          <WithTooltip label={t("catalog.rating", { count: rating })}>
+            <span
+              role="img"
+              aria-label={t("catalog.rating", { count: rating })}
+              className="inline-flex items-center gap-1"
+            >
+              <Star on className="size-3" />
+              {rating}
+            </span>
+          </WithTooltip>
         </ThumbChip>
       )}
       {label && (
         <ThumbChip>
-          <span
-            role="img"
-            aria-label={t("catalog.labelValue", { name: t(`catalog.color.${label}`) })}
-            className="inline-flex"
-          >
-            <LabelDot color={label} />
-          </span>
+          <WithTooltip label={t("catalog.labelValue", { name: labelName(t, label) })}>
+            <span
+              role="img"
+              aria-label={t("catalog.labelValue", { name: labelName(t, label) })}
+              className="inline-flex"
+            >
+              <LabelDot color={label} />
+            </span>
+          </WithTooltip>
         </ThumbChip>
       )}
       {flag && (
         <ThumbChip>
-          {flag === "pick" ? (
-            <FlagIcon className="size-3.5" aria-label={t("catalog.pick")} role="img" />
-          ) : (
-            <X className="size-3.5" aria-label={t("catalog.reject")} role="img" />
-          )}
+          <WithTooltip label={t(flag === "pick" ? "catalog.pick" : "catalog.reject")}>
+            <span className="inline-flex">
+              {flag === "pick" ? (
+                <FlagCheckIcon className="size-3.5" aria-label={t("catalog.pick")} role="img" />
+              ) : (
+                <FlagXIcon className="size-3.5" aria-label={t("catalog.reject")} role="img" />
+              )}
+            </span>
+          </WithTooltip>
         </ThumbChip>
       )}
     </>
@@ -189,32 +206,34 @@ export const ThumbCompactChip = ({
   if (!rating && !label && !flag) return null
   const name = [
     rating ? t("catalog.rating", { count: rating }) : null,
-    label ? t("catalog.labelValue", { name: t(`catalog.color.${label}`) }) : null,
-    flag ? t(flag === "pick" ? "catalog.pick" : "catalog.reject") : null
+    label ? t("catalog.labelValue", { name: labelName(t, label) }) : null,
+    flag ? flagName(t, flag) : null
   ]
     .filter(Boolean)
     .join(", ")
   return (
-    <span
-      role="img"
-      aria-label={name}
-      className="inline-flex h-4 shrink-0 items-center gap-0.5 rounded-sm bg-brand-ink/72 px-1 text-[10px] text-brand-paper tabular-nums"
-    >
-      {rating > 0 && (
-        <>
-          <Star on className="size-2.5" />
-          {rating}
-        </>
-      )}
-      {label && (
-        <span
-          aria-hidden
-          className="size-1.5 shrink-0 rounded-full"
-          style={{ backgroundColor: `var(--label-${label})` }}
-        />
-      )}
-      {flag === "pick" && <FlagIcon aria-hidden className="size-2.5" />}
-      {flag === "reject" && <X aria-hidden className="size-2.5" />}
-    </span>
+    <WithTooltip label={name}>
+      <span
+        role="img"
+        aria-label={name}
+        className="inline-flex h-4 shrink-0 items-center gap-0.5 rounded-sm bg-brand-ink/72 px-1 text-[10px] text-brand-paper tabular-nums"
+      >
+        {rating > 0 && (
+          <>
+            <Star on className="size-2.5" />
+            {rating}
+          </>
+        )}
+        {label && (
+          <span
+            aria-hidden
+            className={cn("size-1.5 shrink-0 rounded-full", labelFill(label).className)}
+            style={labelFill(label).style}
+          />
+        )}
+        {flag === "pick" && <FlagCheckIcon aria-hidden className="size-2.5" />}
+        {flag === "reject" && <FlagXIcon aria-hidden className="size-2.5" />}
+      </span>
+    </WithTooltip>
   )
 }

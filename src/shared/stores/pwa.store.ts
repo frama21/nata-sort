@@ -1,7 +1,7 @@
 import { create } from "zustand"
 
 import { t } from "i18next"
-import { useSaveStore } from "./save.store"
+import { pendingSaves } from "@/core/project"
 import { addStatus } from "./status.store"
 
 /** Chromium's install prompt event; not in the DOM typings. */
@@ -20,20 +20,13 @@ const isStandalone = () =>
 /** Single owner of PWA state: a waiting update, and whether the browser can show its install prompt. */
 export const usePwaStore = create<{
   updateReady: boolean
-  updateDismissed: boolean
   installEvent: BeforeInstallPromptEvent | null
   installed: boolean
-}>(() => ({ updateReady: false, updateDismissed: false, installEvent: null, installed: false }))
+}>(() => ({ updateReady: false, installEvent: null, installed: false }))
 
 let started = false
 let reloading = false
 let registration: ServiceWorkerRegistration | undefined
-
-/**
- * Hides the update banner until the next page load.
- * @returns Nothing.
- */
-export const dismissUpdate = () => usePwaStore.setState({ updateDismissed: true })
 
 /**
  * Activates the waiting service worker; the page reloads once it takes over (see `registerPwa`).
@@ -41,7 +34,7 @@ export const dismissUpdate = () => usePwaStore.setState({ updateDismissed: true 
  * reload has started, so it cannot loop.
  */
 export const applyUpdate = () => {
-  if (reloading || useSaveStore.getState().pending > 0 || !registration?.waiting) return
+  if (reloading || pendingSaves() > 0 || !registration?.waiting) return
   reloading = true
   registration.waiting.postMessage({ type: "SKIP_WAITING" }) // the generated worker listens for this
 }
@@ -88,8 +81,7 @@ export const registerPwa = () => {
     worker?.addEventListener("statechange", () => {
       // Installed while another version runs: it waits for the user. Activated with nothing running
       // before: the first install, so every file is cached.
-      if (worker.state === "installed" && sw.controller)
-        usePwaStore.setState({ updateReady: true, updateDismissed: false })
+      if (worker.state === "installed" && sw.controller) usePwaStore.setState({ updateReady: true })
       if (worker.state === "activated" && !hadController)
         addStatus({ type: "success", message: t("pwa.offlineReady"), icon: "folder" })
     })

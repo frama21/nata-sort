@@ -5,7 +5,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 
 import { allowedOrigins, Bridge, DEFAULT_PORT } from "./bridge.ts"
-import { registerTools } from "./tools/index.ts"
+import { registerTools } from "./tools/register.ts"
 
 const port = Number(process.env.NATA_MCP_PORT ?? DEFAULT_PORT)
 if (!Number.isInteger(port) || port < 1024 || port > 65535) {

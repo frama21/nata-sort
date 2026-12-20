@@ -51,7 +51,7 @@ function Input({
   disabled,
   type,
   ...props
-}: InputProps) {
+}: Readonly<InputProps>) {
   const autoId = React.useId()
   const inputId = id ?? autoId
   const messageId = `${inputId}-msg`

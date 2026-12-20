@@ -12,7 +12,6 @@
   "pwa.updateTitle": "A new version of NATA is ready",
   "pwa.updateBody": "Reloading closes the folder being sorted; progress is already saved.",
   "pwa.reload": "Reload",
-  "pwa.later": "Later",
   "catalog.rating": "Rating {count} of 5",
   "catalog.stars": "{count} stars",
   "catalog.starsOne": "1 star",
@@ -24,5 +23,19 @@
   "catalog.color.purple": "Purple",
   "catalog.pick": "Picked",
   "catalog.reject": "Rejected",
-  "catalog.noColor": "No color"
+  "catalog.noColor": "No color",
+  "catalog.color.custom": "Custom",
+  "catalog.customColor": "Custom label color",
+  "colorPicker.area": "Saturation and brightness",
+  "colorPicker.areaRole": "2D slider",
+  "colorPicker.areaValue": "Saturation {s}%, brightness {v}%",
+  "colorPicker.hue": "Hue",
+  "colorPicker.hex": "Hex",
+  "colorPicker.invalid": "Invalid hex",
+  "colorPicker.eyedropper": "Pick color from screen",
+  "colorPicker.chip": "Starting color {start}, current color {hex}",
+  "colorPicker.reset": "Reset to starting color {start}",
+  "colorPicker.custom": "Custom color",
+  "colorPicker.back": "Back to palette",
+  "colorPicker.customValue": "Custom color {hex}"
 }

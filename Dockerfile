@@ -5,7 +5,7 @@
 #
 # Two stages, no Node anywhere:
 #   1. build   — oven/bun:1.4.5-alpine compiles the SPA (thrown away).
-#                `--bun` runs every script and tool (`node …`, tsc, vite) on bun.
+#                `--bun` runs every script and tool (`node …`, vite) on bun.
 #   2. runtime — unprivileged nginx serving the static build. The whole nginx
 #                config (security headers, caching, SPA fallback) lives below.
 # ============================================================
@@ -22,14 +22,14 @@ COPY package.json bun.lock ./
 RUN --mount=type=cache,id=bun-cache,target=/root/.bun/install/cache \
     bun install --frozen-lockfile
 
-# Build the production bundle (tsc -b && vite build → /app/dist).
+# Build the production bundle (bun check, vite build and the MCP bundle → /app/dist).
 COPY . .
 RUN bun run --bun build
 
 # ------------------------------------------------------------
 # Stage 2 — nginx (non-root, listens on 8080) + built assets only
 # ------------------------------------------------------------
-FROM nginxinc/nginx-unprivileged:stable-alpine AS runtime
+FROM nginxinc/nginx-unprivileged:alpine AS runtime
 
 # Replaces the stock server block. See docs/SECURITY.md for the header rationale.
 #
@@ -38,7 +38,7 @@ FROM nginxinc/nginx-unprivileged:stable-alpine AS runtime
 #    it (nginx drops inherited add_header as soon as a location sets its own).
 #    Per-path Cache-Control therefore comes from the `$cache_control` map.
 #  - CSP: same-origin everything, WASM compilation, blob:/data: for local
-#    previews, inline styles (Tailwind/Radix). No remote script/connect/frame.
+#    previews, inline styles (Tailwind, Base UI). No remote script/connect/frame.
 #  - COOP + COEP + CORP enable cross-origin isolation for the WASM workers.
 COPY <<'EOF' /etc/nginx/conf.d/default.conf
 map $uri $cache_control {

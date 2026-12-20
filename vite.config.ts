@@ -1,4 +1,3 @@
-/// <reference types="vitest/config" />
 import { readFile } from "node:fs/promises"
 import { defineConfig, transformWithOxc, type Plugin } from "vite"
 import { mcpDevRoute } from "./design-system/lib/mcp-dev-route.ts"
@@ -8,18 +7,24 @@ import { VitePWA } from "vite-plugin-pwa"
 import path from "path"
 
 /**
- * "/" is the only page and its chunk is lazy, so the browser would otherwise only discover it after
- * the entry script has downloaded and run. Preloading it (and the chunks it imports) in index.html
- * lets it download in parallel with the entry. Same-origin, so the CSP is unaffected.
+ * The pages' chunks are lazy, so the browser would otherwise only discover them after the entry script has
+ * downloaded and run. Preloading the start screen's page and the workspace's page (and the chunks they import)
+ * in index.html lets them download in parallel with the entry, so opening a project waits for nothing.
+ * Same-origin, so the CSP is unaffected.
  */
-const preloadSorterPage = (): Plugin => ({
-  name: "preload-sorter-page",
+const preloadPages = (): Plugin => ({
+  name: "preload-pages",
   transformIndexHtml: {
     order: "post",
     handler(html, ctx) {
-      const chunk = Object.values(ctx.bundle ?? {}).find(c => c.type === "chunk" && c.name === "SorterPage")
-      if (!chunk || chunk.type !== "chunk") return
-      return [chunk.fileName, ...chunk.imports]
+      const files = new Set<string>()
+      for (const chunk of Object.values(ctx.bundle ?? {})) {
+        if (chunk.type === "chunk" && (chunk.name === "WelcomePage" || chunk.name === "ProjectPage")) {
+          files.add(chunk.fileName)
+          for (const file of chunk.imports) files.add(file)
+        }
+      }
+      return [...files]
         .filter(file => !html.includes(`/${file}"`)) // Vite already preloads the entry's own imports
         .map(file => ({
           tag: "link",
@@ -77,7 +82,7 @@ export default defineConfig(() => ({
     mcpDevRoute(import.meta.dirname, "scripts/build-mcp.ts"),
     react(),
     tailwindcss(),
-    preloadSorterPage(),
+    preloadPages(),
     classicScript("/theme-init.js", "src/app/theme-init.ts"),
     licenseFiles(),
     VitePWA({
@@ -108,20 +113,35 @@ export default defineConfig(() => ({
           { src: "/pwa-512x512.png", sizes: "512x512", type: "image/png", purpose: "any" },
           { src: "/pwa-maskable-512x512.png", sizes: "512x512", type: "image/png", purpose: "maskable" }
         ],
+        // Install-dialog screenshots (demo photos with EXIF; see docs/UI-Design.md). Same size per form factor.
         screenshots: [
           {
-            src: "/screenshots/wide.png",
+            src: "/screenshots/sort-wide.webp",
             sizes: "1280x800",
-            type: "image/png",
+            type: "image/webp",
             form_factor: "wide",
-            label: "NATA sorting a folder"
+            label: "Sorting a folder into Portfolio, To edit, Print and Archive with one key"
           },
           {
-            src: "/screenshots/narrow.png",
-            sizes: "540x960",
-            type: "image/png",
+            src: "/screenshots/grid-wide.webp",
+            sizes: "1280x800",
+            type: "image/webp",
+            form_factor: "wide",
+            label: "Grid view with sort folders, ratings and photo info"
+          },
+          {
+            src: "/screenshots/sort-narrow.webp",
+            sizes: "780x1688",
+            type: "image/webp",
             form_factor: "narrow",
-            label: "NATA on a phone"
+            label: "One-tap sort bar on a phone"
+          },
+          {
+            src: "/screenshots/grid-narrow.webp",
+            sizes: "780x1688",
+            type: "image/webp",
+            form_factor: "narrow",
+            label: "Photo grid on a phone"
           }
         ]
       },
@@ -173,26 +193,5 @@ export default defineConfig(() => ({
       "Cross-Origin-Opener-Policy": "same-origin",
       "Cross-Origin-Embedder-Policy": "require-corp"
     }
-  },
-  // Unit and integration tests live in each feature's tests/ folder. Playwright
-  // specs (tests/e2e-test/*.spec.ts) are not matched, so Vitest never runs them.
-  test: {
-    projects: [
-      ...["unit", "integration"].map(name => ({
-        extends: true,
-        test: {
-          name,
-          include: [`src/**/tests/${name}-test/**/*.test.{ts,tsx}`],
-          environment: "jsdom",
-          setupFiles: ["src/test/setup.ts"],
-          restoreMocks: true
-        }
-      })),
-      // The MCP server (mcp/) runs in Node, not in a browser: no jsdom, no React setup.
-      {
-        extends: true,
-        test: { name: "mcp", include: ["mcp/tests/**/*.test.ts"], environment: "node", restoreMocks: true }
-      }
-    ]
   }
 }))

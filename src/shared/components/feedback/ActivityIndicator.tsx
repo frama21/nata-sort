@@ -25,11 +25,13 @@ export const ActivityIndicator = ({ activity, flush }: { activity: Activity; flu
     <>
       {/* The group carries the full text as its name (the text itself is dropped under 480 px); the live
           region below announces changes. */}
-      <div
-        role="group"
+      <fieldset
         aria-label={text}
         title={text}
-        className={cn("flex min-w-0 items-center py-1 text-xs text-muted-foreground", !flush && "px-2")}
+        className={cn(
+          "m-0 flex min-w-0 items-center border-0 py-1 text-xs text-muted-foreground",
+          !flush && "px-2"
+        )}
       >
         <span className="flex min-w-0 items-center gap-2">
           {busy ? (
@@ -48,7 +50,7 @@ export const ActivityIndicator = ({ activity, flush }: { activity: Activity; flu
             {text}
           </span>
         </span>
-      </div>
+      </fieldset>
       <div role="status" aria-live="polite" className="sr-only">
         {text}
       </div>

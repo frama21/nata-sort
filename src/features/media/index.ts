@@ -1,16 +1,4 @@
-// Public API of the media feature: format detection, metadata extraction, and
-// RAW preview decoding. Everything else in this folder is private.
-export { getFileFormatInfo, isSupportedImage } from "./config/file-formats"
-export type { FileFormatConfig } from "./config/file-formats"
-export {
-  extractMetadata,
-  formatBitrate,
-  formatDate,
-  formatDay,
-  formatDuration,
-  formatFileSize,
-  formatTimestamp,
-  parseCaptureDate
-} from "./services/metadata.service"
-export { decodeRawImage, decodeRawThumbnail } from "./services/raw-decoder.service"
-export type { PhotoMetadata } from "./types/media.types"
+// Public API of the media feature: the display formatters for file size, dates, duration and bitrate, and the
+// metadata type the UI shows. Format detection and metadata extraction live in the engine (`@/core/media`).
+export type { PhotoMetadata } from "@/core/media"
+export { formatBitrate, formatDate, formatDay, formatDuration, formatFileSize, formatTimestamp } from "./helpers"

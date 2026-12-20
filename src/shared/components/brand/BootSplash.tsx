@@ -15,7 +15,7 @@ import { NataMark } from "./NataMark"
  */
 export const BootSplash = () => {
   const { t } = useTranslation()
-  const ref = useRef<HTMLDivElement>(null)
+  const ref = useRef<HTMLOutputElement>(null)
 
   useEffect(() => {
     const node = ref.current
@@ -23,8 +23,7 @@ export const BootSplash = () => {
       if (!node || document.documentElement.dataset.reduceMotion === "true") return
       const ghost = node.cloneNode(true) as HTMLElement
       ghost.classList.add("boot-ghost")
-      ghost.removeAttribute("role") // the live status above is already gone; the ghost is only a picture
-      ghost.setAttribute("aria-hidden", "true")
+      ghost.setAttribute("aria-hidden", "true") // the live status above is already gone; the ghost is only a picture
       document.body.appendChild(ghost)
       ghost.addEventListener("animationend", () => ghost.remove())
       setTimeout(() => ghost.remove(), 400) // in case the animation never runs (hidden tab)
@@ -32,12 +31,12 @@ export const BootSplash = () => {
   }, [])
 
   return (
-    <div ref={ref} className="boot" role="status">
+    <output ref={ref} className="boot">
       <NataMark className="boot-mark" />
       <span className="boot-meter" aria-hidden>
         <span className="boot-seg" />
       </span>
       <span className="boot-sr">{t("route.loading")}</span>
-    </div>
+    </output>
   )
 }

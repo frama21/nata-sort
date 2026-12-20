@@ -4,7 +4,8 @@ Layar pertama tiap app: logo, satu kalimat tujuan, bingkai logo tempat "Buka fol
 
 ## Posisi di layar (sama di tiga app)
 - Launcher berada **di tengah layar, vertikal dan horizontal**, di dalam area di bawah bilah atas. Bukan di atas, bukan dekat footer: tinggi layar dibagi rata di atas dan di bawah blok Launcher.
-- Footer (kalimat privasi, Tentang, versi) satu baris rata tengah, **menempel di dasar layar**, terpisah dari blok Launcher (bukan tepat di bawah bingkai). Di layar pendek footer ikut turun, tidak menimpa Launcher.
+- Footer (kalimat privasi, Tentang, versi) rata tengah dengan pemisah titik `·`, **menempel di dasar layar**, terpisah dari blok Launcher (bukan tepat di bawah bingkai). Di layar lebar satu baris; di bawah 560px kalimat privasi sebaris sendiri dan `Tentang · versi` di baris bawahnya. Di layar pendek footer ikut turun, tidak menimpa Launcher.
+- Indikator kerja di atas footer ("Membuka proyek…", progres impor) juga rata tengah.
 - Blok Launcher selebar maksimal 1000px dengan margin samping minimal 16px. Bingkai kanan selalu selebar setengah blok dikurangi jarak (sama di tiga app), bukan lebar tetap yang berbeda per app.
 - Prop `fullscreen` (tinggi `100dvh`, bisa diubah lewat `--screen-h`) dan `footer` menyediakan posisi ini; app tidak menyusun tengahnya sendiri.
 - Warna sama: latar halaman `bg` (#1c1c1c gelap, sama di tiga app, bukan kanvas yang lebih gelap), bingkai `surface-1`, ubin `surface-3` netral (bukan berwarna aksen), tombol utama `flat` `accent`. Satu-satunya warna aksen di layar: tombol utama dan potongan logo.

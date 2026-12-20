@@ -11,7 +11,8 @@
       content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content"
     />
     <meta name="theme-color" content="#232323" />
-    <script src="/theme-init.js"></script>
+    <!-- Classic on purpose (see src/app/theme-init.ts); `vite-ignore` tells Vite it is served by the classicScript plugin, not bundled. -->
+    <script vite-ignore src="/theme-init.js"></script>
     <!--
       Boot splash. Paints before the app bundle and its stylesheet load, so it is inline (the CSP
       allows inline styles, not inline scripts). BootSplash.tsx renders the same markup once React

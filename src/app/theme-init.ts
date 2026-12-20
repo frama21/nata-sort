@@ -5,13 +5,13 @@
 try {
   const root = document.documentElement
   const light = localStorage.getItem("nata-sort-theme") === "light"
-  root.setAttribute("data-theme", light ? "light" : "dark")
+  root.dataset.theme = light ? "light" : "dark"
   const accent = localStorage.getItem("nata-sort-accent")
-  root.setAttribute("data-accent", accent === "rona" || accent === "kala" ? accent : "nata")
-  if (localStorage.getItem("nata-sort-reduce-motion") === "true") root.setAttribute("data-reduce-motion", "true")
+  root.dataset.accent = accent === "rona" || accent === "kala" ? accent : "nata"
+  if (localStorage.getItem("nata-sort-reduce-motion") === "true") root.dataset.reduceMotion = "true"
   // Same colours as --surface-1 in each theme (src/app/styles/tokens.css).
   const meta = document.querySelector('meta[name="theme-color"]')
   if (meta) meta.setAttribute("content", light ? "#fafafa" : "#232323")
 } catch {
-  document.documentElement.setAttribute("data-theme", "dark")
+  document.documentElement.dataset.theme = "dark"
 }

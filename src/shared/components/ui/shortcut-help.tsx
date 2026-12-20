@@ -29,7 +29,7 @@ export interface ShortcutGroup {
 const Combo = ({ keys }: { keys: string[] }) => (
   <span className="inline-flex items-center gap-1">
     {keys.map((k, i) => (
-      <Fragment key={i}>
+      <Fragment key={k}>
         {i > 0 && (
           <span aria-hidden className="text-xs text-subtle">
             +
@@ -120,12 +120,11 @@ export const ShortcutHelp = ({
     )
   }
   return (
-    <div
+    <fieldset
       data-slot="shortcut-help"
-      role="group"
       aria-label={t("shortcutHelp.aria")}
       className={cn(
-        "flex flex-wrap items-center gap-x-6 gap-y-1 py-1 text-[13px] text-muted-foreground",
+        "m-0 flex min-w-0 flex-wrap items-center gap-x-6 gap-y-1 border-0 px-0 py-1 text-[13px] text-muted-foreground",
         className
       )}
     >
@@ -136,6 +135,6 @@ export const ShortcutHelp = ({
         </span>
       ))}
       {trailing}
-    </div>
+    </fieldset>
   )
 }

@@ -6,6 +6,13 @@
 #
 # For public HTTPS, terminate TLS at your platform's edge (Cloudflare, a load
 # balancer, Caddy/Traefik you already run) and forward to this container.
+#
+#   Development (profile `development`, never started by a plain `up`)
+#     bun run sonar:setup    SonarQube + its MCP server, admin password and token (once; sonarqube/README.md)
+#     bun run sonar          tests with coverage, then the scan
+#     docker compose --profile development up -d sonarqube      SonarQube on http://localhost:9000
+
+name: nata-sort
 
 services:
   web:
@@ -48,3 +55,68 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
+
+  # Code smells, duplication and coverage (lcov from `bun run test:coverage`).
+  sonarqube:
+    container_name: nata-sonarqube
+    profiles: [development]
+    image: sonarqube:26.9.0.129388-community
+    ports:
+      - "127.0.0.1:${SONARQUBE_PORT:-9000}:9000"
+    environment:
+      SONAR_ES_BOOTSTRAP_CHECKS_DISABLE: "true"
+    volumes:
+      - sonarqube_data:/opt/sonarqube/data
+      - sonarqube_extensions:/opt/sonarqube/extensions
+      - sonarqube_logs:/opt/sonarqube/logs
+    healthcheck:
+      # The image has no wget/curl: ask the status API over bash's /dev/tcp.
+      test:
+        - CMD-SHELL
+        - >-
+          bash -c 'exec 3<>/dev/tcp/127.0.0.1/9000 && printf "GET /api/system/status HTTP/1.0\r\n\r\n" >&3 && grep -q UP <&3'
+      interval: 15s
+      timeout: 5s
+      retries: 40
+
+  sonar-scanner:
+    container_name: nata-sonar-scanner
+    profiles: [development]
+    image: sonarsource/sonar-scanner-cli:12.2
+    depends_on:
+      sonarqube:
+        condition: service_healthy
+    environment:
+      SONAR_HOST_URL: http://sonarqube:9000
+      SONAR_TOKEN: ${SONAR_TOKEN:-}
+    # Runs as you (scan.sh sets SONAR_USER), so .scannerwork is not left root-owned in the repo.
+    user: "${SONAR_USER:-1000:1000}"
+    command: ["-Dproject.settings=sonarqube/sonar-project.properties"]
+    working_dir: /usr/src
+    volumes:
+      - .:/usr/src
+
+  # SonarQube MCP server (dev only): Streamable HTTP at http://127.0.0.1:${SONARQUBE_MCP_PORT:-8081}/mcp. SONAR_TOKEN
+  # comes from the root .env, written by `bun run sonar:setup`. It adds about 1 GiB while a client is connected.
+  sonarqube-mcp:
+    container_name: nata-sonarqube-mcp
+    profiles: [development]
+    image: sonarsource/sonarqube-mcp:latest
+    restart: unless-stopped
+    depends_on:
+      sonarqube:
+        condition: service_healthy
+    environment:
+      SONARQUBE_URL: http://sonarqube:9000
+      SONARQUBE_TOKEN: ${SONAR_TOKEN:-}
+      SONARQUBE_TRANSPORT: http
+      SONARQUBE_HTTP_HOST: 0.0.0.0
+      SONARQUBE_HTTP_PORT: "8080"
+      SONARQUBE_MCP_IN_CONTAINER: "true"
+    ports:
+      - "127.0.0.1:${SONARQUBE_MCP_PORT:-8081}:8080"
+
+volumes:
+  sonarqube_data:
+  sonarqube_extensions:
+  sonarqube_logs:

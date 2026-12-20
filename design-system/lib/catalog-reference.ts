@@ -1,7 +1,8 @@
-// Implementasi acuan katalog `.creative-suite.json` v1 (E2-1, E2-2): validasi dan penggabungan tiga arah.
+// Implementasi acuan katalog `.creative-suite.json` v2 (E2-1, E2-2): validasi dan penggabungan tiga arah.
 // TypeScript murni tanpa dependensi. App boleh menyalin atau menulis ulang (zod di KALA, kode biasa di RONA/NATA);
 // kontraknya adalah fixture di `catalog-fixtures/` (cases.json): setiap app wajib memberi hasil yang sama.
 import { LABEL_COLORS } from "./apps.ts"
+import { isHexColor } from "./color.ts"
 import { CATALOG_SCHEMA_VERSION, type Catalog, type CatalogFile } from "./catalog-schema.ts"
 
 /** `valid` boleh dibaca dan ditulis; `readonly` versi skema lebih baru: baca saja, jangan tulis; `corrupt` jangan timpa, pulihkan dari .bak atau karantina. */
@@ -17,7 +18,7 @@ function fileOk(f: unknown): boolean {
   return isStr(f.path) && isInt(f.size) && typeof f.mtime === "number" && f.mtime >= 0
     && isStr(f.fp) && (f.fp as string).length > 0
     && isInt(f.rating) && (f.rating as number) <= 5
-    && (f.colorLabel === null || LABEL_COLORS.includes(f.colorLabel as never))
+    && (f.colorLabel === null || LABEL_COLORS.includes(f.colorLabel as never) || isHexColor(f.colorLabel))
     && (f.flag === null || f.flag === "pick" || f.flag === "reject")
     && Array.isArray(f.keywords) && f.keywords.every(isStr)
     && (f.missing === undefined || typeof f.missing === "boolean")
@@ -49,7 +50,7 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 /**
  * Gabung tiga arah sebelum menulis: perubahan saya (mine terhadap base, yang saya baca) menang per field;
  * field yang tidak saya ubah diambil dari disk. File yang saya hapus tetap terhapus bila disk tidak mengubahnya.
- * Koleksi digabung per `id` dengan aturan yang sama. Hasil: revision = disk.revision + 1, `ext` dari disk ditimpa kunci milik saya.
+ * Koleksi digabung per `id` dengan aturan yang sama. Hasil: revision = disk.revision + 1, schemaVersion = versi ini (katalog v1 yang ditulis ulang menjadi v2), `ext` dari disk ditimpa kunci milik saya.
  * ponytail: merge per field, bukan per butir keywords; dua app yang menambah keyword berbeda pada file sama, yang terakhir menang.
  */
 export function mergeCatalog(base: Catalog, mine: Catalog, disk: Catalog): Catalog {
@@ -66,7 +67,7 @@ export function mergeCatalog(base: Catalog, mine: Catalog, disk: Catalog): Catal
   const baseCols = new Map(base.collections.map((k) => [k.id, k]))
   for (const k of mine.collections) if (!same(k, baseCols.get(k.id))) cols.set(k.id, k)
   for (const k of base.collections) if (!mine.collections.some((x) => x.id === k.id) && same(k, cols.get(k.id))) cols.delete(k.id)
-  return { ...disk, revision: disk.revision + 1, updatedAt: mine.updatedAt, writer: mine.writer, files, collections: [...cols.values()], ext: { ...disk.ext, ...mine.ext } }
+  return { ...disk, schemaVersion: CATALOG_SCHEMA_VERSION, revision: disk.revision + 1, updatedAt: mine.updatedAt, writer: mine.writer, files, collections: [...cols.values()], ext: { ...disk.ext, ...mine.ext } }
 }
 
 /** Panjang satu sampel fingerprint: 64 KB. */

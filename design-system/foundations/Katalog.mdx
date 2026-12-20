@@ -4,13 +4,25 @@ import { Meta } from "@storybook/addon-docs/blocks"
 
 # Katalog bersama
 
-Rating, label warna, penanda, kata kunci, dan koleksi disimpan satu kali di `.creative-suite.json` di root folder project. Ketiga app membaca file yang sama, jadi foto yang diberi bintang di NATA langsung berbintang di RONA dan KALA. Tipe lengkapnya ada di `lib/catalog-schema.ts` (v1).
+Rating, label warna, penanda, kata kunci, dan koleksi disimpan satu kali di `.creative-suite.json` di root folder project. Ketiga app membaca file yang sama, jadi foto yang diberi bintang di NATA langsung berbintang di RONA dan KALA. Tipe lengkapnya ada di `lib/catalog-schema.ts` (v2).
 
 ## Isi file
 
-- **Data bersama saja:** rating 0 sampai 5, `colorLabel` (merah, kuning, hijau, biru, ungu), `flag` (`pick`, `reject`, atau kosong), `keywords`, `collections`, dan identitas file. Data khusus app (edit RONA, timeline KALA, operasi NATA) tetap di DB app masing-masing.
+- **Data bersama saja:** rating 0 sampai 5, `colorLabel` (`null`, salah satu dari lima preset merah, kuning, hijau, biru, ungu, atau warna custom hex; lihat "Versi 2: label hex"), `flag` (`pick`, `reject`, atau kosong), `keywords`, `collections`, dan identitas file. Data khusus app (edit RONA, timeline KALA, operasi NATA) tetap di DB app masing-masing.
 - **Identitas file** adalah `fileId` dengan `fp` (fingerprint: ukuran + hash tiga sampel 64 KB: awal, tengah, akhir). `path` hanya petunjuk. Dengan ini file yang dipindah atau diganti nama ketemu lagi.
 - **`revision`** naik 1 tiap tulis. Kunci tak dikenal (`ext`) dipertahankan.
+
+## Versi 2: label hex
+
+`schemaVersion` katalog sekarang **2**. Satu-satunya perubahan: `colorLabel` boleh berupa warna custom selain lima preset.
+
+- **Nilai yang sah:** `null`, `"red"`, `"yellow"`, `"green"`, `"blue"`, `"purple"`, atau hex kanonik `#rrggbb`: tanda `#` dan tepat enam digit, huruf kecil (`^#[0-9a-f]{6}$`). Ini bentuk yang dihasilkan `parseHex` di `lib/color.ts`; app menormalkan masukan user (3 digit, huruf besar, tanpa `#`) ke bentuk ini sebelum menulis.
+- **Semua bentuk lain `corrupt`:** huruf besar (`#14B8A6`), tiga digit (`#1b8`), delapan digit dengan alfa (`#14b8a6ff`), nama warna, dan nama preset tak dikenal (`orange`). Pembaca tidak memperbaikinya diam-diam; aturan `corrupt` biasa berlaku (jangan timpa, buka read-only).
+- **Gabung:** label hex digabung seperti nilai field lain: per field, tiga arah, string dibandingkan lewat kesamaan JSON. Label hex dari satu app dan rating dari app lain pada file yang sama sama-sama bertahan (fixture `merge-hex-label.json`).
+- **Katalog v1 tetap terbaca:** `valid`, dan ditulis ulang sebagai v2 saat app menulis. Hanya penulisnya yang berubah: app yang belum memakai kontrak ini tidak boleh menulis v2.
+- **Alasan versi dinaikkan, bukan aditif:** app lama memvalidasi `colorLabel` dengan daftar preset yang tetap, jadi satu label hex membuat seluruh file `corrupt` di mata mereka, dan bahayanya adalah dikarantina atau ditimpa dari `.bak`. Dengan `schemaVersion` 2, app lama (kode v1, `schemaVersion > 1`) melihat file ini sebagai `readonly`: tanda tetap tampil, tidak ada yang ditulis, tidak ada yang rusak. Itulah jaring pengamannya. Karena itu fixture `readonly-future-version.json` sekarang memakai `schemaVersion` 3.
+- **Penulis tetap tiga app:** NATA, RONA, KALA.
+- **DB app (versi masing-masing tidak berubah):** `folders[].color` di DB NATA dan `images[].colorLabel` di DB RONA juga boleh hex kanonik (lihat Fondasi/ProjectDb).
 
 ## Aturan tulis
 
@@ -59,7 +71,7 @@ Tiap folder sortir NATA dicatat sebagai satu koleksi, supaya app lain bisa menam
 
 ## Asal file (E3-5)
 
-- Entri file boleh punya `source: { path, fp, app }`: file ini dibuat dari file lain oleh app `app` (id penulis, mis. `rona-photo`). `path` dan `fp` adalah milik file sumber saat file ini dibuat. Field ini aditif di schema 1; app lama mempertahankannya lewat aturan kunci tak dikenal.
+- Entri file boleh punya `source: { path, fp, app }`: file ini dibuat dari file lain oleh app `app` (id penulis, mis. `rona-photo`). `path` dan `fp` adalah milik file sumber saat file ini dibuat. Field ini aditif (sejak schema 1); app lama mempertahankannya lewat aturan kunci tak dikenal.
 - **RONA menulisnya** saat mengekspor ke dalam folder project (tujuan "Next to the original" atau folder lain di dalam project): satu entri baru untuk file hasil ekspor (path relatif root, `fp` file hasil) dengan `source` = foto asal. Rating, label, penanda, dan kata kunci disalin dari foto asal sekali, lalu keduanya berdiri sendiri. Ekspor ke Downloads atau ke luar folder project tidak menulis katalog.
 - Ekspor ulang ke path yang sama memperbarui entri itu (`fp`, `size`, `mtime`, `source`) tanpa menimpa tanda yang sudah diubah user di file hasil.
 - `source` tidak pernah dihapus atau diubah app lain; NATA mempertahankannya saat memindah atau menyalin file. Bila file sumber hilang atau dipindah, tautan tetap disimpan dan ditampilkan sebagai teks biasa.
@@ -68,7 +80,7 @@ Tiap folder sortir NATA dicatat sebagai satu koleksi, supaya app lain bisa menam
 ## Pintasan katalog (NATA dan RONA)
 
 - **Rating:** Shift + 1 sampai 5 (tekan lagi untuk melepas), Shift + 0 mengosongkan.
-- **Label warna:** Shift + 6 merah, Shift + 7 kuning, Shift + 8 hijau, Shift + 9 biru (tekan lagi untuk melepas). Ungu lewat pilihan Label di kelompok Katalog (MetadataPanel; di NATA panel Katalog di panel kiri).
+- **Label warna:** Shift + 6 merah, Shift + 7 kuning, Shift + 8 hijau, Shift + 9 biru (tekan lagi untuk melepas). Ungu dan warna custom lewat pilihan Label di kelompok Katalog (MetadataPanel; di NATA panel Katalog di panel kiri).
 - **Penanda:** P dipilih, X ditolak (tekan lagi untuk melepas).
 - Dicocokkan lewat `KeyboardEvent.code`, aktif saat item media dipilih, tidak saat mengetik di kolom isian.
 - **Tambahan RONA** (pintasan lama, tetap ada karena fitur tidak dihapus): angka 1 sampai 5 tanpa Shift memberi rating, 6 sampai 9 tanpa Shift memberi label, 0 memberi label ungu (hanya di Library; di Develop 0 adalah zoom fit), U melepas penanda. Shift + angka di atas tetap berlaku di RONA. NATA tidak memakainya karena angka tanpa Shift milik folder.
@@ -85,7 +97,7 @@ Pintasan folder lama yang bentrok dengan pintasan katalog (P, X): saat project d
 - **Skema:** `lib/catalog-schema.ts` (tipe), `lib/catalog.schema.json` (JSON Schema 2020-12 untuk alat lain), contoh lengkap `lib/catalog-fixtures/valid-full.json`.
 - **Implementasi acuan:** `lib/catalog-reference.ts`, TypeScript murni tanpa dependensi: `catalogStatus(text)` dan `mergeCatalog(base, mine, disk)`. App boleh menyalinnya atau menulis sendiri (zod di KALA); yang mengikat adalah fixture.
 - **Fixture:** `lib/catalog-fixtures/cases.json` memetakan tiap file ke hasil yang wajib sama di tiga app:
-  - `valid`: boleh dibaca dan ditulis.
+  - `valid`: boleh dibaca dan ditulis (`schemaVersion` 1 dan 2).
   - `readonly`: `schemaVersion` lebih baru dari yang dikenal app; baca saja, jangan pernah tulis.
   - `corrupt`: JSON rusak atau bentuk salah; jangan timpa, buka read-only, pulihkan dari `.bak` atau karantina `.creative-suite.corrupt-<waktu>.json`.
   - `merge`: gabung tiga arah; `mergeCatalog(base, mine, disk)` harus sama persis dengan `expected`.
