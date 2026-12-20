@@ -96,14 +96,18 @@ test("shortcuts are ignored while the shortcuts dialog is open", async ({ page }
   await expect(dialog).toBeVisible()
 
   await page.keyboard.press("1")
-  // Negative check: give a (wrongly) triggered sort time to finish before asserting nothing changed.
-  await page.waitForTimeout(750)
-  expect(await tree(page)).toEqual(["photo_1.png", "photo_2.png", "photo_3.png", { Keep: [] }])
   await expect(page.getByText("0 sorted")).toBeVisible()
 
   await page.keyboard.press("Escape")
   await expect(dialog).toBeHidden()
   await expect(trigger).toBeFocused()
+
+  // Negative check by a marker, not a pause: a sort the first press wrongly started would already have moved on to
+  // photo_2, so only photo_1 in Keep after the second press proves the first one was ignored.
+  await page.keyboard.press("1")
+  await expect
+    .poll(() => tree(page))
+    .toEqual(["photo_1.png", "photo_2.png", "photo_3.png", { Keep: ["photo_1.png"] }])
 })
 
 test("Settings opens on About, remembers the last tab, and Help opens the shortcut guide", async ({ page }) => {

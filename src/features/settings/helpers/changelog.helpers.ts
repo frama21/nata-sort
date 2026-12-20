@@ -1,5 +1,44 @@
 import { RELEASE_HEADING } from "../constants"
-import type { ChangelogRow, Release, ReleaseSection } from "../types"
+import type { ChangelogRow, ParseState, Release } from "../types"
+
+// The section of a release with this title (merged when it repeats).
+const sectionOf = (release: Release, title: string) => {
+  let section = release.sections.find(s => s.title === title)
+  if (!section) {
+    section = { title, items: [] }
+    release.sections.push(section)
+  }
+  return section
+}
+
+// Reads one line into the state; lines before the first release heading are ignored.
+const readLine = (raw: string, state: ParseState, releases: Release[]) => {
+  const heading = RELEASE_HEADING.exec(raw)
+  if (heading) {
+    state.release = { version: heading[1], date: heading[2]?.trim(), sections: [] }
+    releases.push(state.release)
+    state.section = undefined
+    state.inItem = false
+    return
+  }
+  const { release, section } = state
+  if (!release) return
+  if (raw.startsWith("### ")) {
+    state.section = sectionOf(release, raw.slice(4).trim())
+    state.inItem = false
+  } else if (raw.startsWith(">")) {
+    const text = raw.replace(/^>\s?/, "").trim()
+    release.note = release.note ? `${release.note} ${text}` : text
+  } else if (raw.startsWith("- ") && section) {
+    section.items.push(raw.slice(2).trim())
+    state.inItem = true
+  } else if (/^\s+\S/.test(raw) && state.inItem && section) {
+    const last = section.items.length - 1
+    section.items[last] += ` ${raw.trim()}`
+  } else if (raw.trim() !== "") {
+    state.inItem = false
+  }
+}
 
 /**
  * Parses the Keep-a-Changelog subset used by CHANGELOG.md: `## [version] - date`
@@ -10,42 +49,8 @@ import type { ChangelogRow, Release, ReleaseSection } from "../types"
  */
 export function parseChangelog(markdown: string): Release[] {
   const releases: Release[] = []
-  let release: Release | undefined
-  let section: ReleaseSection | undefined
-  let inItem = false
-
-  for (const raw of markdown.split("\n")) {
-    const heading = RELEASE_HEADING.exec(raw)
-    if (heading) {
-      release = { version: heading[1], date: heading[2]?.trim(), sections: [] }
-      releases.push(release)
-      section = undefined
-      inItem = false
-    } else if (!release) {
-      continue
-    } else if (raw.startsWith("### ")) {
-      const title = raw.slice(4).trim()
-      section = release.sections.find(s => s.title === title)
-      if (!section) {
-        section = { title, items: [] }
-        release.sections.push(section)
-      }
-      inItem = false
-    } else if (raw.startsWith(">")) {
-      const text = raw.replace(/^>\s?/, "").trim()
-      release.note = release.note ? `${release.note} ${text}` : text
-    } else if (raw.startsWith("- ") && section) {
-      section.items.push(raw.slice(2).trim())
-      inItem = true
-    } else if (/^\s+\S/.test(raw) && inItem && section) {
-      section.items[section.items.length - 1] += ` ${raw.trim()}`
-    } else if (raw.trim() === "") {
-      continue
-    } else {
-      inItem = false
-    }
-  }
-
+  const state: ParseState = { inItem: false }
+  for (const raw of markdown.split("\n")) readLine(raw, state, releases)
   return releases.filter(r => r.sections.some(s => s.items.length > 0))
 }
 
@@ -64,7 +69,7 @@ export function toChangelogRows(releases: Release[]): ChangelogRow[] {
       for (const text of section.items) rows.push({ kind: "item", text, last: false })
     }
     // The last item of a release carries the gap before the next one.
-    const tail = rows[rows.length - 1]
+    const tail = rows.at(-1)!
     if (tail.kind === "item") tail.last = true
     return rows
   })

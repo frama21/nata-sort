@@ -48,7 +48,7 @@ export const formatDate = (dateStr: string | undefined): string => {
 export const formatDay = (ms: number | undefined): string => {
   if (!ms) return "-"
   const d = new Date(ms)
-  return isNaN(d.getTime()) ? "-" : formatDayObject(d)
+  return Number.isNaN(d.getTime()) ? "-" : formatDayObject(d)
 }
 
 /**
@@ -59,7 +59,7 @@ export const formatDay = (ms: number | undefined): string => {
 export const formatTimestamp = (ms: number | undefined): string => {
   if (!ms) return "-"
   const d = new Date(ms)
-  return isNaN(d.getTime()) ? "-" : formatDateObject(d)
+  return Number.isNaN(d.getTime()) ? "-" : formatDateObject(d)
 }
 
 /**

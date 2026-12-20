@@ -41,13 +41,13 @@ export const SettingsPanel = ({ open, onOpenChange }: SettingsPanelProps) => {
     : SETTINGS_TABS.filter(id => id !== "mcp" && id !== "shortcuts")
   const requestedTab = useSettingsDialog(s => s.tab)
   const setRemembered = useSettingsDialog(s => s.setTab)
-  const [chosen, setTab] = useState<SettingsTab>(requestedTab) // the panel mounts already open on first use
+  const [chosen, setChosen] = useState<SettingsTab>(requestedTab) // the panel mounts already open on first use
   const tab = tabs.includes(chosen) ? chosen : "about"
   // Land on the requested tab (About unless the caller asked for another) when the dialog opens.
   const [wasOpen, setWasOpen] = useState(open)
   if (open !== wasOpen) {
     setWasOpen(open)
-    if (open) setTab(requestedTab)
+    if (open) setChosen(requestedTab)
   }
 
   return (
@@ -63,7 +63,7 @@ export const SettingsPanel = ({ open, onOpenChange }: SettingsPanelProps) => {
           value={tab}
           onValueChange={v => {
             const next = tabs.find(x => x === v) ?? "about"
-            setTab(next)
+            setChosen(next)
             setRemembered(next)
           }}
           className="min-w-0 gap-0 sm:flex-row"

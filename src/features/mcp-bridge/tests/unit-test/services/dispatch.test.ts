@@ -267,6 +267,10 @@ describe("hostile parameters and failing actions", () => {
     expect(message).toBe("where must be an object")
   })
 
+  it("refuses a where.folder that is not text", async () => {
+    await fails(run(makeHost(), "plan_sort", { where: { folder: { a: 1 } }, folder: "Good" }), "INVALID")
+  })
+
   it("refuses names that are not text or too long, and a folder name over 200 characters", async () => {
     const host = makeHost()
     await fails(run(host, "plan_sort", { photos: [5], folder: "Good" }), "INVALID")

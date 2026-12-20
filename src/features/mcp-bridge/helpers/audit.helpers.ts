@@ -25,7 +25,9 @@ export const compactParams = (value: unknown): unknown => {
  * @returns The summary, at most 120 characters.
  */
 export const summarize = (data: unknown): string => {
-  if (typeof data !== "object" || data === null) return String(data ?? "").slice(0, MAX_SUMMARY)
+  if (data === undefined || data === null) return ""
+  if (typeof data !== "object")
+    return (data as string | number | boolean | bigint).toString().slice(0, MAX_SUMMARY)
   const scalars = Object.entries(data).filter(([, v]) => typeof v !== "object" || v === null)
   return JSON.stringify(Object.fromEntries(scalars)).slice(0, MAX_SUMMARY)
 }

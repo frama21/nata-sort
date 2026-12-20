@@ -29,6 +29,15 @@ export const filterOf = (where: Params): CatalogFilter => ({
   folders: []
 })
 
+// The first five missing names, quoted, and how many more there are.
+const listMissing = (missing: string[]) => {
+  const shown = missing
+    .slice(0, 5)
+    .map(n => `"${n}"`)
+    .join(", ")
+  return missing.length > 5 ? `${shown} and ${missing.length - 5} more` : shown
+}
+
 // The photos a call means: the listed names (all must exist) or those that match `where`.
 export const select = (host: McpHost, p: Params): PhotoFile[] => {
   if ((p.photos === undefined) === (p.where === undefined)) throw bad("Give either photos or where, not both")
@@ -36,20 +45,16 @@ export const select = (host: McpHost, p: Params): PhotoFile[] => {
     const byName = new Map(host.photos.map(ph => [ph.key, ph]))
     const list = names(p.photos)
     const missing = list.filter(n => !byName.has(n))
-    if (missing.length > 0)
-      throw new McpFailure(
-        "NOT_FOUND",
-        `No photo named ${missing
-          .slice(0, 5)
-          .map(n => `"${n}"`)
-          .join(", ")}${missing.length > 5 ? ` and ${missing.length - 5} more` : ""}`
-      )
+    if (missing.length > 0) throw new McpFailure("NOT_FOUND", `No photo named ${listMissing(missing)}`)
     return [...new Set(list)].map(n => byName.get(n)!)
   }
   if (typeof p.where !== "object" || p.where === null || Array.isArray(p.where))
     throw bad("where must be an object")
   const w = p.where as Params
-  const f = { ...filterOf(w), folders: w.folder === undefined ? [] : [findFolder(host, String(w.folder)).id] }
+  const f = {
+    ...filterOf(w),
+    folders: w.folder === undefined ? [] : [findFolder(host, asString(w.folder, "folder", 200)).id]
+  }
   return host.photos.filter(ph => matchesFilter(f, marksOf(host, ph), host.sortedPhotos[ph.key]))
 }
 
@@ -58,14 +63,13 @@ export const requireProject = (host: McpHost) => {
 }
 
 // Why NATA cannot take an action that changes things right now, or null.
-export const busyReason = (host: McpHost): string | null =>
-  host.isLoading
-    ? "NATA is loading the project"
-    : host.sortingKeys.size > 0
-      ? "NATA is still sorting"
-      : host.collectionPlan || host.catalogAmbiguities.length > 0 || isModalOpen()
-        ? "A dialog is open in NATA: close it first"
-        : null
+export const busyReason = (host: McpHost): string | null => {
+  if (host.isLoading) return "NATA is loading the project"
+  if (host.sortingKeys.size > 0) return "NATA is still sorting"
+  if (host.collectionPlan || host.catalogAmbiguities.length > 0 || isModalOpen())
+    return "A dialog is open in NATA: close it first"
+  return null
+}
 
 export const requireIdle = (host: McpHost) => {
   requireProject(host)

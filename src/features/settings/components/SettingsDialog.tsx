@@ -1,15 +1,12 @@
 import { lazy, Suspense, useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { CircleHelp, PanelRight, Settings } from "lucide-react"
+import { Settings } from "lucide-react"
 
 import { Button } from "@/shared/components/ui/button"
-import { DropdownMenu } from "@/shared/components/ui/dropdown-menu"
 import { keyCombo } from "@/shared/lib/keys"
 import { isInsideModal } from "@/shared/lib/modal"
-import { useMediaQuery } from "@/shared/lib/useMediaQuery"
-import { useProjectStore } from "@/shared/stores/project.store"
-import { KEYBOARD_LAYOUT_QUERY, useSettingsDialog } from "@/shared/stores/settings-dialog.store"
-import { useViewMode } from "@/shared/stores/view-mode.store"
+import { useSettingsDialog } from "@/shared/stores/settings-dialog.store"
+import { HelpControl } from "./HelpControl"
 
 // The Settings dialog (Dialog, Tabs, the appearance controls, the shortcut list) is loaded the first time
 // it is opened, so none of that is in the first download. The button stays in the top bar.
@@ -30,13 +27,6 @@ export const SettingsDialog = () => {
   const open = useSettingsDialog(s => s.open)
   const show = useSettingsDialog(s => s.show)
   const setOpen = useSettingsDialog(s => s.setOpen)
-  // Below 1080 px (no fixed right panel) with a project open: details is the help menu's first item (design-system TopBar).
-  const projectOpen = useProjectStore(s => s.name !== null)
-  const narrow = useMediaQuery("(max-width: 1079px)")
-  // The phone layout has no Shortcuts tab (design-system SettingsDialog, 2026-12-14).
-  const keyboard = useMediaQuery(KEYBOARD_LAYOUT_QUERY)
-  const detailsOpen = useViewMode(s => s.detailsOpen)
-  const setDetailsOpen = useViewMode(s => s.setDetailsOpen)
   // Kept mounted after the first open, so the dialog can play its exit animation.
   const [loaded, setLoaded] = useState(false)
   // Shared with Settings > About, which opens it too.
@@ -63,48 +53,8 @@ export const SettingsDialog = () => {
 
   return (
     <>
-      {/* Two icon buttons, like the suite's top bar: help, then settings. Help is a menu only below 1080 px with a
-          project open and a keyboard (Show/Hide details, Keyboard shortcuts); otherwise it opens Settings on Shortcuts
-          directly. The phone layout has no Shortcuts: with a project, Help becomes the Show/Hide details button
-          itself; without one there is no button (design-system TopBar, 2026-12-14). */}
-      {projectOpen && narrow && !keyboard ? (
-        <Button
-          variant="text"
-          size="small"
-          icon
-          label={detailsOpen ? t("editor.closeInfo") : t("editor.openInfo")}
-          aria-pressed={detailsOpen}
-          onClick={() => setDetailsOpen(!detailsOpen)}
-        >
-          <CircleHelp />
-        </Button>
-      ) : projectOpen && narrow ? (
-        <DropdownMenu
-          label={t("settings.helpTrigger")}
-          icon={<CircleHelp aria-hidden />}
-          items={[
-            {
-              label: detailsOpen ? t("editor.closeInfo") : t("editor.openInfo"),
-              icon: <PanelRight aria-hidden />,
-              onSelect: () => setDetailsOpen(!detailsOpen)
-            },
-            { label: t("settings.menuShortcuts"), kbd: "?", onSelect: () => show("shortcuts") }
-          ]}
-        />
-      ) : (
-        keyboard && (
-          <Button
-            variant="text"
-            size="small"
-            icon
-            label={t("settings.menuShortcuts")}
-            aria-haspopup="dialog"
-            onClick={() => show("shortcuts")}
-          >
-            <CircleHelp />
-          </Button>
-        )
-      )}
+      {/* Two icon buttons, like the suite's top bar: help, then settings. */}
+      <HelpControl />
       <Button
         variant="text"
         size="small"

@@ -9,7 +9,7 @@ import { Switch } from "@/shared/components/ui/switch"
 import { SwatchRadio } from "@/shared/components/ui/swatch-radio"
 import { useMediaQuery } from "@/shared/lib/useMediaQuery"
 import { useShortcutHints } from "@/shared/stores/shortcut-hints.store"
-import { ACCENTS, LANGUAGES } from "../constants"
+import { ACCENTS, ARROW_STEP, LANGUAGES } from "../constants"
 import { SettingRow } from "./SettingRow"
 
 /**
@@ -28,8 +28,7 @@ export const AppearanceTab = () => {
   // Arrow keys move the choice and the focus (radio group pattern).
   const onSwatchKey = (e: KeyboardEvent) => {
     const i = ACCENTS.findIndex(a => a.value === accent)
-    const step =
-      e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0
+    const step = ARROW_STEP.get(e.key)
     if (!step) return
     e.preventDefault()
     const n = (i + step + ACCENTS.length) % ACCENTS.length
@@ -75,7 +74,8 @@ export const AppearanceTab = () => {
         />
       </SettingRow>
       <SettingRow stacked label={t("settings.accent")} hint={t("settings.accentHint")}>
-        <div
+        {/* The radios hold the focus (roving tabindex); the group itself is not a tab stop. */}
+        <div // NOSONAR: a radiogroup is a container, its radios are the focusable parts
           ref={swatches}
           role="radiogroup"
           aria-label={t("settings.accent")}

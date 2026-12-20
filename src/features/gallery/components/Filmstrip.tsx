@@ -66,7 +66,7 @@ export const Filmstrip = ({
         className
       )}
     >
-      <ul
+      <ul // NOSONAR: a virtualized horizontal listbox of option buttons; <select> cannot hold the thumbnails
         role="listbox"
         aria-orientation="horizontal"
         aria-label={t("filmstrip.aria")}
@@ -76,7 +76,7 @@ export const Filmstrip = ({
         {virtualizer.getVirtualItems().map(row => {
           const photo = photos[row.index]
           return (
-            <li
+            <li // NOSONAR: role=presentation drops the list-item role, so the listbox owns the option buttons directly
               key={row.key}
               role="presentation"
               className="absolute top-2 left-0 max-sm:top-1"

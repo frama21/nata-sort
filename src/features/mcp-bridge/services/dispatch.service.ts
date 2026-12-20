@@ -133,10 +133,10 @@ const handlers: Record<string, Handler> = {
     return { sorted: result.ok, failed: result.failed, folder: folder.name, mode }
   },
 
-  set_move_mode: async (host, p) => {
+  set_move_mode: (host, p) => {
     requireIdle(host)
     const mode = oneOf<MoveMode>(p.mode, "mode", ["copy", "cut"])
-    await host.setMoveMode(mode)
+    host.setMoveMode(mode)
     return { move_mode: mode }
   },
 

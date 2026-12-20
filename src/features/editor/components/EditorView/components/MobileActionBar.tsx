@@ -28,49 +28,42 @@ export const MobileActionBar = ({
 
   if (selectedCount > 0) {
     return (
-      <>
-        <ActionBar
-          label={t("batch.toolbarAria", { count: selectedCount })}
-          className={cn("grid-cols-3", animation)}
-        >
-          <span className="grid place-items-center text-sm font-medium tabular-nums">
-            {t("editor.selectedCount", { count: selectedCount })}
-          </span>
-          {/* The same Sort as the bar's: the folders sheet, where the move mode (Copy or Cut) is changed. */}
-          <ActionBarItem primary icon={<FolderOpen />} label={t("mobile.sort")} onClick={onOpenFolders} />
-          <ActionBarItem icon={<X />} label={t("batch.cancel")} onClick={onClearSelection} />
-        </ActionBar>
-      </>
+      <ActionBar label={t("batch.toolbarAria", { count: selectedCount })} className={cn("grid-cols-3", animation)}>
+        <span className="grid place-items-center text-sm font-medium tabular-nums">
+          {t("editor.selectedCount", { count: selectedCount })}
+        </span>
+        {/* The same Sort as the bar's: the folders sheet, where the move mode (Copy or Cut) is changed. */}
+        <ActionBarItem primary icon={<FolderOpen />} label={t("mobile.sort")} onClick={onOpenFolders} />
+        <ActionBarItem icon={<X />} label={t("batch.cancel")} onClick={onClearSelection} />
+      </ActionBar>
     )
   }
 
   return (
-    <>
-      <ActionBar label={t("mobile.actionsAria")} className={animation}>
-        {/* Stepping between photos is for the single view; the grid is for acting on many, so it has no Previous or Next. */}
-        {viewMode === "single" && (
-          <ActionBarItem
-            icon={<ChevronLeft />}
-            label={t("mobile.prev")}
-            disabled={currentIndex === 0}
-            onClick={() => onNavigate("prev")}
-          />
-        )}
-        <ActionBarItem primary icon={<FolderOpen />} label={t("mobile.sort")} onClick={onOpenFolders} />
+    <ActionBar label={t("mobile.actionsAria")} className={animation}>
+      {/* Stepping between photos is for the single view; the grid is for acting on many, so it has no Previous or Next. */}
+      {viewMode === "single" && (
         <ActionBarItem
-          icon={viewMode === "grid" ? <ImageIcon /> : <LayoutGrid />}
-          label={viewMode === "grid" ? t("editor.single") : t("editor.grid")}
-          onClick={onToggleView}
+          icon={<ChevronLeft />}
+          label={t("mobile.prev")}
+          disabled={currentIndex === 0}
+          onClick={() => onNavigate("prev")}
         />
-        {viewMode === "single" && (
-          <ActionBarItem
-            icon={<ChevronRight />}
-            label={t("mobile.next")}
-            disabled={currentIndex === totalPhotos - 1}
-            onClick={() => onNavigate("next")}
-          />
-        )}
-      </ActionBar>
-    </>
+      )}
+      <ActionBarItem primary icon={<FolderOpen />} label={t("mobile.sort")} onClick={onOpenFolders} />
+      <ActionBarItem
+        icon={viewMode === "grid" ? <ImageIcon /> : <LayoutGrid />}
+        label={viewMode === "grid" ? t("editor.single") : t("editor.grid")}
+        onClick={onToggleView}
+      />
+      {viewMode === "single" && (
+        <ActionBarItem
+          icon={<ChevronRight />}
+          label={t("mobile.next")}
+          disabled={currentIndex === totalPhotos - 1}
+          onClick={() => onNavigate("next")}
+        />
+      )}
+    </ActionBar>
   )
 }

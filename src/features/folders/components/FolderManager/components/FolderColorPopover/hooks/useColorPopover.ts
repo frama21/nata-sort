@@ -39,7 +39,7 @@ export const useColorPopover = (onOpenChange: (open: boolean) => void) => {
     if (!step) return
     e.preventDefault()
     const buttons = [...(grid.current?.querySelectorAll<HTMLButtonElement>("button") ?? [])]
-    const i = buttons.findIndex(b => b === document.activeElement)
+    const i = buttons.indexOf(document.activeElement as HTMLButtonElement)
     buttons[(i + step + buttons.length) % buttons.length]?.focus()
   }
 

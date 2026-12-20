@@ -115,9 +115,9 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
       </div>
 
       {/* Always mounted so screen readers announce selection changes (the visible counts come and go). */}
-      <p role="status" className="sr-only">
+      <output className="sr-only">
         {selectedCount > 0 ? t("editor.selectedCount", { count: selectedCount }) : ""}
-      </p>
+      </output>
 
       <StatusBar total={totalPhotos} unsorted={model.unsortedCount} selected={selectedCount} />
 

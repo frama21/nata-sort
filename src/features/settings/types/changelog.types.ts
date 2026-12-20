@@ -28,3 +28,10 @@ export interface TimelineRowProps {
 export interface InlineTextProps {
   text: string
 }
+
+/** What the changelog parser knows while it reads line after line. */
+export interface ParseState {
+  release?: Release
+  section?: ReleaseSection
+  inItem: boolean
+}

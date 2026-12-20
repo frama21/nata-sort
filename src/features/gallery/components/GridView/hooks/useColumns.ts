@@ -9,5 +9,7 @@ export const useColumns = (): number => {
   const xl = useMediaQuery("(min-width: 1280px)")
   const md = useMediaQuery("(min-width: 768px)")
   const sm = useMediaQuery("(min-width: 640px)")
-  return xl ? 5 : md ? 4 : sm ? 3 : 2
+  if (xl) return 5
+  if (md) return 4
+  return sm ? 3 : 2
 }

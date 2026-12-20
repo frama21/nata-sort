@@ -119,23 +119,23 @@ test("a folder collection another app renamed asks first, in the required dialog
   await input.fill("Keep")
   await input.press("Enter")
   await expect(page.getByRole("button", { name: "Sort to Keep" }).first()).toBeVisible()
+  // The folder's collection is written after the file first appears: wait until it is in the file.
   await expect
     .poll(() =>
       page.evaluate(async folder => {
         const root = await (await navigator.storage.getDirectory()).getDirectoryHandle(folder)
-        return (
-          (
-            await root.getFileHandle(".creative-suite.json").then(
-              h => h.getFile(),
-              () => null
-            )
-          )?.size ?? 0
+        const file = await root.getFileHandle(".creative-suite.json").then(
+          h => h.getFile(),
+          () => null
         )
+        try {
+          return file ? (JSON.parse(await file.text()).collections?.length ?? 0) : 0
+        } catch {
+          return 0 // read in the middle of a write
+        }
       }, FOLDER)
     )
     .toBeGreaterThan(0)
-  // Wait for the snapshot to be saved (the collection write finishes after the file appears).
-  await page.waitForTimeout(800)
 
   await page.evaluate(async folder => {
     const root = await (await navigator.storage.getDirectory()).getDirectoryHandle(folder)

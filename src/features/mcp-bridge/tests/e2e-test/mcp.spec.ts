@@ -385,7 +385,8 @@ test("a database changed outside NATA is reloaded in place with an info toast", 
 
   // Nothing more changed: coming back again does nothing.
   await windowBack(page)
-  await page.waitForTimeout(300)
+  // Two frames let the handler run before the check.
+  await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))))
   await expect(page.getByRole("radio", { name: "Cut" })).toBeChecked()
 })
 
@@ -396,8 +397,12 @@ test("with a save in flight the banner asks: Keep mine, or Reload", async ({ pag
     const proto = FileSystemFileHandle.prototype
     const original = proto.createWritable
     proto.createWritable = async function (this: FileSystemFileHandle, ...args) {
-      if ((window as unknown as { slow?: boolean }).slow && this.name === ".nata-sort-db.json")
+      const w = window as unknown as { slow?: boolean; slowSaves?: number }
+      if (w.slow && this.name === ".nata-sort-db.json") {
+        w.slowSaves = (w.slowSaves ?? 0) + 1
         await new Promise(r => setTimeout(r, 1500))
+        w.slowSaves--
+      }
       return original.apply(this, args)
     }
   })
@@ -417,7 +422,8 @@ test("with a save in flight the banner asks: Keep mine, or Reload", async ({ pag
   await expect(banner).toBeHidden()
   await expect(page.getByText("Project updated outside NATA")).toHaveCount(0)
 
-  await page.waitForTimeout(1700) // the slow save ends
+  // The slow save ends.
+  await page.waitForFunction(() => !(window as unknown as { slowSaves?: number }).slowSaves)
   await page.getByRole("radio", { name: "Copy" }).click()
   await expect
     .poll(async () => JSON.parse((await readText(page, ".nata-sort-db.json")) ?? "{}").moveMode)

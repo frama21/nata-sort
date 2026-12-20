@@ -29,3 +29,8 @@ export interface ZoomStageProps {
   /** The CSS `translate` that lifts the fitted photo above the overlay, if any. */
   lift: string | undefined
 }
+
+export interface ViewerMediaProps extends ZoomStageProps {
+  /** Retries a RAW decode that failed. */
+  onRetryRaw: (photoKey: string) => void
+}

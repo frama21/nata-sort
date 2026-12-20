@@ -125,7 +125,7 @@ describe("ProjectPage: after the start screen opened a project", () => {
     const welcome = screen.getByTestId("welcome")
     expect(welcome.parentElement?.hasAttribute("inert")).toBe(true)
     expect(scrollTo).toHaveBeenCalledWith(0, 0)
-    await settle(() => expect(screen.queryByTestId("welcome") === null).toBe(true))
+    await settle(() => expect(screen.queryByTestId("welcome")).not.toBeInTheDocument())
   })
 
   it("passes the session's actions to the start screen while it lifts away", async () => {
@@ -145,7 +145,7 @@ describe("ProjectPage: after the start screen opened a project", () => {
     openSession()
     mount("/project/p1")
     expect(screen.getByTestId("editor")).toBeInTheDocument()
-    expect(screen.queryByTestId("welcome") === null).toBe(true)
+    expect(screen.queryByTestId("welcome")).toBeNull()
   })
 })
 
@@ -156,7 +156,7 @@ describe("ProjectPage: an open project", () => {
     expect(useProjectStore.getState().name).toBe("Holiday")
     await update({ photos: [], projectName: null, projectId: null })
     expect(useProjectStore.getState().name).toBeNull()
-    expect(screen.queryByTestId("editor") === null).toBe(true)
+    expect(screen.queryByTestId("editor")).toBeNull()
   })
 
   it("stays on the project's URL when it is already there, without reopening it", () => {
@@ -197,7 +197,7 @@ describe("ProjectPage: closing a project", () => {
     expect(screen.getByText("Leave this page?")).toBeInTheDocument()
     expect(here(router)).toBe("/project/p1")
     fireEvent.click(screen.getByRole("button", { name: "Stay" }))
-    await settle(() => expect(screen.queryByText("Leave this page?") === null).toBe(true))
+    await settle(() => expect(screen.queryByText("Leave this page?")).not.toBeInTheDocument())
     expect(here(router)).toBe("/project/p1")
 
     await act(async () => {
@@ -213,7 +213,7 @@ describe("ProjectPage: closing a project", () => {
       await router.navigate("/elsewhere")
     })
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" })
-    await settle(() => expect(screen.queryByText("Leave this page?") === null).toBe(true))
+    await settle(() => expect(screen.queryByText("Leave this page?")).not.toBeInTheDocument())
     expect(here(router)).toBe("/project/p1")
   })
 })
@@ -283,7 +283,7 @@ describe("ProjectPage: reopening from the URL", () => {
     mount("/project/p1")
     await screen.findByTestId("resume")
     await update({ photos, projectName: "Holiday", projectId: "p1" })
-    expect(screen.queryByTestId("resume") === null).toBe(true)
+    expect(screen.queryByTestId("resume")).toBeNull()
   })
 
   it("ignores the answer when the page is left before it arrives", async () => {

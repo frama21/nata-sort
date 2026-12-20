@@ -1,1 +1,7 @@
-export type { ThumbImageProps, ThumbnailProps, UseLongPressOptions } from "./thumbnail.types"
+export type {
+  FolderChipProps,
+  ThumbImageProps,
+  ThumbMarksProps,
+  ThumbnailProps,
+  UseLongPressOptions
+} from "./thumbnail.types"

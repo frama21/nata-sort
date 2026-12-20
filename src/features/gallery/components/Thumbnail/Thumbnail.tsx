@@ -2,14 +2,19 @@ import { useTranslation } from "react-i18next"
 import { Check, FileImage, Video } from "lucide-react"
 
 import { SelectionMark } from "@/shared/components/ui/selection-mark"
-import { folderPaint } from "@/shared/lib/paint"
 import { cn } from "@/shared/lib/utils"
-import { ThumbCatalogChips, ThumbCompactChip } from "@/shared/components/ui/catalog-marks"
 import { WithTooltip } from "@/shared/components/ui/tooltip"
 import { photoUrl } from "@/shared/lib/photo-url"
 import type { ThumbnailProps } from "./types"
-import { ThumbImage } from "./components"
+import { FolderChip, ThumbImage, ThumbMarks } from "./components"
 import { useLongPress } from "./hooks"
+
+/** The picture of a thumbnail: none for a video, the decoded preview for a RAW, the file itself otherwise. */
+const thumbSrcOf = (photo: ThumbnailProps["photo"], rawPreviewUrl: string | null | undefined) => {
+  if (photo.format.category === "video") return null
+  if (photo.format.category === "raw") return rawPreviewUrl ?? null
+  return photoUrl(photo)
+}
 
 /**
  * A single photo thumbnail used by both the filmstrip and the grid. Renders the
@@ -31,8 +36,7 @@ export const Thumbnail = ({
 }: ThumbnailProps) => {
   const { t } = useTranslation()
   const isVideo = photo.format.category === "video"
-  const isRaw = photo.format.category === "raw"
-  const thumbSrc = isVideo ? null : isRaw ? (rawPreviewUrl ?? null) : photoUrl(photo)
+  const thumbSrc = thumbSrcOf(photo, rawPreviewUrl)
 
   const placeholder = (
     <span className="flex h-full w-full flex-col items-center justify-center gap-1 text-muted-foreground">
@@ -97,31 +101,9 @@ export const Thumbnail = ({
         </WithTooltip>
 
         {/* The sort status chip at the bottom left (the folder's colour, its name inside). */}
-        {folderMeta && (
-          <span
-            className={cn(
-              "absolute bottom-1.5 left-1.5 z-10 inline-flex h-5 w-fit min-w-5 max-w-[calc(100%-0.75rem)] items-center rounded-md px-1.5 text-xs font-medium text-on-folder",
-              folderPaint(folderMeta.color).className
-            )}
-            style={folderPaint(folderMeta.color).style}
-            title={folderMeta.name}
-          >
-            {/* The name shows wherever it has room (grid and desktop filmstrip); a 48 px phone item keeps the colour. */}
-            <span className="hidden truncate @min-[64px]/thumb:inline">{folderMeta.name}</span>
-          </span>
-        )}
-        {/* The catalog marks at the top right, level with the check button: dark chips, readable on any photo; the
-            compact chip when the item itself is under 120 px. */}
-        {marks && (marks.rating > 0 || marks.colorLabel || marks.flag) && (
-          <span className="absolute right-1 top-1 z-10 flex h-6 min-w-0 flex-nowrap items-center gap-1">
-            <span className="hidden @min-[120px]/thumb:contents">
-              <ThumbCatalogChips rating={marks.rating} label={marks.colorLabel} flag={marks.flag} />
-            </span>
-            <span className="contents @min-[120px]/thumb:hidden">
-              <ThumbCompactChip rating={marks.rating} label={marks.colorLabel} flag={marks.flag} />
-            </span>
-          </span>
-        )}
+        {folderMeta && <FolderChip folderMeta={folderMeta} />}
+        {/* The catalog marks at the top right, level with the check button. */}
+        {marks && <ThumbMarks marks={marks} />}
       </div>
       {size === "md" && <span className="truncate text-xs leading-4 text-muted-foreground">{photo.name}</span>}
     </div>

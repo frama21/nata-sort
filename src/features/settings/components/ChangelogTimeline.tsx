@@ -13,7 +13,7 @@ import { TimelineRow } from "./TimelineRow"
  */
 export const ChangelogTimeline = () => {
   const { t } = useTranslation()
-  const scrollRef = useRef<HTMLDivElement>(null)
+  const scrollRef = useRef<HTMLElement>(null)
   const rows = useMemo(() => toChangelogRows(parseChangelog(changelogMarkdown)), [])
   // oxlint-disable-next-line react/incompatible-library -- the virtualizer is read inline each render, never memoized
   const virtualizer = useVirtualizer({
@@ -24,10 +24,9 @@ export const ChangelogTimeline = () => {
   })
 
   return (
-    <div
+    <section
       ref={scrollRef}
-      role="region"
-      tabIndex={0}
+      tabIndex={0} // NOSONAR: a scrollable region must be focusable so the keyboard can scroll it
       aria-label={t("changelog.aria")}
       className="h-full overflow-y-auto overscroll-contain rounded-md pr-2 [scrollbar-width:thin] [scrollbar-color:var(--border-strong)_transparent]"
     >
@@ -46,6 +45,6 @@ export const ChangelogTimeline = () => {
           </div>
         ))}
       </div>
-    </div>
+    </section>
   )
 }

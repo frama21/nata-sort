@@ -39,7 +39,7 @@ export const CatalogAmbiguityDialog = ({ ambiguities, onResolve, onLater }: Cata
               <DialogTitle>{t("catalog.ambiguousTitle", { path: current.path })}</DialogTitle>
               <DialogDescription>{t("catalog.ambiguousBody", { count: ambiguities.length })}</DialogDescription>
             </DialogHeader>
-            <div
+            <div // NOSONAR: a radiogroup is a container; its radios are the focusable parts (roving tabindex)
               ref={list}
               role="radiogroup"
               aria-label={t("catalog.ambiguousTitle", { path: current.path })}

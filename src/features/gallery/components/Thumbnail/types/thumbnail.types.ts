@@ -36,3 +36,11 @@ export interface UseLongPressOptions {
   onOpen: (index: number) => void
   onSelect: (index: number, mode: "toggle" | "range") => void
 }
+
+export interface FolderChipProps {
+  folderMeta: FolderMeta
+}
+
+export interface ThumbMarksProps {
+  marks: Marks
+}

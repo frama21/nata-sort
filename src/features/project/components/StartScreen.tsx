@@ -1,3 +1,5 @@
+import type { ReactNode } from "react"
+
 import { ResumeProject, WelcomeView } from "@/features/welcome"
 import { BootSplash } from "@/shared/components/brand/BootSplash"
 
@@ -13,23 +15,15 @@ export const StartScreen = ({
   resuming,
   onResume,
   onBack
-}: StartScreenProps) => (
-  <div
-    // Same element and position in the tree before and during the exit, so the screen is not remounted.
-    inert={welcomeLeaving}
-    aria-hidden={welcomeLeaving || undefined}
-    className={
-      welcomeLeaving
-        ? "pointer-events-none absolute inset-0 z-(--z-sticky) animate-welcome-out bg-background"
-        : "h-full"
-    }
-  >
-    {resume ? (
-      <ResumeProject name={resume.name} busy={resuming} onResume={onResume} onBack={onBack} />
-    ) : booting ? (
-      // Reopening the URL's project: the splash, not a flash of the start screen.
-      <BootSplash />
-    ) : (
+}: StartScreenProps) => {
+  let content: ReactNode
+  if (resume) {
+    content = <ResumeProject name={resume.name} busy={resuming} onResume={onResume} onBack={onBack} />
+  } else if (booting) {
+    // Reopening the URL's project: the splash, not a flash of the start screen.
+    content = <BootSplash />
+  } else {
+    content = (
       <WelcomeView
         key={welcomeKey}
         isLoading={fs.isLoading}
@@ -37,6 +31,20 @@ export const StartScreen = ({
         onOpenRecent={fs.openRecentProject}
         onDropFolder={fs.openDroppedFolder}
       />
-    )}
-  </div>
-)
+    )
+  }
+  return (
+    <div
+      // Same element and position in the tree before and during the exit, so the screen is not remounted.
+      inert={welcomeLeaving}
+      aria-hidden={welcomeLeaving || undefined}
+      className={
+        welcomeLeaving
+          ? "pointer-events-none absolute inset-0 z-(--z-sticky) animate-welcome-out bg-background"
+          : "h-full"
+      }
+    >
+      {content}
+    </div>
+  )
+}

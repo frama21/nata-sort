@@ -57,7 +57,7 @@ export const WelcomeView = ({ isLoading, onLoadDirectory, onOpenRecent, onDropFo
 
           {/* The frame is not a button (no button inside a button): the button is the focusable action, and
               pressing the frame around it runs the same action. */}
-          <div
+          <div // NOSONAR: a pointer shortcut only; keyboard and screen-reader users have the focusable button inside
             data-over={over}
             style={index(3)}
             onClick={() => !isLoading && onLoadDirectory()}

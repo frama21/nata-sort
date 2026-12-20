@@ -100,7 +100,7 @@ export const FilterControls = ({ filter, onChange, folders }: FilterControlsProp
       {/* Photos sorted into any of the chosen folders; choosing a folder turns Unsorted off. */}
       {folders.length > 0 && (
         <Captioned caption={t("filter.folder")} className="self-stretch!">
-          <div
+          <div // NOSONAR: a <fieldset> would change the layout of this scrolling chip row (min-inline-size, overflow)
             role="group"
             aria-label={t("filter.folder")}
             data-slot="filter-folders"

@@ -44,7 +44,7 @@ export const MetadataPanel = ({ photo }: MetadataPanelProps) => {
               <div key={r.label} className="grid grid-cols-[76px_minmax(0,1fr)] gap-2 text-[13px] leading-[18px]">
                 <span className="text-muted-foreground">{r.label}</span>
                 {r.pending ? (
-                  <span className="skeleton h-4 w-16" role="status" aria-label={i18n.t("info.calculating")} />
+                  <output className="skeleton h-4 w-16" aria-label={i18n.t("info.calculating")} />
                 ) : (
                   <span className="break-words tabular-nums">{r.value || none}</span>
                 )}

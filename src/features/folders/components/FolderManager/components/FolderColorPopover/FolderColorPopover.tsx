@@ -50,7 +50,7 @@ export const FolderColorPopover = ({ open, onOpenChange, current, onPick, childr
           >
             <div ref={body}>
               {view === "grid" ? (
-                <div
+                <div // NOSONAR: a radiogroup is a container; its swatches are the focusable parts (roving focus)
                   ref={grid}
                   role="radiogroup"
                   aria-label={t("folder.changeColor")}

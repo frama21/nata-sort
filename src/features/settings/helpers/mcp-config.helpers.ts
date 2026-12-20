@@ -38,10 +38,11 @@ const vscodeSnippet = (port: number, ctx: McpConfigContext) =>
 
 const codexSnippet = (port: number, ctx: McpConfigContext) => {
   const env = portEnv(port)
+  const url = JSON.stringify(`${ctx.origin}/mcp`)
   return [
     "[mcp_servers.nata]",
     'command = "npx"',
-    `args = ["-y", ${JSON.stringify(`${ctx.origin}/mcp`)}]`,
+    `args = ["-y", ${url}]`,
     ...(env ? [`env = { NATA_MCP_PORT = ${JSON.stringify(env.NATA_MCP_PORT)} }`] : [])
   ].join("\n")
 }

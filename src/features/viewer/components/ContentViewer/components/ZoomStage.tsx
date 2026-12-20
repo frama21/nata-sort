@@ -55,13 +55,10 @@ export const ZoomStage = ({ photo, load, zoom, loupe, imgRef, lift }: ZoomStageP
       )}
       {/* Delayed, so a photo that is ready within a beat never flashes it. */}
       {(held || placeholder) && !imgLoaded && (
-        <div
-          role="status"
-          className="absolute top-3 left-1/2 z-(--z-sticky) flex -translate-x-1/2 items-center gap-2 rounded-full border border-border bg-surface-raised px-3 py-1.5 text-xs shadow-e1 [animation-delay:150ms] animate-fade-in"
-        >
+        <output className="absolute top-3 left-1/2 z-(--z-sticky) flex -translate-x-1/2 items-center gap-2 rounded-full border border-border bg-surface-raised px-3 py-1.5 text-xs shadow-e1 [animation-delay:150ms] animate-fade-in">
           <Spinner className="size-3.5" />
           {rawPending ? t("viewer.decodingRaw") : t("common.loading")}
-        </div>
+        </output>
       )}
       {hasPreview && (
         <img

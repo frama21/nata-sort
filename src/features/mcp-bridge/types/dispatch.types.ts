@@ -31,4 +31,4 @@ export type Params = Record<string, unknown>
 export type Progress = (progress: number, message?: string) => void
 
 /** One tool of the bridge. */
-export type Handler = (host: McpHost, p: Params, progress: Progress) => Promise<unknown> | unknown
+export type Handler = (host: McpHost, p: Params, progress: Progress) => unknown

@@ -47,10 +47,8 @@ const preview = (name: string) => screen.getByAltText(name) as HTMLImageElement
 
 /** Fires `load` on the image and waits until the decode promise has let the photo show. */
 const finishLoad = async (img: HTMLImageElement) => {
-  await act(async () => {
-    fireEvent.load(img)
-    await new Promise(resolve => setImmediate(resolve))
-  })
+  fireEvent.load(img)
+  await act(() => new Promise(resolve => setImmediate(resolve)))
 }
 
 const press = (key: string, init: KeyboardEventInit = {}) => fireEvent.keyDown(window, { key, ...init })
