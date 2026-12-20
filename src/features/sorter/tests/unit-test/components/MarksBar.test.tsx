@@ -70,6 +70,13 @@ describe("MarksBar", () => {
     expect(screen.getByRole("button", { name: "Custom color" })).toBeInTheDocument()
   })
 
+  it("draws the label circles compact, as small as the stars and flags", () => {
+    setup()
+    const group = screen.getByRole("radio", { name: "No color" }).closest("[role=radiogroup]")!
+    expect(group.querySelectorAll("button")).toHaveLength(7)
+    for (const b of group.querySelectorAll("button")) expect(b.className).toContain("size-[22px]")
+  })
+
   it("does nothing for No color when there is no label", async () => {
     const { onAction } = setup()
     await userEvent.click(screen.getByRole("radio", { name: "No color" }))

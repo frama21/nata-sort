@@ -153,6 +153,13 @@ describe("view-mode.store", () => {
     expect(useViewMode.getState()).toMatchObject({ viewMode: "grid", detailsOpen: true })
     useViewMode.setState({ viewMode: "single", detailsOpen: false })
   })
+
+  it("keeps the phone's filmstrip shown until it is hidden", () => {
+    expect(useViewMode.getState().filmstripOpen).toBe(true)
+    useViewMode.getState().setFilmstripOpen(false)
+    expect(useViewMode.getState().filmstripOpen).toBe(false)
+    useViewMode.setState({ filmstripOpen: true })
+  })
 })
 
 describe("project.store", () => {

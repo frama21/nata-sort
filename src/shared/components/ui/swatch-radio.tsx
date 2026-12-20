@@ -8,21 +8,23 @@ import { cn } from "@/shared/lib/utils"
 // A colour circle in a radio group (design-system/components/SwatchPicker): a 1 px inner border, and when
 // chosen a 2 px background ring then a 2 px foreground ring (never the accent: the colour belongs to the
 // content). Keyboard focus adds the suite's two-tone ring outside it. The group owns the roving tabIndex
-// and arrow keys; `sm` is the folder palette, `md` the accent picker. The `custom` variant is the cell that opens
+// and arrow keys; `sm` is the folder palette, `md` the accent picker, `xs` the compact marks row. The `custom` variant is the cell that opens
 // the colour picker: a rainbow ring with a plus, or, once a colour is chosen, a circle filled with it.
 
 const SIZE = {
   sm: "size-5 pointer-coarse:size-8",
   // A row of seven in the 240 px left panel (None, five colours, custom): 24 px circles, 4 px apart, fit one line.
   ms: "size-6 pointer-coarse:size-11",
-  md: "size-7 pointer-coarse:size-11"
+  md: "size-7 pointer-coarse:size-11",
+  // The marks bar on a phone: as big as the 22 px rating stars and flag icons beside it, with no growth on touch.
+  xs: "size-[22px]"
 }
 
 /**
  * One swatch of a colour radio group.
  * @param props The button props, plus the ones below.
  * @param props.selected Whether this colour is the chosen one (`aria-checked` and the two rings, no check mark).
- * @param props.size `sm` (default) or `md`.
+ * @param props.size `sm` (default), `ms`, `md` or `xs`.
  * @param props.className The class that paints the colour.
  * @param props.kbd The colour's shortcut, shown in the tooltip (its `aria-label`, the colour's name).
  * @param props.custom The custom-colour look: a rainbow ring, filled with `fill` once there is one.

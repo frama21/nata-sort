@@ -9,6 +9,9 @@ interface ViewModeState {
   /** Phones: the photo details sheet, opened from the top bar's Info button. */
   detailsOpen: boolean
   setDetailsOpen: (open: boolean) => void
+  /** Phones: whether the single view's filmstrip is shown (a handle above it hides and shows it). */
+  filmstripOpen: boolean
+  setFilmstripOpen: (open: boolean) => void
   /** Phones: the filter menu, opened from the top bar's Filter button (the editor renders it). */
   filterOpen: boolean
   setFilterOpen: (open: boolean) => void
@@ -26,6 +29,8 @@ export const useViewMode = create<ViewModeState>(set => ({
   setViewMode: viewMode => set({ viewMode }),
   detailsOpen: false,
   setDetailsOpen: detailsOpen => set({ detailsOpen }),
+  filmstripOpen: true,
+  setFilmstripOpen: filmstripOpen => set({ filmstripOpen }),
   filterOpen: false,
   setFilterOpen: filterOpen => set({ filterOpen }),
   filterCount: 0,

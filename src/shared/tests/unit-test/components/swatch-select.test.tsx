@@ -32,6 +32,23 @@ describe("SwatchRadio", () => {
   })
 })
 
+describe("SwatchPicker compact", () => {
+  it("uses 22 px circles with a roomier gap, and the default sizes are unchanged", () => {
+    const { rerender } = render(
+      <SwatchPicker label="Label" colors={COLORS} value={null} none custom compact onChange={() => {}} />
+    )
+    const cells = () => [...screen.getByRole("radiogroup", { name: "Label" }).querySelectorAll("button")]
+    expect(cells()).toHaveLength(5)
+    for (const c of cells()) expect(c.className).toContain("size-[22px]")
+    expect(screen.getByRole("radiogroup", { name: "Label" }).className).toContain("gap-2")
+
+    rerender(<SwatchPicker label="Label" colors={COLORS} value={null} none custom onChange={() => {}} />)
+    for (const c of cells()) expect(c.className).toContain("size-6")
+    expect(screen.getByRole("radiogroup", { name: "Label" }).className).toContain("gap-1")
+    expect(cells()[0].className).not.toContain("size-[22px]")
+  })
+})
+
 describe("SwatchRadio custom cell", () => {
   it("is a button with a plus while empty, and a radio with the look when it is not a trigger", () => {
     const { rerender } = render(<SwatchRadio custom trigger selected={false} aria-label="Custom" />)

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 
-import { SearchX } from "lucide-react"
+import { ChevronDown, ChevronUp, SearchX } from "lucide-react"
 
 import { Banner } from "@/shared/components/ui/banner"
 import { Button } from "@/shared/components/ui/button"
@@ -27,7 +27,7 @@ import { CatalogAmbiguityDialog } from "./CatalogAmbiguityDialog"
 import { CatalogDamageBanner } from "./CatalogDamageBanner"
 import { ExternalChangeBanner } from "./ExternalChangeBanner"
 import { CollectionSyncDialog } from "./CollectionSyncDialog"
-import { MobileActionBar } from "./MobileActionBar"
+import { MobileActionBar, OneTapSort } from "./MobileActionBar"
 import { ShortcutHelp } from "./ShortcutHelp"
 import { OperationLog } from "./OperationLog"
 import { MetadataPanel } from "./MetadataPanel"
@@ -71,11 +71,14 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
       useViewMode.getState().setViewMode("single")
       useViewMode.getState().setDetailsOpen(false)
       useViewMode.getState().setFilterOpen(false)
+      useViewMode.getState().setFilmstripOpen(true)
       useViewMode.getState().setFilterCount(0)
     },
     []
   )
   // The top bar's Filter button opens the filter menu, rendered below, and shows how many filters are on.
+  const filmstripOpen = useViewMode(s => s.filmstripOpen)
+  const setFilmstripOpen = useViewMode(s => s.setFilmstripOpen)
   const filterOpen = useViewMode(s => s.filterOpen)
   const setFilterOpen = useViewMode(s => s.setFilterOpen)
   const filterCount = activeFilterCount(fs.filter)
@@ -294,9 +297,8 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
     <div
       inert={closing}
       className={cn(
-        // The grid fills the screen on a phone too (no blank band under it); the single view may be taller than it.
-        "flex flex-col min-[720px]:h-full min-[720px]:min-h-0",
-        viewMode === "grid" ? "h-full min-h-0" : "min-h-full",
+        // The editor is exactly the screen on a phone too: the page itself never scrolls, the viewer shrinks.
+        "flex h-full min-h-0 flex-col",
         closing && "animate-fade-out"
       )}
     >
@@ -306,12 +308,7 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
         onDismiss={fs.dismissCatalogDamage}
       />
       <ExternalChangeBanner show={fs.externalChange} onReload={fs.reloadExternal} onKeep={fs.keepMine} />
-      <div
-        className={cn(
-          "relative flex flex-1 flex-col min-[720px]:min-h-0 min-[720px]:flex-row",
-          viewMode === "grid" && "min-h-0"
-        )}
-      >
+      <div className={cn("relative flex min-h-0 flex-1 flex-col min-[720px]:flex-row")}>
         {isMid && (
           <nav
             aria-label={t("folder.title")}
@@ -327,12 +324,10 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
         {/* Canvas: selection controls, progress, viewer / grid, filmstrip */}
         <div
           className={cn(
-            "flex min-w-0 flex-1 flex-col gap-3 bg-canvas p-3 min-[720px]:min-h-0 min-[720px]:overflow-y-auto min-[720px]:overscroll-contain min-[720px]:pb-3 animate-rise",
-            // Room under the content for the bottom bar and, in the single view, the folder row above it; the grid goes
-            // down to the bar, and the folder buttons of a selection float over it.
-            viewMode === "grid"
-              ? "min-h-0 pb-[calc(3.5rem+env(safe-area-inset-bottom))]"
-              : "pb-[calc(7rem+env(safe-area-inset-bottom))]"
+            "flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-hidden bg-canvas p-3 min-[720px]:overflow-y-auto min-[720px]:overscroll-contain min-[720px]:pb-3 animate-rise",
+            // Room under the content for the bottom bar; the grid goes down to it, and the folder buttons of a
+            // selection float over it. The single view's folder row is the last thing in the column.
+            "pb-[calc(3.5rem+env(safe-area-inset-bottom))]"
           )}
         >
           <ProgressBar current={fs.currentIndex} total={totalPhotos} sorted={sortedCount} />
@@ -422,9 +417,29 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
           <ShortcutHelp />
           {/* The strip sits at the bottom of the canvas column, as wide as the column (design-system Filmstrip). */}
           {viewMode === "single" && filterBar}
-          {viewMode === "single" && (
+          {/* Phone: a handle hides and shows the strip, which sits right above the folder buttons. */}
+          {viewMode === "single" && !isMid && (
+            <div className="-mx-3 flex h-6 shrink-0 items-center justify-center border-t border-border bg-surface">
+              <button
+                type="button"
+                data-slot="filmstrip-toggle"
+                aria-expanded={filmstripOpen}
+                aria-label={t(filmstripOpen ? "filmstrip.hide" : "filmstrip.show")}
+                onClick={() => setFilmstripOpen(!filmstripOpen)}
+                className="focus-ring flex h-5 w-16 cursor-pointer items-center justify-center rounded-full text-muted-foreground active:text-foreground"
+              >
+                {filmstripOpen ? (
+                  <ChevronDown aria-hidden className="size-4" />
+                ) : (
+                  <ChevronUp aria-hidden className="size-4" />
+                )}
+              </button>
+            </div>
+          )}
+          {viewMode === "single" && (isMid || filmstripOpen) && (
             <Filmstrip
-              className="mt-0"
+              // On a phone the handle, the strip and the folder row form one block: no column gap between them.
+              className={cn("shrink-0", isMid ? "mt-0" : "-mt-3 border-t-0")}
               photos={inView}
               currentIndex={viewPos}
               sortedPhotos={fs.sortedPhotos}
@@ -435,6 +450,16 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
               selectedKeys={fs.selectedKeys}
               onSelect={(index, mode) => onSelect(visible[index], mode)}
             />
+          )}
+          {viewMode === "single" && !isMid && (
+            <div className="-mx-3 -mt-3 shrink-0 border-t border-border bg-surface px-3">
+              <OneTapSort
+                folders={fs.folders}
+                moveMode={fs.moveMode}
+                onSortTo={folderId => assignToFolder(fs.currentIndex, folderId)}
+                onOpenFolders={() => setSheet("folders")}
+              />
+            </div>
           )}
         </div>
 
@@ -495,8 +520,6 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
 
       {/* The phone's action bar (under 720 px); the selection bar replaces it there while photos are selected. */}
       <MobileActionBar
-        folders={fs.folders}
-        moveMode={fs.moveMode}
         viewMode={viewMode}
         currentIndex={Math.max(viewPos, 0)}
         totalPhotos={visible.length}
@@ -504,7 +527,6 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
         onNavigate={fs.navigatePhoto}
         onOpenFolders={() => setSheet(s => (s === "folders" ? null : "folders"))}
         onToggleView={() => setViewMode(viewMode === "grid" ? "single" : "grid")}
-        onSortTo={folderId => assignToFolder(fs.currentIndex, folderId)}
         onClearSelection={fs.clearSelection}
         leaving={closing}
       />

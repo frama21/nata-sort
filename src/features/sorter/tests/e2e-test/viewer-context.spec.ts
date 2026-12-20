@@ -65,12 +65,12 @@ test("returning to the grid centres it on the current photo", async ({ page }) =
 })
 
 test.describe("on a short screen", () => {
-  // Short enough that the page scrolls, with the filmstrip below the fold.
+  // A short phone screen: the page itself never scrolls, the viewer shrinks to make room.
   test.use({ viewport: { width: 320, height: 480 } })
 
   test("stepping through photos keeps the page still and the filmstrip on the current photo", async ({ page }) => {
     const main = page.locator("main")
-    expect(await main.evaluate(el => el.scrollHeight > el.clientHeight)).toBe(true)
+    expect(await main.evaluate(el => el.scrollHeight <= el.clientHeight)).toBe(true)
 
     await page.getByRole("button", { name: "Next", exact: true }).focus()
     for (let i = 0; i < 15; i++) await page.keyboard.press("ArrowRight")

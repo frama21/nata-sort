@@ -121,6 +121,28 @@ describe("Thumbnail (click opens, a check button selects)", () => {
     expect(screen.getAllByRole("img", { name: "Label #14b8a6" }).length).toBeGreaterThan(0)
   })
 
+  it("puts the catalog marks at the top right, level with the check button, and the folder chip bottom left", () => {
+    render(
+      <Thumbnail
+        photo={photo}
+        index={0}
+        isCurrent={false}
+        isSelected={false}
+        folderMeta={{ name: "Keep", color: "bg-folder-1" }}
+        marks={{ rating: 3, colorLabel: "red", flag: "pick" }}
+        onOpen={() => {}}
+        onSelect={() => {}}
+      />
+    )
+    const marks = screen.getAllByRole("img", { name: "Rating 3 of 5" })[0].closest("span.absolute")!
+    expect(marks.className).toContain("top-1")
+    expect(marks.className).toContain("right-1")
+    expect(marks.className).toContain("h-6")
+    const chip = screen.getByTitle("Keep")
+    expect(chip.className).toContain("bottom-1.5")
+    expect(chip.className).toContain("left-1.5")
+  })
+
   it("shows no chips for a photo without data", () => {
     setup()
     expect(document.querySelector("[title]:not(button)")).toBeNull()

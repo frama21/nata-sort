@@ -45,6 +45,8 @@
   "thumb.deselectTip": "Batalkan pilihan",
   "thumb.deselect": "Batalkan pilih {name}",
   "filmstrip.aria": "Filmstrip foto",
+  "filmstrip.hide": "Sembunyikan filmstrip",
+  "filmstrip.show": "Tampilkan filmstrip",
   "folder.title": "Folder Sortir",
   "folder.moveMode": "Mode Pemindahan",
   "folder.copy": "Copy",

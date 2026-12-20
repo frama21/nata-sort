@@ -35,6 +35,8 @@ interface SwatchPickerProps {
   none?: boolean
   /** Adds the custom cell last: it opens the picker, and `onChange` gets a hex at each commit. */
   custom?: boolean
+  /** Small 22 px circles with a roomier gap (the marks bar, beside the rating stars and flags); default off. */
+  compact?: boolean
   /** A preset's `value`, a hex (custom), or null (None). A custom colour is reported only when committed. */
   onChange: (value: string | null) => void
   disabled?: boolean
@@ -44,10 +46,19 @@ interface SwatchPickerProps {
  * A group of colour circles.
  * @returns The radio group.
  */
-export const SwatchPicker = ({ label, colors, value, none, custom, onChange, disabled }: SwatchPickerProps) => {
+export const SwatchPicker = ({
+  label,
+  colors,
+  value,
+  none,
+  custom,
+  compact,
+  onChange,
+  disabled
+}: SwatchPickerProps) => {
   const { t } = useTranslation()
   // With the custom cell the row has seven circles; they shrink a little so it stays on one line in the left panel.
-  const size = custom ? "ms" : "md"
+  const size = compact ? "xs" : custom ? "ms" : "md"
   const group = useRef<HTMLDivElement>(null)
   const cell = useRef<HTMLButtonElement>(null)
   const pop = useRef<HTMLDivElement>(null)
@@ -82,7 +93,8 @@ export const SwatchPicker = ({ label, colors, value, none, custom, onChange, dis
       role="radiogroup"
       aria-label={label}
       onKeyDown={onKeyDown}
-      className="flex flex-wrap items-center gap-1"
+      // The chosen circle's 4 px outer ring needs more than the default 4 px gap between small circles.
+      className={cn("flex flex-wrap items-center", compact ? "gap-2" : "gap-1")}
     >
       {none && (
         <SwatchRadio

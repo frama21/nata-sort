@@ -46,6 +46,8 @@
   "thumb.deselectTip": "Deselect",
   "thumb.deselect": "Deselect {name}",
   "filmstrip.aria": "Photo filmstrip",
+  "filmstrip.hide": "Hide filmstrip",
+  "filmstrip.show": "Show filmstrip",
   "folder.title": "Sort folders",
   "folder.moveMode": "Move mode",
   "folder.copy": "Copy",

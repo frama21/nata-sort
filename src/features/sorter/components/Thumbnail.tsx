@@ -170,34 +170,30 @@ export const Thumbnail = ({
           </button>
         </WithTooltip>
 
-        {/* Dark chips at the bottom left, readable on any photo: the sort status, then the catalog marks. */}
-        {(folderMeta || (marks && (marks.rating > 0 || marks.colorLabel || marks.flag))) && (
-          <span className="absolute bottom-1.5 left-1.5 right-1.5 z-10 flex min-w-0 flex-nowrap items-center gap-1">
-            {folderMeta && (
-              // The folder chip (design-system MediaThumbnail): the folder's colour as the fill, its name inside.
-              <span
-                className={cn(
-                  "inline-flex h-5 w-fit min-w-5 items-center rounded-md px-1.5 text-xs font-medium text-on-folder",
-                  folderPaint(folderMeta.color).className
-                )}
-                style={folderPaint(folderMeta.color).style}
-                title={folderMeta.name}
-              >
-                {/* The name shows wherever it has room (grid and desktop filmstrip); a 48 px phone item keeps the colour. */}
-                <span className="hidden truncate @min-[64px]/thumb:inline">{folderMeta.name}</span>
-              </span>
+        {/* The sort status chip at the bottom left (the folder's colour, its name inside). */}
+        {folderMeta && (
+          <span
+            className={cn(
+              "absolute bottom-1.5 left-1.5 z-10 inline-flex h-5 w-fit min-w-5 max-w-[calc(100%-0.75rem)] items-center rounded-md px-1.5 text-xs font-medium text-on-folder",
+              folderPaint(folderMeta.color).className
             )}
-            {/* One row, never over the selection mark; the compact chip when the item itself is under 120 px. */}
-            {marks && (
-              <>
-                <span className="hidden @min-[120px]/thumb:contents">
-                  <ThumbCatalogChips rating={marks.rating} label={marks.colorLabel} flag={marks.flag} />
-                </span>
-                <span className="contents @min-[120px]/thumb:hidden">
-                  <ThumbCompactChip rating={marks.rating} label={marks.colorLabel} flag={marks.flag} />
-                </span>
-              </>
-            )}
+            style={folderPaint(folderMeta.color).style}
+            title={folderMeta.name}
+          >
+            {/* The name shows wherever it has room (grid and desktop filmstrip); a 48 px phone item keeps the colour. */}
+            <span className="hidden truncate @min-[64px]/thumb:inline">{folderMeta.name}</span>
+          </span>
+        )}
+        {/* The catalog marks at the top right, level with the check button: dark chips, readable on any photo; the
+            compact chip when the item itself is under 120 px. */}
+        {marks && (marks.rating > 0 || marks.colorLabel || marks.flag) && (
+          <span className="absolute right-1 top-1 z-10 flex h-6 min-w-0 flex-nowrap items-center gap-1">
+            <span className="hidden @min-[120px]/thumb:contents">
+              <ThumbCatalogChips rating={marks.rating} label={marks.colorLabel} flag={marks.flag} />
+            </span>
+            <span className="contents @min-[120px]/thumb:hidden">
+              <ThumbCompactChip rating={marks.rating} label={marks.colorLabel} flag={marks.flag} />
+            </span>
           </span>
         )}
       </div>

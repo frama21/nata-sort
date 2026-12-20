@@ -44,7 +44,7 @@ const setup = (over: Partial<FileSystemHook> = {}, px: number | null = 1280, clo
 }
 
 beforeEach(() => {
-  useViewMode.setState({ viewMode: "single", detailsOpen: false })
+  useViewMode.setState({ viewMode: "single", detailsOpen: false, filmstripOpen: true })
   useProjectStore.getState().clear()
   vi.spyOn(HTMLImageElement.prototype, "decode").mockImplementation(() => Promise.resolve())
   // happy-dom lays nothing out: the virtualized strip and grid need a viewport size to render items.
@@ -117,6 +117,26 @@ describe("EditorView: phone", () => {
     expect(fs.assignPhotoToFolder).toHaveBeenCalledWith(0, "f2")
   })
 
+  it("shows the filmstrip and the folder row together, the strip above the folders, the handle above the strip", () => {
+    setup({}, null)
+    const handle = screen.getByRole("button", { name: "Hide filmstrip" })
+    const strip = screen.getByRole("listbox", { name: "Photo filmstrip" })
+    const row = document.querySelector("[data-slot=one-tap-sort]")!
+    const before = Node.DOCUMENT_POSITION_FOLLOWING
+    expect(handle.compareDocumentPosition(strip) & before).toBeTruthy()
+    expect(strip.compareDocumentPosition(row) & before).toBeTruthy()
+  })
+
+  it("hides and shows the filmstrip from its handle, leaving the folder row in place", () => {
+    setup({}, null)
+    fireEvent.click(screen.getByRole("button", { name: "Hide filmstrip" }))
+    expect(screen.queryByRole("listbox", { name: "Photo filmstrip" })).toBeNull()
+    expect(screen.getByRole("button", { name: "Sort to Keep" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Show filmstrip" })).toHaveAttribute("aria-expanded", "false")
+    fireEvent.click(screen.getByRole("button", { name: "Show filmstrip" }))
+    expect(screen.getByRole("listbox", { name: "Photo filmstrip" })).toBeInTheDocument()
+  })
+
   it("opens and closes the folders sheet from the Sort button", async () => {
     setup({}, null)
     const bar = within(screen.getByRole("navigation", { name: "Actions" }))
@@ -146,6 +166,12 @@ describe("EditorView: phone", () => {
 })
 
 describe("EditorView: mid layout", () => {
+  it("has no filmstrip handle: the strip always shows", () => {
+    setup({}, 800)
+    expect(screen.queryByRole("button", { name: "Hide filmstrip" })).toBeNull()
+    expect(screen.getByRole("listbox", { name: "Photo filmstrip" })).toBeInTheDocument()
+  })
+
   it("floats the details over the canvas, and Escape closes them", () => {
     const { fs } = setup({}, 800)
     expect(screen.queryByRole("complementary")).toBeNull()

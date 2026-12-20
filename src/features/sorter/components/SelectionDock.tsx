@@ -40,7 +40,7 @@ export const SelectionDock = ({
       <MarksBar marks={marks} writable={writable} onAction={onMark} />
     </div>
     <div className="border-t border-border bg-surface px-3 pb-1">
-      <OneTapSort folders={folders} moveMode={moveMode} onSortTo={onSortTo} onOpenFolders={onOpenFolders} inline />
+      <OneTapSort folders={folders} moveMode={moveMode} onSortTo={onSortTo} onOpenFolders={onOpenFolders} />
     </div>
   </div>
 )

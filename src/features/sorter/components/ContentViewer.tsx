@@ -237,7 +237,7 @@ export const ContentViewer = ({
 
   if (!photo) {
     return (
-      <div className="flex h-[50dvh] items-center justify-center bg-canvas min-[720px]:h-auto min-[720px]:flex-1">
+      <div className="flex min-h-0 flex-1 items-center justify-center bg-canvas">
         <div className="text-center">
           <AlertCircle className="mx-auto mb-3 size-10 text-muted-foreground" />
           <p className="text-sm text-muted-foreground">{t("viewer.noPhoto")}</p>
@@ -271,7 +271,7 @@ export const ContentViewer = ({
         {hasPreview && loadFailed ? (
           <EmptyState
             role="alert"
-            className="h-[50dvh]"
+            className="h-full"
             icon={<AlertCircle />}
             title={t("viewer.loadFailed")}
             action={
@@ -289,7 +289,7 @@ export const ContentViewer = ({
           <video
             key={photo.key}
             src={displayUrl!}
-            className="max-h-[75dvh] w-full object-contain min-[720px]:max-h-full"
+            className="max-h-full w-full object-contain"
             controls
             onError={() => setLoadFailed(true)}
           />
@@ -297,7 +297,7 @@ export const ContentViewer = ({
           <div
             ref={bindContainer}
             className={cn(
-              "relative flex h-full min-h-[40dvh] w-full items-center justify-center overflow-hidden",
+              "relative flex h-full min-h-0 w-full items-center justify-center overflow-hidden",
               isZoomed ? "cursor-grab active:cursor-grabbing" : "cursor-zoom-in"
             )}
             style={{ touchAction: touchAction }}
@@ -310,7 +310,7 @@ export const ContentViewer = ({
                 alt=""
                 aria-hidden
                 draggable={false}
-                className="absolute inset-0 m-auto max-h-[75dvh] w-full object-contain min-[720px]:max-h-full"
+                className="absolute inset-0 m-auto max-h-full w-full object-contain"
                 onError={() => setShown(null)} // its blob URL was revoked
               />
             )}
@@ -321,7 +321,7 @@ export const ContentViewer = ({
                 alt=""
                 aria-hidden
                 draggable={false}
-                className="absolute inset-0 m-auto max-h-[75dvh] w-full object-contain blur-md min-[720px]:max-h-full"
+                className="absolute inset-0 m-auto max-h-full w-full object-contain blur-md"
               />
             )}
             {/* First photo: nothing to hold, so a skeleton marks the space instead. */}
@@ -347,7 +347,7 @@ export const ContentViewer = ({
                 src={displayUrl!}
                 alt={photo.name || t("viewer.photoPreviewAlt")}
                 className={cn(
-                  "max-h-[75dvh] w-full object-contain will-change-transform min-[720px]:max-h-full",
+                  "max-h-full w-full object-contain will-change-transform",
                   // Hidden until decoded, then it replaces the held photo at once: navigating is a
                   // keyboard action (100+ a day), so no fade.
                   !imgLoaded && "opacity-0"
@@ -418,7 +418,7 @@ export const ContentViewer = ({
             )}
           </div>
         ) : rawPending ? (
-          <div className="skeleton relative flex h-[50dvh] w-full items-center justify-center rounded-none">
+          <div className="skeleton relative flex h-full w-full items-center justify-center rounded-none">
             <div className="flex flex-col items-center gap-3 text-center">
               <Spinner className="size-6 text-muted-foreground" />
               <div>
@@ -429,7 +429,7 @@ export const ContentViewer = ({
           </div>
         ) : (
           <EmptyState
-            className="h-[50dvh]"
+            className="h-full"
             icon={<FileImage />}
             title={photo.format.label}
             action={

@@ -102,6 +102,7 @@ export const MarksBar = ({
           label={t("catalog.label")}
           none
           custom
+          compact
           disabled={!writable}
           value={marks.colorLabel ?? null}
           colors={LABEL_COLORS.map(c => ({
