@@ -1,1 +1,1 @@
-export { buildMetadataGroups, formatCamera } from "./metadata.helpers"
+export { buildMetadataGroups } from "./metadata.helpers"

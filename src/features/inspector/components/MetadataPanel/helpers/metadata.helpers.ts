@@ -11,7 +11,7 @@ import type { MetadataGroup } from "../types"
  * @param model The camera model.
  * @returns The camera name, or an empty string when neither is known.
  */
-export const formatCamera = (make?: string, model?: string): string => {
+const formatCamera = (make?: string, model?: string): string => {
   const mk = make?.trim()
   const md = model?.trim()
   if (mk && md) {

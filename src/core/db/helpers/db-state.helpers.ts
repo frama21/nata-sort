@@ -38,7 +38,7 @@ export const isValidState = (state: unknown): state is CompleteProjectState => {
  * @param max Maximum number of entries to keep.
  * @returns A null-prototype record of the valid entries.
  */
-export const safeRecord = <T>(input: unknown, valueOk: (v: unknown) => v is T, max: number): Record<string, T> => {
+const safeRecord = <T>(input: unknown, valueOk: (v: unknown) => v is T, max: number): Record<string, T> => {
   const out: Record<string, T> = Object.create(null)
   if (!input || typeof input !== "object") return out
   let n = 0
@@ -57,7 +57,7 @@ export const safeRecord = <T>(input: unknown, valueOk: (v: unknown) => v is T, m
  * @param name The name as stored.
  * @returns Whether it is usable.
  */
-export const isPlausibleFolderName = (name: string): boolean =>
+const isPlausibleFolderName = (name: string): boolean =>
   name.length > 0 &&
   name.length <= 255 &&
   name !== "." &&

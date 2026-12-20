@@ -1,7 +1,7 @@
 import { create } from "zustand"
 
 /** What the top bar's project menu can do with the open project; set by the feature that owns the session. */
-export interface ProjectActions {
+interface ProjectActions {
   /** The project's id in the recent list (its URL, `/project/:id`), or null until it is saved there. */
   id: string | null
   /** Gives the project a display name (the recent list and the top bar). */

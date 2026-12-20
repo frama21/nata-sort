@@ -18,7 +18,7 @@ export const planSize = (p: CollectionPlan): number =>
  * @param folder The folder name.
  * @returns True when the file is one of the folder's own.
  */
-export const inFolder = (path: string, folder: string) =>
+const inFolder = (path: string, folder: string) =>
   path.startsWith(`${folder}/`) && !path.slice(folder.length + 1).includes("/")
 
 /**

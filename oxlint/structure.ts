@@ -4,7 +4,7 @@
 // The file, import, barrel, layer and size rules live in scripts/check-structure.ts (they need the file system).
 
 /** Source folders the rules apply to. Everything else is still PENDING (shared, app). */
-export const SCOPES = ["/src/core/", "/src/features/"]
+const SCOPES = ["/src/core/", "/src/features/"]
 
 /** Feature modules (folder names under `src/features`) that are exempt until they are restructured. */
 export const PENDING: string[] = []
@@ -16,7 +16,7 @@ const UI_FOLDERS = ["components", "pages"]
 const PAGE_HOOKS = ["useEffect", "useState", "useReducer", "useMemo", "useCallback", "useRef", "useLayoutEffect"]
 
 /** The folder that holds each kind of content. */
-export const KIND_FOLDERS = ["constants", "types", "helpers", "schemas", "services", "contexts", "hooks", "stores"]
+const KIND_FOLDERS = ["constants", "types", "helpers", "schemas", "services", "contexts", "hooks", "stores"]
 
 interface Node {
   type: string
@@ -39,7 +39,7 @@ interface Context {
  * @returns "" for a source file outside a kind folder, the folder name (`components` and `pages` count in features),
  * or null when the file is not checked or sits in a pending feature module.
  */
-export const kindOf = (filename: string): string | null => {
+const kindOf = (filename: string): string | null => {
   const path = filename.replaceAll("\\", "/")
   const scope = SCOPES.find(s => path.includes(s))
   if (!scope || path.includes("/tests/")) return null
