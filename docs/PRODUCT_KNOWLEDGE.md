@@ -4,7 +4,7 @@
 
 |                    |                                                                                                                                  |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| **Versi produk**   | 2.11.0 (rilis 2026-12-20); perubahan sesudahnya ada di `[Unreleased]` pada `CHANGELOG.md` (lihat [Bagian 19](#19-riwayat-versi)) |
+| **Versi produk**   | 2.11.0 (rilis 2026-12-20); perubahan sesudahnya dicatat di bagian `[Unreleased]` `CHANGELOG.md` (bagian itu hanya ada selama ada perubahan yang belum dirilis) (lihat [Bagian 19](#19-riwayat-versi)) |
 | **Snapshot kode**  | Branch `develop`, 2026-12-20, HEAD `d8e957a`, `package.json` 2.11.0                                                            |
 | **Sumber utama**   | Kode di `src/` (`core/`, `app/`, `features/`, `shared/`), `package.json`, `bunfig.toml`, `vite.config.ts`, `Dockerfile`, `docker-compose.yml`, `firebase.json`, `mcp/`, `scripts/`, `sonarqube/` |
 | **Sumber sekunder**| [`../README.md`](../README.md), [`../CHANGELOG.md`](../CHANGELOG.md), dan dokumen di folder ini (`PRD.md`, `SPEC.md`, dst.; sebagian masih berlabel v2.0.1 dan usang, lihat [Bagian 21](#21-ketidakkonsistenan-dokumen-vs-kode)) |
