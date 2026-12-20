@@ -4,6 +4,8 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+## [2.11.0] - 2026-12-20
+
 ### Added
 
 - **Custom colours for folders and labels.** A folder's colour popover and the Label row of the catalog panel end in a

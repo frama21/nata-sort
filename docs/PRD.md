@@ -2,7 +2,7 @@
 
 A product-level specification for NATA, a 100% client-side, keyboard-driven photo & video sorter that runs entirely in the browser and never uploads a byte.
 
-Version 2.10.0 · Last updated 2026-12-20 · Status: Living document
+Version 2.11.0 · Last updated 2026-12-20 · Status: Living document
 
 > **Guiding principles.** This product and its codebase follow six code principles — **Clean Code**, **YAGNI**, **DRY**, **KISS**, **Semantic** naming/HTML, and **A11y** (accessibility). The requirements deliberately prioritize a small, focused, accessible product with no feature bloat (YAGNI/A11y). Full definitions: **[PRINCIPLES.md](PRINCIPLES.md)**.
 
@@ -58,7 +58,7 @@ user's own file handles.
 | **Hardened by default** | Strict Content-Security-Policy, cross-origin isolation, and a defense-in-depth server and container (see [SECURITY.md](SECURITY.md)). |
 | **Suite-ready & agent-ready** | Marks live in the shared catalog `.creative-suite.json`, read by RONA and KALA; an opt-in MCP server lets an AI agent sort through the open tab, over a loopback WebSocket only. |
 
-### Current state (2.10.0; first written at v2.0.1)
+### Current state (2.11.0; first written at v2.0.1)
 
 The product was a **single-view application**. Since 2.3.0 it has a thin React Router (today `/` is the start (welcome) page and `/project/:projectId?` the project page, two pages of one sorter screen, so the start screen swaps for the workspace in place), and since 2.8.0 a shared catalog, a grid view with a filter menu, and an MCP server; the current release is 2.10.0. Its core triage workflow is feature-complete. Version 2.0 introduced
 chronological ordering, undo, PWA/offline support, lazy cached metadata, and
@@ -725,7 +725,7 @@ timeline
     1.1.0 (2025-05) : Video preview + video metadata (mediainfo.js) : Migrated to shadcn/Radix (later replaced by in-house primitives and Base UI) : Zustand status store : DB not reset on reload
     2.0.0 (2026-06-14) : Chronological ordering : Undo + jump-to-unsorted + all-sorted : Installable PWA / offline : Lazy cached metadata : Collision-safe writes : CSP + security headers : Docker : Error boundary : DB schema 2.0 (breaking)
     2.0.1 (2026-06-14) : RAW worker-hang fix (20s timeout + terminate) : Truncated Sony ARW preview fix : thumbnailData() fallback : bounded preview re-encode : libraw-wasm ^1.4.0
-    2.1.0 – 2.10.0 (2026-07 to 2026-12) : Grid view, filmstrip, zoom : Bilingual UI, custom shortcuts, router : Shared catalog, filter menu, MCP server : Headless engine in src/core
+    2.1.0 – 2.11.0 (2026-07 to 2026-12) : Grid view, filmstrip, zoom : Bilingual UI, custom shortcuts, router : Shared catalog, filter menu, MCP server : Headless engine in src/core
 ```
 
 ### 9.1 Milestone detail
@@ -781,7 +781,8 @@ timeline
 | 2.7.0 (2026-10-24) | Visible updates (a Reload / Later bar; the "Later" button was removed afterwards), install from Settings, install-dialog screenshots. |
 | 2.8.0 (2026-11-29) | Suite release: shared catalog (rating, label, flag), folder collections, filter bar (now the top bar's filter menu), MCP server, project URLs. |
 | 2.8.1 – 2.10.0 (2026-12) | License files, contributor guide, settings and MCP-setup polish, rename project. |
-| Unreleased | `bun` toolchain (`bun test`, `bun check`, `bun fmt`), headless engine in `src/core`, every line covered by a test; custom colours for folders and labels; the top bar's Filter button (with a dot) and filter menu (Reset inside, no count on the page; folder filter); start screen and project as two pages (`/` and `/project/:projectId?`); phone single view (marks over the photo, filmstrip toggle, one-tap folder row, pull-down sheets); update bar with Reload only; a preparation window for the photos around the current one and faster, upright RAW previews; shorter recent-log rows and shortcut legend; MCP described for any AI agent; SonarQube dev tooling (developer-only). |
+| 2.11.0 (2026-12-20) | `bun` toolchain (`bun test`, `bun check`, `bun fmt`), headless engine in `src/core`, every line covered by a test; custom colours for folders and labels; the top bar's Filter button (with a dot) and filter menu (Reset inside, no count on the page; folder filter); start screen and project as two pages (`/` and `/project/:projectId?`); phone single view (marks over the photo, filmstrip toggle, one-tap folder row, pull-down sheets); update bar with Reload only; a preparation window for the photos around the current one and faster, upright RAW previews; shorter recent-log rows and shortcut legend; MCP described for any AI agent; SonarQube dev tooling (developer-only). |
+| Unreleased | Nothing yet. |
 
 #### Post-2.0.1 — Security & deployment hardening (reflected in this doc set)
 

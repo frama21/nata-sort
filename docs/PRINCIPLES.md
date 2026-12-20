@@ -2,7 +2,7 @@
 
 The values that guide how NATA is built and how we decide trade-offs, expressed as concrete, testable commitments rather than slogans.
 
-Version 2.10.0 · Last updated 2026-12-20 · Status: Living document
+Version 2.11.0 · Last updated 2026-12-20 · Status: Living document
 
 ---
 
