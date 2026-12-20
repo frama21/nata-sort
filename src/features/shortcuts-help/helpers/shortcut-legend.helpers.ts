@@ -10,8 +10,5 @@ import type { Shortcut } from "@/shared/components/ui/shortcut-help"
 export const buildLegendItems = (t: TFunction): Shortcut[] => [
   { keys: ["1"], to: ["9"], label: t("shortcutHelp.sort") },
   { keys: ["←"], or: ["→"], label: t("shortcutHelp.navigate") },
-  { keys: ["Shift", "1"], to: ["5"], label: t("shortcutHelp.rating") },
-  { keys: ["U"], label: t("shortcutHelp.unsorted") },
-  { keys: ["Mod", "Z"], label: t("shortcutHelp.undo") },
-  { keys: ["?"], label: t("shortcutHelp.all") }
+  { keys: ["Mod", "Z"], label: t("shortcutHelp.undo") }
 ]

@@ -24,7 +24,9 @@ describe("ShortcutHelp", () => {
     render(<ShortcutHelp />)
     expect(screen.getByText("Sort into a folder")).toBeInTheDocument()
     expect(screen.getByText("Previous or next")).toBeInTheDocument()
-    expect(screen.getByText("All shortcuts")).toBeInTheDocument()
+    expect(screen.getByText("Undo")).toBeInTheDocument()
+    // Rating, "Next unsorted" and "All shortcuts" are left out of the legend (the guide still lists them).
+    for (const left of ["Rate", "Next unsorted", "All shortcuts"]) expect(screen.queryByText(left)).toBeNull()
     await userEvent.click(screen.getByRole("button", { name: "Hide shortcut hints" }))
     expect(screen.queryByText("Sort into a folder")).toBeNull()
     expect(useShortcutHints.getState().show).toBe(false)
