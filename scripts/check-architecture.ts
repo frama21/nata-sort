@@ -4,6 +4,7 @@
 // Usage: bun scripts/check-architecture.ts   (exit 1 on any violation)
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs"
 import { dirname, join, relative, resolve, sep } from "node:path"
+import { importSpecs } from "./source-scan"
 
 const SRC = resolve("src")
 const EXTENSIONS = [".ts", ".tsx", "/index.ts", "/index.tsx"]
@@ -27,17 +28,7 @@ const resolveImport = (from: string, spec: string): string | null | undefined =>
 }
 
 // Runtime imports only: `import type` / `export type` can't create runtime cycles.
-const IMPORT_RE =
-  /(?:^|\n)\s*(import|export)\s+(type\s+)?(?:[^"';]*?\sfrom\s+)?["']([^"']+)["']|import\(\s*["']([^"']+)["']\s*\)/g
-
-const parse = (file: string) => {
-  const out: { spec: string; typeOnly: boolean }[] = []
-  for (const m of readFileSync(file, "utf8").matchAll(IMPORT_RE)) {
-    const spec = m[3] ?? m[4]
-    out.push({ spec, typeOnly: Boolean(m[2]) })
-  }
-  return out
-}
+const parse = (file: string) => importSpecs(readFileSync(file, "utf8"))
 
 const area = (file: string): { layer: string; feature?: string; engine?: string } => {
   const parts = relative(SRC, file).split(sep)
@@ -90,7 +81,7 @@ for (const start of files) {
   const stack: [string, number][] = [[start, 0]]
   const path: string[] = []
   while (stack.length) {
-    const frame = stack[stack.length - 1]
+    const frame = stack.at(-1) as [string, number]
     const [node, i] = frame
     if (i === 0) {
       state.set(node, 1)
@@ -106,7 +97,7 @@ for (const start of files) {
     frame[1]++
     if (state.get(next) === 1) {
       const cycle = path.slice(path.indexOf(next)).map(f => relative(SRC, f))
-      const key = [...cycle].sort().join("|")
+      const key = [...cycle].sort((a, b) => a.localeCompare(b)).join("|")
       if (!seenCycles.has(key)) {
         seenCycles.add(key)
         problems.push(`import cycle: ${[...cycle, cycle[0]].join(" -> ")}`)

@@ -57,7 +57,7 @@ writeFileSync(
     2
   )
 )
-const packed = execFileSync("bun", ["pm", "pack", "--quiet", "--destination", outDir], {
+const packed = execFileSync(process.execPath, ["pm", "pack", "--quiet", "--destination", outDir], {
   cwd: pkgDir,
   encoding: "utf8"
 }).trim() // the tarball's full path

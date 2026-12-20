@@ -46,11 +46,11 @@ export interface BridgeOptions {
 }
 
 export class Bridge {
-  private opts: BridgeOptions
+  private readonly opts: BridgeOptions
   private wss: WebSocketServer | null = null
   private ws: WebSocket | null = null
   private hello: McpHello | null = null
-  private pending = new Map<string, Pending>()
+  private readonly pending = new Map<string, Pending>()
   private queue: Promise<unknown> = Promise.resolve()
   /** Why the bridge could not listen (e.g. another MCP server holds the port); null when it listens. */
   listenError: string | null = null
@@ -103,7 +103,7 @@ export class Bridge {
     ws.on("message", raw => {
       let msg: ReturnType<typeof parseTabMessage> = null
       try {
-        msg = parseTabMessage(JSON.parse(String(raw)))
+        msg = parseTabMessage(JSON.parse((raw as Buffer).toString())) // the default `binaryType` hands over a Buffer
       } catch {
         // not JSON: ignored
       }

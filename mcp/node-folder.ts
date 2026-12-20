@@ -34,7 +34,8 @@ const entryName = (name: string): string => {
 const kindOf = async (path: string): Promise<"file" | "directory" | "other" | null> => {
   try {
     const info = await lstat(path)
-    return info.isFile() ? "file" : info.isDirectory() ? "directory" : "other"
+    if (info.isFile()) return "file"
+    return info.isDirectory() ? "directory" : "other"
   } catch (err) {
     if (code(err) === "ENOENT" || code(err) === "ENOTDIR") return null
     throw err

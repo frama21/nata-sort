@@ -36,10 +36,11 @@ const text = (value: unknown, isError = false) => ({
  * @param err What was thrown.
  * @returns The MCP tool result.
  */
-const failure = (err: unknown) =>
-  err instanceof ToolError
-    ? text(`${err.code}: ${err.message}`, true)
-    : text(`FAILED: ${err instanceof Error ? err.message : "unknown error"}`, true)
+const failure = (err: unknown) => {
+  if (err instanceof ToolError) return text(`${err.code}: ${err.message}`, true)
+  const message = err instanceof Error ? err.message : "unknown error"
+  return text(`FAILED: ${message}`, true)
+}
 
 /**
  * Registers the NATA tools, the project resource and the prompts.

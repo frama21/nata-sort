@@ -13,7 +13,7 @@ import { WebSocket } from "ws"
 import { afterEach, beforeEach, describe, expect, it } from "bun:test"
 
 import { Bridge, MAX_MESSAGE_BYTES } from "../bridge.ts"
-import { registerTools } from "../tools/index.ts"
+import { registerTools } from "../tools/register.ts"
 
 const freePort = () =>
   new Promise<number>((resolve, reject) => {
@@ -478,5 +478,52 @@ describe("reads from disk", () => {
       source: "disk",
       photos: 2
     })
+  })
+})
+
+describe("the tool wrapper, the resource and the prompts", () => {
+  it("reports a plain error (not a ToolError) as FAILED with its message", async () => {
+    await connectClient()
+    await startTab()
+    bridge.call = () => Promise.reject(new Error("boom")) // anything that is not a ToolError
+    expect((await call("list_folders")).error).toBe("FAILED: boom")
+  })
+
+  it("sends the tab's progress to a client that asked for it", async () => {
+    await connectClient()
+    await startTab()
+    handler = (m, _p, send, id) => {
+      if (m === "plan_sort") return plan(3)
+      send({ type: "progress", id, progress: 0.5, message: "half" })
+      send({ type: "progress", id, progress: 1 })
+      send({ type: "result", id, ok: true, data: { sorted: 3 } })
+      return undefined
+    }
+    const seen: { progress: number; message?: string }[] = []
+    await client.callTool({ name: "sort_photos", arguments: { photos: ["a.jpg"], folder: "Good" } }, undefined, {
+      onprogress: p => seen.push({ progress: p.progress, message: p.message })
+    })
+    await new Promise(r => setTimeout(r, 30))
+    expect(seen.map(s => s.progress)).toEqual([0.5, 1])
+    expect(seen[0].message).toBe("half")
+  })
+
+  it("answers the project resource with the error when the tab fails", async () => {
+    await connectClient()
+    await startTab()
+    handler = (_m, _p, send, id) => {
+      send({ type: "result", id, ok: false, error: { code: "BUSY", message: "A dialog is open" } })
+      return undefined
+    }
+    const res = await client.readResource({ uri: "nata://project" })
+    expect(JSON.parse((res.contents[0] as { text: string }).text)).toEqual({ error: "A dialog is open" })
+  })
+
+  it("serves the two prompts", async () => {
+    await connectClient()
+    for (const name of ["sort_by_rating", "separate_rejected_photos"]) {
+      const prompt = await client.getPrompt({ name })
+      expect(prompt.messages[0].content).toMatchObject({ type: "text" })
+    }
   })
 })

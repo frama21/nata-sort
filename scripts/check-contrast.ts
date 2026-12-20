@@ -12,6 +12,20 @@ const css = readFileSync("src/app/styles/tokens.css", "utf8")
 type Tokens = Record<string, string>
 
 /**
+ * The `--name: #rrggbb` pair of one declaration, or null when it declares something else (a colour-mix, a size, ...).
+ * @param declaration - The text between two `;`.
+ * @returns Token name (without `--`) and hex colour.
+ */
+const hexToken = (declaration: string): [string, string][] | null => {
+  const start = declaration.indexOf("--")
+  const colon = declaration.indexOf(":", start)
+  if (start < 0 || colon < 0) return null
+  const name = declaration.slice(start + 2, colon)
+  const value = declaration.slice(colon + 1).trim()
+  return /^[\w-]+$/.test(name) && /^#[0-9a-f]{6}\b/i.test(value) ? [[name, value.slice(0, 7)]] : null
+}
+
+/**
  * Hex tokens declared in the block that starts with `selector {`.
  * @param selector - The CSS selector of the block, e.g. `:root`.
  * @returns Token name (without `--`) to hex colour.
@@ -19,14 +33,14 @@ type Tokens = Record<string, string>
 const block = (selector: string): Tokens => {
   const start = css.indexOf(`${selector} {`)
   const body = css.slice(start, css.indexOf("}", start))
-  return Object.fromEntries([...body.matchAll(/--([\w-]+):\s*(#[0-9a-f]{6})\b/gi)].map(m => [m[1], m[2]]))
+  return Object.fromEntries(body.split(";").flatMap(declaration => hexToken(declaration) ?? []))
 }
 const light = block(":root")
 const dark = { ...light, ...block(':root[data-theme="dark"]') }
 
 const lin = (c: number) => ((c /= 255) <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
 const lum = (hex: string) => {
-  const [r, g, b] = [1, 3, 5].map(i => lin(parseInt(hex.slice(i, i + 2), 16)))
+  const [r, g, b] = [1, 3, 5].map(i => lin(Number.parseInt(hex.slice(i, i + 2), 16)))
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
 const ratio = (a: string, b: string) => {
@@ -94,7 +108,9 @@ for (const [name, tokens] of THEMES) {
 // it is the text colour of tonal, outlined, text and plain buttons on the surface and on the soft tint.
 const mixHex = (a: string, b: string, share: number) => {
   const ch = (i: number) =>
-    Math.round(parseInt(a.slice(i, i + 2), 16) * share + parseInt(b.slice(i, i + 2), 16) * (1 - share))
+    Math.round(
+      Number.parseInt(a.slice(i, i + 2), 16) * share + Number.parseInt(b.slice(i, i + 2), 16) * (1 - share)
+    )
   return "#" + [1, 3, 5].map(i => ch(i).toString(16).padStart(2, "0")).join("")
 }
 for (const [name, tokens] of THEMES) {
