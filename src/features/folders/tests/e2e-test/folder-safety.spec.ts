@@ -71,11 +71,13 @@ for (const [mode, verb] of [
     await expect(page.getByRole("img", { name: "photo_2.png" })).toBeVisible()
     // No spurious failure in the top bar, and exactly one entry in the log.
     await expect(page.locator("footer").getByRole("status")).toHaveText("Saved")
+    // The log row says where to ("to Keep"); its icon is named by what happened (Copied or Moved).
     await expect(
       page
         .locator("aside")
         .getByRole("listitem")
-        .filter({ hasText: `${verb} to Keep` })
+        .filter({ hasText: "to Keep" })
+        .filter({ has: page.getByRole("img", { name: verb }) })
     ).toHaveCount(1)
     expect(await filesIn(page, "Keep")).toEqual(["photo_1.png"])
   })
