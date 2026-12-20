@@ -17,3 +17,4 @@ Bilah alat tampilan kanvas, sama di tiga app (NATA viewer, RONA Develop/Library 
 ## HP (NATA, 2026-12-20)
 - Di bawah 720 px pil ini tidak tampil selagi foto pas layar; ia muncul hanya saat foto di-zoom (menggantikan bilah penanda dan filmstrip yang disembunyikan) dan hilang lagi ketika foto kembali ke ukuran awal. Dari 720 px ia selalu tampil.
 - Di layar sentuh pil tetap 40 px tinggi: tombolnya 32 px (tidak dibesarkan ke 44 px, yang membuat pil membengkak dan menutupi foto); pil muncul hanya saat zoom dan jarak antar-tombol cukup untuk jari.
+- Di HP, selagi foto pas layar, bilah penanda melayang di atas tepi bawah foto; foto naik ke tengah ruang di atas bilah itu bila ada sisa ruang (tidak condong ke bawah), dan foto potret tinggi memenuhi area sampai ke bawah bilah.
