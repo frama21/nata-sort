@@ -1,7 +1,8 @@
 # Feature: inspector
 
 The read-only info panels of the editor's side column: file facts (`MetadataPanel`), the three latest sort
-operations (`OperationLog`) and the sort statistics (`Stats`).
+operations (`OperationLog`: per row an icon for Copied/Moved/Failed, the file name with "to <folder>" under it, and
+the relative time) and the sort statistics (`Stats`).
 
 | | |
 | --- | --- |
@@ -10,8 +11,9 @@ operations (`OperationLog`) and the sort statistics (`Stats`).
 | **Depends on** | `media` (display formatters), `@/core/project`, `@/shared/...` |
 | **Depended on by** | `editor` |
 
-`MetadataPanel` and `Stats` are component folders (helpers and parts private to them); `OperationLog` is a plain
-component whose props live in `types/`.
+`MetadataPanel` (helper `buildMetadataGroups`) and `Stats` (part `KeyValue`) are component folders (helpers and
+parts private to them); `OperationLog` is a plain component whose props live in `types/` and whose outcome icons
+(`OUTCOMES`) live in `constants/`.
 
 ## Tests
 

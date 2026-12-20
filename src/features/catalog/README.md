@@ -5,12 +5,14 @@ dialogs and banner for the shared catalog.
 
 ## Public API (`index.ts`)
 
-`CatalogPanel` (desktop marks section), `MarksBar` (phone marks row), `FilterPopover` (filter
-menu with its Reset), `CatalogAmbiguityDialog` (which file is this entry?), `CatalogDamageBanner` (damaged catalog),
+`CatalogPanel` (desktop marks section), `MarksBar` (phone marks row, over the viewer and in the selection dock;
+props `marks`, `writable`, `onAction`), `FilterPopover` (filter menu; its Reset sits beside the title while a
+filter is on), `CatalogAmbiguityDialog` (which file is this entry?), `CatalogDamageBanner` (damaged catalog),
 `CollectionSyncDialog` (collection changes made in another app).
 
 No routes. The catalog data and actions come from the engines (`@/core/catalog`, `@/core/session`,
-`@/core/collections`); the module only renders them.
+`@/core/collections`, types from `@/core/project`); the module only renders them. Its `locales/` hold the
+`catalog.*`, `collections.*` and `filter.*` keys and `info.groupCatalog`.
 
 ## Dependencies
 
@@ -22,5 +24,5 @@ No routes. The catalog data and actions come from the engines (`@/core/catalog`,
 
 ## Removal
 
-Safe to delete once `editor` no longer imports it (`EditorView`, `SelectionDock` use `CatalogPanel`, `MarksBar`,
-`FilterPopover` and the three dialogs/banner); remove `locales/` with it.
+Safe to delete once `editor` no longer imports it: `EditorView` (`FilterPopover` and the three dialogs/banner),
+`FoldersPanel` (`CatalogPanel`), `SingleViewer` and `SelectionDock` (`MarksBar`). Remove `locales/` with it.

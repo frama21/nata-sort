@@ -10,8 +10,8 @@ decoding live in the engine `@/core/media`; this module only turns their values 
 | **Depends on** | `@/core/media`, `i18next` (month names in the UI language) |
 | **Depended on by** | `catalog`, `inspector` (and `editor` through them) |
 
-`src/types/libraw.d.ts` is the ambient declaration of the `libraw-wasm` package (a global `declare module`, no exports);
-it stays here so TypeScript picks it up.
+`src/types/libraw.d.ts` (outside this folder) is the ambient declaration of the `libraw-wasm` package (a global
+`declare module`, no exports); it stays in `src/types/` so TypeScript picks it up.
 
 ## Tests
 

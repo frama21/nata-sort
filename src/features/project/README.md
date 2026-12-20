@@ -10,6 +10,9 @@ The workspace of NATA at a project's own URL, `/project/:projectId?`. Its start 
 - Keeps the URL and the session in step, registers the project menu in `shared/stores/project.store`, plays the close exit, warns on tab close mid-write, and asks before leaving the page.
 - The session's error banner and the AI agent bridge are not here: they belong to the session layout in `src/app/routes`.
 
+## Layout
+`pages/ProjectPage.tsx` (calls `useProjectPage`, which composes `useBareProjectRedirect`, `useUrlSync`, `useProjectResume`, `useWelcomeTransition`, `useWorkspaceClose`, `useProjectMenu`, `useLeaveBlocker`, `useUnloadWarning`, `useOwnNavigation`); `components/` `StartScreen` (resume prompt, splash or `WelcomeView`) and `LeaveDialog`; `constants/` (`WELCOME_EXIT_MS`, `WORKSPACE_EXIT_MS`); `locales/` (`sorter.leave*`).
+
 ## Public API
 None (`index.ts` is comment-only); reached only through `routes.ts`.
 

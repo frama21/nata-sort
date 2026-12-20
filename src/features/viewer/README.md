@@ -1,6 +1,7 @@
 # viewer
 
-The big photo (or video) of the editor: file name and sort badges, zoom (wheel, buttons, double click, pinch), pan,
+The big photo (or video) of the editor: file name and sort/format badges, an `overlay` slot over the photo's lower
+edge (the phone's marks; away while zoomed), zoom (wheel, buttons, double click, pinch), pan,
 swipe to step on touch, the desktop hover loupe, previous/next buttons, look-ahead decoding of the photos around it,
 and the single-view keyboard (arrows, Space, `U`, Ctrl/Cmd+Z, folder shortcuts).
 
@@ -10,10 +11,12 @@ and the single-view keyboard (arrows, Space, `U`, Ctrl/Cmd+Z, folder shortcuts).
 
 ## Layout
 
-- `components/ContentViewer/` - the component, its parts (`ViewerHead`, `ZoomStage`, `LoupeLens`, `PhotoOverlay`,
-  `NoPhoto`), its hooks (`usePhotoLoad`, `useLoupe`, `useWarmUp`, `useZoomSync`, `useViewerKeys`), constants and types.
+- `components/ContentViewer/` - the component, its parts (`ViewerHead`, `ViewerMedia` = the image area: load error,
+  video, zoomable photo, RAW decoding skeleton or "no preview"; `ZoomStage`, `LoupeLens`, `PhotoOverlay`,
+  `NoPhoto`), its hooks (`usePhotoLoad`, `useLoupe`, `useWarmUp`, `useZoomSync`, `useViewerKeys`), constants (`LIFT`, `WARM_PARALLEL`, `WARMED_KEPT`) and types.
 - `hooks/useZoomPan.ts`, `helpers/`, `constants/`, `types/` - zoom and pan logic and the loupe geometry.
-- `locales/` - `viewer.*` keys (plus `common.retry`).
+- `locales/` - `viewer.*` keys (plus `common.retry`). Props type `ContentViewerProps` is exported from the component
+  folder, not from the module `index.ts`.
 
 ## Routes
 

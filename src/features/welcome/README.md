@@ -10,6 +10,9 @@ The start screen of NATA at `/`: the "open a folder" frame (also a drop target),
 - `ResumeProject` - "allow access and resume" screen for a project URL.
 - `RenameProjectDialog` - one-field rename dialog (also used by the project menu in `src/app`).
 
+## Layout
+`pages/WelcomePage.tsx` (calls `useWelcomePage`), `components/` (`WelcomeView`, `RecentProjects`, `RecentRow`, `RenameProjectDialog`, `ResumeProject`), `hooks/` (`useRecentProjects`, `useWelcomeDrop`, `useWelcomePage`), `helpers/` (`enterIndex`), `constants/` (`ROW_HEIGHT`, `VISIBLE_ROWS`), `types/`, `routes.ts`, `locales/`. Public: `WelcomeView`, `ResumeProject`, `RenameProjectDialog`.
+
 ## Dependencies
 `@/core/recent` (recent list), `@/shared/*`. No other feature module.
 

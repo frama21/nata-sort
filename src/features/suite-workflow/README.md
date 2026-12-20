@@ -8,9 +8,10 @@ an optional AI agent), with this app marked "You are here". Same content in the 
 | **Routes** | none |
 | **Public API** | `index.ts`: `SuiteWorkflowDialog` (props `open`, `onOpenChange`) |
 | **Depends on** | `@/shared` only (dialog, badge, button) |
-| **Depended on by** | `settings` (opens it lazily from the help menu and Settings > About, state in `useSettingsDialog`) |
+| **Depended on by** | `settings` (opens it lazily from the "Suite workflow" button of Settings > About, state in `useSettingsDialog`) |
 
-The steps are data in `constants/suite-steps.constants.ts`; their text is in `locales/` (`suite.*`).
+The steps (`SUITE_STEPS`) are data in `constants/suite-steps.constants.ts`: NATA and RONA are links to their web
+apps, KALA carries a "Coming soon" badge; their text is in `locales/` (`suite.*`).
 
 ## Tests
 
