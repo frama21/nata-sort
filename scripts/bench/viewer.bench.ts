@@ -189,7 +189,10 @@ const seedRaw = async (page: Page, folder: string, count: number) => {
   if (await seeded(page, folder, count)) return names
   await page.route("**/__bench/raw/*", route => {
     const name = decodeURIComponent(new globalThis.URL(route.request().url()).pathname.split("/").pop()!)
-    return route.fulfill({ body: readFileSync(join(RAW_DIR, name)), contentType: "application/octet-stream" })
+    return route.fulfill({
+      body: readFileSync(join(RAW_DIR, name)),
+      contentType: "application/octet-stream"
+    })
   })
   await page.evaluate(
     async ([folder, names]) => {
@@ -215,8 +218,11 @@ const datasets: Record<string, { folder: string; names: string[] }> = {}
 const openProject = async (page: Page, cdp: CDPSession, folder: string) => {
   await page.goto(URL)
   await page.evaluate(f => {
-    ;(window as unknown as { showDirectoryPicker: () => Promise<FileSystemDirectoryHandle> }).showDirectoryPicker =
-      async () => (await navigator.storage.getDirectory()).getDirectoryHandle(f)
+    ;(
+      window as unknown as {
+        showDirectoryPicker: () => Promise<FileSystemDirectoryHandle>
+      }
+    ).showDirectoryPicker = async () => (await navigator.storage.getDirectory()).getDirectoryHandle(f)
   }, folder)
   await cpu(cdp, 1)
   await page.getByRole("button", { name: "Open folder" }).click()
@@ -235,7 +241,11 @@ const resetProbe = (page: Page) =>
   page.evaluate(() => {
     const b = (
       window as unknown as {
-        __bench: Record<string, unknown[]> & { sampling: boolean; peakActive: number; active: Set<string> }
+        __bench: Record<string, unknown[]> & {
+          sampling: boolean
+          peakActive: number
+          active: Set<string>
+        }
       }
     ).__bench
     for (const k of ["decodes", "bitmaps", "workerCalls", "writes", "longtasks", "keys", "frames", "shown"])
@@ -274,7 +284,12 @@ const timings = (snap: Snap, inputs: { t: number; expect: string }[]) => {
     if (hit) tts.push(hit.t - inp.t)
     else skipped++
   }
-  return { tts: stats(tts), skipped, steps: inputs.length }
+  // `list`: every step's time in order, to see which steps are slow, not only the median.
+  return {
+    tts: { ...stats(tts), list: tts.map(t => Math.round(t)) },
+    skipped,
+    steps: inputs.length
+  }
 }
 
 const summarize = (snap: Snap, samples: Sample[], inputs: { t: number; expect: string }[]) => {
@@ -290,11 +305,17 @@ const summarize = (snap: Snap, samples: Sample[], inputs: { t: number; expect: s
     ...timings(snap, inputs),
     shownCount: new Set(snap.shown.map(s => s.name)).size,
     imageDecode: stats(snap.decodes.map(d => d.ms)),
-    wastedDecodes: { n: wasted.length, ms: round(wasted.reduce((a, d) => a + d.ms, 0)) },
+    wastedDecodes: {
+      n: wasted.length,
+      ms: round(wasted.reduce((a, d) => a + d.ms, 0))
+    },
     bitmapDecode: stats(snap.bitmaps.map(d => d.ms)),
     workerRoundTrip: stats(snap.workerCalls.map(d => d.ms)),
     writes: stats(snap.writes.map(d => d.ms)),
-    longTasks: { n: snap.longtasks.length, totalMs: round(snap.longtasks.reduce((a, l) => a + l.ms, 0)) },
+    longTasks: {
+      n: snap.longtasks.length,
+      totalMs: round(snap.longtasks.reduce((a, l) => a + l.ms, 0))
+    },
     frames: {
       n: frames.length,
       p95: round(pct(frames, 95)),
@@ -354,7 +375,11 @@ const openBrowser = async (extra: { viewport?: { width: number; height: number }
   if (PHONE) {
     const browser = await chromium.connectOverCDP(CDP_URL)
     const ctx = browser.contexts()[0]
-    return { ctx, page: await ctx.newPage(), close: async () => void (await browser.close()) }
+    return {
+      ctx,
+      page: await ctx.newPage(),
+      close: async () => void (await browser.close())
+    }
   }
   const ctx = await chromium.launchPersistentContext(PROFILE, {
     executablePath: CHROME,
@@ -363,17 +388,34 @@ const openBrowser = async (extra: { viewport?: { width: number; height: number }
     serviceWorkers: "block",
     args: ["--enable-precise-memory-info", "--js-flags=--expose-gc", "--disable-features=Translate"]
   })
-  return { ctx, page: ctx.pages()[0] ?? (await ctx.newPage()), close: async () => ctx.close() }
+  return {
+    ctx,
+    page: ctx.pages()[0] ?? (await ctx.newPage()),
+    close: async () => ctx.close()
+  }
 }
 
 const results: Record<string, unknown> = {}
 
+// The phone keeps the origin between runs, and the app's service worker would go on serving the first build it saw:
+// remove it and its caches so every run loads the build being served now.
+const dropServiceWorker = async (page: Page) => {
+  await page.goto(URL)
+  await page.evaluate(async () => {
+    for (const registration of await navigator.serviceWorker.getRegistrations()) await registration.unregister()
+    for (const key of await caches.keys()) await caches.delete(key)
+  })
+}
+
 const scenario = (id: string, run: (page: Page, cdp: CDPSession, ctx: BrowserContext) => Promise<unknown>) =>
   test(id, async () => {
     test.skip(ONLY.length > 0 && !ONLY.includes(id))
-    const { ctx, page, close } = await openBrowser({ viewport: { width: 1280, height: 800 } })
+    const { ctx, page, close } = await openBrowser({
+      viewport: { width: 1280, height: 800 }
+    })
     try {
       await ctx.addInitScript(probe)
+      if (PHONE) await dropServiceWorker(page)
       if (NO_THUMBS)
         await ctx.addInitScript(
           () => ((window as unknown as { createImageBitmap?: unknown }).createImageBitmap = undefined)
@@ -389,13 +431,26 @@ const scenario = (id: string, run: (page: Page, cdp: CDPSession, ctx: BrowserCon
       // A later run of other scenarios under the same label adds to the file instead of replacing it.
       let before: Record<string, unknown> = {}
       try {
-        before = (JSON.parse(readFileSync(file, "utf8")) as { results: Record<string, unknown> }).results
+        before = (
+          JSON.parse(readFileSync(file, "utf8")) as {
+            results: Record<string, unknown>
+          }
+        ).results
       } catch {
         // no earlier file
       }
       writeFileSync(
         file,
-        JSON.stringify({ label: LABEL, cpu: CPU, url: URL, results: { ...before, ...results } }, null, 2)
+        JSON.stringify(
+          {
+            label: LABEL,
+            cpu: CPU,
+            url: URL,
+            results: { ...before, ...results }
+          },
+          null,
+          2
+        )
       )
     }
   })
@@ -417,7 +472,11 @@ test.beforeAll(async () => {
     await seedJpeg(page, "b-jpeg6", SZ.mid, 3000, 2000)
     datasets.jpeg6 = { folder: "b-jpeg6", names: named(SZ.mid) }
   }
-  if (need("raw")) datasets.raw = { folder: "b-raw", names: await seedRaw(page, "b-raw", SZ.raw) }
+  if (need("raw"))
+    datasets.raw = {
+      folder: "b-raw",
+      names: await seedRaw(page, "b-raw", SZ.raw)
+    }
   if (PHONE) await page.close()
   await close()
 })
@@ -436,24 +495,63 @@ const forward = (ds: string, n: number, every: number) => async (page: Page, cdp
   return summarize(snap, await stop(), inputsFrom(snap, "key", exp))
 }
 
-const backward = (ds: string, n: number, every: number, from: number) => async (page: Page, cdp: CDPSession) => {
-  const { folder, names } = datasets[ds]
-  await openProject(page, cdp, folder)
-  await cpu(cdp, 1)
-  for (let i = 0; i < from; i++) {
-    await page.keyboard.press("ArrowRight")
-    await sleep(40)
-  }
-  await settle(page, names[from], 30_000)
-  await cpu(cdp, CPU)
-  await resetProbe(page)
-  let step = 0
-  const stop = startSampler(page, cdp, () => step)
-  const exp = await stepKeys(page, "ArrowLeft", n, every, from, -1, names, () => step++)
-  await settle(page, exp[exp.length - 1])
-  const snap = await snapshot(page)
-  return summarize(snap, await stop(), inputsFrom(snap, "key", exp))
+// BENCH_PROFILE=1 writes a CPU profile of the stepping to OUT (open it in devtools, or sum the self times by function).
+// BENCH_TRACE=1 records a browser trace of the stepping the same way (sum the main-thread tasks by name).
+const traceFile = (id: string) => join(OUT, `${LABEL}-${id}.trace.json`)
+const traceStart = async (page: Page, ctx: BrowserContext) => {
+  if (process.env.BENCH_TRACE !== "1") return
+  await ctx.browser()?.startTracing(page, {
+    path: traceFile("trace"),
+    categories: [
+      "-*",
+      "devtools.timeline",
+      "v8.execute",
+      "blink.user_timing",
+      "disabled-by-default-devtools.timeline"
+    ]
+  })
 }
+const traceStop = async (ctx: BrowserContext) => {
+  if (process.env.BENCH_TRACE === "1") await ctx.browser()?.stopTracing()
+}
+
+const profileStart = async (cdp: CDPSession) => {
+  if (process.env.BENCH_PROFILE !== "1") return
+  await cdp.send("Profiler.enable")
+  await cdp.send("Profiler.setSamplingInterval", { interval: 1000 })
+  await cdp.send("Profiler.start")
+}
+const profileStop = async (cdp: CDPSession, id: string) => {
+  if (process.env.BENCH_PROFILE !== "1") return
+  const { profile } = await cdp.send("Profiler.stop")
+  mkdirSync(OUT, { recursive: true })
+  writeFileSync(join(OUT, `${LABEL}-${id}.cpuprofile`), JSON.stringify(profile))
+}
+
+const backward =
+  (ds: string, n: number, every: number, from: number) =>
+  async (page: Page, cdp: CDPSession, ctx: BrowserContext) => {
+    const { folder, names } = datasets[ds]
+    await openProject(page, cdp, folder)
+    await cpu(cdp, 1)
+    for (let i = 0; i < from; i++) {
+      await page.keyboard.press("ArrowRight")
+      await sleep(40)
+    }
+    await settle(page, names[from], 30_000)
+    await cpu(cdp, CPU)
+    await resetProbe(page)
+    let step = 0
+    const stop = startSampler(page, cdp, () => step)
+    await profileStart(cdp)
+    await traceStart(page, ctx)
+    const exp = await stepKeys(page, "ArrowLeft", n, every, from, -1, names, () => step++)
+    await settle(page, exp[exp.length - 1])
+    await profileStop(cdp, `${ds}-backward`)
+    await traceStop(ctx)
+    const snap = await snapshot(page)
+    return summarize(snap, await stop(), inputsFrom(snap, "key", exp))
+  }
 
 const stripJump = async (page: Page, n: number, name: string) => {
   await page.evaluate(n => {
@@ -599,7 +697,12 @@ const steps500 = async (page: Page, cdp: CDPSession) => {
     .map(s => {
       const at = samples.filter(x => x.step >= s && x.step < s + SZ.steps / 25)
       const pick = (k: "pss" | "heap" | "urls") => round(at.length ? Math.max(...at.map(x => x[k])) : null)
-      return { step: s, pssMB: pick("pss"), heapMB: pick("heap"), activeUrls: pick("urls") }
+      return {
+        step: s,
+        pssMB: pick("pss"),
+        heapMB: pick("heap"),
+        activeUrls: pick("urls")
+      }
     })
   const keys = snap.keys.filter(k => k.key === "ArrowRight")
   return {

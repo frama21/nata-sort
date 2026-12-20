@@ -251,14 +251,14 @@
 **Pipeline RAW** (`src/app/platform/raw-decoder.ts`, adaptor `DecoderPort`; mesin hanya memanggilnya lewat port):
 
 1. Pindai byte file untuk penanda JPEG `FF D8 FF` (SOI). Tiap kandidat membentang dari SOI ke SOI berikutnya (atau EOF), maks 40 MB.
-2. Validasi hingga 6 kandidat terbesar dengan `createImageBitmap`; pilih yang **terlebar**; encode ulang ke JPEG dengan sisi terpanjang ≤ 2048 px (kualitas 0,9).
+2. Baca ukuran frame dari header tiap kandidat (tanpa dekode), ambil yang **terlebar**, dekode terskala dengan `createImageBitmap` (`resizeQuality: "low"`) dan encode ulang ke JPEG dengan sisi terpanjang ≤ 2048 px (kualitas 0,85). Pekerjaan ini (baca file, dekode, encode) berjalan di **worker** (`raw-preview.worker.ts`, kolam di `raw-preview-pool.ts`: 3 worker untuk preview, 2 untuk thumbnail) supaya thread utama tidak terblokir; tanpa worker atau `OffscreenCanvas` jalur yang sama berjalan di thread utama. File tanpa header terbaca memakai jalur lama: validasi hingga 6 kandidat terbesar dengan dekode penuh.
 3. Bila lebar ≥ 800 px ("tajam") → pakai.
 4. Bila tidak, dan file ≤ 80 MB → dekode `libraw-wasm`: thumbnail tertanam dulu, lalu dekode sensor setengah ukuran (`halfSize`, AHD `userQual: 3`, sRGB, 8-bit, white balance kamera), dijaga **timeout 20 detik**.
 5. Hasil serba putih (≥ 95% sampel byte = 255) dianggap gagal.
 6. Pilihan terakhir: preview tertanam kecil, atau `null` ("Preview tidak tersedia").
 7. Worker di-`terminate()` setelah setiap dekode. Worker libraw ditambal (`patchLibRawWorker`) karena bug hulu yang membuat promise menggantung saat error.
 8. Dekode gagal dicatat dalam set gagal dan **tidak diulang** selama folder terbuka.
-9. Thumbnail filmstrip/grid untuk semua RAW didekode di latar belakang dengan **3 worker**, hanya jalur JPEG tertanam, 512 px, masing-masing sekali coba.
+9. Thumbnail filmstrip/grid untuk semua RAW didekode di latar belakang dengan **3 antrean**, hanya jalur JPEG tertanam, 512 px, masing-masing sekali coba.
 
 ### 6.5 Panel metadata (F7)
 
@@ -478,7 +478,7 @@ Catatan:
 | Debounce persist metadata (`METADATA_PERSIST_DEBOUNCE_MS`) | 1.500 ms |                                              | `core/project/project.constants.ts`                 |
 | `MAX_HEADER_BYTES`                  | 2 MB            | Bagian awal gambar yang dibaca EXIF                 | `core/media/metadata.ts`                            |
 | `MAX_FULL_DECODE_BYTES`             | 80 MB           | Batas dekode penuh libraw                           | `app/platform/raw-decoder.ts`                       |
-| `MAX_CANDIDATE_BYTES`               | 40 MB           | Per kandidat JPEG tertanam                          | `app/platform/raw-decoder.ts`                       |
+| `MAX_CANDIDATE_BYTES`               | 40 MB           | Per kandidat JPEG tertanam                          | `app/platform/raw-embedded.ts`                      |
 | Kandidat JPEG divalidasi            | 6               |                                                     | `app/platform/raw-decoder.ts`                       |
 | `SHARP_PREVIEW_MIN_WIDTH`           | 800 px          | Ambang "tajam"                                      | `app/platform/raw-decoder.ts`                       |
 | `MAX_PREVIEW_DIM`                   | 2048 px         | Sisi terpanjang preview ter-cache                   | `app/platform/raw-decoder.ts`                       |

@@ -1,0 +1,224 @@
+{
+  "label": "verify-r3",
+  "cpu": 1,
+  "url": "http://localhost:4311",
+  "results": {
+    "raw-forward": {
+      "tts": {
+        "n": 20,
+        "median": 121.6,
+        "p95": 317.3,
+        "max": 317.3,
+        "total": 2825.3,
+        "list": [182, 317, 208, 113, 184, 117, 151, 137, 129, 121, 121, 108, 118, 122, 128, 105, 98, 109, 117, 139]
+      },
+      "skipped": 0,
+      "steps": 20,
+      "shownCount": 20,
+      "imageDecode": {
+        "n": 20,
+        "median": 25.6,
+        "p95": 56.8,
+        "max": 56.8,
+        "total": 562.4
+      },
+      "wastedDecodes": {
+        "n": 0,
+        "ms": 0
+      },
+      "bitmapDecode": {
+        "n": 0,
+        "median": null,
+        "p95": null,
+        "max": null,
+        "total": 0
+      },
+      "workerRoundTrip": {
+        "n": 33,
+        "median": 630.4,
+        "p95": 810.1,
+        "max": 934.3,
+        "total": 21508.4
+      },
+      "writes": {
+        "n": 0,
+        "median": null,
+        "p95": null,
+        "max": null,
+        "total": 0
+      },
+      "longTasks": {
+        "n": 10,
+        "totalMs": 651
+      },
+      "frames": {
+        "n": 1130,
+        "p95": 17.3,
+        "max": 150.8,
+        "over50ms": 26
+      },
+      "urls": {
+        "created": 44,
+        "revoked": 8,
+        "peakActive": 38,
+        "endActive": 36
+      },
+      "pssMB": {
+        "peak": 281.8,
+        "avg": 273.3,
+        "end": 272.4
+      },
+      "heapMB": {
+        "peak": 20.1,
+        "avg": 16.7,
+        "end": 18.8
+      },
+      "samples": 29
+    },
+    "raw-backward": {
+      "tts": {
+        "n": 15,
+        "median": 135,
+        "p95": 156.8,
+        "max": 156.8,
+        "total": 1960.6,
+        "list": [136, 117, 124, 128, 139, 123, 150, 143, 157, 135, 144, 110, 142, 107, 106]
+      },
+      "skipped": 0,
+      "steps": 15,
+      "shownCount": 15,
+      "imageDecode": {
+        "n": 15,
+        "median": 28.9,
+        "p95": 39.7,
+        "max": 39.7,
+        "total": 443.8
+      },
+      "wastedDecodes": {
+        "n": 0,
+        "ms": 0
+      },
+      "bitmapDecode": {
+        "n": 0,
+        "median": null,
+        "p95": null,
+        "max": null,
+        "total": 0
+      },
+      "workerRoundTrip": {
+        "n": 13,
+        "median": 613,
+        "p95": 686.1,
+        "max": 686.1,
+        "total": 7950.7
+      },
+      "writes": {
+        "n": 0,
+        "median": null,
+        "p95": null,
+        "max": null,
+        "total": 0
+      },
+      "longTasks": {
+        "n": 11,
+        "totalMs": 692
+      },
+      "frames": {
+        "n": 880,
+        "p95": 17,
+        "max": 100.9,
+        "over50ms": 17
+      },
+      "urls": {
+        "created": 45,
+        "revoked": 9,
+        "peakActive": 36,
+        "endActive": 36
+      },
+      "pssMB": {
+        "peak": 284.2,
+        "avg": 278,
+        "end": 277.4
+      },
+      "heapMB": {
+        "peak": 19.7,
+        "avg": 16.6,
+        "end": 14.9
+      },
+      "samples": 23
+    },
+    "raw-jump": {
+      "tts": {
+        "n": 3,
+        "median": 678.6,
+        "p95": 848.1,
+        "max": 848.1,
+        "total": 2181,
+        "list": [848, 654, 679]
+      },
+      "skipped": 0,
+      "steps": 3,
+      "shownCount": 3,
+      "imageDecode": {
+        "n": 3,
+        "median": 32.6,
+        "p95": 40.4,
+        "max": 40.4,
+        "total": 96.1
+      },
+      "wastedDecodes": {
+        "n": 0,
+        "ms": 0
+      },
+      "bitmapDecode": {
+        "n": 0,
+        "median": null,
+        "p95": null,
+        "max": null,
+        "total": 0
+      },
+      "workerRoundTrip": {
+        "n": 28,
+        "median": 594.2,
+        "p95": 708.2,
+        "max": 774.1,
+        "total": 16962.8
+      },
+      "writes": {
+        "n": 0,
+        "median": null,
+        "p95": null,
+        "max": null,
+        "total": 0
+      },
+      "longTasks": {
+        "n": 4,
+        "totalMs": 244
+      },
+      "frames": {
+        "n": 624,
+        "p95": 16.9,
+        "max": 84,
+        "over50ms": 11
+      },
+      "urls": {
+        "created": 39,
+        "revoked": 7,
+        "peakActive": 35,
+        "endActive": 32
+      },
+      "pssMB": {
+        "peak": 277.5,
+        "avg": 272.1,
+        "end": 274.3
+      },
+      "heapMB": {
+        "peak": 19.2,
+        "avg": 16.3,
+        "end": 18.2
+      },
+      "samples": 16,
+      "targets": [5, 10, 20]
+    }
+  }
+}

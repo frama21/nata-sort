@@ -71,9 +71,31 @@ To repeat it: build the two commits into two folders, serve each with `vite prev
    now equal to before (long tasks 9 to 9, frames over 50 ms 14 to 12).
 6. **Writes did not change.** Catalog write median 0.6 to 0.7 ms in both builds.
 
-## Still worse, or not understood
+## Update: RAW previews off the main thread (phone)
 
-- **RAW stepping backward on the phone: +385% median** (156 to 758 ms). The benchmark first flies forward through 20 RAW
+The numbers below this section were measured before this change. On the phone a RAW preview (resize plus encode) blocked
+the main thread for 375 to 430 ms per photo, so every step waited for its own decode and the window never got ahead of
+the user. The decode now runs in a small pool of workers (`raw-preview-pool.ts`, `raw-preview.worker.ts`, shared code in
+`raw-embedded.ts`), `resizeQuality` is `"low"` (350 ms against 660 ms for an 18 MP preview, PSNR 53 dB or more against
+`"high"`), and `getRawDimensions` reads the size from the JPEG header instead of a JS loop over 24 MB and up to three full
+decodes. Phone medians of 3 runs, `BENCH_CPU=1`, built from the working tree with the service worker dropped before each
+scenario (raw data: `docs/perf-2026-12/phone/pworker-r*-cpu1.json`):
+
+| Scenario | Before (`3da6a91`) | Window + RAW path (`28dd815`) | RAW in workers |
+|---|---|---|---|
+| raw-backward | 146 ms | 577 ms | **125 ms** |
+| raw-forward | 1290 ms (19 of 20 steps never shown) | 713 ms | **117 ms** (every step shown) |
+| raw-jump | 1167 ms | 1097 ms | **679 ms** |
+
+Desktop: raw-jump 289 to 238 ms, raw-backward and raw-forward unchanged (48 ms), long tasks on RAW 13 to 29 down to 0.
+`jpeg24-*` is unchanged code and stays inside the noise.
+
+**Correction.** An earlier version of this report quoted phone gains of -70%, -81% and -97%. They came from a desktop
+Chrome that was labelled as the phone and are wrong; the phone numbers are the ones in this report.
+
+## Still worse, or not understood (as measured before the worker change)
+
+- **RAW stepping backward on the phone: +385% median (fixed by the worker change above)** (156 to 758 ms). The benchmark first flies forward through 20 RAW
   photos at 40 ms a photo; the old build decodes every one it flies past (wasted work, but a warm cache for the way back), the
   new build skips them, and a RAW takes 0.3 to 1.3 s on the phone, longer than the 700 ms step. On the desktop (decode 60 ms)
   it is equal (+1%). Photos you actually looked at are kept within 12 places, so this is the cost of going back over photos

@@ -10,6 +10,10 @@ import { unstubAllGlobals } from "./globals"
 // layout stub it (`stubGlobal("matchMedia", ...)`), the rest keep the phone default.
 Object.defineProperty(globalThis, "matchMedia", { value: undefined, configurable: true, writable: true })
 
+// Bun has a real `Worker`; the RAW preview pool would start one that cannot decode. Tests that want the pool stub
+// their own (`stubGlobal("Worker", ...)`), the rest decode on the main thread.
+Object.defineProperty(globalThis, "Worker", { value: undefined, configurable: true, writable: true })
+
 // The tests run in a browser (happy-dom): give the engine its ports as the app does at start.
 installApp()
 

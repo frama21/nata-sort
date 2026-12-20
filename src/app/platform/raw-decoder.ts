@@ -1,5 +1,17 @@
 import LibRaw from "libraw-wasm"
 
+import { createPreviewPool } from "./raw-preview-pool"
+import {
+  drawOriented,
+  hasOwnExif,
+  jpegSpans,
+  readJpegSize,
+  readTiffOrientation,
+  scaledPreviewBlob,
+  sizedCandidates,
+  swapsSides
+} from "./raw-embedded"
+
 /**
  * ============================================================
  * RAW IMAGE DECODER SERVICE
@@ -24,10 +36,6 @@ const MAX_FULL_DECODE_BYTES = 80 * 1024 * 1024 // 80 MB
 // Kept modest so we use the (reliable) embedded preview for almost every RAW
 // and only fall back to the flaky libraw worker when there's truly no preview.
 const SHARP_PREVIEW_MIN_WIDTH = 800
-
-// Ignore absurdly long "JPEG" candidates — a real embedded preview is never
-// this big, so a longer span means the boundary scan ran into RAW sensor data.
-const MAX_CANDIDATE_BYTES = 40 * 1024 * 1024 // 40 MB
 
 // Cap the cached preview's longest side. The embedded preview slice can run to
 // end-of-file, so we re-encode the decoded bitmap to a small JPEG instead of
@@ -111,31 +119,37 @@ export const getRawDimensions = async (file: File): Promise<{ width: number; hei
   try {
     if (typeof createImageBitmap !== "function") return null
     const data = new Uint8Array(await file.arrayBuffer())
-
-    // Collect SOI offsets (a JPEG starts with FF D8 FF ...).
-    const sois: number[] = []
-    for (let i = 0; i + 2 < data.length; i++) {
-      if (data[i] === 0xff && data[i + 1] === 0xd8 && data[i + 2] === 0xff) sois.push(i)
-    }
-    if (sois.length === 0) return null
-
-    // Largest byte-spans first — the full-res preview is the biggest JPEG.
-    const candidates = sois
-      .map((start, idx) => {
-        const next = idx + 1 < sois.length ? sois[idx + 1] : data.length
-        return { start, end: Math.min(next, start + MAX_CANDIDATE_BYTES) }
-      })
-      .sort((a, b) => b.end - b.start - (a.end - a.start))
+    const spans = jpegSpans(data)
+    if (spans.length === 0) return null
 
     // The embedded JPEG is stored unrotated: a portrait shot (EXIF orientation 5-8) is its size turned on its side.
     const turned = swapsSides(readTiffOrientation(data))
+    const upright = (size: { width: number; height: number }) =>
+      turned ? { width: size.height, height: size.width } : size
 
-    // Return the embedded JPEG with the largest area that actually decodes.
-    let best: { width: number; height: number } | null = null
-    for (const c of candidates.slice(0, 6)) {
-      const blob = new Blob([data.slice(c.start, c.end)], { type: "image/jpeg" })
+    // The header names each candidate's size, so only the biggest one is checked with a (tiny, scaled) decode: sensor
+    // data that merely starts with FF D8 FF, or a JPEG the browser cannot read, falls through to the next.
+    const sized = spans
+      .map(c => ({ ...c, size: readJpegSize(data, c.start, c.end) }))
+      .filter((c): c is typeof c & { size: { width: number; height: number } } => c.size !== null)
+      .sort((a, b) => b.size.width * b.size.height - a.size.width * a.size.height)
+    for (const c of sized) {
       try {
-        const bitmap = await createImageBitmap(blob)
+        const bitmap = await createImageBitmap(new Blob([data.subarray(c.start, c.end)], { type: "image/jpeg" }), {
+          resizeWidth: 32,
+          resizeQuality: "low"
+        })
+        bitmap.close()
+        return upright(c.size)
+      } catch {
+        // Not a decodable JPEG at this offset — skip.
+      }
+    }
+    // No candidate with a readable header decodes: decode the 6 biggest spans and keep the largest area.
+    let best: { width: number; height: number } | null = null
+    for (const c of spans.sort((a, b) => b.end - b.start - (a.end - a.start)).slice(0, 6)) {
+      try {
+        const bitmap = await createImageBitmap(new Blob([data.slice(c.start, c.end)], { type: "image/jpeg" }))
         const { width, height } = bitmap
         bitmap.close()
         if (!best || width * height > best.width * best.height) best = { width, height }
@@ -143,7 +157,7 @@ export const getRawDimensions = async (file: File): Promise<{ width: number; hei
         // Not a decodable JPEG at this offset — skip.
       }
     }
-    return best && turned ? { width: best.height, height: best.width } : best
+    return best && upright(best)
   } catch {
     return null
   }
@@ -189,7 +203,7 @@ export const decodeRawImage = async (
  * @returns A small preview URL (blob URL; the caller revokes it), or `null` if none was found.
  */
 export const decodeRawThumbnail = async (file: File): Promise<string | null> => {
-  const embedded = await extractEmbeddedPreview(file, RAW_THUMB_DIM)
+  const embedded = await extractEmbeddedPreview(file, RAW_THUMB_DIM, thumbWorkers)
   return embedded?.url ?? null
 }
 
@@ -305,128 +319,16 @@ const bitmapToDataUrl = (bitmap: ImageBitmap, maxDim = MAX_PREVIEW_DIM, orientat
   }
 }
 
-// JPEG frame headers (SOF) hold the size; C4 (DHT), C8 (JPG) and CC (DAC) share the range but are not frames.
-const isSof = (marker: number): boolean =>
-  marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc
-
-// A real preview declares its frame size within the first few header segments.
-const HEADER_SCAN_BYTES = 64 * 1024
-
 /**
- * Read the frame size of a JPEG from its header without decoding it: walk the marker segments after SOI until
- * the SOF. Anything else (no SOF in the first 64 KB, an odd marker, a truncated segment) is "not a JPEG".
- * @param data The whole file.
- * @param start Offset of the SOI marker.
- * @param end Offset where this candidate stops.
- * @returns The declared size, or `null`.
- */
-const readJpegSize = (data: Uint8Array, start: number, end: number): { width: number; height: number } | null => {
-  const limit = Math.min(end, start + HEADER_SCAN_BYTES)
-  let pos = start + 2
-  while (pos + 4 <= limit && data[pos] === 0xff) {
-    const marker = data[pos + 1]
-    if (marker === 0xff) {
-      pos++ // fill byte
-      continue
-    }
-    if (isSof(marker)) {
-      if (pos + 9 > limit) return null
-      const height = (data[pos + 5] << 8) | data[pos + 6]
-      const width = (data[pos + 7] << 8) | data[pos + 8]
-      return width > 0 && height > 0 ? { width, height } : null
-    }
-    // Only segments with a length can precede the SOF (not RST/EOI/SOS/TEM/stuffing).
-    if (marker < 0xc0 || (marker >= 0xd0 && marker <= 0xda)) return null
-    pos += 2 + ((data[pos + 2] << 8) | data[pos + 3])
-  }
-  return null
-}
-
-/**
- * The EXIF orientation (1-8) a RAW file stores in its first TIFF directory (CR2, NEF, ARW, DNG and the like are TIFF
- * containers). The embedded preview JPEG is usually stored unrotated, so a portrait shot is only portrait by this tag.
- * @param data The whole file.
- * @returns The orientation, or 1 (upright) when the file has no readable tag.
- */
-const readTiffOrientation = (data: Uint8Array): number => {
-  if (data.length < 16) return 1
-  const little = data[0] === 0x49 && data[1] === 0x49
-  if (!little && !(data[0] === 0x4d && data[1] === 0x4d)) return 1
-  const view = new DataView(data.buffer, data.byteOffset, data.byteLength)
-  const ifd = view.getUint32(4, little)
-  if (ifd + 2 > data.length) return 1
-  const count = view.getUint16(ifd, little)
-  for (let i = 0; i < count && ifd + 2 + (i + 1) * 12 <= data.length; i++) {
-    const entry = ifd + 2 + i * 12
-    if (view.getUint16(entry, little) !== 0x0112) continue
-    const value = view.getUint16(entry + 8, little)
-    return value >= 1 && value <= 8 ? value : 1
-  }
-  return 1
-}
-
-/**
- * Whether the JPEG at `start` carries its own EXIF block; then the browser rotates it by that and we must not rotate twice.
- * @param data The whole file.
- * @param start Offset of the JPEG's SOI marker.
- * @returns True when an Exif APP1 segment comes first.
- */
-const hasOwnExif = (data: Uint8Array, start: number): boolean =>
-  data[start + 2] === 0xff &&
-  data[start + 3] === 0xe1 &&
-  data[start + 6] === 0x45 &&
-  data[start + 7] === 0x78 &&
-  data[start + 8] === 0x69 &&
-  data[start + 9] === 0x66
-
-// Canvas transforms (a, b, c, d, e, f) that stand each EXIF orientation 2-8 upright, as functions of the bitmap's w and h.
-const ORIENT_MATRIX: Record<number, (w: number, h: number) => [number, number, number, number, number, number]> = {
-  2: w => [-1, 0, 0, 1, w, 0],
-  3: (w, h) => [-1, 0, 0, -1, w, h],
-  4: (_, h) => [1, 0, 0, -1, 0, h],
-  5: () => [0, 1, 1, 0, 0, 0],
-  6: (_, h) => [0, 1, -1, 0, h, 0],
-  7: (w, h) => [0, -1, -1, 0, h, w],
-  8: w => [0, -1, 1, 0, 0, w]
-}
-
-/**
- * Draw a bitmap upright for an EXIF orientation, on a canvas already sized for the result.
- * @param ctx A 2D context of either canvas kind.
- * @param bitmap The decoded (still unrotated) preview.
- * @param orientation EXIF orientation 1-8.
- * @param w Width to draw the bitmap at (before turning).
- * @param h Height to draw the bitmap at (before turning).
- */
-const drawOriented = (
-  ctx: OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D,
-  bitmap: ImageBitmap,
-  orientation: number,
-  w = bitmap.width,
-  h = bitmap.height
-): void => {
-  const matrix = ORIENT_MATRIX[orientation]
-  if (matrix) ctx.setTransform(...matrix(w, h))
-  ctx.drawImage(bitmap, 0, 0, w, h)
-}
-
-/**
- * Whether an orientation turns the picture a quarter (5-8), so its width and height swap.
- * @param orientation EXIF orientation 1-8.
- * @returns True when the sides swap.
- */
-const swapsSides = (orientation: number): boolean => orientation >= 5
-
-/**
- * Decode one candidate straight to a bounded JPEG: the browser downsizes while decoding (the full-size bitmap is
- * never built) and an OffscreenCanvas encodes off the main thread. Without OffscreenCanvas it uses a canvas data URL.
+ * Decode one candidate to a bounded JPEG data URL on the main thread, for a browser without OffscreenCanvas: the
+ * browser downsizes while decoding and a canvas encodes.
  * @param blob The candidate bytes.
  * @param size The frame size read from its header.
  * @param maxDim Longest side of the output, in pixels.
  * @param orientation EXIF orientation (1-8) to stand the picture upright with.
  * @returns The preview URL, or `null` if the candidate does not decode or encode.
  */
-const decodeScaled = async (
+const decodeScaledToDataUrl = async (
   blob: Blob,
   size: { width: number; height: number },
   maxDim: number,
@@ -438,18 +340,9 @@ const decodeScaled = async (
     const side = Math.min(maxDim, landscape ? size.width : size.height)
     bitmap = await createImageBitmap(
       blob,
-      landscape ? { resizeWidth: side, resizeQuality: "medium" } : { resizeHeight: side, resizeQuality: "medium" }
+      landscape ? { resizeWidth: side, resizeQuality: "low" } : { resizeHeight: side, resizeQuality: "low" }
     )
-    if (typeof OffscreenCanvas === "undefined") return bitmapToDataUrl(bitmap, maxDim, orientation)
-    const turned = swapsSides(orientation)
-    const canvas = new OffscreenCanvas(
-      turned ? bitmap.height : bitmap.width,
-      turned ? bitmap.width : bitmap.height
-    )
-    const ctx = canvas.getContext("2d")
-    if (!ctx) return null
-    drawOriented(ctx, bitmap, orientation)
-    return URL.createObjectURL(await canvas.convertToBlob({ type: "image/jpeg", quality: 0.85 }))
+    return bitmapToDataUrl(bitmap, maxDim, orientation)
   } catch {
     return null // Not a decodable JPEG at this offset.
   } finally {
@@ -493,35 +386,26 @@ const decodeWidest = async (
   return best
 }
 
+// Embedded previews are decoded in workers (the main thread stays free for the viewer): up to 3 for the photo in view
+// and its neighbours, up to 2 for the small thumbnails.
+const previewWorkers = createPreviewPool(3)
+const thumbWorkers = createPreviewPool(2)
+
 /**
- * Find the embedded JPEG previews in a RAW file and return the widest one that decodes, re-encoded to at most
- * `maxDim` px. Candidates run from a SOI marker (0xFFD8FF) to the next SOI (or end of file); the decoder finds
- * the real EOI itself, so the preview is never truncated by a hand-rolled EOI scan (Sony ARW). Candidates are
- * ranked by the size in their JPEG header, so sensor data that merely starts with FF D8 FF is never decoded and
- * only the winner is decoded. Files with no readable header fall back to decoding the largest spans.
+ * The same as `extractEmbeddedPreview` on the main thread, for files and browsers the fast path cannot take: no
+ * OffscreenCanvas, no createImageBitmap, or no candidate with a readable header.
  * @param file RAW file to scan.
  * @param maxDim Longest side of the output, in pixels.
- * @returns The preview URL (a blob URL, or a data URL on the fallbacks) with the original preview width, or `null`.
+ * @returns The preview URL (a blob URL, or a data URL), or `null`.
  */
-const extractEmbeddedPreview = async (
+const extractEmbeddedPreviewSlow = async (
   file: File,
-  maxDim = MAX_PREVIEW_DIM
+  maxDim: number
 ): Promise<{ url: string; width: number } | null> => {
   try {
     const data = new Uint8Array(await file.arrayBuffer())
-
-    // SOI offsets (FF D8 FF), found with native jumps between the 0xFF bytes.
-    const sois: number[] = []
-    for (let i = data.indexOf(0xff); i !== -1 && i + 2 < data.length; i = data.indexOf(0xff, i + 1)) {
-      if (data[i + 1] === 0xd8 && data[i + 2] === 0xff) sois.push(i)
-    }
-    if (sois.length === 0) return null
-
-    // Each candidate spans from its SOI to the next SOI (or EOF), capped.
-    const spans = sois.map((start, idx) => {
-      const next = idx + 1 < sois.length ? sois[idx + 1] : data.length
-      return { start, end: Math.min(next, start + MAX_CANDIDATE_BYTES) }
-    })
+    const spans = jpegSpans(data)
+    if (spans.length === 0) return null
     const bySpan = [...spans].sort((a, b) => b.end - b.start - (a.end - a.start))
 
     if (typeof createImageBitmap !== "function") {
@@ -531,15 +415,12 @@ const extractEmbeddedPreview = async (
       return { url: URL.createObjectURL(blob), width: Number.MAX_SAFE_INTEGER }
     }
 
-    const sized = bySpan
-      .map(c => ({ ...c, size: readJpegSize(data, c.start, c.end) }))
-      .filter((c): c is typeof c & { size: { width: number; height: number } } => c.size !== null)
-      .sort((a, b) => b.size.width - a.size.width || b.end - b.start - (a.end - a.start))
+    const sized = sizedCandidates(data, bySpan)
     const orientation = readTiffOrientation(data)
     if (sized.length === 0) return decodeWidest(data, bySpan, maxDim, orientation)
 
     for (const c of sized) {
-      const url = await decodeScaled(
+      const url = await decodeScaledToDataUrl(
         new Blob([data.subarray(c.start, c.end)], { type: "image/jpeg" }),
         c.size,
         maxDim,
@@ -551,6 +432,29 @@ const extractEmbeddedPreview = async (
   } catch {
     return null
   }
+}
+
+/**
+ * Find the embedded JPEG previews in a RAW file and return the widest one that decodes, re-encoded to at most
+ * `maxDim` px. Candidates run from a SOI marker (0xFFD8FF) to the next SOI (or end of file); the decoder finds
+ * the real EOI itself, so the preview is never truncated by a hand-rolled EOI scan (Sony ARW). Candidates are
+ * ranked by the size in their JPEG header, so sensor data that merely starts with FF D8 FF is never decoded and
+ * only the winner is decoded. That runs in a worker; without one it runs here, and files with no readable header
+ * fall back to decoding the largest spans.
+ * @param file RAW file to scan.
+ * @param maxDim Longest side of the output, in pixels.
+ * @param workers The pool to decode in.
+ * @returns The preview URL (a blob URL, or a data URL on the fallbacks) with the original preview width, or `null`.
+ */
+const extractEmbeddedPreview = async (
+  file: File,
+  maxDim = MAX_PREVIEW_DIM,
+  workers = previewWorkers
+): Promise<{ url: string; width: number } | null> => {
+  const fromWorker = await workers(file, maxDim)
+  const preview = fromWorker === "unsupported" ? await scaledPreviewBlob(file, maxDim) : fromWorker
+  if (preview === "unsupported") return extractEmbeddedPreviewSlow(file, maxDim)
+  return preview && { url: URL.createObjectURL(preview.blob), width: preview.width }
 }
 
 /**

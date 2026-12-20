@@ -72,6 +72,11 @@ All notable changes to this project are documented in this file.
 
 ### Fixed
 
+- **RAW stepping on a phone.** The embedded preview of a RAW photo is now decoded in a small pool of workers instead of on
+  the main thread, with a cheaper resize and the photo size read from the JPEG header. On a Galaxy Note10 stepping back
+  is 125 ms (was 577), stepping forward 117 ms (was 713) and a long jump 679 ms (was 1097). Falls back to the main
+  thread where workers are unavailable.
+
 - **Portrait RAW photos show upright.** The embedded preview of a CR2 (and other TIFF-based RAW files) is stored sideways;
   the orientation tag of the file is now applied to the preview and the thumbnail, and to the size shown in the details.
 - **The first-photo loading spinner is centred** in the viewer (the skeleton no longer drops out of its absolute position).
