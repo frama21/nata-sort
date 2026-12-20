@@ -20,20 +20,13 @@ const isStandalone = () =>
 /** Single owner of PWA state: a waiting update, and whether the browser can show its install prompt. */
 export const usePwaStore = create<{
   updateReady: boolean
-  updateDismissed: boolean
   installEvent: BeforeInstallPromptEvent | null
   installed: boolean
-}>(() => ({ updateReady: false, updateDismissed: false, installEvent: null, installed: false }))
+}>(() => ({ updateReady: false, installEvent: null, installed: false }))
 
 let started = false
 let reloading = false
 let registration: ServiceWorkerRegistration | undefined
-
-/**
- * Hides the update banner until the next page load.
- * @returns Nothing.
- */
-export const dismissUpdate = () => usePwaStore.setState({ updateDismissed: true })
 
 /**
  * Activates the waiting service worker; the page reloads once it takes over (see `registerPwa`).
@@ -88,8 +81,7 @@ export const registerPwa = () => {
     worker?.addEventListener("statechange", () => {
       // Installed while another version runs: it waits for the user. Activated with nothing running
       // before: the first install, so every file is cached.
-      if (worker.state === "installed" && sw.controller)
-        usePwaStore.setState({ updateReady: true, updateDismissed: false })
+      if (worker.state === "installed" && sw.controller) usePwaStore.setState({ updateReady: true })
       if (worker.state === "activated" && !hadController)
         addStatus({ type: "success", message: t("pwa.offlineReady"), icon: "folder" })
     })

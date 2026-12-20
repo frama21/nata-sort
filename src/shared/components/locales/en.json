@@ -12,7 +12,6 @@
   "pwa.updateTitle": "A new version of NATA is ready",
   "pwa.updateBody": "Reloading closes the folder being sorted; progress is already saved.",
   "pwa.reload": "Reload",
-  "pwa.later": "Later",
   "catalog.rating": "Rating {count} of 5",
   "catalog.stars": "{count} stars",
   "catalog.starsOne": "1 star",

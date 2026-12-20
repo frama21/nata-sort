@@ -16,7 +16,7 @@ const ThumbImage = ({ src, fallback }: { src: string; fallback: React.ReactNode 
   if (state === "error") return <>{fallback}</>
   return (
     <>
-      {state === "loading" && <span aria-hidden="true" className="skeleton absolute inset-0 rounded-none" />}
+      {state === "loading" && <span aria-hidden="true" className="skeleton absolute! inset-0 rounded-none" />}
       <img
         src={src}
         alt=""

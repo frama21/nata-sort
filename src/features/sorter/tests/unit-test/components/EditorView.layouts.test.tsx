@@ -70,6 +70,20 @@ describe("EditorView: phone", () => {
     expect(screen.queryByRole("toolbar", { name: "Filter" })).toBeNull()
   })
 
+  it("lays the marks over the photo's lower edge and hides them and the strip (giving the photo their room) while the photo is zoomed", () => {
+    setup({}, 400)
+    const overlay = document.querySelector<HTMLElement>("[data-slot=viewer-overlay]")!
+    expect(within(overlay).getByRole("toolbar", { name: "Catalog" })).toBeInTheDocument()
+    const strip = () => screen.getByRole("listbox").closest<HTMLElement>("[class*=border-t]")!
+    expect(strip().className).not.toContain("hidden")
+    fireEvent.click(screen.getByRole("button", { name: "Zoom in" }))
+    expect(overlay.className).toContain("opacity-0")
+    expect(strip().className).toContain("hidden")
+    expect(document.querySelector("[data-slot=filmstrip-toggle]")!.parentElement!.className).toContain("hidden")
+    fireEvent.click(screen.getByRole("button", { name: "Zoom out" }))
+    expect(strip().className).not.toContain("hidden")
+  })
+
   it("shows the filter's count and Reset in the single view while a grid filter narrows it", () => {
     const { fs } = setup({ visible: [0, 1] }, 400)
     fireEvent.click(screen.getByRole("button", { name: "Reset" }))

@@ -18,6 +18,11 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
+- **Phone single view: the marks lie over the photo.** The rating, label and flag rows are laid over the lower edge of the photo
+  (a portrait photo then fills the whole area); a small round button above the strip hides or shows the filmstrip. While the
+  photo is zoomed in, the marks and the strip step aside, the photo takes their room and the zoom tools appear; they go back
+  when the photo is fitted again.
+- **The update bar has no "Later".** A new version of the app is always taken: the bar offers **Reload** only (still disabled while a save is running), and the router brings the user back to the same page.
 - **The photos around the current one are prepared in the direction you are going.** The window is `[current, +1, -1, +2, +3]`
   going forward and flips to `[current, -1, +1, -2, -3]` after two steps back in a row; it follows the filter. The image
   warm-up (two decodes at a time), the metadata reader and the RAW preload use it, most urgent first, and skip work for a
@@ -67,6 +72,9 @@ All notable changes to this project are documented in this file.
 
 ### Fixed
 
+- **Portrait RAW photos show upright.** The embedded preview of a CR2 (and other TIFF-based RAW files) is stored sideways;
+  the orientation tag of the file is now applied to the preview and the thumbnail, and to the size shown in the details.
+- **The first-photo loading spinner is centred** in the viewer (the skeleton no longer drops out of its absolute position).
 - A failed save of a folder's colour said "Failed to save shortcut"; it has its own message now.
 - The packed MCP server (`npx -y <origin>/mcp`) imported `ws` without declaring it, so it could not start on a machine
   without `ws`; the package now lists it as a dependency.

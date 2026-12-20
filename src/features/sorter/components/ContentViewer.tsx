@@ -43,6 +43,11 @@ interface ContentViewerProps {
   onRetryRaw: (photoKey: string) => void
   /** Asks for the full-quality decode of a RAW; called once per photo, when the user zooms past 1x. */
   onRequestFullRaw?: (photoKey: string) => void
+  /** Controls laid over the bottom of the photo (a phone's marks): the photo fills the whole area behind them, and
+   * they fade out while it is zoomed in. */
+  overlay?: React.ReactNode
+  /** Called when the photo is zoomed past the fitted size, or back to it (the editor hides its strip meanwhile). */
+  onZoomedChange?: (zoomed: boolean) => void
 }
 
 export const ContentViewer = ({
@@ -61,7 +66,9 @@ export const ContentViewer = ({
   onUndo,
   onPreviewError,
   onRetryRaw,
-  onRequestFullRaw
+  onRequestFullRaw,
+  overlay,
+  onZoomedChange
 }: ContentViewerProps) => {
   const { t } = useTranslation()
 
@@ -163,6 +170,11 @@ export const ContentViewer = ({
     onSwipeLeft: () => onNavigate("next"),
     onSwipeRight: () => onNavigate("prev")
   })
+
+  useEffect(() => {
+    onZoomedChange?.(isZoomed)
+    return () => onZoomedChange?.(false)
+  }, [isZoomed, onZoomedChange])
 
   // Past 1x the embedded preview runs out of pixels: ask once per RAW for the full decode.
   const fullAsked = useRef<string | null>(null)
@@ -326,7 +338,7 @@ export const ContentViewer = ({
             )}
             {/* First photo: nothing to hold, so a skeleton marks the space instead. */}
             {!held && !placeholder && !imgLoaded && (
-              <div className="absolute inset-0 skeleton rounded-none flex items-center justify-center">
+              <div className="skeleton absolute! inset-0 rounded-none flex items-center justify-center">
                 <Spinner className="size-8 opacity-70" />
               </div>
             )}
@@ -414,6 +426,8 @@ export const ContentViewer = ({
                 onZoomOut={zoomOut}
                 onZoomIn={zoomIn}
                 onFit={resetZoom}
+                // On a phone the tools come up only while the photo is zoomed, in the place of the marks.
+                className={cn(!isZoomed && "max-[719px]:hidden")}
               />
             )}
           </div>
@@ -443,6 +457,21 @@ export const ContentViewer = ({
           >
             {t("viewer.previewUnavailable")}
           </EmptyState>
+        )}
+
+        {/* Laid over the photo's lower edge, so a portrait photo fills the area; away while zoomed in. */}
+        {overlay && (
+          <div
+            data-slot="viewer-overlay"
+            aria-hidden={isZoomed || undefined}
+            inert={isZoomed || undefined}
+            className={cn(
+              "pointer-events-none absolute inset-x-0 bottom-0 z-10 flex justify-center bg-linear-to-t from-canvas/70 to-transparent px-3 pt-8 pb-1.5 transition-opacity duration-(--dur-base)",
+              isZoomed && "opacity-0"
+            )}
+          >
+            <div className="pointer-events-auto">{overlay}</div>
+          </div>
         )}
 
         {/* Previous / next: round tonal buttons at the edges, for a fine pointer only (touch swipes) */}

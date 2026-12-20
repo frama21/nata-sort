@@ -1,6 +1,7 @@
 import { Maximize, Minus, Plus } from "lucide-react"
 
 import { Button } from "@/shared/components/ui/button"
+import { cn } from "@/shared/lib/utils"
 
 /**
  * The canvas toolbar (design-system/components/CanvasToolbar): one pill at the bottom right of the canvas
@@ -16,6 +17,7 @@ import { Button } from "@/shared/components/ui/button"
  * @param props.onZoomOut Called to zoom out.
  * @param props.onZoomIn Called to zoom in.
  * @param props.onFit Called to go back to the fitted photo.
+ * @param props.className Extra classes (the viewer hides it on a phone while the photo is fitted).
  * @returns The toolbar.
  */
 export const CanvasToolbar = ({
@@ -26,7 +28,8 @@ export const CanvasToolbar = ({
   canZoomOut,
   onZoomOut,
   onZoomIn,
-  onFit
+  onFit,
+  className
 }: {
   zoomPercent: number
   zoomOutLabel: string
@@ -36,6 +39,7 @@ export const CanvasToolbar = ({
   onZoomOut: () => void
   onZoomIn: () => void
   onFit: () => void
+  className?: string
 }) => {
   return (
     <div
@@ -46,23 +50,48 @@ export const CanvasToolbar = ({
       onMouseDown={e => e.stopPropagation()}
       onTouchStart={e => e.stopPropagation()}
       onDoubleClick={e => e.stopPropagation()}
-      className="absolute right-3 bottom-3 z-10 flex h-10 items-center gap-0.5 rounded-lg border border-border bg-surface-raised p-1 shadow-e1 max-[719px]:hidden"
+      className={cn(
+        "absolute right-3 bottom-3 z-10 flex h-10 items-center gap-0.5 rounded-lg border border-border bg-surface-raised p-1 shadow-e1",
+        className
+      )}
     >
-      <Button variant="text" size="small" icon label={zoomOutLabel} disabled={!canZoomOut} onClick={onZoomOut}>
+      <Button
+        variant="text"
+        size="small"
+        icon
+        className="pointer-coarse:min-h-8 pointer-coarse:min-w-8"
+        label={zoomOutLabel}
+        disabled={!canZoomOut}
+        onClick={onZoomOut}
+      >
         <Minus />
       </Button>
       <button
         type="button"
         onClick={onFit}
         aria-label={fitLabel}
-        className="min-w-11 rounded-md py-1 text-center text-xs text-muted-foreground tabular-nums hover:text-foreground"
+        className="min-w-11 rounded-md py-1 text-center pointer-coarse:min-h-8 text-xs text-muted-foreground tabular-nums hover:text-foreground"
       >
         {zoomPercent}%
       </button>
-      <Button variant="text" size="small" icon label={zoomInLabel} onClick={onZoomIn}>
+      <Button
+        variant="text"
+        size="small"
+        icon
+        className="pointer-coarse:min-h-8 pointer-coarse:min-w-8"
+        label={zoomInLabel}
+        onClick={onZoomIn}
+      >
         <Plus />
       </Button>
-      <Button variant="text" size="small" icon label={fitLabel} onClick={onFit}>
+      <Button
+        variant="text"
+        size="small"
+        icon
+        className="pointer-coarse:min-h-8 pointer-coarse:min-w-8"
+        label={fitLabel}
+        onClick={onFit}
+      >
         <Maximize />
       </Button>
     </div>

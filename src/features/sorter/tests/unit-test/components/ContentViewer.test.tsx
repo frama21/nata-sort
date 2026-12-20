@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react"
+import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "bun:test"
 
 import { stubGlobal } from "@/test/globals"
@@ -484,6 +484,32 @@ describe("ContentViewer: loupe and zoom", () => {
     fireEvent.click(screen.getByRole("button", { name: "Zoom in" }))
     fireEvent.click(screen.getAllByRole("button", { name: "Reset zoom" })[1])
     expect(fit().textContent).toBe("100%")
+  })
+
+  it("shows the zoom tools on a phone only while the photo is zoomed", () => {
+    setup()
+    const tools = () => document.querySelector<HTMLElement>("[data-slot=canvas-toolbar]")!
+    expect(tools().className).toContain("max-[719px]:hidden")
+    fireEvent.click(screen.getByRole("button", { name: "Zoom in" }))
+    expect(tools().className).not.toContain("max-[719px]:hidden")
+    fireEvent.click(screen.getByRole("button", { name: "Zoom out" }))
+    expect(tools().className).toContain("max-[719px]:hidden")
+  })
+
+  it("lays its overlay over the photo's lower edge, and tells when it is zoomed so the overlay steps aside", () => {
+    const onZoomedChange = vi.fn()
+    setup({ overlay: <button type="button">Marks</button>, onZoomedChange })
+    const overlay = () => document.querySelector<HTMLElement>("[data-slot=viewer-overlay]")!
+    expect(within(overlay()).getByRole("button", { name: "Marks" })).toBeInTheDocument()
+    expect(overlay().className).not.toContain("opacity-0")
+    expect(onZoomedChange).toHaveBeenLastCalledWith(false)
+    fireEvent.click(screen.getByRole("button", { name: "Zoom in" }))
+    expect(onZoomedChange).toHaveBeenLastCalledWith(true)
+    expect(overlay().className).toContain("opacity-0")
+    expect(overlay().hasAttribute("inert")).toBe(true)
+    fireEvent.click(screen.getByRole("button", { name: "Zoom out" }))
+    expect(onZoomedChange).toHaveBeenLastCalledWith(false)
+    expect(overlay().className).not.toContain("opacity-0")
   })
 
   it("asks for the full RAW decode once per photo, when it is zoomed past 1x", () => {

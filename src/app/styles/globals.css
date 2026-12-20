@@ -171,6 +171,7 @@
   }
 
   /* Skeleton shimmer; the delay keeps a fast load from flashing a placeholder. */
+  /* Where a skeleton must fill its parent, write `absolute!`: this rule would otherwise win over `absolute` and put it back in the flow. */
   .skeleton {
     position: relative;
     overflow: hidden;

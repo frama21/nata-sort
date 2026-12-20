@@ -7,6 +7,7 @@ import { Banner } from "@/shared/components/ui/banner"
 import { Button } from "@/shared/components/ui/button"
 import { EmptyState } from "@/shared/components/ui/empty-state"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/shared/components/ui/dialog"
+import { WithTooltip } from "@/shared/components/ui/tooltip"
 import { isInsideModal } from "@/shared/lib/modal"
 import { cn } from "@/shared/lib/utils"
 import { useProjectStore } from "@/shared/stores/project.store"
@@ -92,6 +93,8 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
   // panels are sheets. Each panel renders in one place only.
   const isWide = useMediaQuery("(min-width: 1080px)")
   const isMid = useMediaQuery("(min-width: 720px)")
+  // Zoomed past the fitted photo: on a phone the strip steps aside and the photo takes its room.
+  const [zoomed, setZoomed] = useState(false)
   const [sheet, setSheet] = useState<"folders" | null>(null)
   // Below 1080 px the details open from the help menu: a floating right panel from 720 px, a sheet below.
   const floatingInfo = detailsOpen && isMid && !isWide
@@ -137,23 +140,22 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
   // Single view: on a phone there is no catalog panel beside the photo, so the row above the strip marks the photo
   // (rating, label, flag). From 720 px up the left panel has those, so nothing repeats them here: only, while a
   // filter set in the grid narrows the view, its count and Reset (the filter itself is the grid's).
-  const filterBar = isMid
-    ? isFiltering(fs.filter) && (
-        <div className="mt-auto flex min-h-10 shrink-0 items-center">
-          <FilterSummary filtering shown={visible.length} total={totalPhotos} onReset={resetFilter} />
-        </div>
-      )
-    : currentPhoto && (
-        <MarksBar
-          marks={fs.catalogMarks.get(currentPhoto.key) ?? NO_MARKS}
-          writable={fs.catalogWritable}
-          onAction={fs.applyCatalogAction}
-          shown={visible.length}
-          total={totalPhotos}
-          onReset={resetFilter}
-          className="mt-auto"
-        />
-      )
+  const filterBar = isMid && isFiltering(fs.filter) && (
+    <div className="mt-auto flex min-h-10 shrink-0 items-center">
+      <FilterSummary filtering shown={visible.length} total={totalPhotos} onReset={resetFilter} />
+    </div>
+  )
+  // On a phone the marks are laid over the photo's lower edge (a portrait photo then fills the whole area).
+  const marksOverlay = !isMid && currentPhoto && (
+    <MarksBar
+      marks={fs.catalogMarks.get(currentPhoto.key) ?? NO_MARKS}
+      writable={fs.catalogWritable}
+      onAction={fs.applyCatalogAction}
+      shown={visible.length}
+      total={totalPhotos}
+      onReset={resetFilter}
+    />
+  )
   const noMatchState = (
     <EmptyState
       icon={<SearchX />}
@@ -346,6 +348,8 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
                 rawFailed={currentPhoto ? fs.rawFailedKeys.has(currentPhoto.key) : false}
                 warmUrls={warmUrls}
                 warmOnce={lookahead > 1}
+                overlay={marksOverlay || undefined}
+                onZoomedChange={setZoomed}
                 placeholderUrl={placeholderUrl}
                 onNavigate={fs.navigatePhoto}
                 onJumpUnsorted={fs.jumpToNextUnsorted}
@@ -417,29 +421,36 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
           <ShortcutHelp />
           {/* The strip sits at the bottom of the canvas column, as wide as the column (design-system Filmstrip). */}
           {viewMode === "single" && filterBar}
-          {/* Phone: a handle hides and shows the strip, which sits right above the folder buttons. */}
+          {/* Phone: a small round button at the right edge of the photo's lower corner hides and shows the strip. It
+              takes no height of its own, so the photo keeps the room a handle row would use. */}
           {viewMode === "single" && !isMid && (
-            <div className="-mx-3 flex h-6 shrink-0 items-center justify-center border-t border-border bg-surface">
-              <button
-                type="button"
-                data-slot="filmstrip-toggle"
-                aria-expanded={filmstripOpen}
-                aria-label={t(filmstripOpen ? "filmstrip.hide" : "filmstrip.show")}
-                onClick={() => setFilmstripOpen(!filmstripOpen)}
-                className="focus-ring flex h-5 w-16 cursor-pointer items-center justify-center rounded-full text-muted-foreground active:text-foreground"
+            <div className={cn("relative -mx-3 -mt-3 h-0 shrink-0", zoomed && "hidden")}>
+              <WithTooltip
+                label={t(filmstripOpen ? "filmstrip.hide" : "filmstrip.show")}
+                side="top"
+                openOnFocus={false}
               >
-                {filmstripOpen ? (
-                  <ChevronDown aria-hidden className="size-4" />
-                ) : (
-                  <ChevronUp aria-hidden className="size-4" />
-                )}
-              </button>
+                <button
+                  type="button"
+                  data-slot="filmstrip-toggle"
+                  aria-expanded={filmstripOpen}
+                  aria-label={t(filmstripOpen ? "filmstrip.hide" : "filmstrip.show")}
+                  onClick={() => setFilmstripOpen(!filmstripOpen)}
+                  className="focus-ring absolute right-3 bottom-1 z-10 flex size-7 cursor-pointer items-center justify-center rounded-full border border-border bg-surface-raised text-muted-foreground shadow-e1 active:text-foreground"
+                >
+                  {filmstripOpen ? (
+                    <ChevronDown aria-hidden className="size-4" />
+                  ) : (
+                    <ChevronUp aria-hidden className="size-4" />
+                  )}
+                </button>
+              </WithTooltip>
             </div>
           )}
           {viewMode === "single" && (isMid || filmstripOpen) && (
             <Filmstrip
               // On a phone the handle, the strip and the folder row form one block: no column gap between them.
-              className={cn("shrink-0", isMid ? "mt-0" : "-mt-3 border-t-0")}
+              className={cn("shrink-0", isMid ? "mt-0" : "-mt-3", !isMid && zoomed && "hidden")}
               photos={inView}
               currentIndex={viewPos}
               sortedPhotos={fs.sortedPhotos}

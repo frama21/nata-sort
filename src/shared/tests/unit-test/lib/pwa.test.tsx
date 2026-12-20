@@ -1,5 +1,4 @@
 import { act, render, screen } from "@testing-library/react"
-import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "bun:test"
 import { stubGetter, stubGlobal } from "@/test/globals"
 import { resetModules } from "@/test/modules"
@@ -153,7 +152,7 @@ describe("applyUpdate", () => {
 })
 
 describe("UpdateBanner", () => {
-  it("shows once an update is ready, disables Reload while saving, and hides on Later", async () => {
+  it("shows once an update is ready and disables Reload while saving; there is no Later", async () => {
     const { registerPwa, usePwaStore, beginSave, resetSaves, UpdateBanner } = await load()
     registerPwa()
     render(<UpdateBanner />)
@@ -166,8 +165,7 @@ describe("UpdateBanner", () => {
     expect(screen.getByRole("button", { name: "Saving…" })).toBeDisabled()
     act(() => resetSaves())
 
-    await userEvent.click(screen.getByRole("button", { name: "Later" }))
-    expect(screen.queryByRole("button", { name: "Reload" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "Later" })).toBeNull()
   })
 })
 

@@ -128,7 +128,7 @@ test("the hover loupe magnifies the spot under the cursor, also with empty bands
   await expect(loupe).toBeHidden()
 })
 
-test("on a phone the photo sits in the middle of the space between its header and the marks row over the filmstrip, at any height", async ({
+test("on a phone the photo fills the space down to the filmstrip, with the marks laid over its lower edge, at any height", async ({
   page
 }) => {
   for (const height of [600, 1000]) {
@@ -137,11 +137,17 @@ test("on a phone the photo sits in the middle of the space between its header an
     await expect
       .poll(() =>
         page.evaluate(() => {
-          const img = document.querySelector('main img[alt="photo_001.png"]')!.getBoundingClientRect()
+          // The photo's area: the box the marks are laid over (the photo itself is centred inside it).
+          const area = document
+            .querySelector('[data-slot="viewer-overlay"]')!
+            .parentElement!.getBoundingClientRect()
           const head = document.querySelector('main span[title="photo_001.png"]')!.getBoundingClientRect()
-          // The marks row sits right above the filmstrip, so the photo is centred above it.
-          const strip = document.querySelector('[role="toolbar"][aria-label="Catalog"]')!.getBoundingClientRect()
-          return Math.abs(img.top - head.bottom - (strip.top - img.bottom)) <= 24
+          const marks = document.querySelector('[role="toolbar"][aria-label="Catalog"]')!.getBoundingClientRect()
+          const strip = document.querySelector('ul[role="listbox"]')!.getBoundingClientRect()
+          const overPhoto = marks.top >= area.top && marks.bottom <= area.bottom + 1
+          // The area starts under the header and ends at the strip (a few px of column gap at most).
+          const filled = area.top - head.bottom <= 24 && strip.top - area.bottom <= 24
+          return overPhoto && filled
         })
       )
       .toBe(true)
