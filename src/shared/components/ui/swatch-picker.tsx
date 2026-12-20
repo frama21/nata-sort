@@ -1,7 +1,9 @@
 import { useRef, useState, type KeyboardEvent } from "react"
 import { Popover } from "@base-ui/react/popover"
+import { ChevronLeft } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
+import { Button } from "@/shared/components/ui/button"
 import { CustomColorPane } from "@/shared/components/ui/color-picker"
 import { SwatchRadio } from "@/shared/components/ui/swatch-radio"
 import { isHexColor, type HexColor } from "@/core/project"
@@ -152,15 +154,25 @@ export const SwatchPicker = ({ label, colors, value, none, custom, onChange, dis
                 aria-label={t("colorPicker.custom")}
                 initialFocus={() => pop.current?.querySelector<HTMLElement>('[role="slider"]') ?? true}
                 finalFocus={cell}
-                className="origin-(--transform-origin) rounded-lg shadow-e1 transition-[opacity,scale] duration-(--dur-base) ease-(--ease-out) outline-none data-ending-style:scale-[calc(1-0.05*var(--motion))] data-ending-style:opacity-0 data-starting-style:scale-[calc(1-0.05*var(--motion))] data-starting-style:opacity-0"
+                className="origin-(--transform-origin) rounded-lg border border-border bg-surface-raised p-3 text-foreground shadow-e1 transition-[opacity,scale] duration-(--dur-base) ease-(--ease-out) outline-none data-ending-style:scale-[calc(1-0.05*var(--motion))] data-ending-style:opacity-0 data-starting-style:scale-[calc(1-0.05*var(--motion))] data-starting-style:opacity-0"
               >
-                <CustomColorPane
-                  label={t("colorPicker.custom")}
-                  start={chosen ?? CUSTOM_COLOR_START}
-                  onLive={setPreview}
-                  onCommit={onChange}
-                  onCancel={cancel}
-                />
+                {/* The same header as the folder colour popover: Back (keeps the colour) and a title. */}
+                <div className="flex w-52 flex-col gap-2">
+                  <div className="flex items-center gap-1">
+                    <Button icon label={t("colorPicker.back")} variant="text" size="small" onClick={close}>
+                      <ChevronLeft />
+                    </Button>
+                    <span className="text-sm font-medium">{t("catalog.customColor")}</span>
+                  </div>
+                  <CustomColorPane
+                    label={t("colorPicker.custom")}
+                    start={chosen ?? CUSTOM_COLOR_START}
+                    onLive={setPreview}
+                    onCommit={onChange}
+                    onCancel={cancel}
+                    className="w-full rounded-none border-0 bg-transparent p-0"
+                  />
+                </div>
               </Popover.Popup>
             </Popover.Positioner>
           </Popover.Portal>

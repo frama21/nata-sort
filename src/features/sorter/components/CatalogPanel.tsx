@@ -6,15 +6,8 @@ import { FlagCheckIcon, FlagOutlineIcon, FlagXIcon } from "@/shared/components/u
 import { SegmentedControl } from "@/shared/components/ui/segmented-control"
 import { SwatchPicker } from "@/shared/components/ui/swatch-picker"
 import { PanelSection } from "@/shared/components/ui/panel-section"
+import { LABEL_KEYS } from "./label-keys"
 import { type CatalogAction, type LabelColor, type Marks } from "@/core/project"
-
-/** Shift + 6..9 set red, yellow, green and blue (Katalog shortcuts; purple has no key). */
-const LABEL_KEYS: Partial<Record<LabelColor, string>> = {
-  red: "Shift 6",
-  yellow: "Shift 7",
-  green: "Shift 8",
-  blue: "Shift 9"
-}
 
 interface CatalogPanelProps {
   /** Rating, label and flag of the photo being viewed, from the shared catalog. */
@@ -26,9 +19,9 @@ interface CatalogPanelProps {
 
 /** Picked, No flag, Rejected: left to right, with the same icons everywhere. */
 const FLAGS = [
-  { value: "pick", Icon: FlagCheckIcon, name: "catalog.pick" },
-  { value: "none", Icon: FlagOutlineIcon, name: "catalog.flagNone" },
-  { value: "reject", Icon: FlagXIcon, name: "catalog.reject" }
+  { value: "pick", Icon: FlagCheckIcon, name: "catalog.pick", kbd: "P" },
+  { value: "none", Icon: FlagOutlineIcon, name: "catalog.flagNone", kbd: undefined },
+  { value: "reject", Icon: FlagXIcon, name: "catalog.reject", kbd: "X" }
 ] as const
 
 const LABEL_COLORS: LabelColor[] = ["red", "yellow", "green", "blue", "purple"]
@@ -88,12 +81,13 @@ export const CatalogPanel = ({ marks, writable, onAction }: CatalogPanelProps) =
               // The action toggles, so "None" repeats the current flag to clear it.
               onAction({ kind: "flag", value: value === "none" ? (current as "pick" | "reject") : value })
             }}
-            options={FLAGS.map(({ value, Icon, name }) => ({
+            options={FLAGS.map(({ value, Icon, name, kbd }) => ({
               value,
+              tooltip: { label: t(name), kbd },
               // The icon always shows; the word only where there is room (the 240 px panel is icon-only), and is
               // always the option's accessible name.
               label: (
-                <span title={t(name)} className="inline-flex items-center gap-1">
+                <span className="inline-flex items-center gap-1">
                   <Icon aria-hidden className="size-4 shrink-0" />
                   <span className="@max-[220px]:sr-only">{t(name)}</span>
                 </span>

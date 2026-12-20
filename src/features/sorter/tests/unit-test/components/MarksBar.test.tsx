@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react"
+import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "bun:test"
 
@@ -94,5 +94,32 @@ describe("MarksBar", () => {
   it("has no count or Reset when everything is in view", () => {
     setup()
     expect(screen.queryByRole("button", { name: "Reset" })).toBeNull()
+  })
+})
+
+describe("MarksBar tooltips", () => {
+  const tipOf = async (name: string | RegExp, role = "radio") => {
+    const user = userEvent.setup()
+    await user.hover(screen.getByRole(role, { name }))
+    return waitFor(() => {
+      const el = document.querySelector('[data-slot="tooltip"]')
+      expect(el).not.toBeNull()
+      return el!
+    })
+  }
+
+  it("shows the same name and shortcut for the flags as the catalog panel", async () => {
+    setup()
+    expect(await tipOf("Picked")).toHaveTextContent("PickedP")
+  })
+
+  it("shows the shortcut on a star", async () => {
+    setup()
+    expect(await tipOf("3 stars")).toHaveTextContent("3 starsShift 3")
+  })
+
+  it("shows the shortcut on a label circle", async () => {
+    setup()
+    expect(await tipOf("Red")).toHaveTextContent("RedShift 6")
   })
 })

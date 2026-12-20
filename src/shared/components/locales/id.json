@@ -26,6 +26,7 @@
   "catalog.reject": "Ditolak",
   "catalog.noColor": "Tanpa warna",
   "catalog.color.custom": "Kustom",
+  "catalog.customColor": "Warna label kustom",
   "colorPicker.area": "Saturasi dan kecerahan",
   "colorPicker.areaRole": "Slider 2D",
   "colorPicker.areaValue": "Saturasi {s}%, kecerahan {v}%",
@@ -36,5 +37,6 @@
   "colorPicker.chip": "Warna awal {start}, warna sekarang {hex}",
   "colorPicker.reset": "Kembalikan ke warna awal {start}",
   "colorPicker.custom": "Warna kustom",
+  "colorPicker.back": "Kembali ke palet",
   "colorPicker.customValue": "Warna kustom {hex}"
 }

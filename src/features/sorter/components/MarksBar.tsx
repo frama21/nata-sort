@@ -6,6 +6,7 @@ import { cn } from "@/shared/lib/utils"
 import { type CatalogAction, type LabelColor, type Marks, type Rating } from "@/core/project"
 import { FlagCheckIcon, FlagOutlineIcon, FlagXIcon } from "@/shared/components/ui/flag-icons"
 import { FilterSummary } from "./FilterBar"
+import { LABEL_KEYS } from "./label-keys"
 import { Group, IconButton } from "./IconGroup"
 
 const LABEL_COLORS: LabelColor[] = ["red", "yellow", "green", "blue", "purple"]
@@ -58,6 +59,7 @@ export const MarksBar = ({
             radio
             on={marks.rating === n}
             name={t(n === 1 ? "catalog.starsOne" : "catalog.stars", { count: n })}
+            kbd={`Shift ${n}`}
             onClick={() => onAction({ kind: "rating", value: n as Rating })}
           >
             <Star aria-hidden className={cn("size-3.5", n <= marks.rating && "fill-current")} />
@@ -71,6 +73,7 @@ export const MarksBar = ({
           radio
           on={marks.flag === "pick"}
           name={t("catalog.pick")}
+          kbd="P"
           onClick={() => onAction({ kind: "flag", value: "pick" })}
         >
           <FlagCheckIcon aria-hidden className="size-3.5" />
@@ -87,6 +90,7 @@ export const MarksBar = ({
           radio
           on={marks.flag === "reject"}
           name={t("catalog.reject")}
+          kbd="X"
           onClick={() => onAction({ kind: "flag", value: "reject" })}
         >
           <FlagXIcon aria-hidden className="size-3.5" />
@@ -103,7 +107,8 @@ export const MarksBar = ({
           colors={LABEL_COLORS.map(c => ({
             value: c,
             name: t(`catalog.color.${c}`),
-            color: `var(--label-${c})`
+            color: `var(--label-${c})`,
+            kbd: LABEL_KEYS[c]
           }))}
           onChange={value => {
             // "No color" clears it; the current color again does nothing (a custom hex is committed more than once).

@@ -138,6 +138,26 @@ describe("FilterPopover controls", () => {
     expect(screen.queryByRole("group", { name: "Folder" })).toBeNull()
   })
 
+  it("has a small title, which names the menu, and a caption above each group", async () => {
+    await setup(NO_FILTER, FOLDERS)
+    const popup = screen.getByRole("dialog", { name: "Filter" })
+    const title = within(popup).getByRole("heading", { name: "Filter" })
+    expect(popup.getAttribute("aria-labelledby")).toBe(title.id)
+    expect(popup.hasAttribute("aria-label")).toBe(false)
+    const captions = [...popup.querySelectorAll("span.text-xs[aria-hidden]")].map(c => c.textContent)
+    expect(captions).toEqual(["Rating", "Flag", "Label", "Folder"])
+  })
+
+  it("has no caption for Folder while there are no folders, and none for the Unsorted chip", async () => {
+    await setup()
+    const popup = screen.getByRole("dialog", { name: "Filter" })
+    expect([...popup.querySelectorAll("span.text-xs[aria-hidden]")].map(c => c.textContent)).toEqual([
+      "Rating",
+      "Flag",
+      "Label"
+    ])
+  })
+
   it("names its three groups", async () => {
     await setup()
     expect(screen.getByRole("radiogroup", { name: "Rating" })).toBeInTheDocument()

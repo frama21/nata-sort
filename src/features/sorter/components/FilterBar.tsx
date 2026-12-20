@@ -1,3 +1,4 @@
+import type { ReactNode } from "react"
 import { Popover } from "@base-ui/react/popover"
 import { Star } from "lucide-react"
 import { useTranslation } from "react-i18next"
@@ -20,6 +21,24 @@ const CHIP =
   "focus-ring inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-md border px-2 text-[13px] whitespace-nowrap transition-colors duration-(--dur-fast) ease-(--ease-out) pointer-coarse:h-10"
 const chipTone = (on: boolean) =>
   on ? "border-(--accent-strong) bg-accent-soft text-foreground" : "border-border bg-surface text-muted-foreground"
+
+/** A small muted caption above a group of the filter menu; the group carries its own accessible name. */
+const Captioned = ({
+  caption,
+  className,
+  children
+}: {
+  caption: string
+  className?: string
+  children: ReactNode
+}) => (
+  <div className={cn("flex flex-col gap-1", className)}>
+    <span aria-hidden className="text-xs leading-4 text-muted-foreground">
+      {caption}
+    </span>
+    {children}
+  </div>
+)
 
 /**
  * The four filters as rows of icons and a chip: Rating, Flag, Label and Unsorted, as siblings. They are shown in the
@@ -51,58 +70,64 @@ const FilterControls = ({
   return (
     <>
       {/* At least n stars: tap star n to filter, the same star again to clear. */}
-      <Group name={t("catalog.fieldRating")} role="radiogroup">
-        {[1, 2, 3, 4, 5].map(n => (
-          <IconButton
-            key={n}
-            radio
-            on={filter.rating === n}
-            name={t(n === 5 ? "filter.ratingExact" : "filter.ratingAtLeast", { count: n })}
-            onClick={() => set({ rating: (filter.rating === n ? 0 : n) as Rating })}
-          >
-            <Star aria-hidden className={cn("size-3.5", n <= filter.rating && "fill-current")} />
-          </IconButton>
-        ))}
-      </Group>
+      <Captioned caption={t("catalog.fieldRating")}>
+        <Group name={t("catalog.fieldRating")} role="radiogroup">
+          {[1, 2, 3, 4, 5].map(n => (
+            <IconButton
+              key={n}
+              radio
+              on={filter.rating === n}
+              name={t(n === 5 ? "filter.ratingExact" : "filter.ratingAtLeast", { count: n })}
+              onClick={() => set({ rating: (filter.rating === n ? 0 : n) as Rating })}
+            >
+              <Star aria-hidden className={cn("size-3.5", n <= filter.rating && "fill-current")} />
+            </IconButton>
+          ))}
+        </Group>
+      </Captioned>
 
       {/* One of Picked, No flag, Rejected (left to right, as in the catalog panel); the active one again shows all. */}
-      <Group name={flagName} role="radiogroup">
-        {(
-          [
-            ["pick", FlagCheckIcon],
-            ["none", FlagOutlineIcon],
-            ["reject", FlagXIcon]
-          ] as const
-        ).map(([value, Icon]) => (
-          <IconButton
-            key={value}
-            radio
-            on={filter.flag === value}
-            name={flagLabel[value]}
-            onClick={() => set({ flag: filter.flag === value ? "all" : value })}
-          >
-            <Icon aria-hidden className="size-3.5" />
-          </IconButton>
-        ))}
-      </Group>
+      <Captioned caption={flagName}>
+        <Group name={flagName} role="radiogroup">
+          {(
+            [
+              ["pick", FlagCheckIcon],
+              ["none", FlagOutlineIcon],
+              ["reject", FlagXIcon]
+            ] as const
+          ).map(([value, Icon]) => (
+            <IconButton
+              key={value}
+              radio
+              on={filter.flag === value}
+              name={flagLabel[value]}
+              onClick={() => set({ flag: filter.flag === value ? "all" : value })}
+            >
+              <Icon aria-hidden className="size-3.5" />
+            </IconButton>
+          ))}
+        </Group>
+      </Captioned>
 
       {/* Several colours can be on at once: each circle toggles. */}
-      <Group name={t("catalog.fieldLabel")} role="group">
-        {FILTER_LABELS.map(l => {
-          const on = filter.labels.includes(l)
-          return (
-            <SwatchRadio
-              key={l}
-              size="sm"
-              selected={on}
-              aria-label={t(`catalog.color.${l}`)}
-              onClick={() => set({ labels: on ? filter.labels.filter(x => x !== l) : [...filter.labels, l] })}
-              custom={l === "custom"}
-              style={l === "custom" ? undefined : { background: `var(--label-${l})` }}
-            />
-          )
-        })}
-      </Group>
+      <Captioned caption={t("catalog.fieldLabel")}>
+        <Group name={t("catalog.fieldLabel")} role="group">
+          {FILTER_LABELS.map(l => {
+            const on = filter.labels.includes(l)
+            return (
+              <SwatchRadio
+                key={l}
+                size="sm"
+                selected={on}
+                aria-label={t(`catalog.color.${l}`)}
+                onClick={() => set({ labels: on ? filter.labels.filter(x => x !== l) : [...filter.labels, l] })}
+                custom={l === "custom"}
+                style={l === "custom" ? undefined : { background: `var(--label-${l})` }}
+              />
+            )
+          })}
+        </Group>
+      </Captioned>
 
       <button
         type="button"
@@ -115,38 +140,40 @@ const FilterControls = ({
 
       {/* Photos sorted into any of the chosen folders; choosing a folder turns Unsorted off. */}
       {folders.length > 0 && (
-        <div
-          role="group"
-          aria-label={t("filter.folder")}
-          data-slot="filter-folders"
-          // A carousel: one row you slide sideways (a finger, or the wheel), snapping to a chip, with soft edges. `w-0
-          // min-w-full` keeps the menu as wide as the other rows however many folders there are.
-          onWheel={e => {
-            if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) e.currentTarget.scrollLeft += e.deltaY
-          }}
-          className="-mx-2 flex w-0 min-w-full touch-pan-x snap-x snap-proximity scroll-px-2 items-center gap-1.5 self-stretch! overflow-x-auto overscroll-x-contain pr-6 pl-2 [mask-image:linear-gradient(to_right,transparent,#000_8px,#000_calc(100%-24px),transparent)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        >
-          {folders.map(folder => {
-            const on = filter.folders.includes(folder.id)
-            return (
-              <button
-                key={folder.id}
-                type="button"
-                aria-pressed={on}
-                onClick={() =>
-                  set({
-                    unsorted: false,
-                    folders: on ? filter.folders.filter(id => id !== folder.id) : [...filter.folders, folder.id]
-                  })
-                }
-                className={cn(CHIP, chipTone(on), "snap-start")}
-              >
-                <FolderDot color={folder.color} />
-                <span className="max-w-32 truncate">{folder.name}</span>
-              </button>
-            )
-          })}
-        </div>
+        <Captioned caption={t("filter.folder")} className="self-stretch!">
+          <div
+            role="group"
+            aria-label={t("filter.folder")}
+            data-slot="filter-folders"
+            // A carousel: one row you slide sideways (a finger, or the wheel), snapping to a chip, with soft edges. `w-0
+            // min-w-full` keeps the menu as wide as the other rows however many folders there are.
+            onWheel={e => {
+              if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) e.currentTarget.scrollLeft += e.deltaY
+            }}
+            className="-mx-2 flex w-0 min-w-full touch-pan-x snap-x snap-proximity scroll-px-2 items-center gap-1.5 self-stretch! overflow-x-auto overscroll-x-contain pr-6 pl-2 [mask-image:linear-gradient(to_right,transparent,#000_8px,#000_calc(100%-24px),transparent)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
+            {folders.map(folder => {
+              const on = filter.folders.includes(folder.id)
+              return (
+                <button
+                  key={folder.id}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() =>
+                    set({
+                      unsorted: false,
+                      folders: on ? filter.folders.filter(id => id !== folder.id) : [...filter.folders, folder.id]
+                    })
+                  }
+                  className={cn(CHIP, chipTone(on), "snap-start")}
+                >
+                  <FolderDot color={folder.color} />
+                  <span className="max-w-32 truncate">{folder.name}</span>
+                </button>
+              )
+            })}
+          </div>
+        </Captioned>
       )}
     </>
   )
@@ -201,9 +228,11 @@ export const FilterPopover = ({
         >
           <Popover.Popup
             data-slot="filter-popover"
-            aria-label={t("filter.aria")}
             className="flex origin-(--transform-origin) flex-col items-stretch gap-2 rounded-lg border border-border bg-surface-raised p-2 text-foreground shadow-e1 transition-[opacity,scale] duration-(--dur-base) ease-(--ease-out) outline-none data-ending-style:scale-[calc(1-0.05*var(--motion))] data-ending-style:opacity-0 data-starting-style:scale-[calc(1-0.05*var(--motion))] data-starting-style:opacity-0 [&>*]:self-start"
           >
+            <Popover.Title className="text-[13px] leading-[18px] font-medium text-muted-foreground">
+              {t("filter.title")}
+            </Popover.Title>
             <FilterControls filter={filter} onChange={onChange} folders={folders} />
           </Popover.Popup>
         </Popover.Positioner>

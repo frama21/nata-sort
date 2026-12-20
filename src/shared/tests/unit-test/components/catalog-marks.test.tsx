@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react"
+import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "bun:test"
 
@@ -118,5 +118,38 @@ describe("a custom (hex) label", () => {
     rerender(<ThumbCompactChip rating={2} label="#14b8a6" />)
     const chip = screen.getByRole("img", { name: "Rating 2 of 5, Label #14b8a6" })
     expect(chip.querySelector("[style]")).toHaveStyle({ backgroundColor: "#14b8a6" })
+  })
+})
+
+describe("thumbnail chip tooltips", () => {
+  const tipAfterHover = async (target: HTMLElement) => {
+    await userEvent.hover(target)
+    return waitFor(() => {
+      const el = document.querySelector('[data-slot="tooltip"]')
+      expect(el).not.toBeNull()
+      return el!
+    })
+  }
+
+  it("names the rating, label and flag chips on hover, with the same words as the controls", async () => {
+    const { unmount } = render(<ThumbCatalogChips rating={4} label="red" flag="pick" />)
+    expect(await tipAfterHover(screen.getByRole("img", { name: "Rating 4 of 5" }))).toHaveTextContent(
+      "Rating 4 of 5"
+    )
+    await userEvent.unhover(screen.getByRole("img", { name: "Rating 4 of 5" }))
+    expect(await tipAfterHover(screen.getByRole("img", { name: "Label Red" }))).toHaveTextContent("Label Red")
+    unmount()
+  })
+
+  it("names a rejected flag chip", async () => {
+    render(<ThumbCatalogChips flag="reject" />)
+    expect(await tipAfterHover(screen.getByRole("img", { name: "Rejected" }))).toHaveTextContent("Rejected")
+  })
+
+  it("names the compact chip with all its words", async () => {
+    render(<ThumbCompactChip rating={2} flag="pick" />)
+    expect(await tipAfterHover(screen.getByRole("img", { name: "Rating 2 of 5, Picked" }))).toHaveTextContent(
+      "Rating 2 of 5, Picked"
+    )
   })
 })

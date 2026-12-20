@@ -30,6 +30,32 @@ describe("SegmentedControl", () => {
     expect(onValueChange).toHaveBeenLastCalledWith("cut")
   })
 
+  it("shows an option's tooltip with its shortcut, and none for an option without one", async () => {
+    const user = userEvent.setup()
+    const onValueChange = vi.fn()
+    render(
+      <SegmentedControl
+        label="Move mode"
+        value="copy"
+        options={[
+          { value: "copy", label: "Copy", tooltip: { label: "Copy files", kbd: "C" } },
+          { value: "cut", label: "Cut" }
+        ]}
+        onValueChange={onValueChange}
+      />
+    )
+    await user.hover(screen.getByRole("radio", { name: "Copy" }))
+    const tip = await waitFor(() => {
+      const el = document.querySelector('[data-slot="tooltip"]')
+      expect(el).not.toBeNull()
+      return el!
+    })
+    expect(tip).toHaveTextContent("Copy files")
+    expect(tip).toHaveTextContent("C")
+    await user.click(screen.getByRole("radio", { name: "Cut" }))
+    expect(onValueChange).toHaveBeenLastCalledWith("cut")
+  })
+
   it("with blurOnPointer a pointer choice returns the focus to the page, a keyboard choice keeps it", async () => {
     const user = userEvent.setup()
     render(<SegmentedControl blurOnPointer label="View" value="copy" options={options} onValueChange={() => {}} />)

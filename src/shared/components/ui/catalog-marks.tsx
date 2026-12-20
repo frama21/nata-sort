@@ -147,34 +147,42 @@ export const ThumbCatalogChips = ({
     <>
       {rating > 0 && (
         <ThumbChip>
-          <span
-            role="img"
-            aria-label={t("catalog.rating", { count: rating })}
-            className="inline-flex items-center gap-1"
-          >
-            <Star on className="size-3" />
-            {rating}
-          </span>
+          <WithTooltip label={t("catalog.rating", { count: rating })}>
+            <span
+              role="img"
+              aria-label={t("catalog.rating", { count: rating })}
+              className="inline-flex items-center gap-1"
+            >
+              <Star on className="size-3" />
+              {rating}
+            </span>
+          </WithTooltip>
         </ThumbChip>
       )}
       {label && (
         <ThumbChip>
-          <span
-            role="img"
-            aria-label={t("catalog.labelValue", { name: labelName(t, label) })}
-            className="inline-flex"
-          >
-            <LabelDot color={label} />
-          </span>
+          <WithTooltip label={t("catalog.labelValue", { name: labelName(t, label) })}>
+            <span
+              role="img"
+              aria-label={t("catalog.labelValue", { name: labelName(t, label) })}
+              className="inline-flex"
+            >
+              <LabelDot color={label} />
+            </span>
+          </WithTooltip>
         </ThumbChip>
       )}
       {flag && (
         <ThumbChip>
-          {flag === "pick" ? (
-            <FlagCheckIcon className="size-3.5" aria-label={t("catalog.pick")} role="img" />
-          ) : (
-            <FlagXIcon className="size-3.5" aria-label={t("catalog.reject")} role="img" />
-          )}
+          <WithTooltip label={t(flag === "pick" ? "catalog.pick" : "catalog.reject")}>
+            <span className="inline-flex">
+              {flag === "pick" ? (
+                <FlagCheckIcon className="size-3.5" aria-label={t("catalog.pick")} role="img" />
+              ) : (
+                <FlagXIcon className="size-3.5" aria-label={t("catalog.reject")} role="img" />
+              )}
+            </span>
+          </WithTooltip>
         </ThumbChip>
       )}
     </>
@@ -202,26 +210,28 @@ export const ThumbCompactChip = ({
     .filter(Boolean)
     .join(", ")
   return (
-    <span
-      role="img"
-      aria-label={name}
-      className="inline-flex h-4 shrink-0 items-center gap-0.5 rounded-sm bg-brand-ink/72 px-1 text-[10px] text-brand-paper tabular-nums"
-    >
-      {rating > 0 && (
-        <>
-          <Star on className="size-2.5" />
-          {rating}
-        </>
-      )}
-      {label && (
-        <span
-          aria-hidden
-          className={cn("size-1.5 shrink-0 rounded-full", labelFill(label).className)}
-          style={labelFill(label).style}
-        />
-      )}
-      {flag === "pick" && <FlagCheckIcon aria-hidden className="size-2.5" />}
-      {flag === "reject" && <FlagXIcon aria-hidden className="size-2.5" />}
-    </span>
+    <WithTooltip label={name}>
+      <span
+        role="img"
+        aria-label={name}
+        className="inline-flex h-4 shrink-0 items-center gap-0.5 rounded-sm bg-brand-ink/72 px-1 text-[10px] text-brand-paper tabular-nums"
+      >
+        {rating > 0 && (
+          <>
+            <Star on className="size-2.5" />
+            {rating}
+          </>
+        )}
+        {label && (
+          <span
+            aria-hidden
+            className={cn("size-1.5 shrink-0 rounded-full", labelFill(label).className)}
+            style={labelFill(label).style}
+          />
+        )}
+        {flag === "pick" && <FlagCheckIcon aria-hidden className="size-2.5" />}
+        {flag === "reject" && <FlagXIcon aria-hidden className="size-2.5" />}
+      </span>
+    </WithTooltip>
   )
 }

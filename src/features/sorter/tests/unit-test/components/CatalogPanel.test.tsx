@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react"
+import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "bun:test"
 
@@ -45,6 +45,19 @@ describe("CatalogPanel", () => {
     expect(onAction).toHaveBeenLastCalledWith({ kind: "flag", value: "pick" })
     await user.click(screen.getByRole("radio", { name: "Rejected" }))
     expect(onAction).toHaveBeenLastCalledWith({ kind: "flag", value: "reject" })
+  })
+
+  it("shows the flag's name and shortcut as a tooltip, and no shortcut for No flag", async () => {
+    const { user } = setup()
+    const tip = () => document.querySelector('[data-slot="tooltip"]')
+    await user.hover(screen.getByRole("radio", { name: "Picked" }))
+    await waitFor(() => expect(tip()).toHaveTextContent("PickedP"))
+    await user.unhover(screen.getByRole("radio", { name: "Picked" }))
+    await user.hover(screen.getByRole("radio", { name: "Rejected" }))
+    await waitFor(() => expect(tip()).toHaveTextContent("RejectedX"))
+    await user.unhover(screen.getByRole("radio", { name: "Rejected" }))
+    await user.hover(screen.getByRole("radio", { name: "No flag" }))
+    await waitFor(() => expect(tip()).toHaveTextContent(/^No flag$/))
   })
 
   it("'None' repeats the current flag to clear it, and the chosen flag itself does nothing", async () => {

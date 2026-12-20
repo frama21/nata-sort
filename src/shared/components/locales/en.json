@@ -26,6 +26,7 @@
   "catalog.reject": "Rejected",
   "catalog.noColor": "No color",
   "catalog.color.custom": "Custom",
+  "catalog.customColor": "Custom label color",
   "colorPicker.area": "Saturation and brightness",
   "colorPicker.areaRole": "2D slider",
   "colorPicker.areaValue": "Saturation {s}%, brightness {v}%",
@@ -36,5 +37,6 @@
   "colorPicker.chip": "Starting color {start}, current color {hex}",
   "colorPicker.reset": "Reset to starting color {start}",
   "colorPicker.custom": "Custom color",
+  "colorPicker.back": "Back to palette",
   "colorPicker.customValue": "Custom color {hex}"
 }

@@ -2,6 +2,7 @@ import * as React from "react"
 import { Radio } from "@base-ui/react/radio"
 import { RadioGroup } from "@base-ui/react/radio-group"
 
+import { WithTooltip } from "@/shared/components/ui/tooltip"
 import { cn } from "@/shared/lib/utils"
 
 // Two to four exclusive options that are always visible (design-system/components/SegmentedControl).
@@ -11,6 +12,8 @@ import { cn } from "@/shared/lib/utils"
 interface SegmentedOption<T extends string> {
   value: T
   label: React.ReactNode
+  /** Tooltip of the option (its name, for an icon-only one) and its keyboard shortcut. */
+  tooltip?: { label: string; kbd?: string }
 }
 
 interface SegmentedControlProps<T extends string> {
@@ -86,19 +89,28 @@ function SegmentedControl<T extends string>({
           style={{ width: pill.w, transform: `translateX(${pill.x}px)` }}
         />
       )}
-      {options.map(option => (
-        <Radio.Root
-          key={option.value}
-          value={option.value}
-          className={cn(
-            "relative z-10 inline-flex items-center justify-center gap-2 rounded-md px-3 text-[13px] font-medium whitespace-nowrap text-muted-foreground outline-none transition-colors duration-(--dur-fast) ease-(--ease) hover:text-foreground data-checked:text-foreground",
-            "data-disabled:opacity-45",
-            itemClassName
-          )}
-        >
-          {option.label}
-        </Radio.Root>
-      ))}
+      {options.map(option => {
+        const radio = (
+          <Radio.Root
+            key={option.value}
+            value={option.value}
+            className={cn(
+              "relative z-10 inline-flex items-center justify-center gap-2 rounded-md px-3 text-[13px] font-medium whitespace-nowrap text-muted-foreground outline-none transition-colors duration-(--dur-fast) ease-(--ease) hover:text-foreground data-checked:text-foreground",
+              "data-disabled:opacity-45",
+              itemClassName
+            )}
+          >
+            {option.label}
+          </Radio.Root>
+        )
+        return option.tooltip ? (
+          <WithTooltip key={option.value} label={option.tooltip.label} kbd={option.tooltip.kbd}>
+            {radio}
+          </WithTooltip>
+        ) : (
+          radio
+        )
+      })}
     </RadioGroup>
   )
 }

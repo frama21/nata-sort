@@ -213,6 +213,7 @@
   "catalog.fieldLabel": "Label",
   "catalog.fieldFlag": "Penanda",
   "catalog.flagNone": "Tanpa flag",
+  "filter.title": "Filter",
   "filter.aria": "Filter",
   "filter.all": "Semua",
   "filter.ratingAtLeast": "{count}+ bintang",

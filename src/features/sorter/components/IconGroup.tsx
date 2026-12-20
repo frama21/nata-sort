@@ -33,18 +33,21 @@ export const Group = ({
 /** One 24 px icon button of a group (36 px on touch), named and with the name as its tooltip. */
 export const IconButton = ({
   name,
+  kbd,
   on,
   radio,
   onClick,
   children
 }: {
   name: string
+  /** The shortcut of the action, shown in the tooltip. */
+  kbd?: string
   on: boolean
   radio?: boolean
   onClick: () => void
   children: ReactNode
 }) => (
-  <WithTooltip label={name}>
+  <WithTooltip label={name} kbd={kbd}>
     <button
       type="button"
       role={radio ? "radio" : undefined}

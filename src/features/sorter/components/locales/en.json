@@ -214,6 +214,7 @@
   "catalog.fieldLabel": "Label",
   "catalog.fieldFlag": "Flag",
   "catalog.flagNone": "No flag",
+  "filter.title": "Filter",
   "filter.aria": "Filter",
   "filter.all": "All",
   "filter.ratingAtLeast": "{count}+ stars",

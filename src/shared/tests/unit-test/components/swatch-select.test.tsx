@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react"
+import { fireEvent, render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "bun:test"
 
@@ -103,6 +103,25 @@ describe("SwatchPicker custom colour", () => {
     expect(screen.getByRole("dialog", { name: "Custom color" })).toBeInTheDocument()
     await typeHex(user, "#123456")
     expect(onChange).toHaveBeenCalledWith("#123456")
+  })
+
+  it("has a header with a title and Back, as the folder colour popover does", async () => {
+    const { user } = setupCustom()
+    await user.click(cell())
+    const dialog = await screen.findByRole("dialog", { name: "Custom color" })
+    expect(within(dialog).getByText("Custom label color")).toBeInTheDocument()
+    expect(within(dialog).getByRole("button", { name: "Back to palette" })).toBeInTheDocument()
+  })
+
+  it("Back closes the picker, keeps a colour that was only previewed and returns focus to the cell", async () => {
+    const { onChange, user } = setupCustom()
+    await user.click(cell())
+    fireEvent.keyDown(await area(), { key: "ArrowLeft" })
+    await user.click(screen.getByRole("button", { name: "Back to palette" }))
+    await waitUntil(() => expect(screen.queryByRole("dialog")).toBeNull())
+    expect(onChange).toHaveBeenCalledTimes(1)
+    expect(onChange).toHaveBeenCalledWith(expect.stringMatching(/^#[0-9a-f]{6}$/))
+    await waitUntil(() => expect(cell()).toHaveFocus())
   })
 
   it("previews on the cell while dragging, before anything is saved", async () => {
