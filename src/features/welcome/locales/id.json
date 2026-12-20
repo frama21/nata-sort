@@ -22,5 +22,6 @@
   "toast.recentRemoved": "Dihapus dari proyek terbaru. Filemu tidak disentuh.",
   "toast.recentRemoveFailed": "Tidak bisa menghapus proyek dari daftar.",
   "toast.recentRenamed": "Nama proyek diganti.",
-  "toast.recentRenameFailed": "Tidak bisa mengganti nama proyek."
+  "toast.recentRenameFailed": "Tidak bisa mengganti nama proyek.",
+  "nav.sorter": "Sortir"
 }

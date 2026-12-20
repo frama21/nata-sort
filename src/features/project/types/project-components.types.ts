@@ -11,11 +11,6 @@ export interface StartScreenProps extends Pick<
   fs: FileSystemHook
 }
 
-export interface ErrorBannerProps {
-  message: string
-  onClose: () => void
-}
-
 export interface LeaveDialogProps {
   blocker: Blocker
 }

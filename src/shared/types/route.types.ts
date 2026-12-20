@@ -12,13 +12,13 @@ export interface FeatureRoute {
   /** i18n key of the document title while the route is active. */
   title?: string
   /**
-   * Routes with the same `screen` are one screen: moving between them keeps the page mounted (no enter
+   * Routes with the same `screen` are one screen: moving between them swaps the page in place (no enter
    * animation, no scroll or focus reset). Without it, each path is its own screen.
    */
   screen?: string
   /**
-   * The page takes the open project as its `session` prop, which the app (`app/binding`) creates when the page
-   * mounts and disposes when it unmounts. Routes sharing a `screen` share the same page and so the same session.
+   * The page takes the open project as its `session` prop. The app (`app/binding`) creates one session for all
+   * the routes with `session` and disposes it when the URL leaves them, so moving between them keeps the project.
    */
   session?: boolean
   /** When set, the route gets a link in the main navigation. Lower `order` comes first. */

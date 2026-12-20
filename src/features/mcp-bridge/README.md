@@ -17,4 +17,4 @@ No routes.
 `bun test --timeout=30000 src/features/mcp-bridge`
 
 ## Removal
-Safe to remove with its `<AgentBridge />` mount in the `project` module; the MCP server and Settings tab are separate.
+Safe to remove with its `<AgentBridge />` mount in the session layout (`src/app/routes/SessionLayout.tsx`); the MCP server and Settings tab are separate.

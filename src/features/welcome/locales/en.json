@@ -23,5 +23,6 @@
   "toast.recentRemoved": "Removed from recent projects. Your files were not touched.",
   "toast.recentRemoveFailed": "Could not remove the project from the list.",
   "toast.recentRenamed": "Project renamed.",
-  "toast.recentRenameFailed": "Could not rename the project."
+  "toast.recentRenameFailed": "Could not rename the project.",
+  "nav.sorter": "Sort"
 }

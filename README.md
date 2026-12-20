@@ -291,7 +291,7 @@ src/
 │   ├── media/  # format registry (helpers/file-formats.helpers.ts) and metadata extraction
 │   └── session/# createSession(): the whole sorter session (state, subscribe, actions, events)
 ├── app/        # the adapter and composition: providers, router + route discovery, layout, i18n setup,
-│   │           # browser ports (platform/), session wiring (binding/, session/, routes/SessionBound.tsx)
+│   │           # browser ports (platform/), session wiring (binding/, session/, routes/SessionLayout.tsx)
 ├── features/
 │   ├── project/        # the sorting screen: owns the routes "/" and "/project/:projectId?" (one screen)
 │   ├── welcome/        # start screen, recent projects, resume project
@@ -308,8 +308,8 @@ scripts/        # build and check scripts (architecture, contrast, tokens, cover
 design-system/  # suite guide copied by the sync script; reference only (see Documentation)
 ```
 
-`createSession()` is the one place the sorter's state and actions live. `ProjectPage` (`src/features/project`) receives it as a `session`
-prop from `app/routes/SessionBound.tsx`, and the UI reads it through `app/binding/useSessionFacade.ts`. The same
+`createSession()` is the one place the sorter's state and actions live. `WelcomePage` (`src/features/welcome`) and `ProjectPage` (`src/features/project`) receive it as a `session`
+prop from `app/routes/SessionLayout.tsx`, and the UI reads it through `app/binding/useSessionFacade.ts`. The same
 engine runs outside the browser: `mcp/node-folder.ts` is a `FolderPort` over `node:fs`, so the MCP server without
 a tab (`mcp/disk.ts`) writes the catalog and the audit log with the same code as the app.
 
@@ -371,8 +371,8 @@ export const routes: FeatureRoute[] = [
   an open project lives at its own URL (its id in the recent list), a refresh reopens it (or asks for
   folder access with one click when the browser dropped it), Back asks before closing it, and an unknown
   id or a bare `/project` goes to `/`.
-- **Session:** a route with `session: true` gets the open project as a `session` prop; the app creates it when the page
-  mounts and disposes it when it unmounts (`SessionBound`). Routes that share a `screen` share one session.
+- **Session:** a route with `session: true` gets the open project as a `session` prop; the app creates one session for all
+  such routes and disposes it when the URL leaves them (`SessionLayout`), so the open project survives a move between them. Routes that share a `screen` swap in place, with no enter animation.
 - **Not supported yet:** nested routes, per-route layouts, and auth guards. Add
   them to `FeatureRoute` when a feature needs them.
 

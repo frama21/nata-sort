@@ -81,9 +81,9 @@ The `src` tree is organized by layer: an app shell (entry point, discovered rout
 ```mermaid
 graph TD
     main["app/main.tsx<br/>bootstrap + installApp + SW register"]
-    routes["app/routes<br/>MainLayout + SessionBound"]
+    routes["app/routes<br/>MainLayout + SessionLayout"]
     facade["app/binding/useSessionFacade.ts<br/>React binding"]
-    page["features/project + feature modules<br/>ProjectPage, editor, viewer, ... (UI only)"]
+    page["features/welcome + project + feature modules<br/>WelcomePage, ProjectPage, editor, viewer, ... (UI only)"]
 
     subgraph adapter["app/platform + app/session"]
         browser["browser ports<br/>localStorage · IndexedDB · RAW decoder · picker"]
@@ -124,7 +124,7 @@ graph TD
     class session ctrl;
 ```
 
-**Reading the graph.** `ProjectPage` (the route's page; `App.tsx` only mounts the providers and the router) receives one `session` prop (built by `useSessionFacade()` in `src/app/binding` and handed over by the route wrapper `SessionBound`) and passes slices of the returned state and callbacks down to presentational components as props. The session is the only module that drives the project and media engines; components never call `project-db.service.ts` or `extractMetadata` directly. The engine never imports the app: it reaches the browser through the ports that `installApp()` hands over with `configureCore`, and reports with notices that `app/session/notices.ts` turns into toasts. The `statusStore` is the one side channel: the notices land there, and `StatusIndicator` reads from it.
+**Reading the graph.** The pages of the session routes, `WelcomePage` (`/`) and `ProjectPage` (`/project/:projectId?`) (the route's page; `App.tsx` only mounts the providers and the router), receive one `session` prop (built once by `useSessionFacade()` in `src/app/binding`, owned by the route layout `SessionLayout`, and handed to each page by the wrapper `withSession`) and passes slices of the returned state and callbacks down to presentational components as props. The session is the only module that drives the project and media engines; components never call `project-db.service.ts` or `extractMetadata` directly. The engine never imports the app: it reaches the browser through the ports that `installApp()` hands over with `configureCore`, and reports with notices that `app/session/notices.ts` turns into toasts. The `statusStore` is the one side channel: the notices land there, and `StatusIndicator` reads from it.
 
 ---
 
@@ -142,12 +142,15 @@ graph TD
     tt["TooltipProvider"]
     rp["RouterProvider"]
     ml["MainLayout<br/>Navbar · UpdateBanner · StatusIndicator · Outlet"]
-    sb["SessionBound (useSessionFacade)"]
-    page["ProjectPage"]
+    sb["SessionLayout (useSessionFacade, AgentBridge, error banner)"]
+    wpage["WelcomePage (/)"]
+    page["ProjectPage (/project/:id)"]
 
-    root --> strict --> app --> eb --> tp --> tt --> rp --> ml --> sb --> page
+    root --> strict --> app --> eb --> tp --> tt --> rp --> ml --> sb
+    sb --> wpage
+    sb --> page
 
-    page --> welcome["WelcomeView (start screen, recent projects)"]
+    wpage --> welcome["WelcomeView (start screen, recent projects)"]
     page --> editor["EditorView"]
     editor --> pv["ProgressBar"]
     editor --> cv["ContentViewer / GridView + Filmstrip"]
@@ -160,7 +163,8 @@ graph TD
 - **`StrictMode`** double-invokes effects in development; the binding is written to tolerate this (one session is created per mounted page and disposed on unmount; the session's decode/metadata queues are guarded by `Set`s, and its blob URLs are revoked on dispose).
 - **`GlobalErrorBoundary`** catches render-time exceptions and shows a recoverable error UI instead of a blank page.
 - **`ThemeProvider`** manages the light/dark/system theme (default dark, persisted under `localStorage["nata-sort-theme"]`), toggling the `.dark` class that drives the OKLCH design tokens in `globals.css`.
-- **`ProjectPage`** renders one of two macro-states: the **start screen** (`WelcomeView`: pick or drop a folder, recent projects) when `photos.length === 0`, or the **workspace** (`EditorView`, see [§11](#11-component--ui-layer-view)) once a folder is loaded; the start screen lifts away over the workspace as it slides in.
+- **`WelcomePage`** (`/`, module `welcome`) is the **start screen** (`WelcomeView`: pick or drop a folder, recent projects). Once a project opens it moves to `/project/<id>` (state `fromWelcome`); a project still open when it appears (Back) is closed.
+- **`ProjectPage`** (`/project/:projectId?`, module `project`) is the **workspace** (`EditorView`, see [§11](#11-component--ui-layer-view)); with nothing open yet (a refresh) it shows the splash or the resume prompt first. When the start screen handed the project over, it lifts away over the workspace as it slides in.
 
 ---
 
@@ -197,7 +201,7 @@ The session draws a careful line between **state** (what the UI renders; every c
 
 Directory **handles are never persisted** and the log holds none: they are non-serializable and session-scoped, so they are re-acquired on each folder open (the photos and folders in state carry a handle each, but `SortOperation` and the on-disk schema hold *no* handles, see [§10](#10-domain-data-model)).
 
-The binding returns a flat `FileSystemHook` ([`shared/types/file-system.types.ts`](../src/shared/types/file-system.types.ts)): the state slices plus the actions (`loadDirectory`, `addFolder`, `assignPhotoToFolder`, `undoLastOperation`, `navigatePhoto`, …) and a few selectors (`getCurrentPhoto`, `getCurrentFolder`, `getOperationStats`). The route wrapper `SessionBound` (`src/app/routes`) passes it to `ProjectPage` as the `session` prop.
+The binding returns a flat `FileSystemHook` ([`shared/types/file-system.types.ts`](../src/shared/types/file-system.types.ts)): the state slices plus the actions (`loadDirectory`, `addFolder`, `assignPhotoToFolder`, `undoLastOperation`, `navigatePhoto`, …) and a few selectors (`getCurrentPhoto`, `getCurrentFolder`, `getOperationStats`). The route layout `SessionLayout` (`src/app/routes`) holds it and `with-session.tsx` passes it to `WelcomePage` and `ProjectPage` as the `session` prop.
 
 ---
 
@@ -426,7 +430,7 @@ classDiagram
 
 ## 11. Component & UI layer (view)
 
-`ProjectPage` is the only view module that receives the session; everything else under `components/` is presentational and prop-driven.
+`WelcomePage` and `ProjectPage` are the only view modules that receive the session; everything else under `components/` is presentational and prop-driven.
 
 - **Layout**: a flat 48 px `Navbar` (mark + "NATA", main views — hidden while there is only one —, close project, and one help/settings button that opens the Settings dialog: Shortcuts, Appearance (theme, language), About, Changelog, MCP) over a full-height `main`; `UpdateBanner` and the toast region (`StatusIndicator`) come from `MainLayout`. `EditorView` follows the **width**, not the pointer: from 1080 px a 240 px folders panel (`FolderManager`), the canvas (view toggle, `ContentViewer` / `GridView`, `Filmstrip`) and a 280 px details panel (`MetadataPanel`, `OperationLog`, `Stats`); from 720 px the folders panel and the canvas, with the details panel floating in from the right when its toolbar button is pressed; below 720 px one column where the panels open as sheets (`DialogContent`), a fixed `MobileActionBar` shows one colored button per folder, and the 24 px `StatusBar` (activity indicator and photo counts) is hidden, the activity indicator moving to the top bar. Each panel renders in one place only (`useMediaQuery`). See [UI-Design.md](UI-Design.md).
 - **Keyboard & touch** (in `ContentViewer`): `←/→` navigate, `Space` = next, each folder's own key (default `1`–`9`, any free key; keys in `RESERVED_SHORTCUT_KEYS` are refused) assigns to that folder, `P`/`X` pick/reject in the shared catalog, `U` = jump to next unsorted, `Ctrl/Cmd+Z` = undo. Shortcuts are **ignored while typing** in an `input`/`textarea`/`contentEditable`. One-finger swipe navigates when the photo is not zoomed (`useZoomPan`, 50 px threshold).
@@ -507,7 +511,7 @@ The build is **Vite 8 (rolldown)** with three library plugins plus small inline 
 - **`license-files`** (inline) — emits `LICENSE` and `NOTICE` next to the app; `build.license` writes `THIRD-PARTY-LICENSES.md`.
 - **`mcpDevRoute`** (dev only, from `design-system/`) — serves the MCP package at `/mcp` from the dev server.
 - **Boot splash** — `index.html` ships an inline `<style>` and a static `.boot` block inside `#root`; React replaces it on first render, and `RouteLoading` (the `HydrateFallback`) renders the same markup through `BootSplash`, so the loading screen is continuous from first paint.
-- **`preload-project-page`** (inline) — `/` is the only page and its chunk is lazy, so the plugin adds `<link rel="modulepreload">` for `ProjectPage` and its imports to `index.html`; the chunk downloads in parallel with the entry instead of after it runs. Same-origin, so no CSP change.
+- **`preload-pages`** (inline) — the page chunks are lazy, so the plugin adds `<link rel="modulepreload">` for `WelcomePage`, `ProjectPage` and their imports to `index.html`; they download in parallel with the entry instead of after it runs. Same-origin, so no CSP change.
 
 **Aliasing**: `@` → `src`. **Build script**: `bun check --no-script -b && vite build && bun scripts/build-mcp.ts` → `/app/dist` (the last step packs the MCP server as `dist/mcp`, served at `/mcp`; it is kept out of the precache). The entry chunk is split into `react`, `router` and `i18n` chunks. Output is **content-hashed** assets under `/assets/*` (immutable, cache-forever) plus non-hashed entry files (`index.html`, `sw.js`, manifest, icons) that must always revalidate — the static server enforces exactly this split (see [§14](#14-deployment-architecture)).
 
@@ -595,7 +599,7 @@ Layers, top to bottom: `src/features` and `src/shared` (view), `src/app` (adapte
 | --- | --- |
 | [`src/app/main.tsx`](../src/app/main.tsx) | Bootstrap: i18n init, `registerPwa()`, `installApp()`, mount `StrictMode → App` |
 | [`src/app/App.tsx`](../src/app/App.tsx) | `AppProviders` (`GlobalErrorBoundary → ThemeProvider → TooltipProvider`) around the React Router `RouterProvider`; routes come from `src/app/routes` (each feature's `routes.ts` is discovered by glob) |
-| [`src/app/routes/`](../src/app/routes) | Route tree under `MainLayout`; `SessionBound` / `with-session.tsx` give a page with `session: true` its open project |
+| [`src/app/routes/`](../src/app/routes) | Route tree under `MainLayout`; `SessionLayout` (one session for every `session: true` route, the AI agent bridge, the error banner) and `with-session.tsx` give such a page its open project |
 | [`src/app/binding/useSessionFacade.ts`](../src/app/binding/useSessionFacade.ts) | The React binding: one session per mounted page, `useSyncExternalStore`, picker, drop, window focus, haptics, blob-URL events |
 | [`src/app/session/`](../src/app/session) | `install.ts` (`installApp()`: browser ports + `configureCore`) and `notices.ts` (engine notice or `CoreError` → translated toast) |
 | [`src/app/platform/`](../src/app/platform) | The browser's ports: `browser.ts` (`localStorage` as `KeyValuePort`), `recents.ts` (IndexedDB `RecordStorePort`), `decoder.ts` + `raw-decoder.ts` (`DecoderPort`: RAW preview pipeline), `folder-picker.ts` |
@@ -611,7 +615,7 @@ Layers, top to bottom: `src/features` and `src/shared` (view), `src/app` (adapte
 | [`src/core/recent/`](../src/core/recent) | Recent engine: the recent-projects list for the start screen |
 | [`src/core/media/`](../src/core/media) | Media engine: `constants/` + `helpers/` (format registry, `isSupportedImage`/`isPreviewable`/`getFileFormatInfo`, capture-date parsing), `services/metadata.service.ts` (EXIF/mediainfo extraction), `types/` |
 | [`src/core/ports/`](../src/core/ports) | Ports and notices: `types/` (`FolderPort`/`FileHandlePort`, `KeyValuePort`, `RecordStorePort`, `DecoderPort`, `Notice`), `helpers/` (`CoreError`, `memoryKeyValue`), `stores/core-config.store.ts` (`configureCore`) |
-| `src/features/<module>/` | One folder per feature module (table in [§16](#16-layers-and-the-engine-srccore)): `project` (`pages/ProjectPage.tsx`, takes `session` by props, and `routes.ts`), `welcome`, `editor` (`EditorView`), `viewer` (`ContentViewer`, `useZoomPan`), `gallery`, `catalog`, `folders`, `inspector`, `mcp-bridge` (`AgentBridge`, the browser side of the MCP bridge), `shortcuts-help`, `settings`, `suite-workflow`, `media` (UI formatters). Each has `index.ts`, `README.md`, kind folders, `locales/` and `tests/` |
+| `src/features/<module>/` | One folder per feature module (table in [§16](#16-layers-and-the-engine-srccore)): `project` (`pages/ProjectPage.tsx`, takes `session` by props, and `routes.ts`), `welcome` (`pages/WelcomePage.tsx` and `routes.ts`), `editor` (`EditorView`), `viewer` (`ContentViewer`, `useZoomPan`), `gallery`, `catalog`, `folders`, `inspector`, `mcp-bridge` (`AgentBridge`, the browser side of the MCP bridge), `shortcuts-help`, `settings`, `suite-workflow`, `media` (UI formatters). Each has `index.ts`, `README.md`, kind folders, `locales/` and `tests/` |
 | `src/shared/components/ui/` | In-house primitives (accordion, action-bar, badge, banner, button, canvas-toolbar, catalog-marks, confirm-dialog, dialog, dropdown-menu, empty-state, input, kbd, panel-section, progress, scroll-area, segmented-control, select, selection-bar, shortcut-help, spinner, swatch-picker, switch, tabs, tooltip, …; Dialog, Tooltip, Menu, Checkbox and Switch use Base UI); `brand/` and `feedback/` (`StatusIndicator`, `ActivityIndicator`, `UpdateBanner`) next to it |
 | [`src/shared/stores/`](../src/shared/stores) | Small Zustand stores: `status` (toasts, max 3, auto-expire, React-free helpers), `project`, `view-mode`, `pwa`, `mcp`, `settings-dialog`, `shortcut-hints` |
 | [`src/shared/lib/`](../src/shared/lib) | `cn()` in `utils.ts`, `photo-url.ts` (`photoUrl()`), `catalog-marks.ts`, `app-config.ts`, `activity.ts` / `useActivity.ts` / `usePendingSaves.ts`, `useMediaQuery.ts`, `haptics.ts`, … |
@@ -672,12 +676,12 @@ Every `src/features/<module>` follows the same checks (`SCOPES = ["core", "featu
 
 #### Feature modules
 
-`src/features/sorter` is gone. It was split into modules that follow the rules above and are checked by `check:structure` and `nata/structure`. `/` and `/project/:projectId?` are one screen (one session, one welcome → workspace cross-fade), so one module, `project`, owns both routes. Helpers shared by several modules live in `src/shared` (`lib/photo-url.ts`, `lib/catalog-marks.ts`, `lib/project-picker.ts`, `types/file-system.types.ts` for the `FileSystemHook` contract, `components/ui/{folder-dot,icon-group,github-link}.tsx`); the Settings dialog and the "Suite workflow" dialog (once in `src/app/layouts/settings`) are the `settings` and `suite-workflow` modules.
+`src/features/sorter` is gone. It was split into modules that follow the rules above and are checked by `check:structure` and `nata/structure`. `/` belongs to `welcome` (`WelcomePage`) and `/project/:projectId?` to `project` (`ProjectPage`). Both routes are `screen: "sorter"` and `session: true`: the app groups every session route under one `SessionLayout`, so the one session (and the AI agent bridge and the error banner) stays mounted while the URL moves between the pages, and the page swap has no enter animation. The start screen hands the project over with the `fromWelcome` history state (`shared/lib/route-state.ts`), and `ProjectPage` lets the start screen lift away over the workspace. Helpers shared by several modules live in `src/shared` (`lib/photo-url.ts`, `lib/catalog-marks.ts`, `lib/project-picker.ts`, `types/file-system.types.ts` for the `FileSystemHook` contract, `components/ui/{folder-dot,icon-group,github-link}.tsx`); the Settings dialog and the "Suite workflow" dialog (once in `src/app/layouts/settings`) are the `settings` and `suite-workflow` modules.
 
 | Module | Role | Public API (`index.ts`) |
 | --- | --- | --- |
-| `project` | The sorting screen: owns `/` and `/project/:projectId?`, URL and session in step, leave guards | none (routes only, `routes.ts`) |
-| `welcome` | Start screen, recent projects, "resume project" | `WelcomeView`, `ResumeProject`, `RenameProjectDialog` |
+| `welcome` | Owns `/`: start screen, recent projects, "resume project" | `WelcomeView`, `ResumeProject`, `RenameProjectDialog` (route in `routes.ts`) |
+| `project` | Owns `/project/:projectId?`: the workspace page, URL and session in step, resume, leave guards | none (routes only, `routes.ts`) |
 | `editor` | The workspace once a folder is open: layout, keys, status and action bars | `EditorView` |
 | `viewer` | The big photo: zoom, pan, swipe, loupe, single-view keys | `ContentViewer` |
 | `gallery` | Virtualized grid and filmstrip | `GridView`, `Filmstrip` |

@@ -516,14 +516,14 @@ src/
     media/      @/core/media: registry format (helpers/file-formats.helpers.ts), services/metadata.service.ts (ExifReader, mediainfo.js), types
     session/    @/core/session: createSession() menampung seluruh sesi sortir (state, subscribe, actions, events); filter, selectors, store
   app/        adaptor dan composition root: App.tsx, main.tsx, theme-init.ts, config/i18n.config.ts,
-              binding/useSessionFacade.ts (sesi → hook React), routes/{routes.tsx,SessionBound.tsx,with-session.tsx,feature-routes.ts,
+              binding/useSessionFacade.ts (sesi → hook React), routes/{routes.tsx,SessionLayout.tsx,session-context.ts,with-session.tsx,feature-routes.ts,
               route-discovery.ts,route-fallbacks.tsx}, platform/* (port browser: folder-picker, raw-decoder, recents, decoder, browser),
               session/{install,notices}.ts (memasang port dan menerjemahkan notice jadi toast), i18n/index.ts, errors/GlobalErrorBoundary,
               layouts/{MainLayout,Navbar,ProjectMenu}, providers/AppProviders, styles/{globals.css,tokens.css}
   features/
     (satu folder per modul: index.ts sempit = API publik, README.md, folder per jenis seperti components/hooks/helpers, locales/, tests/)
-    project/  rute "/" dan "/project/:projectId?" (satu layar, satu sesi; nav "Sortir", order 0): `pages/ProjectPage` menerima `session` lewat props; tanpa API publik
-    welcome/  layar awal, daftar proyek terbaru, "lanjutkan proyek": WelcomeView, ResumeProject, RenameProjectDialog
+    welcome/  rute "/" (`pages/WelcomePage`, nav "Sortir", order 0; layar "sorter" yang sama dengan project, satu sesi dari `SessionLayout`): layar awal, daftar proyek terbaru, "lanjutkan proyek": WelcomeView, ResumeProject, RenameProjectDialog
+    project/  rute "/project/:projectId?": `pages/ProjectPage` menerima `session` lewat props; tanpa API publik
     editor/   ruang kerja setelah folder terbuka: EditorView (tata letak, pintasan, bar aksi, StatusBar, ProgressBar)
     viewer/   foto besar: ContentViewer (zoom, geser, loupe, swipe, keyboard)
     gallery/  GridView (virtual scroll) dan Filmstrip
@@ -550,7 +550,7 @@ String UI: `locales/{en,id}.json` di folder yang memakainya (11 folder), didafta
 
 **Aturan impor** (ditegakkan oleh oxlint dan `scripts/check-architecture.ts`): `shared` tidak boleh mengimpor `features`/`app`; fitur tidak boleh mengimpor `app`; lintas fitur harus lewat `@/features/<nama>` (`index.ts`); kode di luar `src/core` hanya mengimpor lewat pintu tiap mesin (`@/core/<mesin>`); `src/core` tidak mengimpor apa pun di luar dirinya (DOM-free dipaksa `tsconfig.core.json`); siklus impor dilaporkan. Satu override di `.oxlintrc.json` per folder `src/features/*`; tes `oxlint-rules.test.ts` gagal bila fitur baru belum punya override.
 
-**Route discovery:** `import.meta.glob("/src/features/*/routes.ts", {eager:true})` → `collectFeatureRoutes`. Tiap rute `{path, lazy, title?, nav?{label,order}}`; rute tak valid/duplikat dicatat `[routes]` lalu dilewati; halaman dimuat malas. Rute yang meminta sesi (`session: true`) dibungkus `SessionBound`/`with-session.tsx`, yang membuka satu sesi per mount dan membuangnya saat unmount. Menghapus folder fitur menghapus rutenya. Navbar menampilkan tautan hanya bila rute bernavigasi > 1.
+**Route discovery:** `import.meta.glob("/src/features/*/routes.ts", {eager:true})` → `collectFeatureRoutes`. Tiap rute `{path, lazy, title?, nav?{label,order}}`; rute tak valid/duplikat dicatat `[routes]` lalu dilewati; halaman dimuat malas. Rute yang meminta sesi (`session: true`) dikelompokkan di bawah satu `SessionLayout` (membuka satu sesi, memasang `AgentBridge` dan banner error, membuangnya saat URL meninggalkan semua rute sesi); `with-session.tsx` memberi tiap halaman sesi itu sebagai prop. Menghapus folder fitur menghapus rutenya. Navbar menampilkan tautan hanya bila rute bernavigasi > 1.
 
 ### 11.2 State
 
@@ -889,7 +889,7 @@ Versi dari `package.json` aktual (2.10.0). Satu toolchain, **bun** (`packageMana
 
 **`package.json`:** `trustedDependencies: exifreader`; `overrides`: `@babel/core@<7.29.6 → >=7.29.6 <8`, `vite@<8.0.16 → >=8.0.16`, `brace-expansion@>=5.0.0 <5.0.6 → >=5.0.6`, `glob@>=9.0.0 <14.0.2 → >=14.0.2 <15`, `minimatch@>=7.0.0 <11.0.10 → >=11.0.10 <12`, `cross-spawn@<7.1.0 → >=7.1.0 <8`.
 
-**Vite:** plugin react, tailwindcss, VitePWA, rute dev `/mcp` (`design-system/lib/mcp-dev-route.ts`, menyajikan paket yang sama dengan produksi), `preloadProjectPage`, `classicScript` untuk `theme-init.js`; chunk terpisah untuk react, router, i18n; alias `@ → src`; `optimizeDeps.exclude: ["mediainfo.js"]`; dev server mengirim COOP `same-origin` dan COEP `require-corp`.
+**Vite:** plugin react, tailwindcss, VitePWA, rute dev `/mcp` (`design-system/lib/mcp-dev-route.ts`, menyajikan paket yang sama dengan produksi), `preloadPages`, `classicScript` untuk `theme-init.js`; chunk terpisah untuk react, router, i18n; alias `@ → src`; `optimizeDeps.exclude: ["mediainfo.js"]`; dev server mengirim COOP `same-origin` dan COEP `require-corp`.
 
 ---
 
@@ -1119,7 +1119,7 @@ Sumber riwayat rilis adalah `../CHANGELOG.md`; tabel ini meringkasnya (CHANGELOG
 | --------------------------------------- | ------------------------------------------------------------------------------------------- |
 | Identitas dan konfigurasi app           | `src/shared/lib/app-config.ts`, `package.json`                                              |
 | Rute dan layout                         | `src/app/routes/*`, `src/app/layouts/*`, `src/features/*/routes.ts`                          |
-| Sesi sortir (state, scan, undo, aksi, event) | `src/core/session/services/session.service.ts` (`createSession`), pintu `src/core/session/index.ts`; pengikat React `src/app/binding/useSessionFacade.ts`, `src/app/routes/{SessionBound,with-session}.tsx` |
+| Sesi sortir (state, scan, undo, aksi, event) | `src/core/session/services/session.service.ts` (`createSession`), pintu `src/core/session/index.ts`; pengikat React `src/app/binding/useSessionFacade.ts`, `src/app/routes/{SessionLayout,session-context,with-session}.tsx` |
 | Port dan adaptor platform               | `src/core/ports/*` (kontrak), `src/app/platform/*` (port browser), `src/app/session/{install,notices}.ts`, `mcp/node-folder.ts` (port Node) |
 | Zoom/pan                                | `src/features/viewer/hooks/useZoomPan.ts`                                                   |
 | Halaman dan komponen sortir             | `src/features/project/pages/ProjectPage.tsx`, `src/features/{editor,viewer,gallery,catalog,folders,inspector}/components/*`              |

@@ -1,20 +1,16 @@
 import type { ComponentType } from "react"
 
-import { SessionBound, type SessionPage } from "./SessionBound"
+import type { FileSystemHook } from "@/shared/types/file-system.types"
+import { useRouteSession } from "./session-context"
 
-const wrappers = new WeakMap<SessionPage, ComponentType>()
+/** A page that takes the open project (a route with `session: true`). */
+export type SessionPage = ComponentType<{ session: FileSystemHook }>
 
 /**
- * The page with its session. The same page always gives the same component, so two routes of one screen keep
- * the page (and its session) mounted when the URL moves between them.
+ * The page with the session of its layout as the `session` prop.
  * @param Page The page, as loaded by the route.
  * @returns A component for the router, without props.
  */
-export const withSession = (Page: SessionPage): ComponentType => {
-  let wrapped = wrappers.get(Page)
-  if (!wrapped) {
-    wrapped = () => <SessionBound Page={Page} />
-    wrappers.set(Page, wrapped)
-  }
-  return wrapped
-}
+export const withSession =
+  (Page: SessionPage): ComponentType =>
+  () => <Page session={useRouteSession()} />

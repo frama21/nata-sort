@@ -1,8 +1,6 @@
 import { useEffect, useState } from "react"
 
 import { getRecentProject } from "@/core/recent"
-import { useProjectStore } from "@/shared/stores/project.store"
-
 import type { ProjectResumeArgs, ResumeTarget } from "../types"
 
 /**
@@ -15,6 +13,7 @@ import type { ProjectResumeArgs, ResumeTarget } from "../types"
  */
 export const useProjectResume = ({
   urlId,
+  openId,
   totalPhotos,
   error,
   isLoading,
@@ -24,7 +23,7 @@ export const useProjectResume = ({
   const [resume, setResume] = useState<ResumeTarget | null>(null)
   const [resuming, setResuming] = useState(false)
   useEffect(() => {
-    if (!urlId || useProjectStore.getState().name !== null) return
+    if (!urlId || openId === urlId) return // nothing to reopen, or already open (handed over by the start screen)
     let live = true
     void (async () => {
       const recent = await getRecentProject(urlId)

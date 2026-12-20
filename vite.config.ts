@@ -7,18 +7,24 @@ import { VitePWA } from "vite-plugin-pwa"
 import path from "path"
 
 /**
- * "/" is the only page and its chunk is lazy, so the browser would otherwise only discover it after
- * the entry script has downloaded and run. Preloading it (and the chunks it imports) in index.html
- * lets it download in parallel with the entry. Same-origin, so the CSP is unaffected.
+ * The pages' chunks are lazy, so the browser would otherwise only discover them after the entry script has
+ * downloaded and run. Preloading the start screen's page and the workspace's page (and the chunks they import)
+ * in index.html lets them download in parallel with the entry, so opening a project waits for nothing.
+ * Same-origin, so the CSP is unaffected.
  */
-const preloadProjectPage = (): Plugin => ({
-  name: "preload-project-page",
+const preloadPages = (): Plugin => ({
+  name: "preload-pages",
   transformIndexHtml: {
     order: "post",
     handler(html, ctx) {
-      const chunk = Object.values(ctx.bundle ?? {}).find(c => c.type === "chunk" && c.name === "ProjectPage")
-      if (!chunk || chunk.type !== "chunk") return
-      return [chunk.fileName, ...chunk.imports]
+      const files = new Set<string>()
+      for (const chunk of Object.values(ctx.bundle ?? {})) {
+        if (chunk.type === "chunk" && (chunk.name === "WelcomePage" || chunk.name === "ProjectPage")) {
+          files.add(chunk.fileName)
+          for (const file of chunk.imports) files.add(file)
+        }
+      }
+      return [...files]
         .filter(file => !html.includes(`/${file}"`)) // Vite already preloads the entry's own imports
         .map(file => ({
           tag: "link",
@@ -76,7 +82,7 @@ export default defineConfig(() => ({
     mcpDevRoute(import.meta.dirname, "scripts/build-mcp.ts"),
     react(),
     tailwindcss(),
-    preloadProjectPage(),
+    preloadPages(),
     classicScript("/theme-init.js", "src/app/theme-init.ts"),
     licenseFiles(),
     VitePWA({

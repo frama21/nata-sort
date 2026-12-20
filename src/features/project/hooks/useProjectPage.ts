@@ -1,4 +1,6 @@
-import { useParams } from "react-router"
+import { useLocation, useParams } from "react-router"
+
+import { cameFromWelcome } from "@/shared/lib/route-state"
 
 import type { FileSystemHook } from "@/shared/types/file-system.types"
 
@@ -23,14 +25,16 @@ export const useProjectPage = (fs: FileSystemHook): ProjectPageModel => {
   const totalPhotos = fs.photos.length
   const { projectName, projectId: openId, closeProject, openRecentProject, renameProject } = fs
   const { projectId: urlId } = useParams()
+  const fromWelcome = cameFromWelcome(useLocation().state)
 
-  const { welcomeLeaving, welcomeKey } = useWelcomeTransition(totalPhotos)
+  const { welcomeLeaving, welcomeKey } = useWelcomeTransition(totalPhotos, fromWelcome)
   const { navigate, ownMoveRef } = useOwnNavigation()
   const { closing, requestClose } = useWorkspaceClose(closeProject, navigate)
-  useUrlSync({ openId, urlId, totalPhotos, closing, navigate, requestClose })
+  useUrlSync({ openId, urlId, totalPhotos, closing, navigate })
   useBareProjectRedirect(urlId, navigate)
   const { resume, resuming, onResume, onBack } = useProjectResume({
     urlId,
+    openId,
     totalPhotos,
     error: fs.error,
     isLoading: fs.isLoading,

@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react"
 import { RouterProvider, createMemoryRouter } from "react-router"
 
 import { mockModule, mocked } from "@/test/mock-module"
+import { FROM_WELCOME } from "@/shared/lib/route-state"
 import { makeFs, makePhoto } from "@/test/sorter-views-fakes"
 import { waitUntil } from "@/test/wait"
 import { useProjectStore } from "@/shared/stores/project.store"
@@ -28,7 +29,6 @@ const update = (patch: Partial<FileSystemHook>) =>
 await mockModule("@/core/recent/services/recent.service", () => ({
   getRecentProject: vi.fn()
 }))
-await mockModule("@/features/mcp-bridge", () => ({ AgentBridge: () => null }))
 await mockModule("@/features/editor", () => ({
   EditorView: ({ closing }: { closing: boolean }) => <div data-testid="editor" data-closing={String(closing)} />
 }))
@@ -77,17 +77,23 @@ const recent = (permission: PermissionState | "throws"): RecentProject =>
 
 let unmountPage = () => {}
 
-const mount = (path: string) => {
+/** The page at a URL, as the app mounts it: with the session its layout hands it. */
+const mount = (path: string, state?: unknown) => {
   const router = createMemoryRouter(
     [
-      { path: "/", Component: Page },
       { path: "/project/:projectId?", Component: Page },
+      { path: "/", element: <p>Start screen page</p> },
       { path: "/elsewhere", element: <p>Elsewhere</p> }
     ],
-    { initialEntries: [path] }
+    { initialEntries: [{ pathname: path, state }] }
   )
   unmountPage = render(<RouterProvider router={router} />).unmount
   return router
+}
+
+/** A session with a project open, as the start screen leaves it. */
+const openSession = (patch: Partial<FileSystemHook> = {}) => {
+  session.state = makeFs({ photos, projectName: "Holiday", projectId: "p1", ...patch })
 }
 
 const here = (router: ReturnType<typeof mount>) => router.state.location.pathname
@@ -107,11 +113,24 @@ afterEach(() => {
   document.getElementById("main")?.remove()
 })
 
-describe("ProjectPage: the start screen", () => {
-  it("shows the start screen while nothing is open and passes the session's actions to it", async () => {
-    mount("/")
-    expect(screen.getByTestId("welcome")).toBeInTheDocument()
-    expect(screen.queryByTestId("editor") === null).toBe(true)
+describe("ProjectPage: after the start screen opened a project", () => {
+  it("lifts the start screen away over the workspace, then removes it", async () => {
+    const main = document.body.appendChild(document.createElement("main"))
+    main.id = "main"
+    const scrollTo = vi.fn()
+    main.scrollTo = scrollTo as unknown as typeof main.scrollTo
+    openSession()
+    mount("/project/p1", FROM_WELCOME)
+    expect(screen.getByTestId("editor")).toBeInTheDocument()
+    const welcome = screen.getByTestId("welcome")
+    expect(welcome.parentElement?.hasAttribute("inert")).toBe(true)
+    expect(scrollTo).toHaveBeenCalledWith(0, 0)
+    await settle(() => expect(screen.queryByTestId("welcome") === null).toBe(true))
+  })
+
+  it("passes the session's actions to the start screen while it lifts away", async () => {
+    openSession()
+    mount("/project/p1", FROM_WELCOME)
     fireEvent.click(screen.getByText("load"))
     fireEvent.click(screen.getByText("recent"))
     fireEvent.click(screen.getByText("drop"))
@@ -122,82 +141,56 @@ describe("ProjectPage: the start screen", () => {
     expect(screen.getByTestId("welcome").dataset.loading).toBe("true")
   })
 
-  it("shows an error with a way to dismiss it", () => {
-    session.state = makeFs({ error: "Could not read the folder" })
-    mount("/")
-    expect(screen.getByText("Could not read the folder")).toBeInTheDocument()
-    fireEvent.click(screen.getByRole("button", { name: "Close" }))
-    expect(session.state.clearError).toHaveBeenCalled()
+  it("shows only the workspace when the project is reached any other way", () => {
+    openSession()
+    mount("/project/p1")
+    expect(screen.getByTestId("editor")).toBeInTheDocument()
+    expect(screen.queryByTestId("welcome") === null).toBe(true)
   })
 })
 
-describe("ProjectPage: opening a project", () => {
-  it("lifts the start screen away over the workspace, then removes it", async () => {
-    const main = document.body.appendChild(document.createElement("main"))
-    main.id = "main"
-    const scrollTo = vi.fn()
-    main.scrollTo = scrollTo as unknown as typeof main.scrollTo
-    mount("/")
-    await update({ photos, projectName: "Holiday", projectId: "p1" })
-    expect(screen.getByTestId("editor")).toBeInTheDocument()
-    const welcome = screen.getByTestId("welcome")
-    expect(welcome.parentElement?.hasAttribute("inert")).toBe(true)
-    expect(scrollTo).toHaveBeenCalledWith(0, 0)
-    await settle(() => expect(screen.queryByTestId("welcome") === null).toBe(true))
-  })
-
-  it("moves to the project's own URL, and offers Close project in the top bar", async () => {
-    const router = mount("/")
-    await update({ photos, projectName: "Holiday", projectId: "p1" })
-    await settle(() => expect(here(router)).toBe("/project/p1"))
-    expect(useProjectStore.getState().name).toBe("Holiday")
-  })
-
-  it("stays on the project's URL when it is already there", async () => {
-    useProjectStore.getState().open("Holiday", () => {}) // a session is running: nothing to reopen
-    const router = mount("/project/p1")
-    await update({ photos, projectName: "Holiday", projectId: "p1" })
-    expect(here(router)).toBe("/project/p1")
-    expect(screen.getByTestId("editor").dataset.closing).toBe("false")
-  })
-
-  it("forgets the top bar entry when the project goes away", async () => {
-    mount("/")
-    await update({ photos, projectName: "Holiday", projectId: "p1" })
+describe("ProjectPage: an open project", () => {
+  it("offers Close project in the top bar, and forgets it when the project goes away", async () => {
+    openSession()
+    mount("/project/p1")
     expect(useProjectStore.getState().name).toBe("Holiday")
     await update({ photos: [], projectName: null, projectId: null })
     expect(useProjectStore.getState().name).toBeNull()
     expect(screen.queryByTestId("editor") === null).toBe(true)
   })
+
+  it("stays on the project's URL when it is already there, without reopening it", () => {
+    openSession()
+    const router = mount("/project/p1")
+    expect(here(router)).toBe("/project/p1")
+    expect(screen.getByTestId("editor").dataset.closing).toBe("false")
+    expect(getRecentProject).not.toHaveBeenCalled()
+  })
+
+  it("moves to the open project's own URL when the URL names another", async () => {
+    mocked(getRecentProject).mockResolvedValue(recent("granted"))
+    openSession({ projectId: "p9" })
+    const router = mount("/project/p1")
+    await settle(() => expect(here(router)).toBe("/project/p9"))
+  })
 })
 
 describe("ProjectPage: closing a project", () => {
-  const open = async (path = "/") => {
-    const router = mount(path)
-    await update({ photos, projectName: "Holiday", projectId: "p1" })
-    await settle(() => expect(here(router)).toBe("/project/p1"))
-    return router
+  const open = () => {
+    openSession()
+    return mount("/project/p1")
   }
 
   it("plays the exit, then closes the project and returns to the start screen", async () => {
-    const router = await open()
+    const router = open()
     act(() => useProjectStore.getState().close?.())
     expect(screen.getByTestId("editor").dataset.closing).toBe("true")
     await settle(() => expect(session.state.closeProject).toHaveBeenCalled())
     await settle(() => expect(here(router)).toBe("/"))
   })
 
-  it("closes when Back leaves the project's URL", async () => {
-    const router = await open()
-    await act(async () => {
-      await router.navigate("/")
-    })
-    fireEvent.click(screen.getByRole("button", { name: "Leave" }))
-    await settle(() => expect(session.state.closeProject).toHaveBeenCalled())
-  })
-
   it("asks before leaving the page, and stays or leaves as answered", async () => {
-    const router = await open()
+    const router = open()
     await act(async () => {
       await router.navigate("/elsewhere")
     })
@@ -215,7 +208,7 @@ describe("ProjectPage: closing a project", () => {
   })
 
   it("treats dismissing the question as staying", async () => {
-    const router = await open()
+    const router = open()
     await act(async () => {
       await router.navigate("/elsewhere")
     })
@@ -227,9 +220,8 @@ describe("ProjectPage: closing a project", () => {
 
 describe("ProjectPage: the top bar's project menu", () => {
   it("offers the open project's id, a rename, and a switch that closes it and moves to the other project's URL", async () => {
-    const router = mount("/")
-    await update({ photos, projectName: "Holiday", projectId: "p1" })
-    await settle(() => expect(here(router)).toBe("/project/p1"))
+    openSession()
+    const router = mount("/project/p1")
     const actions = useProjectStore.getState().actions!
     expect(actions.id).toBe("p1")
     actions.rename("Trip")
@@ -294,12 +286,6 @@ describe("ProjectPage: reopening from the URL", () => {
     expect(screen.queryByTestId("resume") === null).toBe(true)
   })
 
-  it("does not reopen anything when a project is already open", () => {
-    useProjectStore.getState().open("Holiday", () => {})
-    mount("/project/p1")
-    expect(getRecentProject).not.toHaveBeenCalled()
-  })
-
   it("ignores the answer when the page is left before it arrives", async () => {
     let answer: (value: RecentProject | undefined) => void = () => {}
     mocked(getRecentProject).mockImplementation(() => new Promise(resolve => (answer = resolve)))
@@ -348,7 +334,8 @@ describe("ProjectPage: leaving the tab", () => {
   }
 
   it("warns only while a write is in flight", async () => {
-    mount("/")
+    openSession()
+    mount("/project/p1")
     expect(warns()).toBe(false)
     await update({ sortingKeys: new Set(["a.jpg"]) })
     expect(warns()).toBe(true)
@@ -359,8 +346,8 @@ describe("ProjectPage: leaving the tab", () => {
   })
 
   it("stops warning once the page is gone", () => {
-    session.state = makeFs({ sortingKeys: new Set(["a.jpg"]) })
-    mount("/")
+    openSession({ sortingKeys: new Set(["a.jpg"]) })
+    mount("/project/p1")
     unmountPage()
     expect(warns()).toBe(false)
   })
