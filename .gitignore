@@ -29,8 +29,11 @@ dist-ssr
 .firebase
 firebase-debug.log
 
+# Local tooling and scratch files (agent rules and harness folder, knowledge graph, throwaway DevTools seed scripts)
 .claude
+.harness
 graphify-out
+.tmp-*
 
 # Playwright
 playwright-report
