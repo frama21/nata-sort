@@ -656,7 +656,22 @@ Rules, enforced by `bun run check` (`scripts/check-architecture.ts`, `bun run li
 - **Size.** At most 300 lines per file.
 - **Tests.** `tests/unit-test/<kind>/` (what is under test: `helpers`, `services`, `stores`), `tests/integration-test/` (several modules together, e.g. `core/tests/integration-test/headless.test.ts`), `tests/fixtures/` and `tests/mocks/` for data and fakes. End-to-end tests stay in the features' `e2e-test/` folders (Playwright).
 
-`src/features`, `src/shared` and `src/app` are not yet moved to these rules (PENDING: `SCOPES` in `scripts/check-structure.ts` and `oxlint/structure.ts` grows as each area is restructured).
+#### Folder structure of feature modules
+
+Every `src/features/<module>` follows the same checks (`SCOPES = ["core", "features"]`), with the React rules added:
+
+- **Module root.** Only `index.ts` (narrow public API, explicit names), `routes.ts` (when the module owns routes), `README.md`, the kind folders, `components/`, `pages/`, `locales/` and `tests/`.
+- **Kind folders** (`constants`, `types`, `helpers`, `schemas`, `services`, `contexts`, `stores`, `hooks`) are flat, hold one suffixed file per topic (hooks: `useXxx.ts`), have a barrel and are never empty. Every `interface`/`type` (props included) lives in `types/`, UPPER_SNAKE constants in `constants/`, hooks in `hooks/`.
+- **Components.** A plain component is `components/Name.tsx`. One with companions gets `components/Name/{Name.tsx, index.ts, components/, hooks/, types/, helpers/, constants/, tests/}`, checked like a mini-module; its `index.ts` exports only the component and its props type.
+- **Pages.** `pages/NamePage.tsx`, no barrel, at most 120 lines, and no `useEffect/useState/useReducer/useMemo/useCallback/useRef/useLayoutEffect` call: a page calls one view-model hook from `hooks/` (the oxlint rule `nata/structure` checks the calls). `routes.ts` imports pages with `import("./pages/NamePage")`.
+- **Barrels and imports.** Barrels use explicit re-exports. Siblings are imported directly, other folders through their barrel (`../helpers`), without file extensions. Another module only through `@/features/<module>`, an engine only through `@/core/<engine>`, `@/shared/...` by any path, `@/app/...` never.
+- **Layers.** `constants`, `types` < `helpers` < `schemas`, `services` < `contexts`, `stores` < `hooks` < `components` < `pages`; imports point down. The first five folders must not import `react`, `react-dom`, `react-router`, `react-i18next` or `zustand` (type-only imports are allowed in `types/`).
+- **Size.** At most 300 lines per file, 120 for a page.
+- **Tests.** `tests/unit-test/<kind>/` (kind = the folder under test, `components` and `pages` included), `tests/integration-test/`, `tests/e2e-test/*.spec.ts` (Playwright, one spec per user journey; shared e2e helpers live in `src/test/`), `tests/fixtures/`, `tests/mocks/`. A component folder may hold its own `tests/` with the same layout.
+
+**Pending list.** `PENDING` (exported by `scripts/check-structure.ts` and `oxlint/structure.ts`, currently `sorter` and `media`) names the feature modules that are exempt until they are restructured. When a module is done, remove its name from both lists (the two must match) and run the checks; a module that is not listed must pass. `src/shared` and `src/app` are not yet moved to these rules (PENDING: add them to `SCOPES` when restructured).
+
+Run `bun run check:structure` (placement, imports, layers, size, tests), `bun run lint` (the oxlint rule), and `bun run test:guards` (their own tests, built on temporary trees).
 
 ## 17. Related documents
 
