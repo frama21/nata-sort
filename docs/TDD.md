@@ -2,7 +2,7 @@
 
 The deep engineering reference for NATA: every module, data structure, control flow, concurrency guarantee, performance limit, and deployment detail, grounded in the actual source.
 
-Version 2.10.0 · Last updated 2026-12-17 · Status: Living document
+Version 2.10.0 · Last updated 2026-12-20 · Status: Living document
 
 > **Guiding principles.** This document and the codebase follow six code principles — **Clean Code**, **YAGNI**, **DRY**, **KISS**, **Semantic** naming/HTML, and **A11y** (accessibility). The technical design keeps modules small and single-purpose (Clean Code/KISS), shares logic through one helper per concern (DRY), and models the domain with meaningful types (Semantic). Full definitions: **[PRINCIPLES.md](PRINCIPLES.md)**.
 
@@ -94,8 +94,9 @@ flowchart LR
 | PWA | `vite-plugin-pwa` (Workbox) | `^2.0.0` | Service worker, offline |
 | Virtualization | `@tanstack/react-virtual` | `^3.14.28` | Virtual grid and filmstrip |
 | Utilities | `lodash.debounce` | `^4.0.8` | Debounce |
-| Test | `bun test` (happy-dom), Playwright | `1.4.5` / `~1.65.1` | Unit, integration, MCP, and E2E tests (§14) |
-| Lint / format | oxlint, `bun fmt` | `~1.95.0` / bun | Lint with custom rules in `oxlint/plugin.ts`; formatter options in `bunfig.toml` |
+| Test | `bun test` (happy-dom via `@happy-dom/global-registrator`, Testing Library), Playwright | `1.4.5` / `~1.65.1` | Unit, integration, MCP, and E2E tests (§14) |
+| Lint / format | oxlint, `bun fmt` | `~1.95.0` / bun | Lint with custom rules in `oxlint/plugin.ts` (`nata/require-jsdoc`, `nata/check-param-names`) and `oxlint/structure.ts` (`nata/structure`); formatter options in `bunfig.toml` |
+| Static analysis | SonarQube Community (dev profile only), `sonarsource/sonar-scanner-cli` | image tags in `docker-compose.yml` | Code smells, duplication, coverage; `bun run sonar` (§14) |
 | **Server** | nginx (`nginxinc/nginx-unprivileged:alpine`) | image tag | Static HTTP server, security headers, gzip |
 | Build | bun | `1.4.5` (`oven/bun:1.4.5-alpine`, build stage only; no Node) | Build |
 | Package manager | bun | `1.4.5`+ (`bun.lock`) | Frontend deps |
@@ -108,7 +109,9 @@ Build orchestration is `bun run build` → `bun check --no-script -b && vite bui
 
 The code has three layers (see [ARCHITECTURE.md](ARCHITECTURE.md)). **`src/core`** is the headless engine: pure TypeScript with no React, zustand-react, i18next or DOM (`tsconfig.core.json` has no DOM lib). Code outside `core` reaches it only through each engine's door, `@/core/<engine>` (enforced by `scripts/check-architecture.ts` and oxlint). **`src/app`** is the adapter: it hands the engine its browser ports (`app/platform/*`, `app/session/install.ts`) and binds the session to React (`app/binding/useSessionFacade.ts`, `app/routes/SessionLayout.tsx` + `with-session.tsx`). **`src/features/*`** is UI only; `WelcomePage` and `ProjectPage` receive the `session` by props.
 
-The engine's single source of truth is [`createSession()`](../src/core/session/services/session.service.ts), which owns all sorter state and orchestrates the stateless services: the project DB ([`project-db.service.ts`](../src/core/db/stores/project-db.store.ts)), metadata ([`metadata.ts`](../src/core/media/services/metadata.service.ts)), file operations ([`file-ops.ts`](../src/core/files/services/file-ops.service.ts)), the shared catalog (`src/core/catalog/`), the **format registry** ([`file-formats.ts`](../src/core/media/helpers/file-formats.helpers.ts)) and the **name validator** ([`folder-name.ts`](../src/core/folders/helpers/folder-name.helpers.ts)). What only a browser can do reaches it through ports (`FolderPort`, `KeyValuePort`, `RecordStorePort`, `DecoderPort`, set once by `configureCore`): the RAW decoder is [`raw-decoder.ts`](../src/app/platform/raw-decoder.ts) in `app/platform`. The transient toast store stays in the UI ([`statusStore`](../src/shared/stores/status.store.ts)); the engine reports with `Notice` codes that the app turns into toasts (`app/session/notices.ts`). See [ARCHITECTURE.md](ARCHITECTURE.md) for the component composition; this section documents the internals.
+The engine's single source of truth is [`createSession()`](../src/core/session/services/session.service.ts), which owns all sorter state and orchestrates the stateless services: the project DB ([`project-db.store.ts`](../src/core/db/stores/project-db.store.ts)), metadata ([`metadata.service.ts`](../src/core/media/services/metadata.service.ts)), file operations ([`file-ops.service.ts`](../src/core/files/services/file-ops.service.ts)), the shared catalog (`src/core/catalog/`), the **format registry** ([`file-formats.helpers.ts`](../src/core/media/helpers/file-formats.helpers.ts)) and the **name validator** ([`folder-name.helpers.ts`](../src/core/folders/helpers/folder-name.helpers.ts)). What only a browser can do reaches it through ports (`FolderPort`, `KeyValuePort`, `RecordStorePort`, `DecoderPort`, set once by `configureCore`): the RAW decoder is [`raw-decoder.ts`](../src/app/platform/raw-decoder.ts) in `app/platform`. The transient toast store stays in the UI ([`statusStore`](../src/shared/stores/status.store.ts)); the engine reports with `Notice` codes that the app turns into toasts (`app/session/notices.ts`). See [ARCHITECTURE.md](ARCHITECTURE.md) for the component composition; this section documents the internals.
+
+**Module layout (checked, not a convention).** Every engine folder under `src/core` and every feature module under `src/features` is flat: one folder per kind of content (`constants`, `types`, `helpers`, `schemas`, `services`, `stores`, `contexts`, `hooks`; features add `components`, `pages`, `locales`, `tests`), one suffixed file per topic (`<topic>.<kind>.ts`, kebab-case topic; hooks are `useXxx.ts`), a barrel `index.ts` in every folder that only re-exports names (never `export *`), and imports only through barrels. Layers point one way (constants/types → helpers → schemas/services → contexts/stores → hooks → components → pages), files stay under 300 lines (pages under 120), pure layers import no React, and engine files use explicit `.ts` extensions on relative imports so Node type stripping can run the core. `bun run check:structure` (`scripts/check-structure.ts`, with `structure-rules.ts`, `structure-core.ts` and `structure-feature.ts`) enforces the file-level rules and the oxlint rule `nata/structure` (`oxlint/structure.ts`) the ones that need the syntax tree; `scripts/check-architecture.ts` enforces the layer rules and the core doors. Path names in this document follow that scheme (for example `project-db.store.ts`, `metadata.service.ts`, `file-formats.helpers.ts`).
 
 ```mermaid
 flowchart TD
@@ -125,9 +128,19 @@ flowchart TD
 
 ### 4.1 `createSession` — the session engine
 
-[`src/core/session/services/session.service.ts`](../src/core/session/services/session.service.ts) (~1,580 lines) is the single source of truth. `createSession()` returns a `Session` ([`session.types.ts`](../src/core/session/types/session.types.ts)): `getState()`, `subscribe(listener)`, `actions`, `subscribeEvents(listener)`, `flush()` and `dispose()`. It owns **all** sorter state, keeps the non-serializable folder handles in closure variables, and orchestrates directory loading, chronological sorting, folder management, the copy/cut assign operation (single and batch), undo, navigation, selection, the view filter, the shared catalog (marks, ambiguities, collection sync), lazy metadata extraction, RAW decode, and DB persistence. It never touches React, the DOM or i18next: it says things with codes (`Notice`, `SessionError`), and the platform-only work (haptics, blob-URL revocation) goes out as `SessionEvent`s.
+[`src/core/session/services/session.service.ts`](../src/core/session/services/session.service.ts) (about 130 lines) is the single source of truth, and only **composes** the services of the topics. `createSession()` returns a `Session` ([`session.types.ts`](../src/core/session/types/session.types.ts)): `getState()`, `subscribe(listener)`, `actions`, `subscribeEvents(listener)`, `flush()` and `dispose()`. It builds one store and one `SessionContext` (`get`, `set`, `watch`, `emit`, and the runtime `rt` that holds the non-serializable folder handles and the in-flight queues), then creates the topic services in an order that matters (a service needs the ones it uses, and watchers run in registration order: the navigation counter first, its readers after). Together they own **all** sorter state and orchestrate directory loading, chronological sorting, folder management, the copy/cut assign operation (single and batch), undo, navigation, selection, the view filter, the shared catalog (marks, ambiguities, collection sync), lazy metadata extraction, RAW decode, and DB persistence. None touches React, the DOM or i18next: they say things with codes (`Notice`, `SessionError`), and the platform-only work (haptics, blob-URL revocation) goes out as `SessionEvent`s.
 
-The state container is [`store.ts`](../src/core/session/helpers/store.helpers.ts): plain immutable state, `set`, notifications coalesced to one per tick, and `watch(deps, run)` (what a React effect did, without React). The React side is [`app/binding/useSessionFacade.ts`](../src/app/binding/useSessionFacade.ts): one session per mount of the project page, read with `useSyncExternalStore`, handed to the page as the `FileSystemHook` facade (`src/shared/types/file-system.types.ts`), and `dispose()`d on unmount. Pure derivations live in [`selectors.ts`](../src/core/session/helpers/selectors.helpers.ts) and [`filter.ts`](../src/core/session/helpers/filter.helpers.ts).
+| Service (`src/core/session/services/*.service.ts`) | Topic |
+|---|---|
+| `notice` | Notices with codes (`tell`), the `error` of the state, why the catalog was not changed. |
+| `navigation` | The move counter `navEpoch` and `navDirection` that make work for an older photo stale; `navigatePhoto`, `goToIndex`, `jumpToNextUnsorted`. |
+| `project-open`, `project-scan`, `project-lifecycle` | Open or restore a project (§7), scan and order the folder, external DB change, window focus, rename, move mode, close. |
+| `folders`, `assign`, `undo`, `selection` | Sort-folder management; copy/cut of one photo or a batch; undo; multi-select. |
+| `marks` (+ `filter`), `catalog-sync`, `catalog-moves`, `collection-sync`, `collection-apply` | The view filter and catalog marks; reading the shared catalog; following a cut in the catalog; folder collections in both directions. |
+| `metadata` | Lazy metadata for the photos in the navigation window (`navWindow`); debounced persist. |
+| `raw-preview`, `raw-queue`, `raw-thumbnails` | RAW previews: embedded JPEG first, the full libraw decode on demand; the work queue and eviction; background thumbnails. |
+
+The state container is [`store.helpers.ts`](../src/core/session/helpers/store.helpers.ts): plain immutable state, `set`, notifications coalesced to one per tick, and `watch(deps, run)` (what a React effect did, without React). The React side is [`app/binding/useSessionFacade.ts`](../src/app/binding/useSessionFacade.ts): one session per mount of the project page, read with `useSyncExternalStore`, handed to the page as the `FileSystemHook` facade (`src/shared/types/file-system.types.ts`), and `dispose()`d on unmount. Pure derivations live in [`selectors.helpers.ts`](../src/core/session/helpers/selectors.helpers.ts) and [`filter.helpers.ts`](../src/core/session/helpers/filter.helpers.ts); `navWindow` and `trackNav` (`window.helpers.ts`) decide which photos to prepare around the one in view.
 
 #### 4.1.1 State — `SessionState`
 
@@ -136,7 +149,7 @@ Key fields (full list in `session.types.ts`):
 | Field | Type | Meaning |
 |---|---|---|
 | `photos` | `PhotoFile[]` | The scanned, chronologically-sorted files. |
-| `currentIndex` | `number` | Index of the currently-previewed file. |
+| `currentIndex`, `navEpoch`, `navDirection` | `number`, `number`, `"forward" \| "backward"` | Index of the currently-previewed file; a counter bumped on every move (so work for an older photo can be dropped) and the way the user is travelling. |
 | `folders` | `SortFolder[]` | The sort sub-folders (with live `dirHandle`). |
 | `sortedPhotos` | `SortedMapping` | `{ [fileName]: folderId }`. |
 | `isLoading` / `error` | `boolean` / `SessionError \| null` | Busy flag; the error as an i18n key plus values (`text` for an unexpected failure). |
@@ -154,33 +167,39 @@ Key fields (full list in `session.types.ts`):
 
 | Group | Actions |
 |---|---|
-| Project | `openFolder(folder \| Promise<folder>)`, `openRecentProject(id)`, `closeProject()`, `getRootHandle()`, `windowFocused()`, `reloadExternal()`, `keepMine()` |
+| Project | `openFolder(folder \| Promise<folder>)`, `openRecentProject(id)`, `renameProject`, `closeProject()`, `getRootHandle()`, `windowFocused()`, `reloadExternal()`, `keepMine()` |
 | Folders | `addFolder(name)`, `removeFolder(id)`, `setFolderColor`, `setFolderShortcut` |
 | Sorting | `assignPhotoToFolder(index, folderId)`, `batchAssignToFolder(folderId)`, `sortPhotosTo(keys, folderId, mode, onProgress?)`, `undoLastOperation()`, `setMoveMode(mode)` |
 | Navigation and selection | `navigatePhoto`, `goToIndex`, `jumpToNextUnsorted`, `setFilter`, `toggleSelect`, `selectOnly`, `selectRangeTo`, `clearSelection`, `toggleSelectAll` |
 | Catalog | `applyCatalogAction`, `setMarksOf`, `resolveCatalogAmbiguity`, `deferCatalogAmbiguities`, `recoverCatalog`, `dismissCatalogDamage`, `applyCollectionChanges` |
-| Preview | `recreatePreviewUrl(key)`, `retryRawDecode(key)`, `clearError()` |
+| Preview | `recreatePreviewUrl(key)`, `retryRawDecode(key)`, `requestFullRaw(key)`, `clearError()` |
 
 `openFolder` takes a `FolderPort`: the browser adapter hands a native `FileSystemDirectoryHandle` over as it is, a Node adapter ([`mcp/node-folder.ts`](../mcp/node-folder.ts), over `node:fs`) and the in-memory fake of the tests implement the same interface.
 
-#### 4.1.3 Internal state (closure, no re-render)
+#### 4.1.3 Internal state (the runtime `rt`, no re-render)
 
-| Variable | Purpose |
+`createRuntime()` ([`session-runtime.helpers.ts`](../src/core/session/helpers/session-runtime.helpers.ts)) makes one `SessionRuntime` per session; its fields are not part of the observable state.
+
+| Field | Purpose |
 |---|---|
 | `rootHandle`, `folderDirHandles` | The opened root folder and live handles of the sort folders (handles are not serialized to the DB). |
-| `rawDecodeQueue`, `rawPreviewKeys`, `failedRawDecodes` | RAW decodes in flight (dedup), already decoded (skip), failed (no retry). |
+| `rawDecodeQueue`, `rawInFlight`, `rawPreviewKeys`, `rawEmbeddedDone`, `rawSoft`, `rawFullKeys`, `failedRawDecodes` | RAW decodes in flight (dedup), the previews already decoded (skip), the ones that stayed soft, the ones decoded in full, and the failures (no automatic retry). |
 | `rawThumbQueue`, `rawThumbKeys` | The same for the small RAW thumbnails decoded in the background (3 at a time, each key tried once). |
-| `metaQueue`, `metadataCache` | Metadata extractions in flight, and the cache mirrored to the DB. |
+| `metaQueue`, `rawDimsDone`, `metadataCache` | Metadata extractions in flight, RAW files whose real dimensions were read, and the cache mirrored to the DB. |
+| `sortingSet`, `undoing`, `selectionAnchor`, `keepView` | Copies in flight, an undo running, the shift-click anchor, the photos kept in view after a mark. |
+| `snapshots`, `collectionsReady`, `collectionRunning`, `collectionTimer`, `removedCollections`, `dropPaths`, `catalogMoves`, `catalogNoticeShown` | Folder-collection sync and catalog-move bookkeeping. |
 
 Handles and `File` objects are **deliberately kept out of the state's serializable parts and out of the DB** — they are non-serializable and can go stale after a move. The stable `key` (the file name) is the bridge between serializable state and the live handles.
 
 #### 4.1.4 Watchers
 
-Where the pre-2.9 hook wired React effects, the session registers `watch(...)`ers on its store:
+Where the pre-2.9 hook wired React effects, the services register `watch(...)`ers on the store, all keyed on the move counter so stale work is dropped:
 
-1. **Lazy metadata extraction.** Keyed on `[currentIndex, photos, metadataByKey]`. For the current file and its two neighbors, if metadata is not present or in flight it runs `extractMetadata`, writes `metadataByKey` and the cache, and schedules a debounced DB persist (`persistMetadata`, `lodash.debounce`, `METADATA_PERSIST_DEBOUNCE_MS` = 1500). RAW files get a second, deeper pass for the real sensor dimensions. A `cancelled` flag in the cleanup guards stale results.
-2. **RAW decode on demand.** Keyed on `[currentIndex, photos, rawRetryTick]`. If the current file is category `"raw"` and not already decoded, queued or failed, it calls `coreConfig().decoder?.decodeRaw(file)` (the `DecoderPort`), stores the URL, or marks the key failed.
-3. **RAW thumbnails.** Keyed on `[photos]`: small embedded previews of all RAW files in the background, 3 workers, each key attempted at most once.
+1. **Lazy metadata extraction** (`metadata.service.ts`). Keyed on `[currentIndex, photos, metadataByKey, navEpoch]`. For the photos of `navWindow(...)` (the photo in view, the next one in the direction of travel, the one behind, then up to `AHEAD` = 3 ahead; photos the filter hides are skipped), if metadata is not present or in flight it runs `extractMetadata`, writes `metadataByKey` and the cache, and schedules a debounced DB persist (`persistMetadata`, `lodash.debounce`, `METADATA_PERSIST_DEBOUNCE_MS` = 1500). RAW files get a second, deeper pass for the real sensor dimensions (`rawDimsDone`). A cancelled flag in the cleanup guards stale results.
+2. **RAW embedded previews** (`raw-queue.service.ts`). Keyed on `[currentIndex, photos, rawRetryTick, navEpoch, navDirection]`. The photo in view has a lane of its own; the rest of the window is decoded one at a time, most urgent first, and no neighbour starts while the photo in view still waits. Each decode calls `coreConfig().decoder?.decodeRaw(file)` (the `DecoderPort`) and stores the URL, or marks the key failed. A second watcher revokes RAW preview URLs further than `RAW_KEPT_AROUND` (12) photos from the one in view (the key is forgotten, so the photo decodes again when the user comes back).
+3. **Full RAW decode** (`raw-preview.service.ts`). A photo that stayed in view for `FULL_RAW_DELAY_MS` (250 ms) with a preview that is not sharp (narrower than 800 px), or one the viewer asks for (`requestFullRaw`, when the user zooms in), is decoded fully with libraw (`decodeRaw(file, { full: true })`).
+4. **RAW thumbnails** (`raw-thumbnails.service.ts`). Keyed on `[photos]`: small embedded previews of all RAW files in the background, `RAW_THUMB_CONCURRENCY` = 3 at a time, each key attempted at most once.
+5. **Folder collections** (`collection-sync.service.ts`): two watchers keep each sort folder's collection in the shared catalog in step with its directory; quick sorts in a row are written once after `COLLECTION_SYNC_DELAY_MS` (400).
 
 `dispose()` revokes all URLs (through the `photoUrlsCleared` event), flushes the pending metadata write, cancels the collection-sync timer and the watchers. The same URL revocation runs when a project is closed or another folder is opened.
 
@@ -198,7 +217,7 @@ Where the pre-2.9 hook wired React effects, the session registers `watch(...)`er
 
 > Reads and writes go through `FolderPort`, so the same code serves the browser tab and the MCP server without a tab.
 
-[`src/core/db/stores/project-db.store.ts`](../src/core/db/stores/project-db.store.ts) is the only module that reads or writes `.nata-sort-db.json`. Every mutation is a **read-modify-write** of that single file.
+The DB code in `src/core/db` is the only code that reads or writes `.nata-sort-db.json`, split by kind: [`stores/project-db.store.ts`](../src/core/db/stores/project-db.store.ts) (the public mutators below), [`stores/db-session.store.ts`](../src/core/db/stores/db-session.store.ts) (the write chain, the read-only mark, the external-change detection), [`services/db-file.service.ts`](../src/core/db/services/db-file.service.ts) (`loadProjectState`, `keepUnreadableDatabase`, `writeDatabaseFile`) and [`helpers/db-state.helpers.ts`](../src/core/db/helpers/db-state.helpers.ts) (`isValidState`, `sanitizeState`, `safeRecord`). Every mutation is a **read-modify-write** of that single file.
 
 #### 4.2.1 Public API
 
@@ -212,7 +231,7 @@ Where the pre-2.9 hook wired React effects, the session registers `watch(...)`er
 | `updateDatabaseCollections` | `(dir, snapshots) => Promise<void>` | Persist what NATA last wrote for each folder's collection in the shared catalog. |
 | `loadProjectState` | `(dir) => Promise<CompleteProjectState \| null \| sentinel>` | Read + validate + sanitize; `null` on missing/corrupt/incompatible, a sentinel when the file must not be replaced (newer major version, or an unusable file that could not be copied aside). |
 
-Constants: `DB_FILENAME = ".nata-sort-db.json"` (older names are still read), `DB_VERSION = "2.0"`, `MAX_OPERATIONS = 50`, `MAX_SORTED_ENTRIES = MAX_METADATA_ENTRIES = 100_000`, `MAX_FOLDERS = 1_000`, `MAX_COLLECTION_FILES = 100_000`. `dbChangedOutside`, `acceptDbOnDisk` and `holdDbAutosave` detect a change made outside NATA (the "project changed" banner) and pause autosave while it is shown.
+Constants: `DB_FILENAME = ".nata-sort-db.json"` (older names are still read), `DB_VERSION = "2.0"`, `MAX_OPERATIONS = 50`, `MAX_SORTED_ENTRIES = MAX_METADATA_ENTRIES = 100_000`, `MAX_FOLDERS = 1_000`, `MAX_COLLECTION_FILES = 100_000`. `dbChangedOutside`, `acceptDbOnDisk` and `holdDbAutosave` (in `db-session.store.ts`) detect a change made outside NATA (the "project changed" banner) and pause autosave while it is shown. When the file is from a newer major version or could not be copied aside, `initProjectDatabase` marks the folder read-only for the session (`setReadOnlyFor`), works from memory and never replaces the file.
 
 #### 4.2.2 Write-serialization chain
 
@@ -228,7 +247,7 @@ const enqueue = <T>(task: () => Promise<T>): Promise<T> => {
 };
 ```
 
-Every public mutator (`initProjectDatabase`, `updateDatabaseAfterOperation`, `updateDatabaseFolders`, `updateDatabaseMode`, `updateDatabaseMetadata`, `updateDatabaseCollections`) wraps its body in `enqueue(...)`. The `.then(task, task)` form runs the next task whether the previous resolved or rejected; the follow-up `.then(noop, noop)` ensures one failed write never poisons the chain. This is the app's core concurrency guarantee for persistence — see [§9 Concurrency model](#9-concurrency-model).
+`enqueue` and `writeChain` live in `db-session.store.ts`. Every public mutator (`initProjectDatabase`, `updateDatabaseAfterOperation`, `updateDatabaseFolders`, `updateDatabaseMode`, `updateDatabaseMetadata`, `updateDatabaseCollections`) wraps its body in `enqueue(...)`. The `.then(task, task)` form runs the next task whether the previous resolved or rejected; the follow-up `.then(noop, noop)` ensures one failed write never poisons the chain. This is the app's core concurrency guarantee for persistence — see [§9 Concurrency model](#9-concurrency-model).
 
 #### 4.2.3 Validation & `sanitizeState`
 
@@ -257,11 +276,11 @@ See [SECURITY.md](SECURITY.md) for the rationale and threat model behind these c
 
 #### 4.2.4 Atomic-ish write
 
-`writeDatabaseFile` uses `getFileHandle({create:true})` → `createWritable()` → `write(JSON.stringify(state, null, 2))` → `close()`. The `createWritable`/`close` pair is the browser's atomic-swap primitive (the temp buffer is committed on `close`), so a partially-written file is not left in place on success.
+`writeDatabaseFile` (`db-file.service.ts`) uses `getFileHandle({create:true})` → `createWritable()` → `write(JSON.stringify(state, null, 2))` → `close()`. The `createWritable`/`close` pair is the browser's atomic-swap primitive (the temp buffer is committed on `close`), so a partially-written file is not left in place on success.
 
 ### 4.3 `exifService` — metadata extraction & date parsing
 
-[`src/core/media/services/metadata.service.ts`](../src/core/media/services/metadata.service.ts) exposes `extractMetadata(file, deep = false)` and `parseCaptureDate`. The display formatters (`formatFileSize`, `formatDate`, `formatDay`, `formatTimestamp`, `formatDuration`, `formatBitrate`) are UI-only and live in [`src/features/media/helpers/metadata-format.helpers.ts`](../src/features/media/helpers/metadata-format.helpers.ts).
+[`src/core/media/services/metadata.service.ts`](../src/core/media/services/metadata.service.ts) exposes `extractMetadata(file, deep = false)`; `parseCaptureDate` and the small parsers (`toNum`, `str`, `desc`, `megapixelsFrom`) are in [`helpers/metadata.helpers.ts`](../src/core/media/helpers/metadata.helpers.ts). The display formatters (`formatFileSize`, `formatDate`, `formatDay`, `formatTimestamp`, `formatDuration`, `formatBitrate`) are UI-only and live in [`src/features/media/helpers/metadata-format.helpers.ts`](../src/features/media/helpers/metadata-format.helpers.ts).
 
 `extractMetadata` dispatches on category (image vs video) and **always returns a `PhotoMetadata`** — on any failure it returns a default `{ fileSize, megapixels: 0, dimensions: {0,0}, isVideo }` and logs a warning. It never throws into the caller. With `deep = true` (the on-demand pass for the viewed photo) a RAW file gets its real sensor dimensions from `DecoderPort.rawDimensions`, because EXIF only gives the embedded thumbnail's size; the bulk folder scan uses `deep = false`.
 
@@ -292,16 +311,22 @@ Returns `null` when unparseable — the caller then falls back to `File.lastModi
 
 ### 4.4 `rawDecoder` — the RAW preview pipeline
 
-[`src/app/platform/raw-decoder.ts`](../src/app/platform/raw-decoder.ts) is the browser adapter behind the engine's `DecoderPort` (`app/platform/decoder.ts`, installed by `installBrowserPlatform`); it exposes `decodeRawImage(file): Promise<string | null>` — a bounded, quality-first pipeline that prefers the camera's embedded JPEG preview and only falls back to a full sensor decode when necessary.
+[`src/app/platform/raw-decoder.ts`](../src/app/platform/raw-decoder.ts) is the browser adapter behind the engine's `DecoderPort` (`app/platform/decoder.ts`, installed by `installBrowserPlatform`, which maps `rawDimensions`, `decodeRaw` and `rawThumbnail` to the three exports below). It works with [`raw-embedded.ts`](../src/app/platform/raw-embedded.ts) (JPEG scanning, header sizes, EXIF orientation, the scaled decode), [`raw-preview-pool.ts`](../src/app/platform/raw-preview-pool.ts) and [`raw-preview.worker.ts`](../src/app/platform/raw-preview.worker.ts). The pipeline is bounded and **embedded-first**: the camera's embedded JPEG is the normal result, and the slow libraw sensor decode runs only when asked for.
 
-Constants: `MAX_FULL_DECODE_BYTES = 80 MB`, `SHARP_PREVIEW_MIN_WIDTH = 800`, `MAX_CANDIDATE_BYTES = 40 MB`, `MAX_PREVIEW_DIM = 2048`, `LIBRAW_TIMEOUT_MS = 20000`.
+Constants: `MAX_FULL_DECODE_BYTES = 80 MB`, `SHARP_PREVIEW_MIN_WIDTH = 800`, `MAX_CANDIDATE_BYTES = 40 MB` (in `raw-embedded.ts`), `MAX_PREVIEW_DIM = 2048`, `RAW_THUMB_DIM = 512`, `LIBRAW_TIMEOUT_MS = 20000`.
+
+**Exports**
+
+- `decodeRawImage(file, opts?: { full?: boolean }): Promise<{ url: string; sharp: boolean } | null>` — `sharp` is true when the embedded preview was at least 800 px wide.
+- `decodeRawThumbnail(file): Promise<string | null>` — the filmstrip/grid thumbnail: the same embedded preview re-encoded to 512 px, with no libraw at all, so many can run in the background.
+- `getRawDimensions(file)` — the real pixel size, read from the largest embedded JPEG (EXIF only gives the tiny thumbnail's size), turned on its side when the EXIF orientation is 5–8. No libraw worker, so it never races a decode.
 
 **Pipeline (`decodeRawImage`):**
 
-1. `extractEmbeddedPreview(file)` — scan the file bytes for JPEG **SOI markers** (`FF D8 FF`). Each SOI-to-next-SOI (or EOF) span, capped at `MAX_CANDIDATE_BYTES` (40 MB), is a candidate. Candidates are sorted **largest-span first** and the top **6** are validated with `createImageBitmap`. The bitmap that decodes with the **greatest width** wins; it's re-encoded via `bitmapToDataUrl` to a JPEG bounded to `MAX_PREVIEW_DIM` (2048 px, quality 0.9) so the cache never holds tens of MB of source slice. If `createImageBitmap` is unavailable, the largest candidate is trusted blindly.
-2. If a **validated** embedded preview is at least `SHARP_PREVIEW_MIN_WIDTH` (800 px) wide → **return it** (fast and sharp).
-3. Otherwise, if `file.size <= MAX_FULL_DECODE_BYTES` (80 MB) → `decodeWithLibRaw(file)`.
-4. Last resort → return whatever validated embedded preview we found, even if small (`embedded?.url ?? null`).
+1. `extractEmbeddedPreview(file)` scans the file bytes for JPEG **SOI markers** (`FF D8 FF`). Each SOI-to-next-SOI (or EOF) span, capped at `MAX_CANDIDATE_BYTES` (40 MB), is a candidate. Candidates are **ranked by the size named in their own JPEG header** (`readJpegSize`), so sensor data that merely starts with `FF D8 FF` is never decoded, and only the winner is decoded, scaled to at most `MAX_PREVIEW_DIM` (2048 px) and re-encoded to a JPEG blob so the cache never holds tens of MB of source slice. The EXIF orientation of the RAW is applied to a preview that carries none of its own. The decode runs in a **worker pool** (`createPreviewPool`: up to 3 workers for the photo in view and its neighbours, up to 2 for thumbnails), so the main thread stays free for the viewer. Fallbacks, in order: the same decode on the main thread (`scaledPreviewBlob`) when workers are unavailable, then `extractEmbeddedPreviewSlow` (the 6 largest spans validated with `createImageBitmap`, the widest wins; with no `createImageBitmap` the largest candidate is trusted blindly).
+2. By default that embedded preview is the result, however small (`sharp` says whether it is at least `SHARP_PREVIEW_MIN_WIDTH` = 800 px wide). The session decides what to do with a soft one (§4.1.4: decode fully after `FULL_RAW_DELAY_MS`, or when the viewer asks).
+3. With `opts.full` and `file.size <= MAX_FULL_DECODE_BYTES` (80 MB) → `decodeWithLibRaw(file)` is tried first, and the embedded preview is the fallback (and is revoked when the full decode wins).
+4. Anything bigger than 80 MB never gets the full decode and keeps the embedded preview (or `null`).
 
 **Full decode (`decodeWithLibRaw`):**
 
@@ -316,6 +341,7 @@ Constants: `MAX_FULL_DECODE_BYTES = 80 MB`, `SHARP_PREVIEW_MIN_WIDTH = 800`, `MA
 - `patchLibRawWorker` works around an **upstream libraw-wasm bug** (through ≥1.4.0): the worker message handler read the promise rejecter from `.throw` while `runFn` stored it under `.error`, so any worker error threw `"n is not a function"` and left the decode promise **pending forever** (the RAW spinner hung). The patch re-binds `worker.onmessage`/`worker.onerror` to the correct keys and always settles the promise.
 - `withTimeout(promise, ms)` rejects any libraw call that doesn't settle within `LIBRAW_TIMEOUT_MS`, so a dead/stuck worker can never hang the UI.
 - Files over 80 MB skip the full decode entirely.
+- The preview pool marks itself `broken` when a worker cannot start (no `Worker`, or a policy forbids it), and every later job stays on the main thread.
 
 See [§8 sequence diagrams](#8-sequence-diagrams) for the decode flow.
 
@@ -331,7 +357,7 @@ Coverage: standard raster (JPEG/JPE, PNG, GIF, WebP, AVIF, BMP/DIB, TIFF/TIF), *
 
 ### 4.7 `safeName` — folder-name validation
 
-[`src/core/folders/helpers/folder-name.helpers.ts`](../src/core/folders/helpers/folder-name.helpers.ts) exports `validateFolderName(raw)` used by the folder-add flow as **defense-in-depth** on top of the File System Access API's own path-segment rejection. It trims, then rejects: empty names, names > 200 chars, `.`/`..`, path separators / Windows-reserved punctuation (`\ / : * ? " < > |`), ASCII control chars (U+0000–U+001F), a trailing dot or space, and reserved device names (`CON`, `PRN`, `AUX`, `NUL`, `COM1-9`, `LPT1-9`). It returns `{ ok: true, name }` or `{ ok: false, code, params? }`, where `code` is an i18n key the UI translates. Sort-folder shortcuts are validated by `validateShortcut` in the neighbouring `shortcut.ts` (any single key except the reserved ones in `RESERVED_SHORTCUT_KEYS`).
+[`src/core/folders/helpers/folder-name.helpers.ts`](../src/core/folders/helpers/folder-name.helpers.ts) exports `validateFolderName(raw)` used by the folder-add flow as **defense-in-depth** on top of the File System Access API's own path-segment rejection. It trims, then rejects: empty names, names > 200 chars, `.`/`..`, path separators / Windows-reserved punctuation (`\ / : * ? " < > |`), ASCII control chars (U+0000–U+001F), a trailing dot or space, and reserved device names (`CON`, `PRN`, `AUX`, `NUL`, `COM1-9`, `LPT1-9`). It returns `{ ok: true, name }` or `{ ok: false, code, params? }`, where `code` is an i18n key the UI translates. Sort-folder shortcuts are validated by `validateShortcut` in the neighbouring `shortcut.helpers.ts` (any single key except the reserved ones in `RESERVED_SHORTCUT_KEYS`).
 
 ---
 
@@ -339,7 +365,7 @@ Coverage: standard raster (JPEG/JPE, PNG, GIF, WebP, AVIF, BMP/DIB, TIFF/TIF), *
 
 > Files that exist now: the project DB `.nata-sort-db.json` (schema `"2.0"`, legacy read fallbacks `nata-sort-db.json`, `nata-photo-db.json`, `photo-sorter-db.json`); the shared catalog `.creative-suite.json` (+ `.creative-suite.json.bak`, written only via `src/core/catalog/services/catalog.service.ts`); the MCP audit log `.nata-sort-mcp-log.jsonl` (written by `src/core/project/services/audit.service.ts`); recent projects in IndexedDB `nata-recent-projects`. The type listings below show the v2.0 shape; the current types are in `src/core/project/types/project.types.ts` and `src/core/media/types/media.types.ts` (the UI facade type is `src/shared/types/file-system.types.ts`). Differences: `PhotoFile` no longer carries `url` or `moved` (blob URLs are managed by the app, a cut file's place is tracked in `movedPaths`) and `handle` is a `FileHandlePort`; `SortFolder.dirHandle` is a `FolderPort`.
 
-The domain types live in [`src/core/project/types/project.types.ts`](../src/core/project/types/project.types.ts) and [`src/core/media/types/media.types.ts`](../src/core/media/types/media.types.ts) (plus `FileFormatConfig` in `file-formats.ts`). The critical design decision is the split between **live, non-serializable objects** (handles, `File`, blob URLs) and the **serializable subset** persisted to the DB.
+The domain types live in [`src/core/project/types/project.types.ts`](../src/core/project/types/project.types.ts) and [`src/core/media/types/media.types.ts`](../src/core/media/types/media.types.ts) (plus `FileFormatConfig` in `file-formats.helpers.ts`). The critical design decision is the split between **live, non-serializable objects** (handles, `File`, blob URLs) and the **serializable subset** persisted to the DB.
 
 ```ts
 // src/core/media/helpers/file-formats.helpers.ts
@@ -420,7 +446,7 @@ export interface ProjectState {
 }
 ```
 
-`CompleteProjectState` ([`project-db.service.ts`](../src/core/db/stores/project-db.store.ts)) extends `ProjectState` with `operations: SortOperation[]`, an optional `metadataCache: Record<string, PhotoMetadata>`, an optional `collectionSnapshots` (what NATA last wrote for each folder's collection in the shared catalog), and a `stats` block (`totalPhotos`, `sortedCount`, `successOperations`, `failedOperations`).
+`CompleteProjectState` ([`project-db.store.ts`](../src/core/db/stores/project-db.store.ts)) extends `ProjectState` with `operations: SortOperation[]`, an optional `metadataCache: Record<string, PhotoMetadata>`, an optional `collectionSnapshots` (what NATA last wrote for each folder's collection in the shared catalog), and a `stats` block (`totalPhotos`, `sortedCount`, `successOperations`, `failedOperations`).
 
 **Folder colors** (`FOLDER_COLORS` in `project.constants.ts`, cycled for new folders): `bg-folder-1` … `bg-folder-7`, tokens `--folder-N`. `FolderColor` is a preset, a custom canonical `#rrggbb` (lowercase, six digits; `HexColor` in `src/core/project/helpers/color.helpers.ts`, chosen in the colour picker), or `bg-folder-8`, the legacy neutral: still read and shown, the fallback for an unknown value, no longer offered. Projects saved by earlier versions hold Tailwind palette classes (`bg-red-500`, …); `normalizeFolderColor` maps each to a current class on load and makes a hex canonical. A preset is painted by its class; a hex only by inline style after `isHexColor` (`folderPaint` in `src/shared/lib/paint.ts`). In the shared catalog a label is `colorLabel`: a preset or a canonical hex, and the catalog is `schemaVersion` 2 (`CATALOG_SCHEMA_VERSION`; a v1 file is read and rewritten as v2, a higher version is `readonly`). Shortcuts are no longer fixed to `1`–`9`: a folder may take any key not in `RESERVED_SHORTCUT_KEYS`.
 
@@ -496,18 +522,18 @@ A single JSON file written **inside the opened folder**. It is the durable sessi
 
 ## 7. Control-flow: opening a folder (`openProject`) in detail
 
-> (since the headless engine: the flow below is `openProject` inside `src/core/session/services/session.service.ts`, reached through `actions.openFolder(folder | Promise<folder>)`; the facade's `loadDirectory` is `openFolder(pickDirectory())`, and the picker lives in `src/app/platform/folder-picker.ts`. Current code also saves the project to the recent list, reconciles the shared catalog and syncs folder collections after the steps below.)
+> (since the headless engine: the flow below is `openProject` in `src/core/session/services/project-open.service.ts` (the scan and the ordering are `project-scan.service.ts`), reached through `actions.openFolder(folder | Promise<folder>)`; the facade's `loadDirectory` is `openFolder(pickDirectory())`, and the picker lives in `src/app/platform/folder-picker.ts`. Current code also saves the project to the recent list, reconciles the shared catalog and syncs folder collections after the steps below.)
 
 `openProject` is the entry point that turns a picked folder into a live session:
 
 1. Show a loading notice. The adapter's `pickDirectory` checks that `showDirectoryPicker` exists (else a clear error for Firefox/Safari) and calls `window.showDirectoryPicker()`; a folder dropped on the start screen or reopened from the recent list takes the same path.
 2. Await the `FolderPort` the caller passes in.
-3. **Reset prior session**: `revokeAllUrls()`, clear the RAW/metadata queues and `failedRawDecodesRef`, empty the undo stack, set `rootDirHandleRef`, clear operations/error.
-4. `initProjectDatabase(dir)` → load or create the DB; seed `metadataCacheRef` from `metadataCache`.
-5. **Scan top level** via `for await (const entry of dir.values())`; for each supported image/video build a `PhotoFile` (preview URLs are created later, by the app), reusing cached metadata or a lightweight placeholder.
-6. **Extract capture dates concurrently** with a **pool of up to 8 workers** over a shared cursor; only files without cached metadata are read (header-only). Progress toasts fire every 8 files.
-7. **Sort** by `parseCaptureDate(dateTaken) ?? file.lastModified`, tie-broken by `key.localeCompare`.
-8. Build `metadataByKey`, `setPhotos`, and **persist the freshly-extracted cache** so the next open of this folder is instant.
+3. **Reset prior session** (`dropPreviousSession`): `revokeAllUrls()`, clear the RAW/metadata queues and the failed-decode set, empty the undo stack and the selection, drop the catalog and collection state, hold-off flags and the external-change banner, set `rt.rootHandle`, clear operations/error.
+4. `initProjectDatabase(dir)` → load or create the DB; seed `rt.metadataCache` from `metadataCache`.
+5. **Scan top level** via `for await (const entry of dir.values())`; for each supported image/video build a `PhotoFile` (preview URLs are created later, by the app), reusing cached metadata or a lightweight placeholder. A file that cannot be read (locked, removed mid-scan) is skipped and counted, never aborting the open (`toast.filesUnreadable`).
+6. **Extract capture dates concurrently** with a **pool of up to 8 workers** (`METADATA_CONCURRENCY`) over a shared cursor; only files without cached metadata are read (header-only). Progress toasts fire every 8 files.
+7. **Sort** (`orderByCaptureDate`) by `parseCaptureDate(dateTaken) ?? file.lastModified`, oldest first, tie-broken by `key.localeCompare`.
+8. Build `metadataByKey`, set the photos, and **persist the freshly-extracted cache** so the next open of this folder is instant.
 9. **Restore DB state**: re-acquire each folder's `dirHandle` by name (skip + warn if missing), drop `sortedPhotos` entries pointing at vanished folders, restore `moveMode`, clamp `currentIndex`, restore `operations`. A folder that still holds `P` or `X` as its shortcut loses it (those keys belong to the catalog).
 10. Clear loading; success notice (or the `toast.noSupportedPhotos` error when nothing was found).
 
@@ -538,7 +564,7 @@ sequenceDiagram
   Hook->>DB: initProjectDatabase(root)
   DB-->>Hook: CompleteProjectState (or fresh)
   loop each top-level entry
-    Hook->>Hook: isSupportedImage? build PhotoFile (+ blob URL)
+    Hook->>Hook: isSupportedImage? build PhotoFile (preview URLs come later, from the app)
   end
   par up to 8 workers
     Hook->>EXIF: extractMetadata(file)  %% only if not cached
@@ -600,25 +626,25 @@ For **copy** undo the file was duplicated, so undo simply `target.removeEntry(en
 sequenceDiagram
   participant Hook as Session (watcher)
   participant RD as rawDecoder
-  participant BM as createImageBitmap
+  participant BM as createImageBitmap (preview worker)
   participant LR as libraw-wasm worker
 
   Hook->>RD: decodeRawImage(file)  %% current photo is category "raw"
-  RD->>RD: scan bytes for SOI (FF D8 FF), build candidates (cap 40MB), sort largest-first
-  loop top 6 candidates
-    RD->>BM: createImageBitmap(slice)
-    BM-->>RD: bitmap (width) — pick widest, re-encode <=2048px
-  end
-  alt embedded preview width >= 800
-    RD-->>Hook: preview URL (fast path)
-  else file <= 80MB
-    RD->>LR: patch worker; open(halfSize, AHD, sRGB) [20s timeout]
-    RD->>LR: thumbnailData() -> else metadata()+imageData()
-    LR-->>RD: pixels (all-white check)
-    RD->>LR: worker.terminate()  %% always, in finally
-    RD-->>Hook: decoded URL or null
-  else
-    RD-->>Hook: small embedded preview or null
+  RD->>RD: scan bytes for SOI (FF D8 FF), candidates (cap 40MB), rank by JPEG header size
+  RD->>BM: decode the winner scaled to <=2048px, in a preview worker (main-thread fallback)
+  BM-->>RD: preview blob + original width
+  RD-->>Hook: { url, sharp: width >= 800 }  %% default: embedded only
+  opt soft preview stays in view 250 ms, or the viewer zooms (full: true)
+    Hook->>RD: decodeRawImage(file, { full: true })
+    alt file <= 80MB
+      RD->>LR: patch worker; open(halfSize, AHD, sRGB) [20s timeout]
+      RD->>LR: thumbnailData() -> else metadata()+imageData()
+      LR-->>RD: pixels (all-white check)
+      RD->>LR: worker.terminate()  %% always, in finally
+      RD-->>Hook: decoded URL, else the embedded preview
+    else
+      RD-->>Hook: embedded preview (or null)
+    end
   end
 ```
 
@@ -631,11 +657,12 @@ NATA has several independent asynchronous flows; each has an explicit guard agai
 | Flow | Hazard | Guard |
 |---|---|---|
 | **DB writes** | Two read-modify-writes of `.nata-sort-db.json` interleave (holding a shortcut key; metadata persist overlapping an assign) and drop updates. | Single `writeChain` promise; every mutator wraps its body in `enqueue()` so writes run **strictly one at a time**, and the chain survives rejections. The MCP audit log has its own chain in `core/project/services/audit.service.ts`; the shared catalog is only written through `catalog.service.ts`. |
-| **RAW decode** | The same file is decoded repeatedly as the watcher re-fires; a failed decode retries forever. | `rawDecodeQueue` (in-flight dedup), `rawPreviewKeys` (already-done skip), `failedRawDecodes` (no automatic retry; `retryRawDecode` is the user's explicit retry). |
-| **Metadata extraction** | Neighbor prefetch double-extracts the same file. | `metaQueue` in-flight set + `metadataByKey` check; a `cancelled` flag in the watcher cleanup drops stale results. |
+| **RAW decode** | The same file is decoded repeatedly as the watcher re-fires; a failed decode retries forever; a neighbour blocks the photo in view. | `rt.rawDecodeQueue` / `rt.rawInFlight` (in-flight dedup), `rt.rawPreviewKeys` / `rt.rawEmbeddedDone` (already-done skip), `rt.failedRawDecodes` (no automatic retry; `retryRawDecode` is the user's explicit retry); the photo in view has its own lane and neighbours start one at a time only after it; `navEpoch` makes work for a photo the user left stale. |
+| **Metadata extraction** | Neighbor prefetch double-extracts the same file. | `rt.metaQueue` in-flight set + `metadataByKey` check; a `cancelled` flag and the `navEpoch` check drop stale results. |
 | **Capture-date scan** | Reading hundreds of headers serially is slow; unbounded parallelism thrashes memory. | Fixed pool of **≤ 8** workers over a shared cursor. |
 | **Metadata persistence** | Every navigation would write the DB. | `lodash.debounce(1500ms)`, flushed on unmount. |
 | **libraw worker** | A worker error leaves the decode promise pending forever; workers accumulate. | `patchLibRawWorker` (settle on error), `withTimeout(20s)`, `worker.terminate()` in `finally`. |
+| **Preview workers** | Many embedded-preview decodes at once exhaust the machine; a worker that cannot start breaks decoding. | `createPreviewPool(3)` for previews and `createPreviewPool(2)` for thumbnails (callers wait for a free worker); a worker that fails to start or errors marks the pool broken and the work moves to the main thread. |
 | **Blob URLs** | Leak across reloads/unmount. | `revokeAllUrls()` (the session emits `photoUrlsCleared`/`photoUrlDropped`/`urlRevoked`, the app revokes) on `dispose()`, on close and at the top of `openProject`; `recreatePreviewUrl` drops before recreating. |
 
 The design principle throughout: **serialize the one shared mutable resource** (the DB file) and **dedup/bound everything else** with small queues and worker pools. Handles are re-acquired by name after any move so a stale handle is never used.
@@ -646,19 +673,24 @@ The design principle throughout: **serialize the one shared mutable resource** (
 
 | Constant | Value | Where | Rationale |
 |---|---|---|---|
-| EXIF header slice | **2 MB** (`MAX_HEADER_BYTES`) | `exifService` | EXIF lives in the header; never pull a huge RAW/TIFF fully into memory. |
+| EXIF header slice | **2 MB** (`MAX_HEADER_BYTES`) | `metadata.service` | EXIF lives in the header; never pull a huge RAW/TIFF fully into memory. |
 | Max full RAW decode | **80 MB** (`MAX_FULL_DECODE_BYTES`) | `rawDecoder` | Above this, skip the expensive sensor decode; rely on the embedded preview. |
+| Full-decode delay | **250 ms** (`FULL_RAW_DELAY_MS`) | `session/constants` | A photo must stay in view this long with a soft preview before the full decode starts. |
+| RAW previews kept | **12** each side (`RAW_KEPT_AROUND`) | `session/constants` | Previews further than this from the photo in view are revoked. |
+| RAW thumbnail decodes | **3** at a time (`RAW_THUMB_CONCURRENCY`), longest side **512 px** (`RAW_THUMB_DIM`) | `session`, `rawDecoder` | Background thumbnails stay cheap. |
+| Preview worker pools | **3** (previews) / **2** (thumbnails) | `rawDecoder` | Keeps decoding off the main thread without flooding it. |
+| Navigation look-ahead | **3** photos (`AHEAD`) | `session/constants` | How many photos are prepared in the direction of travel. |
 | RAW candidate cap | **40 MB** (`MAX_CANDIDATE_BYTES`) | `rawDecoder` | A real embedded preview is never larger; longer spans mean the scan hit sensor data. |
 | Preview longest side | **2048 px** (`MAX_PREVIEW_DIM`) | `rawDecoder` | Re-encode decoded bitmaps small so the cache stays lean. |
-| Sharp-preview threshold | **800 px** (`SHARP_PREVIEW_MIN_WIDTH`) | `rawDecoder` | Below this a preview is a thumbnail; prefer a libraw decode. |
+| Sharp-preview threshold | **800 px** (`SHARP_PREVIEW_MIN_WIDTH`) | `rawDecoder` | Below this a preview is soft: it is shown, and the session may decode the photo fully (§4.1.4). |
 | libraw timeout | **20 000 ms** (`LIBRAW_TIMEOUT_MS`) | `rawDecoder` | A stuck worker can never hang the UI. |
-| Capture-date workers | **8** (`METADATA_CONCURRENCY`) | `createSession` | Bounded parallelism for header reads. |
+| Capture-date workers | **8** (`METADATA_CONCURRENCY`) | `project-scan.service` | Bounded parallelism for header reads. |
 | Operation log cap | **50** (`MAX_OPERATIONS`) | `dbService` | Keeps the DB small; recent history only. |
-| Undo stack cap | **20** (`MAX_UNDO`) | `createSession` | `slice(-(MAX_UNDO - 1))` + new entry. |
+| Undo stack cap | **20** (`MAX_UNDO`) | `project.constants`, used by the assign/undo services | `slice(-(MAX_UNDO - 1))` + new entry. |
 | Sorted-map cap | **100 000** (`MAX_SORTED_ENTRIES`) | `dbService` | Unbounded-memory guard on load. |
 | Metadata-cache cap | **100 000** (`MAX_METADATA_ENTRIES`) | `dbService` | Same. |
 | Folder cap | **1 000** (`MAX_FOLDERS`) | `dbService` | Same. |
-| Metadata persist debounce | **1500 ms** (`METADATA_PERSIST_DEBOUNCE_MS`) | `createSession` | Coalesce DB writes during navigation. |
+| Metadata persist debounce | **1500 ms** (`METADATA_PERSIST_DEBOUNCE_MS`) | `metadata.service` | Coalesce DB writes during navigation. |
 | Status toasts kept | **3**; success activity messages auto-expire after **3 s** (errors stay until dismissed) | `statusStore` | Non-intrusive UI. |
 | Precache file-size limit | **4 MB** | `vite.config.ts` (Workbox) | Covers the ~1.3 MB libraw WASM. |
 
@@ -726,6 +758,8 @@ ports: [ "8080:8080" ]
 
 For public HTTPS, terminate TLS at the platform edge (Cloudflare, a load balancer, or an existing Caddy/Traefik) and forward to the container.
 
+The same file also defines three **development-only** services under the Compose profile `development` (a plain `docker compose up` never starts them): `sonarqube` (pinned community image, embedded database), `sonar-scanner` (runs as the host user, mounts the repository) and `sonarqube-mcp` (MCP access to the findings for the developer's own AI client; the documented client setup makes it read-only). Their host ports are bound to loopback only: `127.0.0.1:${SONARQUBE_PORT:-9000}` and `127.0.0.1:${SONARQUBE_MCP_PORT:-8081}`. The scan token comes from the git-ignored `sonarqube/.env` and the root `.env`, never from the repository. See [`sonarqube/README.md`](../sonarqube/README.md).
+
 ---
 
 ## 12. Configuration & environment variables
@@ -759,9 +793,9 @@ flowchart LR
 
 NATA is a browser app whose core capability (`showDirectoryPicker`) requires a real Chromium user gesture. Automated tests cover the logic, the UI shell and the engine without a browser; the real folder-picker flows are still checked manually. Everything runs on **bun** (no Vitest, jsdom or Prettier).
 
-**Layout.** Tests sit next to the code they cover, in `<slice>/tests/{unit-test,integration-test,e2e-test}`: `src/app`, `src/core` (and each engine folder under it), `src/features/*`, `src/shared`. The MCP server's tests are in `mcp/tests`; `scripts/check-coverage.test.ts` guards the coverage script. Unit and integration tests are `*.test.ts(x)`; the Playwright specs are `*.spec.ts` in `e2e-test` folders and are excluded from `bun test` by `pathIgnorePatterns` in `bunfig.toml`. Shared helpers are in `src/test/` (the DOM installer, `node-env`, global stubs, `catalog-fake-fs` (an in-memory `FolderPort`), an IndexedDB fake, module-mock helpers).
+**Layout (the test pyramid, enforced).** Tests sit next to the code they cover, in `<slice>/tests/{unit-test,integration-test,e2e-test,fixtures,mocks}`: `src/app`, `src/core` (and each engine folder under it), `src/features/*`, `src/shared`. `check:structure` fails a test anywhere else (`testProblems` in `scripts/structure-rules.ts`): a unit test sits in `unit-test/<kind>/` named for what it tests (`helpers`, `services`, `stores`, `hooks`, `components`, `pages`, …), Playwright `*.spec.ts` files live only in `e2e-test/` of a feature module (and nothing else may), `fixtures/` and `mocks/` hold only non-test files, and any other non-test file under `tests/` is refused (shared e2e helpers live in `src/test/`). The MCP server's tests are in `mcp/tests`; `scripts/*.test.ts` guard the repository scripts (`check-coverage`, `check-structure`, and `source-scan`, the import/barrel scanner both checks share). Unit and integration tests are `*.test.ts(x)`; the Playwright specs are `*.spec.ts` in `e2e-test` folders and are excluded from `bun test` by `pathIgnorePatterns` in `bunfig.toml` (together with `design-system/**`). Shared helpers are in `src/test/` (the DOM installer, `node-env`, global stubs, `catalog-fake-fs` (an in-memory `FolderPort`), an IndexedDB fake, module-mock helpers, `wait.ts` (`waitUntil`, which replaced fixed sleeps) and `e2e-helpers.ts` for the Playwright specs).
 
-**Setup (`bunfig.toml`).** `bun test` preloads, in order: `src/test/vite-syntax.ts` (rewrites eager `import.meta.glob`, `?url` and the `import.meta.env` flags that only Vite understands), `src/test/dom-setup.ts` (installs **happy-dom** as the browser through `@happy-dom/global-registrator`) and `src/test/setup.ts` (the real English catalogue, `installApp()` so the engine has its ports, and per-test cleanup, mock restore and global unstubbing). `@testing-library/jest-dom` matchers are added by the DOM installer after the DOM exists. A test that must run without a browser imports `@/test/node-env` as its first import, which removes the DOM again.
+**Setup (`bunfig.toml`).** `bun test` preloads, in order: `src/test/vite-syntax.ts` (rewrites eager `import.meta.glob`, `?url` and the `import.meta.env` flags that only Vite understands), `src/test/dom-setup.ts` (installs **happy-dom** as the browser through `@happy-dom/global-registrator`) and `src/test/setup.ts` (the real English catalogue, `installApp()` so the engine has its ports, `Worker` and `matchMedia` set to `undefined` so RAW decoding stays on the main thread and the phone layout is the default, and per-test cleanup, mock restore and global unstubbing). `@testing-library/jest-dom` matchers are added by the DOM installer after the DOM exists. A test that must run without a browser imports `@/test/node-env` as its first import, which removes the DOM again.
 
 **`--parallel` is required.** `bun test --parallel` implies `--isolate`: each test file gets a fresh module graph, so a test that mocks a module or imports `@/test/node-env` cannot leak into the others. The `test`, `test:unit`, `test:integration`, `test:mcp` and `test:coverage` scripts pass it; do not run bare `bun test` on the app tests (`test:watch` and `test:guards` do not pass it, and `test:watch` is a convenience for one file at a time).
 
@@ -769,17 +803,20 @@ NATA is a browser app whose core capability (`showDirectoryPicker`) requires a r
 
 **Automated tests**
 
-- `bun run test` (`bun test --parallel --timeout=15000 src mcp`) — all unit, integration and MCP tests (`test:unit`, `test:integration`, `test:mcp` run one group; `test:watch` watches). The tree holds 124 `*.test.ts(x)` files (111 unit and 4 integration under `src`, 8 in `mcp/tests`, 1 in `scripts`); test counts are not recorded here because they change with every commit.
-- **Coverage gate.** `bun run test:coverage` writes `coverage/lcov.info`; `bun run check:coverage` (`scripts/check-coverage.ts`) fails when the line coverage of an area (`core`, `hooks`, `stores`, `ui`, `shared-lib`, `feature-logic`, `app`, `mcp`) drops below `scripts/coverage-baseline.json` (100 for every area, so every counted line is covered). Entry point `src/app/main.tsx`, tests and their helpers, `*.d.ts`, `index.ts` barrels and type-only modules are left out of the count. `bun run test:guards` tests the script itself and is part of `bun run check`.
-- `bun run test:e2e` (Playwright `~1.65.1`, config `playwright.config.ts`) — specs are `src/**/tests/e2e-test/*.spec.ts`: in `src/app` `navigation`, `pwa` and `ios.webkit`; in the feature modules, next to the code they cover: `catalog` (`catalog`, `catalog-follow`, `filter`), `editor` (`large-folder`, `motion`, `sorting-flow`, `ux-feedback`), `folders` (`custom-color`, `folder-collections`, `folder-color`, `folder-safety`), `mcp-bridge` (`mcp`), `project` (`close-motion`, `project-url`), `viewer` (`viewer-context`) and `welcome` (`recent-projects`, `welcome`). It builds the app and serves it with `vite preview` on port 4175 (`E2E_PORT` overrides). Chromium runs everything; WebKit (iPhone 14) runs only `*.webkit.spec.ts` (needs `playwright install webkit`). `bun run test:all` runs the bun tests, then Playwright.
-- `bun run check` — `lint`, `typecheck`, `check:architecture`, `check:contrast`, `check:tokens`, `test:guards`. `check:architecture` (`scripts/check-architecture.ts`) enforces the layer rules and the core doors and reports runtime import cycles; `check:contrast` and `check:tokens` guard the design tokens (`scripts/check-contrast.ts`, `scripts/check-tokens.ts`).
+- `bun run test` (`bun test --parallel --timeout=15000 src mcp`) — all unit, integration and MCP tests (`test:unit`, `test:integration`, `test:mcp` run one group; `test:watch` watches). The tree holds 154 `*.test.ts(x)` files (135 unit and 8 integration under `src`, 8 in `mcp/tests`, 3 in `scripts`). The last full run passed 1,475 tests; that count changes with every commit, so treat it as a snapshot, not a contract.
+- **Coverage gate.** `bun run test:coverage` writes `coverage/lcov.info`; `bun run check:coverage` (`scripts/check-coverage.ts`) fails when the line coverage of an area (`core`, `hooks`, `stores`, `ui`, `shared-lib`, `feature-logic`, `app`, `mcp`; the first matching pattern wins) drops below `scripts/coverage-baseline.json` (100 for every area, so every counted line is covered; the last full run was at 100% in all 8). Entry point `src/app/main.tsx`, tests and their helpers, `*.d.ts`, `index.ts` barrels and type-only modules (`*.type(s).ts`) are left out of the count, and a file no test loads is still counted with an estimate of its executable lines. `bun run test:guards` (`bun test ./scripts/check-coverage.test.ts ./scripts/check-structure.test.ts ./scripts/source-scan.test.ts`) tests those scripts themselves and is part of `bun run check`.
+- `bun run test:e2e` (Playwright `~1.65.1`, config `playwright.config.ts`) — 20 spec files (about 90 tests in the last full run), `src/**/tests/e2e-test/*.spec.ts`: in `src/app` `navigation`, `pwa` and `ios.webkit`; in the feature modules, next to the code they cover: `catalog` (`catalog`, `catalog-follow`, `filter`), `editor` (`large-folder`, `motion`, `sorting-flow`, `ux-feedback`), `folders` (`custom-color`, `folder-collections`, `folder-color`, `folder-safety`), `mcp-bridge` (`mcp`), `project` (`close-motion`, `project-url`), `viewer` (`viewer-context`) and `welcome` (`recent-projects`, `welcome`). It builds the app and serves it with `vite preview` on port 4175 (`E2E_PORT` overrides). Chromium runs everything; WebKit (iPhone 14) runs only `*.webkit.spec.ts` (needs `playwright install webkit`). Specs poll for the state they expect (`expect.poll`, auto-waiting locators) instead of fixed `waitForTimeout` sleeps (none remain in the specs). `bun run test:all` runs the bun tests, then Playwright. When `CI` is set, Playwright retries once and forbids `test.only`.
+- `bun run check` — `lint`, `typecheck`, `check:architecture`, `check:structure`, `check:contrast`, `check:tokens`, `test:guards`, in that order. `check:architecture` (`scripts/check-architecture.ts`) enforces the layer rules and the core doors and reports runtime import cycles; `check:structure` (`scripts/check-structure.ts`) enforces the folder and file layout, barrels, size limits and the test pyramid described under Layout, for `src/core` and every module under `src/features` (no module is exempt any more); `check:contrast` and `check:tokens` guard the design tokens (`scripts/check-contrast.ts`, `scripts/check-tokens.ts`).
 - `bun fmt` formats and `bun run format:check` verifies (options in `bunfig.toml`; Markdown and `design-system/` are left alone).
 
 **Static / build gates**
 
 - `bun run build` (`bun check --no-script -b && vite build && bun scripts/build-mcp.ts`) — type-checking (four projects: app, node, mcp, core) is the first gate; the CI/image build fails on any type error.
-- `bun run lint` — oxlint (React, TypeScript and JSDoc rules, plus the project rule `nata/require-jsdoc` in `oxlint/plugin.ts`) enforces hook rules and TS correctness.
+- `bun run lint` — oxlint with `--deny-warnings` and `--report-unused-disable-directives` (React, TypeScript and JSDoc rules, plus the project rules `nata/require-jsdoc`, `nata/check-param-names` (`oxlint/plugin.ts`) and `nata/structure` (`oxlint/structure.ts`), whose valid/invalid cases are tested in `src/shared/tests/unit-test/lint`) enforces hook rules and TS correctness.
+- **SonarQube (dev only).** `bun run sonar` (`sonarqube/scan.sh`) runs `test:coverage`, starts SonarQube afterwards (its JVM would starve the tests if it ran first) and scans `src`, `mcp` and `scripts` as one project (`nata`) with bun's `coverage/lcov.info`; `bun run sonar:setup` does the one-time setup (admin password and a user token kept in the git-ignored `sonarqube/.env`) and `bun run sonar:export` writes the issues to `sonarqube/ISSUES.md`. The services run only under the Compose `development` profile and are bound to `127.0.0.1` (see [SECURITY.md](SECURITY.md)); the project is kept at **0 issues** (fix the code, or `// NOSONAR: <reason>` where a rule is wrong for the case). Details: [`sonarqube/README.md`](../sonarqube/README.md).
 - `bun audit` (full tree and `--prod`) — must report **"No known vulnerabilities found"**; enforced by `overrides` for transitive dev/build advisories. See [SECURITY.md](SECURITY.md).
+
+**Definition of done** for a change (full list: [PRINCIPLES.md](PRINCIPLES.md) and [CONTRIBUTING.md](../CONTRIBUTING.md)): `bun run check`, `bun run format:check`, `bun run test`, `bun run test:coverage` then `bun run check:coverage`, `bun run test:e2e` when a user flow changed, `bun run build`, `bun audit` clean, and the docs and `CHANGELOG.md` updated. There is no CI workflow in the repository, so these run locally.
 
 **Functional verification (manual, Chromium)**
 
@@ -847,18 +884,19 @@ There is no server-side request/response logging of user content because the ser
 
 | Concern | File |
 |---|---|
-| Session engine | [`src/core/session/services/session.service.ts`](../src/core/session/services/session.service.ts) · [`session.types.ts`](../src/core/session/types/session.types.ts) |
+| Session engine | [`src/core/session/services/session.service.ts`](../src/core/session/services/session.service.ts) (composition) · the topic services beside it · [`session.types.ts`](../src/core/session/types/session.types.ts) |
 | React binding | [`src/app/binding/useSessionFacade.ts`](../src/app/binding/useSessionFacade.ts) |
 | Ports | [`src/core/ports`](../src/core/ports/index.ts) |
-| DB service | [`src/core/db/stores/project-db.store.ts`](../src/core/db/stores/project-db.store.ts) |
+| DB | [`project-db.store.ts`](../src/core/db/stores/project-db.store.ts) · [`db-session.store.ts`](../src/core/db/stores/db-session.store.ts) · [`db-file.service.ts`](../src/core/db/services/db-file.service.ts) · [`db-state.helpers.ts`](../src/core/db/helpers/db-state.helpers.ts) |
 | Metadata | [`src/core/media/services/metadata.service.ts`](../src/core/media/services/metadata.service.ts) |
-| RAW decode | [`src/app/platform/raw-decoder.ts`](../src/app/platform/raw-decoder.ts) |
+| RAW decode | [`src/app/platform/raw-decoder.ts`](../src/app/platform/raw-decoder.ts) · [`raw-embedded.ts`](../src/app/platform/raw-embedded.ts) · [`raw-preview-pool.ts`](../src/app/platform/raw-preview-pool.ts) · [`raw-preview.worker.ts`](../src/app/platform/raw-preview.worker.ts) |
 | Format registry | [`src/core/media/helpers/file-formats.helpers.ts`](../src/core/media/helpers/file-formats.helpers.ts) |
 | Status store | [`src/shared/stores/status.store.ts`](../src/shared/stores/status.store.ts) |
 | Name safety | [`src/core/folders/helpers/folder-name.helpers.ts`](../src/core/folders/helpers/folder-name.helpers.ts) |
 | Types | [`src/core/project/types/project.types.ts`](../src/core/project/types/project.types.ts) · [`src/core/media/types/media.types.ts`](../src/core/media/types/media.types.ts) |
 | Audit log writer | [`src/core/project/services/audit.service.ts`](../src/core/project/services/audit.service.ts) |
 | MCP server and package | [`mcp/`](../mcp) · [`scripts/build-mcp.ts`](../scripts/build-mcp.ts) |
-| Tests | [`bunfig.toml`](../bunfig.toml) · [`src/test/`](../src/test) · [`playwright.config.ts`](../playwright.config.ts) |
+| Tests and checks | [`bunfig.toml`](../bunfig.toml) · [`src/test/`](../src/test) · [`playwright.config.ts`](../playwright.config.ts) · [`scripts/`](../scripts) (`check-*.ts`, `coverage-baseline.json`, `source-scan.ts`) · [`oxlint/`](../oxlint) |
+| Static analysis (dev) | [`sonarqube/`](../sonarqube) · [`docker-compose.yml`](../docker-compose.yml) (profile `development`) |
 | Container + nginx config | [`Dockerfile`](../Dockerfile) · [`docker-compose.yml`](../docker-compose.yml) |
 | Build config | [`vite.config.ts`](../vite.config.ts) |

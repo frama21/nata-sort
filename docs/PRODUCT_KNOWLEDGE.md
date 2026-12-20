@@ -5,8 +5,8 @@
 |                    |                                                                                                                                  |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
 | **Versi produk**   | 2.10.0 (rilis 2026-12-14); perubahan sesudahnya ada di `[Unreleased]` pada `CHANGELOG.md` (lihat [Bagian 19](#19-riwayat-versi)) |
-| **Snapshot kode**  | Branch `develop`, 2026-12-17, HEAD `ac4324b`, `package.json` 2.10.0                                                            |
-| **Sumber utama**   | Kode di `src/` (`core/`, `app/`, `features/`, `shared/`), `package.json`, `bunfig.toml`, `vite.config.ts`, `Dockerfile`, `docker-compose.yml`, `firebase.json`, `mcp/`, `scripts/` |
+| **Snapshot kode**  | Branch `develop`, 2026-12-20, HEAD `0eb8133`, `package.json` 2.10.0                                                            |
+| **Sumber utama**   | Kode di `src/` (`core/`, `app/`, `features/`, `shared/`), `package.json`, `bunfig.toml`, `vite.config.ts`, `Dockerfile`, `docker-compose.yml`, `firebase.json`, `mcp/`, `scripts/`, `sonarqube/` |
 | **Sumber sekunder**| [`../README.md`](../README.md), [`../CHANGELOG.md`](../CHANGELOG.md), dan dokumen di folder ini (`PRD.md`, `SPEC.md`, dst.; sebagian masih berlabel v2.0.1 dan usang, lihat [Bagian 21](#21-ketidakkonsistenan-dokumen-vs-kode)) |
 | **Pembaca**        | Tim produk, engineer baru, QA, support, dan stakeholder non-teknis                                                               |
 | **Aturan konflik** | Bila dokumen lama dan kode berbeda, **kode yang benar**. Klaim yang hanya berasal dari docs lama ditandai _(per docs v2.0.1)_.   |
@@ -168,10 +168,10 @@
 
 - Tidak ada upload, telemetri, atau egress jaringan baru; jangan melemahkan CSP atau menambah `connect-src` untuk konten pengguna.
 - Jangan menimpa file pengguna (pakai `getUniqueFileName`); default Copy; aksi destruktif harus bisa di-undo.
-- Penulisan DB hanya lewat service project-db (`enqueue`/`writeChain` di `src/core/db/stores/project-db.store.ts`); DB dan log operasi tidak boleh memuat handle atau objek `File`.
+- Penulisan DB hanya lewat store project-db (`src/core/db/stores/project-db.store.ts`, yang mengantre semua tulis lewat `enqueue`/`writeChain` di `src/core/db/stores/db-session.store.ts`); DB dan log operasi tidak boleh memuat handle atau objek `File`.
 - Input dianggap bermusuhan: validasi dan batasi file, field DB, nama folder. Tanpa `dangerouslySetInnerHTML` untuk data tak tepercaya; SVG hanya via `<img>`.
-- Layout satu arah: `app → features → shared`, dengan mesin tanpa UI di `src/core` (impor dari luar hanya lewat pintu `@/core/<mesin>`: `ports`, `project`, `catalog`, `collections`, `db`, `files`, `folders`, `recent`, `media`, `session`); impor lewat `index.ts` tiap slice (ditegakkan `bun run check:architecture` dan oxlint). Pembaruan katalog bersama hanya lewat `src/core/catalog/services/catalog.service.ts`.
-- Format baru hanya ditambahkan di `src/core/media/helpers/file-formats.helpers.ts`.
+- Layout satu arah: `app → features → shared`, dengan mesin tanpa UI di `src/core` (impor dari luar hanya lewat pintu `@/core/<mesin>`: `ports`, `project`, `catalog`, `collections`, `db`, `files`, `folders`, `recent`, `media`, `session`); impor lewat `index.ts` tiap slice (ditegakkan `bun run check:architecture` dan oxlint). Struktur folder (satu folder per jenis isi: `constants/`, `types/`, `helpers/`, `services/`, `stores/`; satu berkas bersufiks per topik; barrel di tiap folder; berkas ≤ 300 baris; halaman ≤ 120 baris dan hanya merangkai) di `src/core` dan `src/features/*` ditegakkan `bun run check:structure` dan aturan oxlint `nata/structure`. Pembaruan katalog bersama hanya lewat `src/core/catalog/services/catalog.service.ts`.
+- Format baru hanya ditambahkan di registri `src/core/media/constants/file-formats.constants.ts` (pencarian dan `isPreviewable` ada di `src/core/media/helpers/file-formats.helpers.ts`).
 - Cabut blob URL, hentikan worker WASM; async yang tampil ke pengguna dibungkus try/catch/finally dan menampilkan toast.
 - Dependensi produksi seminimal mungkin; `bun audit` harus bersih.
 - Jangan ubah tanpa alasan kuat: CSP/header di konfigurasi nginx dalam `Dockerfile` dan `firebase.json`, patch worker libraw dan timeout 20 detik, versi skema DB `"2.0"`.
@@ -187,7 +187,7 @@
 | F1  | Buka folder lokal & scan level atas                | Shipped      | Tidak rekursif                                                       |
 | F2  | Urutan kronologis                                  | Shipped      | EXIF/mediainfo → fallback `lastModified`                             |
 | F3  | Preview raster, SVG, ICO                           | Shipped      | Via `<img>` blob URL                                                 |
-| F4  | Preview RAW                                        | Shipped      | JPEG tertanam, fallback `libraw-wasm`                                |
+| F4  | Preview RAW                                        | Shipped      | JPEG tertanam lebih dulu (didekode di worker, orientasi EXIF diterapkan); dekode `libraw-wasm` hanya bila preview kecil bertahan sebentar atau foto di-zoom |
 | F5  | Preview video                                      | Shipped      | Pemutar native; tergantung codec browser                             |
 | F6  | HEIC/HEIF                                          | Partial      | Bisa disortir, **tidak bisa di-preview**                             |
 | F7  | Panel metadata                                     | Shipped      | Foto dan video; lazy dan ter-cache                                   |
@@ -204,29 +204,31 @@
 | F18 | Persistensi DB dan resume                          | Shipped      | `.nata-sort-db.json`                                                  |
 | F19 | PWA / offline                                      | Shipped      | App shell + WASM di-precache; update menunggu tombol Muat ulang; pasang dari Pengaturan |
 | F20 | Tema terang/gelap ("Calm Light", aksen teal)       | Shipped      | Toggle 2 arah; default gelap (lihat 6.14 dan Bagian 14)              |
-| F21 | Dialog Pengaturan (`?`): Tentang, Tampilan, Pintasan dan MCP (keduanya hanya layar >= 720 px dengan pointer halus), Changelog | Shipped | Menggantikan halaman `/help` (dihapus); tema, aksen, bahasa, kurangi animasi ada di tab Tampilan |
-| F22 | Dialog pintasan keyboard (`?`)                     | Shipped      | Tab "Pintasan" pada dialog Bantuan                                   |
-| F24 | Tutup proyek (navbar) + Proyek terbaru (welcome)   | Shipped      | Daftar di IndexedDB, virtual scroll > 5 baris, menu ⋮ hapus dari daftar, versi app |
+| F21 | Dialog Pengaturan (tombol Pengaturan atau `Ctrl/Cmd+,`): Tentang, Tampilan, Pintasan dan MCP (keduanya hanya layar >= 720 px dengan pointer halus), Changelog | Shipped | Menggantikan halaman `/help` (dihapus); tema, aksen, bahasa, kurangi animasi, legenda pintasan ada di tab Tampilan; di ponsel dialog jadi sheet |
+| F22 | Panduan pintasan keyboard (`?`) dan legenda di bawah kanvas | Shipped | Tab "Pintasan" pada dialog Pengaturan; legenda 3 baris (sortir, panah, undo) bisa disembunyikan |
+| F24 | Menu proyek (top bar: Ganti nama, Ganti proyek, Tutup proyek) + Proyek terbaru (welcome) | Shipped | Daftar di IndexedDB, virtual scroll > 5 baris, menu ⋮ ganti nama / hapus dari daftar, versi app |
 | F23 | Mobile (bar aksi bawah, sheet panel, swipe, pinch) | Shipped      | Di bawah 720 px panel folder/info jadi sheet (720–1079 px detail melayang) |
 | F24 | Redo                                               | **Not built**| Backlog (FR-C1)                                                      |
 | F25 | Rename / template nama                             | **Not built**| Nama asli dipertahankan                                              |
 | F26 | Scan rekursif                                      | **Not built**| Non-goal N3 / Could                                                  |
 | F27 | Ekspor laporan sortir                              | **Not built**| Backlog (FR-C7)                                                      |
 | F28 | Pengalih bahasa EN/ID                              | Shipped      | tab Tampilan di dialog Pengaturan; default Inggris                         |
-| F30 | Notifikasi toast + indikator aktivitas + status bar | Shipped      | Aktivitas file di top bar; toast kanan-bawah untuk sisanya; status bar 24 px berisi hitungan |
+| F30 | Notifikasi toast + indikator aktivitas + status bar | Shipped      | Aktivitas file di status bar (≥ 720 px) atau top bar (ponsel); toast kanan-bawah (desktop) atau tengah-bawah (ponsel) untuk sisanya; status bar 24 px berisi hitungan |
 | F29 | Pintasan untuk folder ke-10 dan seterusnya         | Partial      | Hanya 9 folder pertama mendapat angka otomatis; pintasan tiap folder bisa diganti ke tombol lain yang tidak dicadangkan |
-| F31 | Katalog bersama: rating, label warna, flag pick/reject, `FilterBar` | Shipped | 2.8.0; `.creative-suite.json` (+ `.bak`), koleksi folder, banner kerusakan katalog dan perubahan eksternal |
-| F32 | Server MCP + jembatan WebSocket ke tab           | Shipped      | 2.8.0; `mcp/`, Pengaturan > MCP, aktif manual, hanya desktop         |
+| F31 | Katalog bersama: rating, label warna, flag pick/reject, menu Filter (`FilterPopover`) | Shipped | 2.8.0; `.creative-suite.json` (+ `.bak`), koleksi folder, banner kerusakan katalog dan perubahan eksternal |
+| F32 | Server MCP + jembatan WebSocket ke tab           | Shipped      | 2.8.0; `mcp/`, Pengaturan > MCP, aktif manual, hanya desktop; 10 alat, log audit `.nata-sort-mcp-log.jsonl` |
+| F33 | Filter tampilan: rating minimum, flag, label, Belum disortir, folder | Shipped | Tombol Filter di top bar (semua ukuran layar, single dan grid); filter diingat per proyek di perangkat ini (tidak masuk katalog) |
+| F34 | Jendela persiapan foto di sekitar foto saat ini  | Shipped      | Look-ahead mengikuti arah langkah; membatasi decode, metadata, dan RAW; melepas blob URL di luar jendela (lihat 6.4) |
 
 ### 6.2 Buka folder dan scan (F1)
 
 - Satu tombol **"Buka folder"** memanggil `window.showDirectoryPicker()`.
-- Scan memakai `dirHandle.values()`, **hanya level atas**. Yang masuk daftar: entri bertipe file dengan ekstensi terdaftar. Sub-folder dan file DB dilewati. Folder juga bisa diseret ke layar sambutan, dan URL `/project/<id>` membuka ulang proyek (layar "Izinkan akses dan lanjutkan", karena browser meminta izin lagi).
-- Folder kosong atau tanpa file didukung tetap pada state kosong.
+- Scan memakai `dirHandle.values()`, **hanya level atas**. Yang masuk daftar: entri bertipe file dengan ekstensi terdaftar. Sub-folder dan file DB dilewati; file yang tidak terbaca (terkunci atau hilang saat scan) dilewati dengan toast "N berkas tidak dapat dibaca dan dilewati", tanpa membatalkan pembukaan. Folder juga bisa diseret ke layar sambutan (yang dilepas harus folder; selain itu toast "Seret sebuah folder, bukan file."). Setelah folder terbuka, URL pindah ke `/project/<id>` (entri riwayat baru); Back kembali ke `/` dan menutup proyek. Membuka URL `/project/<id>` langsung (refresh, bookmark) memuat ulang proyek itu: izin yang masih berlaku membukanya langsung, jika tidak tampil layar "Izinkan akses dan lanjutkan" (browser meminta izin lagi hanya dari klik); id yang tak dikenal atau proyek yang gagal dibuka mengembalikan ke `/`.
+- Folder tanpa file yang didukung: banner error "Tidak ada foto yang didukung di "X". Pilih folder yang berisi foto atau video." dan tetap di layar awal (tidak masuk daftar proyek terbaru).
 - Browser tanpa API: toast "Browser tidak mendukung File System Access API" dan pesan untuk memakai Chrome/Edge/Opera terbaru.
 - Membatalkan picker (`AbortError`) tidak dianggap error; kembali diam ke state awal.
 - Membuka folder baru: blob URL dicabut; antrean RAW, set gagal-decode, antrean metadata, tumpukan undo, seleksi, error, dan operasi direset.
-- **Penjaga keluar halaman:** bila ada foto termuat dan pengguna berpindah rute, dialog in-app ("Tinggalkan halaman ini?", tombol Tetap di sini / Tinggalkan; sebelumnya `window.confirm`) memberi tahu bahwa folder akan ditutup (progres sudah tersimpan). Handle folder hanya ada di memori.
+- **Penjaga keluar halaman:** bila ada foto termuat dan pengguna berpindah rute, dialog in-app ("Tinggalkan halaman ini?", tombol Tetap di sini / Tinggalkan; sebelumnya `window.confirm`) memberi tahu bahwa folder akan ditutup (progres sudah tersimpan). Handle folder hanya ada di memori. Menutup atau memuat ulang tab saat ada penulisan berjalan (sortir atau simpan tertunda) memicu peringatan bawaan browser (`beforeunload`); tanpa penulisan berjalan tidak ada peringatan.
 - Tidak ada batas ukuran file atau jumlah item saat scan. Grid dipaginasi hanya demi performa.
 
 ### 6.3 Urutan kronologis (F2)
@@ -246,34 +248,35 @@
 | Raster/SVG/ICO    | `<img>` dari blob URL. Gagal decode → blob URL dibuat ulang dan dicoba hingga 2 kali, lalu spinner disembunyikan. SVG **hanya** lewat `<img>` sehingga skrip tak jalan. |
 | Video             | `<video controls>` native dari blob URL. Tanpa transcode; AVI/WMV/MKV/FLV bergantung codec OS. Tanpa zoom/loupe.                                             |
 | HEIC/HEIF         | Tidak ada preview. Tampil ikon dan label format ("Preview tidak tersedia"); tetap bisa disortir.                                                           |
-| RAW               | Didekode **hanya untuk foto RAW saat ini**, sesuai permintaan, satu per file. Status: "Mendecode RAW…" / "Ini mungkin memerlukan waktu beberapa detik".      |
+| RAW               | Preview JPEG tertanam didekode untuk foto saat ini dan tetangga di jendela persiapan (lihat di bawah); dekode sensor `libraw` hanya sesuai syarat di bawah. Status: "Mendecode RAW…" / "Ini mungkin memerlukan waktu beberapa detik". Foto sebelumnya bertahan di layar sampai preview baru siap. |
 
-**Pipeline RAW** (`src/app/platform/raw-decoder.ts`, adaptor `DecoderPort`; mesin hanya memanggilnya lewat port):
+**Pipeline RAW** (`src/app/platform/raw-decoder.ts` dengan `raw-embedded.ts`, `raw-preview-pool.ts`, `raw-preview.worker.ts`; adaptor `DecoderPort`; mesin hanya memanggilnya lewat port, dan jadwalnya ada di `core/session/services/raw-preview.service.ts`, `raw-queue.service.ts`, `raw-thumbnails.service.ts`):
 
 1. Pindai byte file untuk penanda JPEG `FF D8 FF` (SOI). Tiap kandidat membentang dari SOI ke SOI berikutnya (atau EOF), maks 40 MB.
-2. Baca ukuran frame dari header tiap kandidat (tanpa dekode), ambil yang **terlebar**, dekode terskala dengan `createImageBitmap` (`resizeQuality: "low"`) dan encode ulang ke JPEG dengan sisi terpanjang ≤ 2048 px (kualitas 0,85). Pekerjaan ini (baca file, dekode, encode) berjalan di **worker** (`raw-preview.worker.ts`, kolam di `raw-preview-pool.ts`: 3 worker untuk preview, 2 untuk thumbnail) supaya thread utama tidak terblokir; tanpa worker atau `OffscreenCanvas` jalur yang sama berjalan di thread utama. File tanpa header terbaca memakai jalur lama: validasi hingga 6 kandidat terbesar dengan dekode penuh.
-3. Bila lebar ≥ 800 px ("tajam") → pakai.
-4. Bila tidak, dan file ≤ 80 MB → dekode `libraw-wasm`: thumbnail tertanam dulu, lalu dekode sensor setengah ukuran (`halfSize`, AHD `userQual: 3`, sRGB, 8-bit, white balance kamera), dijaga **timeout 20 detik**.
-5. Hasil serba putih (≥ 95% sampel byte = 255) dianggap gagal.
+2. Baca ukuran frame dari header tiap kandidat (tanpa dekode), urutkan menurut lebar, lalu hanya yang **terlebar** didekode terskala dengan `createImageBitmap` (`resizeQuality: "low"`) dan di-encode ulang ke JPEG (kualitas 0,85) dengan sisi terpanjang ≤ 2048 px. Orientasi EXIF file RAW (atau EXIF milik JPEG itu sendiri) diterapkan, sehingga foto potret CR2/TIFF tidak tampil miring; ukuran yang ditampilkan di panel info juga ikut tegak. Pekerjaan ini (baca file, dekode, encode) berjalan di **worker** (`raw-preview.worker.ts`, kolam di `raw-preview-pool.ts`: 3 worker untuk preview, 2 untuk thumbnail) supaya thread utama tidak terblokir; tanpa worker atau `OffscreenCanvas` jalur yang sama berjalan di thread utama. File tanpa header terbaca memakai jalur lama: validasi hingga 6 kandidat terbesar dengan dekode penuh.
+3. Hasilnya langsung dipakai, sekecil apa pun, dan ditandai **tajam** bila lebarnya asli ≥ 800 px. Preview tertanam kecil (tidak tajam) ditandai "lembut".
+4. Dekode sensor `libraw-wasm` (embedded thumbnail dulu, lalu `halfSize`, AHD `userQual: 3`, sRGB, 8-bit, white balance kamera; dijaga **timeout 20 detik**; hanya bila file ≤ 80 MB) berjalan **hanya** untuk foto yang saat ini ditampilkan dan berpreview lembut: setelah foto bertahan 250 ms di layar (`FULL_RAW_DELAY_MS`), atau segera ketika pengguna men-zoom melewati 1× (satu kali per foto). Bila libraw gagal, preview tertanam tetap dipakai.
+5. Hasil libraw serba putih (≥ 95% sampel byte = 255) dianggap gagal.
 6. Pilihan terakhir: preview tertanam kecil, atau `null` ("Preview tidak tersedia").
-7. Worker di-`terminate()` setelah setiap dekode. Worker libraw ditambal (`patchLibRawWorker`) karena bug hulu yang membuat promise menggantung saat error.
-8. Dekode gagal dicatat dalam set gagal dan **tidak diulang** selama folder terbuka.
-9. Thumbnail filmstrip/grid untuk semua RAW didekode di latar belakang dengan **3 antrean**, hanya jalur JPEG tertanam, 512 px, masing-masing sekali coba.
+7. Worker libraw di-`terminate()` setelah setiap dekode. Worker libraw ditambal (`patchLibRawWorker`) karena bug hulu yang membuat promise menggantung saat error.
+8. Dekode gagal dicatat dalam set gagal dan **tidak diulang** selama folder terbuka, kecuali pengguna menekan coba lagi.
+9. Thumbnail filmstrip/grid untuk semua RAW didekode di latar belakang dengan **3 antrean** (`RAW_THUMB_CONCURRENCY`), hanya jalur JPEG tertanam, 512 px, masing-masing sekali coba.
+10. **Jendela persiapan:** foto di sekitar foto saat ini disiapkan searah langkah pengguna: `[saat ini, +1, -1, +2, +3]` bila maju, berbalik menjadi `[saat ini, -1, +1, -2, -3]` setelah dua langkah mundur berturut-turut (jeda ≤ 600 ms); mengikuti filter. Pemanasan gambar (2 decode sekaligus), pembaca metadata, dan pramuat RAW memakainya, yang paling mendesak dulu, dan melewati pekerjaan untuk foto yang sudah ditinggalkan. Foto ≥ 12 MP hanya melihat satu langkah ke depan. Blob URL di luar jendela (dan sel filmstrip di dekatnya, ±16) dilepas segera kecuali saat grid terbuka; preview RAW lebih dari 12 tempat dari foto saat ini juga dilepas. Foto yang sedang ditampilkan punya jalur dekode RAW sendiri; setelah lompatan jauh ke RAW, thumbnail kecilnya (buram) menggantikan foto sebelumnya sampai preview siap. Angka sebelum/sesudah ada di `PERFORMANCE_REPORT_2026-12.md`.
 
 ### 6.5 Panel metadata (F7)
 
 - **Foto** ("Informasi Foto"): kamera (make/model), lensa, ISO, shutter, aperture, focal length, tanggal, ukuran file, dimensi, megapiksel (1 desimal).
 - **Video** ("Informasi Video"): durasi, fps, codec video dan audio, bitrate, dimensi, ukuran, tanggal.
-- Nilai kosong ditampilkan `-`. Tanggal diformat mengikuti bahasa UI (sejak 2.8.2; sebelumnya selalu `id-ID`).
-- Ekstraksi **malas**: hanya foto saat ini serta tetangga ±1; hanya 2 MB pertama untuk gambar (`MAX_HEADER_BYTES`); ter-cache di memori dan DB (debounce 1,5 detik, di-flush saat unmount).
+- Dua grup baris: File (ukuran, dimensi, megapiksel, tanggal; untuk video juga durasi dan bitrate) dan Kamera (kamera; foto: lensa, ISO, shutter, aperture, focal length; video: fps, codec video dan audio). Nilai kosong ditampilkan "Tidak ada" (EN: "None"). Dimensi dan megapiksel RAW tampil sebagai kerangka "Menghitung…" sampai dihitung dari header JPEG tertanam. Tanggal diformat mengikuti bahasa UI (sejak 2.8.2; sebelumnya selalu `id-ID`). Grup katalog (rating, label, flag) ada di panel kiri (`CatalogPanel`), bukan di panel info.
+- Ekstraksi **malas**: hanya foto di jendela persiapan (foto saat ini dan tetangga searah langkah, lihat 6.4), yang paling mendesak dulu dan dilewati bila pengguna sudah pindah; hanya 2 MB pertama untuk gambar (`MAX_HEADER_BYTES`); RAW mendapat satu putaran tambahan untuk dimensi sebenarnya; ter-cache di memori dan DB (debounce 1,5 detik, di-flush saat unmount).
 - Ekstraksi gagal → objek default (ukuran file saja) + `console.warn`.
 - **Keterbatasan diketahui:** `MediaInfoModule.wasm` tidak ikut dibuild, sehingga metadata video turun ke nilai default (tanpa crash).
 
 ### 6.6 Sortir 1–9 (F8)
 
-- Pemicu: tombol angka, tombol folder di sidebar (`FolderManager`), atau tombol berwarna di bar aksi mobile.
-- Sukses → catat `fileName → folderId`, tambah `SortOperation` sukses, dorong entri undo, **maju satu foto** (dijepit di indeks terakhir), simpan ke DB.
-- Gagal → tercatat sebagai operasi `success:false`, error ditampilkan, **tidak maju**. Folder tujuan tak ditemukan: "Folder target tidak ditemukan".
+- Pemicu: tombol angka (atau pintasan kustom), tombol folder di panel kiri (`FolderManager`), atau di ponsel baris tombol satu ketuk per folder (`OneTapSort`, di bawah filmstrip) dan tombol Sort di bar aksi bawah (membuka sheet folder).
+- Sukses → catat `fileName → folderId`, tambah `SortOperation` sukses, dorong entri undo, **maju satu foto** (mengikuti filter bila aktif; dijepit di indeks terakhir), simpan ke DB, lalu menyinkronkan koleksi folder di katalog bersama. Foto yang masih diproses diabaikan bila dipicu lagi (auto-repeat tombol atau dobel klik), sehingga tidak ada salinan ganda atau kegagalan palsu.
+- Gagal → tercatat sebagai operasi `success:false`, error ditampilkan (banner error sesi), **tidak maju**. Folder tujuan tak ditemukan: "Folder target tidak ditemukan".
 - Menyortir ulang foto yang sudah tersortir ke folder lain **diizinkan**: pemetaan ditimpa, salinan lama di folder sebelumnya **tidak** dihapus.
 - Maju tidak melewati foto yang sudah tersortir; gunakan `U` untuk itu.
 
@@ -294,16 +297,16 @@ Mode disimpan di DB dan dipilih lewat tab di `FolderManager`.
 
 - Tumpukan undo: maks **20** entri, di memori saja, dibersihkan saat folder dimuat ulang. **Satu batch = satu entri.** Tidak ada redo.
 - Pemicu: `Ctrl/Cmd+Z` atau tombol Undo (nonaktif bila tumpukan kosong). Setelah undo, indeks kembali ke `anchorIndex` entri.
-- Bila folder tujuan sudah hilang: "Tidak bisa undo: folder target tidak ditemukan". Menghapus sebuah folder juga membuang entri undo miliknya.
+- Menghapus sebuah folder membuang entri undo miliknya, jadi folder tujuan selalu dikenal saat undo. Langkah yang gagal dibatalkan dihitung: banner "Sebagian gagal diurungkan (N)"; kegagalan menyeluruh: toast "Tidak dapat mengurungkan aksi terakhir". Ctrl+Z kedua saat undo masih berjalan diabaikan (agar entri yang sama tidak dibatalkan dua kali). Undo mode Copy juga membuang entri katalog untuk salinan itu.
 - Setelah reload, sortir yang dipulihkan dari DB **tidak bisa di-undo**.
 - `U` / tombol "Belum disortir" maju ke foto belum tersortir berikutnya (melingkar). Jika semua tersortir: alert hijau "Semua N foto sudah disortir 🎉".
 
 ### 6.10 Kelola folder tujuan (F13)
 
 - Folder tujuan adalah **sub-folder nyata** yang dibuat di folder akar (`getDirectoryHandle(name, {create:true})`).
-- Nama kosong → "Folder N". Duplikat ditolak tanpa membedakan huruf besar/kecil.
+- Nama kosong → "Folder N". Duplikat ditolak tanpa membedakan huruf besar/kecil. Sub-folder yang sudah ada di folder akar tetapi bukan folder sortir NATA tidak pernah "diadopsi": ditolak dengan toast "Folder bernama "X" sudah ada di project".
 - **Validasi nama** (`folder-name.ts`) menolak: kosong setelah trim; > 200 karakter; `.` atau `..`; karakter `\ / : * ? " < > |`; karakter kontrol U+0000–U+001F; berakhir titik atau spasi; nama perangkat Windows `CON`, `PRN`, `AUX`, `NUL`, `COM1–9`, `LPT1–9` (dengan atau tanpa ekstensi). Spasi dan tanda hubung boleh.
-- Pintasan `1`–`9` diberikan otomatis ke 9 folder pertama; folder ke-10 dan seterusnya tanpa pintasan (klik saja). Pintasan **bisa diganti** per folder ke tombol lain (satu karakter, tanpa modifier), kecuali tombol yang dicadangkan (`U`, `P`, `X`, `Space`, panah, `Esc`, `Enter`, `Tab`, `?`) atau yang sudah dipakai folder lain. Nomor otomatis **tidak diatur ulang** setelah penghapusan.
+- Pintasan `1`–`9` diberikan otomatis ke 9 folder pertama; folder ke-10 dan seterusnya tanpa pintasan (klik saja). Pintasan **bisa diganti** per folder ke tombol lain (satu karakter, tanpa modifier), kecuali tombol yang dicadangkan (`U`, `P`, `X`, `Space`, panah, `Esc`, `Enter`, `Tab`, `?`) atau yang sudah dipakai folder lain. Nomor otomatis **tidak diatur ulang** setelah penghapusan. `P` dan `X` kini milik katalog: folder lama yang masih memakainya tetap ada tetapi kehilangan pintasan saat proyek dibuka (toast "P dan X kini milik katalog. Pilih pintasan baru untuk: …").
 - 7 warna preset siklus lewat token `--folder-1`…`--folder-7` (kelas `bg-folder-1`…`bg-folder-7`), ditambah **warna kustom** yang dipilih di pemilih warna (sel kustom berbentuk cincin pelangi di popover folder) dan disimpan sebagai `#rrggbb` kanonik (huruf kecil, enam digit) di `folders[].color`. `bg-folder-8` (netral/stone) adalah warisan: masih dibaca dan ditampilkan, juga menjadi warna cadangan untuk nilai tak dikenal, tetapi tidak lagi ditawarkan. `normalizeFolderColor` memetakan warna lama `bg-*-500` ke token baru dan merapikan hex (huruf besar dan tiga digit menjadi enam digit kecil) saat dibaca; file tidak ditulis ulang sampai penyimpanan berikutnya. Warna kustom dicat lewat `style` inline hanya setelah lolos regex ketat `#rrggbb` (`folderPaint`, `src/shared/lib/paint.ts`), dengan teks hitam atau putih yang lebih terbaca. Warna dan pintasan tiap folder bisa diganti dari popover folder.
 - **Pemilih warna** (`ColorPicker`, `src/shared/components/ui/color-picker.tsx`; komponen design system `design-system/components/ColorPicker`): kartu 232 px dengan area saturasi/kecerahan, slider hue, kolom hex (3 atau 6 digit, dengan atau tanpa `#`), dan pipet bila peramban punya `EyeDropper`. Pratinjau langsung; warna disimpan sekali saat pointer dilepas, Enter, atau hasil pipet. Escape menutup dan mempertahankan yang sudah disimpan (hanya pratinjau langsung yang dibuang). Keyboard: panah 1 unit, Shift+panah 10. Target sentuh 44 px. Baris Label di panel katalog memakai pemilih yang sama (Tidak ada + 5 preset + sel kustom).
 - **Menghapus folder** (`clearSortFolder`, `file-ops.ts`) hanya membersihkan file yang berasal dari NATA: salinan (mode Copy) dihapus, file hasil Cut dikembalikan ke folder akar dengan nama unik; folder dihapus bila kosong, bila ada isi lain (sub-folder, file tak dikenal) folder tetap ada dengan toast info. Tombol hapus membuka dialog konfirmasi dulu (fokus awal pada "Keep folder"); tidak bisa di-undo setelah dikonfirmasi. Pemetaan dan entri undo folder itu ikut dibuang. _(Sebelumnya `removeEntry(..., {recursive:true})` menghapus seluruh isi; OBSOLETE per 2.8.x.)_
@@ -311,15 +314,16 @@ Mode disimpan di DB dan dipilih lewat tab di `FolderManager`.
 
 ### 6.11 Multi-select dan batch sort (F14)
 
-- Cara memilih: kotak centang di thumbnail; **Shift+klik** (rentang — jika item yang diklik sudah terpilih, seluruh rentang dibatalkan); tombol "Pilih belum disortir"; `Ctrl/Cmd+A` (grid); `Esc` membersihkan (grid).
+- Cara memilih: kotak centang di pojok kiri-atas thumbnail (muncul saat hover atau fokus, selalu tampak di layar sentuh); **Shift+klik** (rentang — jika item yang diklik sudah terpilih, seluruh rentang dibatalkan); tekan lama di layar sentuh; `Ctrl/Cmd+A` (grid; menekan lagi membatalkan semua); `Esc` membersihkan (grid). Rentang dan Pilih semua hanya menghitung foto yang lolos filter. Tidak ada lagi tombol "Pilih belum disortir".
 - Saat ada seleksi, tombol angka atau tombol folder menyortir **seluruh seleksi** (tanpa maju), lalu seleksi dibersihkan. Kegagalan per file tercatat sebagai operasi gagal; ringkasan "N file diproses, M gagal".
-- `BatchActionBar` tetap di bawah layar berisi tombol folder berwarna dan tombol X.
+- Di ≥ 720 px, `BatchActionBar` (komponen `SelectionBar`) melayang di tepi bawah grid dan tidak ikut bergulir: "N dipilih", satu menu "Salin ke folder" / "Pindahkan ke folder" (daftar folder dengan pintasan; bila belum ada folder, ajakan membuatnya), dan tombol bersihkan. Di ponsel, bar aksi bawah berubah menjadi "N dipilih · Sort · Batal"; di atasnya muncul dock `SelectionDock` berisi baris tombol folder satu ketuk dan, melayang di atas grid, ikon rating/flag/label; semuanya berlaku untuk seluruh seleksi (satu ketukan pada folder menyortir semuanya, lalu seleksi dan dock hilang).
 
-### 6.12 Filmstrip dan grid (F15)
+### 6.12 Filmstrip, grid, dan filter (F15, F33)
 
-- **Single view:** `ContentViewer` + `Filmstrip` (virtual scroll horizontal, otomatis memusatkan foto saat ini). Filter adalah tombol Filter di top bar (semua ukuran layar, mode Grid dan Single): membuka menu (`FilterPopover`) berisi deret ikon (bintang rating minimum, lingkaran label dengan "Custom" yang cocok dengan label hex mana pun, Dipilih (bendera bercentang) / Tanpa flag (bendera outline) / Ditolak (bendera bersilang)), chip Belum disortir, dan baris Folder (chip folder sortir sebagai carousel satu baris yang digeser ke samping; foto di salah satu folder terpilih tampil). Halaman hanya menampilkan hitungan dan Reset saat filter aktif; filter mempersempit viewer, grid, dan filmstrip. Di mode Single desktop panel kiri yang memberi tanda; di HP baris itu (`MarksBar`) memberi tanda pada foto (bintang, Dipilih / Tanpa flag / Ditolak, lingkaran label) dan sheet Sort hanya berisi folder.
-- **Grid:** divirtualisasi per baris (`useVirtualizer`; hanya baris dekat viewport ada di DOM, tiap baris diukur). Kolom: 2 (default, HP), 3 (sm), 4 (md), 5 (xl); semua sel berukuran sama (gambar dipotong ke 3:2) dan cukup besar untuk dinilai (sekitar 130 px atau lebih). Filmstrip: item 144 x 96 px di desktop (strip 112 px) dan 96 x 64 px di HP (strip 80 px). _(Paginasi `PAGE_SIZE = 60` + IntersectionObserver: OBSOLETE sejak 2.8.0.)_ Klik thumbnail membuka single view. Saat grid dibuka kembali, ia di-scroll ke foto yang sedang aktif (hanya viewport grid, bukan halaman).
-- Thumbnail: lencana warna folder bila tersortir, ring aksen 2 px bila saat ini atau terpilih (kotak centang di pojok membedakan; ring fokus dua-tona terpisah); placeholder ikon + label format untuk video / non-previewable.
+- **Single view:** `ContentViewer` + `Filmstrip` (virtual scroll horizontal, otomatis memusatkan foto saat ini). Di ponsel, tanda katalog (`MarksBar`: bintang, Dipilih / Tanpa flag / Ditolak, lingkaran label) melayang di tepi bawah foto (foto potret jadi memenuhi area); tombol bulat kecil di atas strip menyembunyikan atau menampilkan filmstrip; saat foto di-zoom, tanda dan strip menyingkir dan alat zoom muncul. Di desktop/tablet (≥ 720 px) tanda diberikan lewat panel kiri (`CatalogPanel`, di bawah folder).
+- **Filter** adalah tombol Filter di top bar (semua ukuran layar, mode single dan grid; berwarna aksen dan bertitik kecil selama filter aktif). Ia membuka menu `FilterPopover` berjudul "Filter" dengan Reset di sebelah judul selama filter aktif: deret ikon bintang (rating minimum; bintang yang sama lagi menghapus), Flag (Dipilih / Tanpa flag / Ditolak; yang aktif ditekan lagi = semua), lingkaran Label (beberapa warna sekaligus; "Custom" cocok dengan label hex mana pun), chip Belum disortir, dan baris Folder (chip folder sortir sebagai carousel satu baris yang digeser ke samping; foto di salah satu folder terpilih tampil; memilih folder mematikan Belum disortir). Menu tetap terbuka saat memilih karena beberapa filter bisa aktif sekaligus. Filter mempersempit viewer, grid, filmstrip, dan navigasi; foto yang baru saja ditandai dan keluar dari filter tetap tampil sampai pengguna pindah. Bila tak ada foto yang cocok, tampil keadaan kosong "tidak ada foto cocok" dengan tombol reset. Tidak ada lagi hitungan "N dari M" maupun Reset di bawah foto atau grid. Filter disimpan per proyek di `localStorage` perangkat ini (tidak masuk katalog atau DB).
+- **Grid:** divirtualisasi per baris (`useVirtualizer`; hanya baris dekat viewport ada di DOM, tiap baris diukur). Kolom: 2 (default, HP), 3 (≥ 640 px), 4 (≥ 768 px), 5 (≥ 1280 px); semua sel berukuran sama (gambar dipotong ke 3:2) dan cukup besar untuk dinilai (sekitar 130 px atau lebih). Filmstrip: item 144 x 96 px di desktop (strip 112 px) dan 96 x 64 px di HP (strip 80 px). _(Paginasi `PAGE_SIZE = 60` + IntersectionObserver: OBSOLETE sejak 2.8.0.)_ Klik thumbnail membuka single view. Saat grid dibuka kembali, ia di-scroll ke foto yang sedang aktif (hanya viewport grid, bukan halaman). Di ponsel grid dipakai untuk bertindak pada banyak foto sekaligus: tanpa seleksi ia turun sampai bar bawah tanpa tombol folder; bar bawah hanya Sort dan pengalih ke Single (Previous/Next hanya di single view).
+- **Thumbnail:** nama file di bawah gambar (grid), chip folder di kiri-bawah dengan warna dan nama folder bila tersortir (`FolderChip`), chip tanda katalog di kanan-atas sejajar kotak centang (`ThumbMarks`; versi ringkas bila sel < 120 px), cincin aksen 2 px bila saat ini atau terpilih (garis 1 px abu-abu bila tidak); placeholder ikon + label format untuk video / non-previewable; kerangka pemuatan tanpa shimmer (shimmer memperlambat decode viewer). Klik membuka foto; Shift+klik memilih rentang; Ctrl/⌘+klik toggle; tekan lama (sentuh) memilih.
 
 ### 6.13 Zoom, pan, loupe (F16)
 
@@ -330,23 +334,26 @@ Mode disimpan di DB dan dipilih lewat tab di `FolderManager`.
 | Dobel klik/tap | Toggle 1× ↔ 2×                                                                              |
 | Drag        | Pan, hanya saat sedang zoom                                                                    |
 | Pinch       | Zoom di layar sentuh                                                                           |
-| Swipe 1 jari| Navigasi, hanya saat tidak zoom, ambang 50 px                                                  |
-| Tombol      | +/− (langkah 0,5) dan reset di pojok kanan bawah                                               |
+| Swipe 1 jari| Navigasi, hanya saat tidak zoom: foto mengikuti jari, lalu pindah bila lewat 50 px atau kibasan cepat (≥ 0,11 px/ms), jika tidak kembali |
+| Tombol      | Satu pil `CanvasToolbar` di pojok kanan bawah: persen zoom, −/+ (langkah 0,5), dan Fit; di ponsel hanya muncul saat foto di-zoom |
 | Loupe       | Lingkaran 176 px, 2,5×, mengikuti kursor, **desktop saja** (`md:block`), hilang saat zoom transform |
+
+Zoom melewati 1× pada foto RAW meminta dekode penuh `libraw` satu kali (lihat 6.4). Foto non-RAW tidak punya langkah ini.
 
 ### 6.14 Log operasi, statistik, tema, bantuan, PWA
 
-- **Log operasi:** UI menampilkan 3 operasi terakhir (ikon centang hijau / silang merah); DB menyimpan hingga 50 (ring buffer). Tiap catatan: `photoName, folderId, folderName, mode, success, error?, timestamp`. Kartu disembunyikan bila kosong.
-- **Statistik:** total, tersortir, belum, operasi sukses/gagal. `ProgressBar` menampilkan "Foto n/total".
-- **Tema:** `dark | light | system`, **default dark**; disimpan di `localStorage["nata-sort-theme"]`; kelas `dark` pada `<html>`, dipasang sebelum cat pertama oleh `src/app/theme-init.ts` (disajikan same-origin sebagai `/theme-init.js`, CSP tidak dilonggarkan; nilai tersimpan divalidasi, jatuh ke default gelap). Suite hanya punya dua tema: `ThemeProvider` bertipe `dark | light`, nilai lama "system" dianggap default gelap, dan tidak ada opsi mengikuti OS. Aksen (`nata` teal, `rona`, `kala`) dan "Kurangi animasi" (`data-reduce-motion`) juga disimpan di localStorage (`nata-sort-accent`, `nata-sort-reduce-motion`).
-- **Dialog Pengaturan:** satu tombol `?` (bernama "Keyboard shortcuts" bila membuka Pintasan; menu hanya di bawah 1080 px dengan proyek terbuka, berisi Show/Hide details dan Keyboard shortcuts; di layout ponsel menjadi tombol Show/Hide details langsung, tanpa menu, dan tanpa proyek tidak ada) membuka dialog yang selalu mendarat di **Tentang** (kecuali pemanggil meminta tab lain: tombol Bantuan dan `?` membuka **Pintasan**; sejak 2.10.0 tombol Pengaturan tidak lagi mewarisi tab sebelumnya). Tab (`SettingsPanel.tsx`): **Tentang**, **Tampilan** (Bahasa EN/ID, Tema Terang/Gelap, Aksen NATA/RONA/KALA, Kurangi animasi, petunjuk pintasan), **Pintasan** dan **MCP** (keduanya hanya bila `(min-width: 720px) and (pointer: fine)`; di layout ponsel kedua tab tidak ditawarkan; lihat di bawah) dan **Changelog** (timeline dari `CHANGELOG.md`, virtual scroll via `@tanstack/react-virtual`, dimuat lazy). Tersedia juga dialog **Suite workflow** (4 langkah: Sortir, Edit, Video, agen AI opsional; judul langkah NATA dan RONA menaut ke aplikasinya, KALA berlabel "Coming soon"); tombolnya ada di Tentang bersama **Install NATA** dan tautan GitHub. Lebar ≥ 640 px: daftar tab vertikal di kiri; lebih sempit: baris tab horizontal di atas. Rute `/help` sudah dihapus; navigasi utama otomatis tersembunyi selama hanya ada satu rute.
-- **Katalog bersama dan MCP (2.8.0):** rating (`Shift+1`…`5`), label warna (`Shift+6`…`9`), dan flag pick/reject (`P`/`X`) disimpan di `.creative-suite.json` (cadangan `.creative-suite.json.bak`, ditulis hanya lewat `src/core/catalog/services/catalog.service.ts`; `schemaVersion` 2: file v1 masih dibaca dan ditulis ulang sebagai v2, build yang hanya mengenal v1 membukanya read-only, versi di atas 2 read-only) sehingga RONA dan KALA melihatnya; tiap folder tujuan adalah koleksi di katalog. Ada banner kerusakan katalog (dengan pemulihan) dan banner "proyek berubah di luar NATA". Server MCP (`mcp/server.ts`, `bun run mcp`; paket disajikan di `<origin>/mcp`, dengan `ws` sebagai satu-satunya dependensi runtime dan Node >= 24) terhubung ke tab terbuka lewat WebSocket loopback `41174` (mati secara default, dinyalakan di Pengaturan > MCP, hanya desktop); alat: daftar/penandaan foto (`set_marks` menerima `label` berupa preset, `none`, atau `#rrggbb` huruf kecil; label hex disimpan sebagai `colorLabel: "#rrggbb"`), rencana dan eksekusi sortir, kelola folder, mode, undo.
-- **Toast:** `StatusIndicator` (kanan-bawah desktop, tengah-atas di phone); dua live region (polite, dan assertive untuk error); tidak mengambil fokus; jeda saat hover/fokus; sukses hilang dalam 3 detik, **error bertahan sampai ditutup**, loading sampai dibersihkan; toast kembar hanya tampil sekali; tombol tutup.
-- **Indikator aktivitas (top bar, kiri tombol Tutup proyek):** spinner putih (memuat / menyimpan), centang hijau (tersimpan), silang merah (gagal) + pesan ("Memindahkan x…", "x selesai", diam = "Tersimpan"). Desktop selalu menampilkan pesan; ponsel menyimpan ikon dan pesan hanya muncul saat ada aktivitas (sukses hilang dalam 3 detik). Gagal menetap sampai diklik atau operasi berikutnya dimulai. Dipakai oleh pesan berikon `file`/`db` (sortir, undo, simpan DB, baca project); toast untuk sisanya.
-- **Status bar (≥ 720 px, 24 px):** indikator aktivitas di kiri; jumlah foto, sisa belum disortir, jumlah terpilih di kanan.
-- **Tab Pintasan:** `ShortcutsList` (daftar hard-coded; tidak memuat `Esc`), diekspor dari modul `shortcuts-help` dan dirender oleh `SettingsPanel` (modul `settings`).
-- **PWA:** `registerType: "prompt"` (service worker baru menunggu sampai pengguna menerima banner pembaruan; tanpa `skipWaiting`); manifest standalone, `theme_color`/`background_color` `#1C1C1C`, ikon 192/512 + maskable 512 (ubin ink `#111111` dengan mark NATA); Workbox precache `js, css, html, wasm, svg, png, ico, woff2` dengan batas 4 MB per file (agar WASM libraw ≈ 1,3 MB masuk); `navigateFallback: /index.html`; service worker didaftarkan lewat `virtual:pwa-register` di `src/shared/stores/pwa.store.ts` (tanpa skrip inline, menjaga CSP); `/mcp` dikecualikan dari precache dan fallback navigasi. PWA nonaktif saat dev.
-- **Mobile / tablet:** tata letak mengikuti lebar: ≥ 1080 px tiga kolom; 720–1079 px panel folder + kanvas dengan panel detail melayang dari kanan; < 720 px layout ponsel dengan panel sebagai sheet. `MobileActionBar` (single view tanpa seleksi) berisi Previous, Sort, Grid, Next; panel folder dibuka ke sheet, detail dari menu bantuan.
+- **Log operasi** (panel detail, "Log Terakhir"): UI menampilkan 3 operasi terakhir, tiap baris berupa ikon (centang = disalin, gunting = dipindah, silang = gagal; ikon punya nama aksesibel), nama file dan di bawahnya "ke <folder>" (atau pesan error bila gagal), serta waktu relatif di kanan. DB menyimpan hingga 50 (ring buffer). Tiap catatan: `photoName, folderId, folderName, mode, success, error?, timestamp`. Bila kosong tampil "Foto yang kamu urutkan akan tercantum di sini."
+- **Progres dan statistik:** `ProgressBar` di atas kanvas berisi dua bar berlabel dan berpersen: "Foto n/total" (posisi saat ini) dan jumlah tersortir. Panel Statistik berisi bar progres sortir, lalu baris Total, Disortir, Sisa, sukses, dan gagal (gagal hanya muncul bila > 0).
+- **Tema:** `dark | light`, **default dark**; disimpan di `localStorage["nata-sort-theme"]`; atribut `data-theme` pada `<html>` (bersama `data-accent` dan `data-reduce-motion`) dipasang sebelum cat pertama oleh `src/app/theme-init.ts` (disajikan same-origin sebagai `/theme-init.js`, CSP tidak dilonggarkan; nilai tersimpan divalidasi, jatuh ke default gelap) yang juga menyetel `<meta name="theme-color">` (`#232323` gelap, `#FAFAFA` terang = `--surface-1`). Suite hanya punya dua tema: `ThemeProvider` bertipe `dark | light`, nilai lama "system" dianggap default gelap, dan tidak ada opsi mengikuti OS. Aksen (`nata` teal, `rona`, `kala`) dan "Kurangi animasi" (`data-reduce-motion`, menolkan `--motion`) juga disimpan di localStorage (`nata-sort-accent`, `nata-sort-reduce-motion`).
+- **Tombol bantuan dan Pengaturan** (dua tombol ikon di kanan top bar): tombol `?` bernama "Keyboard shortcuts" bila membuka Pintasan; di bawah 1080 px dengan proyek terbuka dan layout papan ketik ia menjadi menu "Shortcuts and help" (Show/Hide details, Keyboard shortcuts); di layout ponsel (< 720 px atau tanpa mouse/trackpad) menjadi tombol Show/Hide details langsung (ikon `?`), dan tanpa proyek tidak ada. Pintasan global: `?` membuka Pengaturan di tab **Pintasan**, `Ctrl/Cmd+,` membuka Pengaturan (di **Tentang**); keduanya diabaikan saat mengetik atau di dalam dialog. Tombol Pengaturan selalu mendarat di **Tentang** (sejak 2.10.0 tidak lagi mewarisi tab sebelumnya).
+- **Dialog Pengaturan** (`SettingsPanel.tsx`): tab **Tentang** (app, versi, versi DB, proyek, ringkasan dan privasi, tombol Suite workflow, **Install NATA**, tautan GitHub), **Tampilan** (Bahasa EN/ID, Tema Terang/Gelap, Aksen NATA/RONA/KALA, Kurangi animasi, dan sakelar "Tampilkan petunjuk pintasan" untuk legenda pintasan, yang hanya ditawarkan pada layout papan ketik), **Pintasan** dan **MCP** (keduanya hanya bila `(min-width: 720px) and (pointer: fine)`; di layout ponsel kedua tab tidak ditawarkan dan tab yang diminta jatuh ke Tentang; lihat di bawah) dan **Changelog** (timeline dari `CHANGELOG.md`, virtual scroll via `@tanstack/react-virtual`, dimuat lazy; bila chunk gagal diunduh jatuh ke pesan "tidak tersedia" tanpa menutup proyek). Dialog dimuat malas saat pertama dibuka. Tersedia juga dialog **Suite workflow** (4 langkah: Sortir, Edit, Video, agen AI opsional; judul langkah NATA dan RONA menaut ke aplikasinya, KALA berlabel "Coming soon"); tombolnya ada di Tentang. Lebar ≥ 640 px: daftar tab vertikal di kiri; lebih sempit: baris tab horizontal di atas; di bawah 640 px dialog tampil sebagai sheet bawah yang ditutup dengan menarik kepalanya ke bawah. Rute `/help` sudah dihapus; navigasi utama otomatis tersembunyi selama hanya ada satu rute.
+- **Katalog bersama dan MCP (2.8.0):** rating (`Shift+1`…`5`, `Shift+0` menghapus), label warna (`Shift+6`…`9` = merah, kuning, hijau, biru; ungu dipilih dari panel) dan flag pick/reject (`P`/`X`) disimpan di `.creative-suite.json` (cadangan `.creative-suite.json.bak`, ditulis hanya lewat `src/core/catalog/services/catalog.service.ts`; `schemaVersion` 2: file v1 masih dibaca dan ditulis ulang sebagai v2, build yang hanya mengenal v1 membukanya read-only, versi di atas 2 read-only) sehingga RONA dan KALA melihatnya; menekan rating, label, atau flag yang sama lagi menghapusnya. Tiap folder tujuan adalah koleksi di katalog. Ada banner kerusakan katalog (dengan pemulihan), dialog "file mana ini?" untuk entri ambigu, dialog perubahan koleksi dari app lain, dan banner "proyek berubah di luar NATA" (Muat ulang / Pertahankan punyaku; selama banner tampil tidak ada simpan otomatis). Server MCP (`mcp/server.ts`, nama server `nata`, `bun run mcp`; paket disajikan di `<origin>/mcp`, dengan `ws` sebagai satu-satunya dependensi runtime dan Node >= 24) terhubung ke tab terbuka lewat WebSocket loopback `41174` (default; Pengaturan > MCP punya sakelar, status, dan kolom port 1024–65535; mati secara default, hanya desktop; satu tab sekaligus, satu panggilan sekaligus). Alat: lihat [Bagian 6.16](#616-server-mcp-f32).
+- **Toast:** `StatusIndicator` (kanan-bawah desktop, tengah-bawah di atas bar aksi di ponsel); dua live region (polite, dan assertive untuk error); tidak mengambil fokus; jeda saat hover/fokus; sukses hilang dalam 3 detik, **error bertahan sampai ditutup**, loading sampai dibersihkan; maks 3; toast kembar hanya tampil sekali; tombol tutup. Error yang menghentikan aksi (mis. sortir gagal) tampil sebagai banner error sesi di atas halaman (`ErrorBanner`, dari `SessionLayout`).
+- **Indikator aktivitas:** spinner (memuat / menyimpan), centang hijau (tersimpan), silang merah (gagal) + pesan ("Memindahkan x…", "x selesai", diam = "Tersimpan"). Di ≥ 720 px ia ada di kiri **status bar**; di bawah itu ia pindah ke top bar (kiri tombol Filter), dan di sana pesan hanya muncul saat ada aktivitas (sukses hilang dalam 3 detik). Gagal menetap sampai diklik atau operasi berikutnya dimulai. Dipakai oleh pesan berikon `file`/`db` (sortir, undo, simpan DB, baca project); toast untuk sisanya.
+- **Status bar (≥ 720 px, 24 px, elemen `footer`):** indikator aktivitas di kiri; jumlah foto, sisa belum disortir, jumlah terpilih di kanan.
+- **Tab Pintasan:** `ShortcutsList` (daftar yang dibangun `buildShortcutGroups`, dikelompokkan: Sortir, Rating dan label, Navigasi, Pilih foto, Umum; memuat `Esc`, `Ctrl/Cmd+,` dan `?`), diekspor dari modul `shortcuts-help` dan dirender oleh `SettingsPanel` (modul `settings`). **Legenda** `ShortcutHelp` di bawah kanvas (hanya layout papan ketik ≥ 1080 px) menampilkan tiga entri: sortir ke folder (1–9), sebelumnya/berikutnya (panah), Undo; bisa disembunyikan (tombol X) dan dihidupkan lagi di Pengaturan > Tampilan (`nata-sort-shortcut-hints`).
+- **PWA:** `registerType: "prompt"` (service worker baru menunggu sampai pengguna menerima banner pembaruan; tanpa `skipWaiting`); banner pembaruan hanya menawarkan **Muat ulang** (tanpa "Nanti"; dinonaktifkan selama ada simpan berjalan) dan router mengembalikan pengguna ke halaman yang sama; manifest standalone (`id: /`, `launch_handler: navigate-existing`, kategori photo/utilities), `theme_color`/`background_color` `#1C1C1C`, ikon 192/512 + maskable 512 (ubin ink `#111111` dengan mark NATA), 4 tangkapan layar WebP untuk dialog pasang (`public/screenshots/`: sort dan grid, desktop 1280x800 dan ponsel 780x1688; di luar precache); Workbox precache `js, css, html, wasm, svg, png, ico, woff2` dengan batas 4 MB per file (agar WASM libraw ≈ 1,3 MB masuk); `navigateFallback: /index.html` dengan denylist `/assets/`, `/mcp`, dan path ber-ekstensi; service worker didaftarkan lewat `virtual:pwa-register` di `src/shared/stores/pwa.store.ts` (tanpa skrip inline, menjaga CSP); `/mcp` dikecualikan dari precache dan fallback navigasi. PWA nonaktif saat dev. `public/robots.txt` melarang semua crawler.
+- **Mobile / tablet:** tata letak mengikuti lebar: ≥ 1080 px tiga kolom; 720–1079 px panel folder + kanvas dengan panel detail melayang dari kanan; < 720 px layout ponsel dengan panel sebagai sheet (dilepas dengan menarik kepalanya ke bawah; sheet folder menempel di atas bar aksi dan tidak modal, jadi foto dan pintasan tetap bekerja). `MobileActionBar`: di single view Previous, Sort, pengalih Single/Grid, Next; di grid hanya Sort dan pengalih (dengan seleksi: "N dipilih", Sort, Batal). Detail foto dibuka dari tombol `?`.
 
 ### 6.15 Persistensi dan resume (F18)
 
@@ -355,6 +362,13 @@ Mode disimpan di DB dan dipilih lewat tab di `FolderManager`.
 - Saat dibuka: folder, pemetaan, mode, `currentIndex` (dijepit), dan log operasi dipulihkan.
 - Hapus file DB = proyek direset.
 - Skema selengkapnya di [Bagian 11.5](#115-skema-database-nata-sort-dbjson).
+
+### 6.16 Server MCP (F32)
+
+- **Server** (`mcp/server.ts`, stdio; stdout hanya protokol, log ke stderr): nama server `nata`, versi `1.0.0`. Env: `NATA_MCP_PORT` (1024–65535, default 41174), `NATA_MCP_ORIGINS` (origin tambahan, dipisah koma, untuk uji), `MCP_CALL_TIMEOUT_MS`. Origin tab yang diterima: `https://nata.frama.my.id`, `http://localhost:5174`, `http://127.0.0.1:5174`. Pesan WebSocket dari tab dibatasi 2 MiB; satu tab sekaligus (tab kedua ditutup dengan kode 4001), satu panggilan sekaligus; batas waktu panggilan 120 detik, dan `progress` dari tab memulai ulang batasnya.
+- **Alat** (`mcp/tools/register.ts`, 10): `get_status`, `list_folders`, `list_photos` (filter `unsorted`, `folder`, `min_rating`, `label` termasuk `custom`, `flag`; halaman `limit` ≤ 1000, default 200), `set_marks` (rating 0–5, label preset / `none` / `#rrggbb` huruf kecil, flag; tidak tercakup undo), `plan_sort` (pratinjau tanpa perubahan), `sort_photos`, `set_move_mode`, `create_folder`, `delete_folder`, `undo`. Pilihan foto: `photos` (nama, ≤ 5000) **atau** `where` (`unsorted`, `folder`, `min_rating`, `label`, `flag`), tidak keduanya. `list_folders`, `list_photos`, dan `set_marks` juga bekerja tanpa tab bila `project_path` diberikan (membaca disk lewat `mcp/disk.ts`); sisanya butuh tab NATA dengan proyek terbuka (kode galat `NO_TAB`, `NO_PROJECT`, `NOT_FOUND`, `INVALID`, `BUSY`, `DENIED`, `FAILED`). Ada juga sumber daya `nata://project` dan dua prompt (`sort_by_rating`, `separate_rejected_photos`).
+- **Konfirmasi manusia** lewat MCP elicitation (tidak ada parameter untuk melewatinya; klien tanpa elicitation = `DENIED`): mode Cut, menyortir lebih dari 20 foto sekaligus, `set_move_mode` ke cut, dan `delete_folder` (hanya file yang ditaruh NATA).
+- **Sisi tab** (`features/mcp-bridge`, `AgentBridge` di `SessionLayout`): klien WebSocket yang mencoba tersambung ulang (jeda 1, 2, 5, 10 detik) selama sakelar Pengaturan > MCP menyala; tiap panggilan menjalankan aksi UI yang sama (layar berubah, undo berlaku) dan menulis log audit `.nata-sort-mcp-log.jsonl` (maks 1.000 baris, string dipotong) di folder proyek. Saat sakelar mati tidak ada yang diunduh atau dibuka. Catatan: CSP produksi hanya mengizinkan `ws://127.0.0.1:41174` dan `ws://localhost:41174`, jadi port lain yang diisi di Pengaturan hanya berfungsi di dev atau bila CSP diperlebar (disimpulkan dari konfigurasi; belum diuji).
 
 ---
 
@@ -373,13 +387,15 @@ Mode disimpan di DB dan dipilih lewat tab di `FolderManager`.
 
 ### 7.2 Alur batch
 
-Grid → centang / Shift+klik / "Pilih belum disortir" / `Ctrl+A` → tekan angka atau klik tombol folder di bar bawah → seluruh seleksi disortir sebagai **satu** langkah undo → seleksi dibersihkan.
+Grid → centang / Shift+klik / tekan lama (sentuh) / `Ctrl+A` → pilih folder dari menu "Salin/Pindahkan ke folder" di bar bawah grid (atau, di tampilan single, tekan angka; di ponsel ketuk folder di dock) → seluruh seleksi disortir sebagai **satu** langkah undo → seleksi dibersihkan.
 
 ### 7.3 Edge flows
 
 | Situasi                                  | Perilaku                                                                                         |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | Picker dibatalkan                        | Kembali diam ke state kosong                                                                     |
+| Folder tanpa file yang didukung          | Banner error "Tidak ada foto yang didukung di …"; tetap di layar awal                             |
+| Buka `/project/<id>` langsung (refresh)  | Izin masih berlaku: dibuka otomatis; jika tidak layar "Izinkan akses dan lanjutkan"; id tak dikenal atau gagal dibuka: kembali ke `/` |
 | Browser tak didukung                     | Toast + pesan untuk memakai Chrome/Edge/Opera                                                    |
 | DB tidak ada                             | Dibuat baru tanpa peringatan                                                                     |
 | DB korup / bentuk salah / versi beda     | Toast ("Database rusak, dibuat ulang" / "Format database tidak valid, dibuat ulang" / "Database versi X tidak kompatibel, dibuat ulang"), file lama disalin dulu ke `.nata-sort-db.unreadable-<waktu>.json` (toast), baru DB baru dibuat; bila salinan gagal atau versi DB lebih baru dari 2.0, file tidak diganti dan sesi tidak menyimpan ke file itu |
@@ -388,6 +404,8 @@ Grid → centang / Shift+klik / "Pilih belum disortir" / `Ctrl+A` → tekan angk
 | Sortir gagal                             | Operasi gagal tercatat, error tampil, tidak maju                                                 |
 | Sortir ulang foto tersortir              | Pemetaan ditimpa; salinan lama tetap di disk                                                     |
 | Pindah rute saat ada foto                | Dialog in-app penjaga keluar halaman (Tetap di sini / Tinggalkan)                                |
+| Proyek diubah di luar NATA (app lain, editor, agen) | Banner "Project diperbarui di luar NATA" (Muat ulang / Pertahankan punyaku); simpan otomatis dijeda selama banner tampil |
+| Versi app baru siap (PWA)                | Banner "Muat ulang" di bawah top bar; menutup folder yang sedang disortir, progres sudah tersimpan |
 | Chunk halaman gagal dimuat               | Dilempar ke `RouteErrorBoundary` ("Halaman ini mengalami kesalahan")                             |
 | Error render fatal                       | `GlobalErrorBoundary` ("Terjadi kesalahan", "Coba lagi", "Muat ulang")                           |
 | Tulis DB gagal                           | Toast "Gagal menyimpan data" / "Gagal update folder" / "Gagal update mode" (tulis metadata gagal diam-diam) |
@@ -405,23 +423,24 @@ Grid → centang / Shift+klik / "Pilih belum disortir" / `Ctrl+A` → tekan angk
 | `←`                     | Foto sebelumnya                              | Single view                          |
 | `Space`                 | Foto berikutnya (`preventDefault`)           | Single view                          |
 | `U` / `u`               | Lompat ke belum disortir berikutnya          | Single view                          |
-| `Ctrl/Cmd+Z`            | Undo                                         | Single view                          |
-| `Shift+1`…`5` / `Shift+0` | Rating 1–5 / hapus rating (katalog)       | Single, grid, filmstrip              |
-| `Shift+6`…`9`           | Label warna (katalog)                        | Single, grid, filmstrip              |
-| `P` / `X`               | Flag pick / reject (katalog)                 | Single, grid, filmstrip              |
+| `Ctrl/Cmd+Z`            | Undo (dua kali beruntun saat undo berjalan diabaikan) | Single view                 |
+| `Shift+1`…`5` / `Shift+0` | Rating 1–5 / hapus rating (katalog); angka yang sama lagi = hapus | Single, grid, filmstrip |
+| `Shift+6`…`9`           | Label merah, kuning, hijau, biru (katalog; ungu dari panel); label yang sama lagi = hapus | Single, grid, filmstrip |
+| `P` / `X`               | Flag pick / reject (katalog); flag yang sama lagi = hapus; tombol bertahan (repeat) diabaikan | Single, grid, filmstrip |
 | `Ctrl/Cmd+A`            | Pilih / batal pilih semua                    | **Grid saja**                        |
-| `Esc`                   | Bersihkan seleksi (juga menutup panel detail melayang) | **Grid saja** (panel detail: < 1080 px) |
+| `Esc`                   | Bersihkan seleksi (juga menutup panel detail melayang) | **Grid saja** (panel detail: 720–1079 px) |
 | `Shift+klik`            | Pilih rentang (toggle)                       | Thumbnail, single dan grid           |
 | `Enter`                 | Tambah folder                                | Di dalam input nama folder           |
 | Roda mouse / dobel klik | Zoom                                         | Area gambar                          |
 | Geser ≥ 50 px           | Navigasi                                     | Layar sentuh, tidak saat zoom        |
 | Pinch / drag / dobel tap| Zoom / pan / toggle 2×                       | Layar sentuh                         |
-| Tombol `?`              | Buka dialog pintasan                         | Toolbar                              |
+| `?`                     | Buka Pengaturan di tab Pintasan (juga tombol `?` di top bar) | Di mana saja (di layout ponsel tab Pintasan tidak ada, jadi Tentang yang terbuka) |
+| `Ctrl/Cmd+,`            | Buka Pengaturan (tab Tentang; juga tombol Pengaturan) | Di mana saja                  |
 
 ### 8.2 Kapan pintasan diabaikan
 
 - Fokus berada di `<input>`, `<textarea>`, atau `contenteditable`.
-- Ada `dialog[open]`.
+- Fokus berada di dalam dialog atau sheet **modal** (`data-modal="true"`; `isInsideModal`). Sheet folder ponsel yang menempel di bar aksi tidak modal, jadi pintasan tetap bekerja saat ia terbuka.
 - `e.defaultPrevented` sudah true.
 - `Ctrl`, `Meta`, atau `Alt` ditekan (kecuali `Z` dan `A` sesuai tabel).
 
@@ -431,7 +450,7 @@ Grid → centang / Shift+klik / "Pilih belum disortir" / `Ctrl+A` → tekan angk
 
 ## 9. Format yang didukung
 
-Pencocokan berdasarkan ekstensi terakhir, tidak peka huruf besar/kecil. Hanya ekstensi terdaftar yang dipindai. Format baru **hanya** ditambah di `src/core/media/helpers/file-formats.helpers.ts`.
+Pencocokan berdasarkan ekstensi terakhir, tidak peka huruf besar/kecil. Hanya ekstensi terdaftar yang dipindai. Format baru **hanya** ditambah di registri `src/core/media/constants/file-formats.constants.ts` (pencarian ekstensi dan `isPreviewable` di `src/core/media/helpers/file-formats.helpers.ts`).
 
 | Kategori          | Ekstensi                                                                                      | Preview                              |
 | ----------------- | --------------------------------------------------------------------------------------------- | ------------------------------------ |
@@ -464,33 +483,42 @@ Catatan:
 
 | Konstanta                           | Nilai           | Arti                                                | Lokasi                                              |
 | ----------------------------------- | --------------- | --------------------------------------------------- | --------------------------------------------------- |
-| `MAX_UNDO`                          | 20              | Kedalaman undo                                      | `core/project/constants/project.constants.ts`                 |
-| `MAX_OPERATIONS`                    | 50              | Log operasi tersimpan                               | `core/db/stores/project-db.store.ts`             |
-| Operasi tampil di UI                | 3               | Kartu log                                           | `features/inspector/components/OperationLog.tsx`     |
-| `MAX_SORTED_ENTRIES`                | 100.000         | Batas pemetaan saat load                            | `core/db/stores/project-db.store.ts`             |
-| `MAX_METADATA_ENTRIES`              | 100.000         | Batas cache metadata saat load                      | `core/db/stores/project-db.store.ts`             |
-| `MAX_FOLDERS`                       | 1.000           | Batas folder di DB                                  | `core/db/stores/project-db.store.ts`             |
-| `DB_VERSION`                        | `"2.0"`         | Versi skema (beda versi = reset)                    | `core/db/stores/project-db.store.ts`             |
-| Panjang nama folder                 | 200             | Karakter                                            | `core/folders/helpers/folder-name.helpers.ts`               |
-| Folder berpintasan otomatis / warna | 9 / 7           | Warna preset = token `--folder-1`…`--folder-7`, atau hex kustom (`bg-folder-8` warisan) | `core/session/services/session.service.ts`, `core/project/constants/project.constants.ts` |
-| Worker ekstraksi tanggal (`METADATA_CONCURRENCY`) | 8 | Paralel saat scan                                 | `core/project/constants/project.constants.ts`                 |
-| Worker thumbnail RAW                | 3               | Latar belakang                                      | `core/session/services/session.service.ts`                           |
-| Debounce persist metadata (`METADATA_PERSIST_DEBOUNCE_MS`) | 1.500 ms |                                              | `core/project/constants/project.constants.ts`                 |
-| `MAX_HEADER_BYTES`                  | 2 MB            | Bagian awal gambar yang dibaca EXIF                 | `core/media/services/metadata.service.ts`                            |
+| `MAX_UNDO`                          | 20              | Kedalaman undo                                      | `core/project/constants/project.constants.ts`       |
+| `MAX_OPERATIONS`                    | 50              | Log operasi tersimpan                               | `core/db/constants/db-state.constants.ts`           |
+| Operasi tampil di UI                | 3               | Baris log                                           | `features/inspector/components/OperationLog.tsx`    |
+| `MAX_SORTED_ENTRIES`                | 100.000         | Batas pemetaan saat load                            | `core/db/constants/db-state.constants.ts`           |
+| `MAX_METADATA_ENTRIES`              | 100.000         | Batas cache metadata saat load                      | `core/db/constants/db-state.constants.ts`           |
+| `MAX_COLLECTION_FILES`              | 100.000         | Batas file per koleksi katalog                      | `core/db/constants/db-state.constants.ts`           |
+| `MAX_FOLDERS`                       | 1.000           | Batas folder di DB                                  | `core/db/constants/db-state.constants.ts`           |
+| `DB_VERSION`                        | `"2.0"`         | Versi skema (kebijakan versi di 11.5) | `core/db/constants/db-state.constants.ts`       |
+| `MAX_NAME_LENGTH` (folder)          | 200             | Karakter nama folder                                | `core/folders/constants/folder-name.constants.ts`   |
+| Folder berpintasan otomatis / warna | 9 / 7           | Pintasan otomatis `folders.length < 9 ? length + 1 : null`; warna `FOLDER_COLORS[length % 7]` = token `--folder-1`…`--folder-7`, atau hex kustom (`--folder-8` warisan) | `core/session/services/folders.service.ts`, `core/project/constants/project.constants.ts` |
+| Worker ekstraksi tanggal (`METADATA_CONCURRENCY`) | 8 | Paralel saat scan                                 | `core/project/constants/project.constants.ts`       |
+| `RAW_THUMB_CONCURRENCY`             | 3               | Antrean thumbnail RAW di latar belakang             | `core/session/constants/raw.constants.ts`           |
+| `RAW_KEPT_AROUND`                   | 12              | Preview RAW yang dipertahankan di sekitar foto saat ini | `core/session/constants/raw.constants.ts`       |
+| `FULL_RAW_DELAY_MS`                 | 250 ms          | Lama preview lembut bertahan sebelum dekode penuh libraw | `core/session/constants/raw.constants.ts`      |
+| `AHEAD` / `BACK_RUN` / `RUN_GAP_MS` | 3 / 2 / 600 ms  | Jendela persiapan: langkah ke depan, langkah mundur berturut-turut sebelum berbalik, jeda maksimum antarlangkah | `core/session/constants/window.constants.ts` |
+| `BIG_PHOTO_MP` / `FILMSTRIP_KEPT`   | 12 MP / 16      | Foto besar hanya melihat satu langkah ke depan; sel filmstrip yang URL-nya dipertahankan | `features/editor/components/EditorView/constants/photo-window.constants.ts` |
+| `WARM_PARALLEL` / `WARMED_KEPT`     | 2 / 12          | Decode pemanasan paralel / gambar hangat yang dipertahankan | `features/viewer/components/ContentViewer/constants/warm.constants.ts` |
+| `COLLECTION_SYNC_DELAY_MS`          | 400 ms          | Debounce sinkron koleksi folder ke katalog          | `core/session/constants/session.constants.ts`       |
+| Debounce persist metadata (`METADATA_PERSIST_DEBOUNCE_MS`) | 1.500 ms |                                              | `core/project/constants/project.constants.ts`       |
+| `MAX_HEADER_BYTES`                  | 2 MB            | Bagian awal gambar yang dibaca EXIF                 | `core/media/constants/metadata.constants.ts`        |
 | `MAX_FULL_DECODE_BYTES`             | 80 MB           | Batas dekode penuh libraw                           | `app/platform/raw-decoder.ts`                       |
 | `MAX_CANDIDATE_BYTES`               | 40 MB           | Per kandidat JPEG tertanam                          | `app/platform/raw-embedded.ts`                      |
-| Kandidat JPEG divalidasi            | 6               |                                                     | `app/platform/raw-decoder.ts`                       |
+| Kandidat JPEG divalidasi (jalur cadangan) | 6         | Hanya bila header tak terbaca atau tanpa worker     | `app/platform/raw-decoder.ts`                       |
 | `SHARP_PREVIEW_MIN_WIDTH`           | 800 px          | Ambang "tajam"                                      | `app/platform/raw-decoder.ts`                       |
 | `MAX_PREVIEW_DIM`                   | 2048 px         | Sisi terpanjang preview ter-cache                   | `app/platform/raw-decoder.ts`                       |
 | `RAW_THUMB_DIM`                     | 512 px          | Thumbnail filmstrip/grid                            | `app/platform/raw-decoder.ts`                       |
 | `LIBRAW_TIMEOUT_MS`                 | 20.000 ms       | Per langkah libraw                                  | `app/platform/raw-decoder.ts`                       |
+| `LONG_PRESS_MS`                     | 450 ms          | Tekan lama di thumbnail = pilih                     | `features/gallery/components/Thumbnail/constants/thumbnail.constants.ts` |
 | Retry decode gambar                 | 2               |                                                     | `features/viewer/components/ContentViewer/hooks/usePhotoLoad.ts` |
 | `PAGE_SIZE` grid                    | 60              | OBSOLETE (2026-12-13): grid kini virtual scroll     | —                                                   |
 | `LOUPE_SIZE` / `LOUPE_ZOOM`         | 176 px / 2,5×   |                                                     | `features/viewer/constants/loupe.constants.ts`       |
 | `MIN_SCALE` / `MAX_SCALE`           | 1 / 5           |                                                     | `features/viewer/constants/zoom.constants.ts`       |
-| `SWIPE_THRESHOLD`                   | 50 px           |                                                     | `features/viewer/constants/zoom.constants.ts`       |
+| `SWIPE_THRESHOLD` / `SWIPE_VELOCITY` | 50 px / 0,11 px/ms | Swipe pindah foto bila jarak atau kecepatan terlewati | `features/viewer/constants/zoom.constants.ts`    |
+| `MAX_MESSAGE_BYTES` (WebSocket MCP) | 2 MiB           | Batas satu pesan jembatan                           | `mcp/bridge.ts`                                     |
 | Toast tersimpan / kedaluwarsa       | 3 / 3 detik     | Hanya sukses; error menetap sampai ditutup; loading menetap | `shared/stores/status.store.ts`            |
-| Port jembatan MCP (loopback WebSocket) | 41174        | Tercantum di `connect-src` CSP                      | `Dockerfile`, `firebase.json`, `mcp/`               |
+| Port jembatan MCP (loopback WebSocket) | 41174 (bawaan; bisa diubah 1024–65535 di Pengaturan > MCP) | Hanya 41174 tercantum di `connect-src` CSP | `Dockerfile`, `firebase.json`, `mcp/`   |
 | Batas file precache PWA             | 4 MB            |                                                     | `vite.config.ts`                                    |
 | Port server / healthcheck           | 8080 / `/healthz`|                                                    | `Dockerfile`                                        |
 
@@ -506,33 +534,34 @@ Mesin headless (`src/core`) tidak tahu React, DOM, i18next, maupun zustand-react
 src/
   core/       MESIN (TypeScript murni; `tsconfig.core.json` tanpa lib DOM). Hanya pintu `index.ts` tiap mesin yang boleh diimpor dari luar:
     ports/      @/core/ports: FolderPort, KeyValuePort, RecordStorePort, DecoderPort, Notice/CoreError, configureCore
-    project/    @/core/project: model domain dasar (tipe PhotoFile/SortFolder/..., warna, audit, penghitung simpan, project.constants.ts)
+    (tiap mesin datar dan berstruktur sama: constants/, types/, helpers/, services/, stores/ + index.ts; ditegakkan `check:structure`)
+    project/    @/core/project: model domain dasar (tipe PhotoFile/SortFolder/..., warna, log audit, penghitung simpan, project.constants.ts)
     catalog/    @/core/catalog: katalog bersama `.creative-suite.json` (tanda, pencocokan, pelacakan pindah)
     collections/ @/core/collections: tiap folder tujuan sebagai koleksi di katalog
-    db/         @/core/db: DB proyek `.nata-sort-db.json` dan pembaca DB RONA/KALA
+    db/         @/core/db: DB proyek `.nata-sort-db.json` (stores/project-db.store.ts, stores/db-session.store.ts = antrean tulis) dan pembaca DB RONA/KALA
     files/      @/core/files: operasi file pada handle (nama unik, tulis, pindah, assign)
     folders/    @/core/folders: validasi nama dan pintasan folder
     recent/     @/core/recent: proyek terbaru untuk layar awal
-    media/      @/core/media: registry format (helpers/file-formats.helpers.ts), services/metadata.service.ts (ExifReader, mediainfo.js), types
-    session/    @/core/session: createSession() menampung seluruh sesi sortir (state, subscribe, actions, events); filter, selectors, store
+    media/      @/core/media: registry format (constants/file-formats.constants.ts, helpers/file-formats.helpers.ts), services/metadata.service.ts (ExifReader, mediainfo.js), types
+    session/    @/core/session: createSession() menyusun seluruh sesi sortir (state, subscribe, actions, events) dari 19 service (`*.service.ts`: project-open, project-scan, project-lifecycle, navigation, assign, undo, folders, selection, filter, marks, metadata, raw-preview, raw-queue, raw-thumbnails, catalog-sync, catalog-moves, collection-sync, collection-apply, notice); helpers (filter, selectors, window = jendela persiapan, memo, raw), constants, types
   app/        adaptor dan composition root: App.tsx, main.tsx, theme-init.ts, config/i18n.config.ts,
               binding/useSessionFacade.ts (sesi → hook React), routes/{routes.tsx,SessionLayout.tsx,session-context.ts,with-session.tsx,feature-routes.ts,
               route-discovery.ts,route-fallbacks.tsx}, platform/* (port browser: folder-picker, raw-decoder, recents, decoder, browser),
               session/{install,notices}.ts (memasang port dan menerjemahkan notice jadi toast), i18n/index.ts, errors/GlobalErrorBoundary,
-              layouts/{MainLayout,Navbar,ProjectMenu}, providers/AppProviders, styles/{globals.css,tokens.css}
+              layouts/{MainLayout,Navbar,ProjectMenu}, providers/AppProviders, styles/{globals.css,tokens.css}, tests/ (tes unit app)
   features/
     (satu folder per modul: index.ts sempit = API publik, README.md, folder per jenis seperti components/hooks/helpers, locales/, tests/)
-    welcome/  rute "/" (`pages/WelcomePage`, nav "Sortir", order 0; layar "sorter" yang sama dengan project, satu sesi dari `SessionLayout`): layar awal, daftar proyek terbaru, "lanjutkan proyek": WelcomeView, ResumeProject, RenameProjectDialog
-    project/  rute "/project/:projectId?": `pages/ProjectPage` menerima `session` lewat props; tanpa API publik
-    editor/   ruang kerja setelah folder terbuka: EditorView (tata letak, pintasan, bar aksi, StatusBar, ProgressBar)
+    welcome/  rute "/" (`pages/WelcomePage`, nav "Sortir", order 0; layar "sorter" yang sama dengan project, satu sesi dari `SessionLayout`): layar awal, daftar proyek terbaru (`RecentProjects`, `RecentRow`), "lanjutkan proyek": WelcomeView, ResumeProject, RenameProjectDialog
+    project/  rute "/project/:projectId?": `pages/ProjectPage` menerima `session` lewat props; hook `useProjectPage` merangkai sinkron URL, buka ulang proyek, penjaga keluar (`LeaveDialog`), peringatan tutup tab, transisi tutup; tanpa API publik
+    editor/   ruang kerja setelah folder terbuka: EditorView (tata letak, pintasan, bar aksi ponsel, StatusBar, ProgressBar, panel folder, batch bar, SelectionDock, OneTapSort, jendela persiapan `usePhotoWindow`)
     viewer/   foto besar: ContentViewer (zoom, geser, loupe, swipe, keyboard)
-    gallery/  GridView (virtual scroll) dan Filmstrip
+    gallery/  GridView (virtual scroll) dan Filmstrip; Thumbnail (FolderChip, ThumbMarks, ThumbImage, tekan-lama)
     catalog/  CatalogPanel, MarksBar, FilterPopover, dialog dan banner katalog bersama
     folders/  FolderManager (folder tujuan, pintasan, warna, mode pindah)
     inspector/ MetadataPanel, OperationLog, Stats
-    mcp-bridge/ AgentBridge (jembatan tab ↔ server MCP; hook useAgentBridge)
+    mcp-bridge/ AgentBridge (jembatan tab ↔ server MCP; hook useAgentBridge); UI-nya (tab MCP, ConnectAgent) ada di `settings`
     shortcuts-help/ ShortcutsList, ShortcutHelp
-    settings/ SettingsDialog (tab Tentang, Tampilan, Pintasan, MCP, Changelog)
+    settings/ SettingsDialog (tab Tentang, Tampilan, Pintasan, MCP, Changelog), HelpControl, McpTab/ConnectAgent/PortField
     suite-workflow/ SuiteWorkflowDialog
     media/    tanpa UI/rute: hanya pemformat tampilan (helpers/metadata-format.helpers.ts); API publik di index.ts
   shared/     components/{ui (primitif in-house di atas Base UI), brand (NataMark, BootSplash), feedback (StatusIndicator, ActivityIndicator, UpdateBanner)},
@@ -541,12 +570,13 @@ src/
   test/       preload dan pembantu `bun test` (dom-setup.ts, setup.ts, vite-syntax.ts, node-env.ts, global-mocks/ untuk File System Access, dst.)
   types/      vite-env.d.ts
 mcp/          server MCP (server.ts, bridge.ts, tools/, disk.ts, node-folder.ts, confirm.ts, errors.ts, tests/); dibangun ke dist/mcp oleh scripts/build-mcp.ts
-scripts/      check-architecture, check-contrast, check-tokens, check-coverage (+ coverage-baseline.json), build-mcp
-oxlint/       plugin aturan kustom `nata/*`
+scripts/      check-architecture, check-structure (+ structure-core/feature/rules), check-contrast, check-tokens (+ token-literals-baseline.json), check-coverage (+ coverage-baseline.json), source-scan, build-mcp, bench/
+oxlint/       plugin aturan kustom `nata/*` (`plugin.ts`, `structure.ts`)
+sonarqube/    perkakas dev SonarQube lokal (setup.sh, scan.sh, export-issues.ts, ISSUES.md; kredensial di `sonarqube/.env`, tidak masuk repo)
 design-system/  salinan panduan suite (referensi, hanya-baca; hanya lib/ masuk build Docker)
 ```
 
-String UI: `locales/{en,id}.json` di folder yang memakainya (11 folder), didaftarkan oleh `src/app/i18n/index.ts` lewat glob `/src/**/locales/*.json`; mesin tidak berisi teks, hanya kode notice yang diterjemahkan adaptor. _(`src/shared/i18n` OBSOLETE sejak 2026-12-13.)_
+String UI: `locales/{en,id}.json` di folder yang memakainya (19 folder), didaftarkan oleh `src/app/i18n/index.ts` lewat glob `/src/**/locales/*.json`; mesin tidak berisi teks, hanya kode notice yang diterjemahkan adaptor. _(`src/shared/i18n` OBSOLETE sejak 2026-12-13.)_
 
 **Aturan impor** (ditegakkan oleh oxlint dan `scripts/check-architecture.ts`): `shared` tidak boleh mengimpor `features`/`app`; fitur tidak boleh mengimpor `app`; lintas fitur harus lewat `@/features/<nama>` (`index.ts`); kode di luar `src/core` hanya mengimpor lewat pintu tiap mesin (`@/core/<mesin>`); `src/core` tidak mengimpor apa pun di luar dirinya (DOM-free dipaksa `tsconfig.core.json`); siklus impor dilaporkan. Satu override di `.oxlintrc.json` per folder `src/features/*`; tes `oxlint-rules.test.ts` gagal bila fitur baru belum punya override.
 
@@ -556,7 +586,7 @@ String UI: `locales/{en,id}.json` di folder yang memakainya (11 folder), didafta
 
 | Rumah state                    | Isi                                                                                                              |
 | ------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
-| Sesi mesin `createSession()` (`core/session/services/session.service.ts`, ±1.580 baris) | `photos`, `currentIndex`, `folders`, `sortedPhotos`, `moveMode`, `operations`, `undoStack`, `rawPreviewUrls`, `metadataByKey`, status loading/error, filter katalog; `subscribe`, `actions`, dan `events`. **Handle tak pernah masuk state ter-persist.** `app/binding/useSessionFacade.ts` (±150 baris) hanya mengikatnya ke React; `useFileSystem` dan `save.store` sudah tidak ada |
+| Sesi mesin `createSession()` (`core/session/services/session.service.ts`, penyusun ±130 baris di atas 19 service) | `photos`, `currentIndex`, `folders`, `sortedPhotos`, `moveMode`, `operations`, `undoStack`, `rawPreviewUrls`, `metadataByKey`, status loading/error, filter katalog; `subscribe`, `actions`, dan `events`. **Handle tak pernah masuk state ter-persist.** `app/binding/useSessionFacade.ts` (±150 baris) hanya mengikatnya ke React; `useFileSystem` dan `save.store` sudah tidak ada |
 | Zustand `status.store` (+ `project`, `pwa`, `mcp`, `settings-dialog`, `view-mode`, `shortcut-hints`) | Toast: `{id, type idle/loading/success/error/info, message, icon db/folder/file/save}`; maks 3; `dismissStatus(id)`; duplikat (tipe + pesan sama) menggantikan yang lama. `project.store` menyimpan permintaan tutup proyek (animasi tutup) |
 | `ThemeProvider` + localStorage | Tema, aksen, kurangi animasi (nilai tersimpan divalidasi; default gelap, aksen NATA)                              |
 | `.nata-sort-db.json`            | State durable per folder                                                                                         |
@@ -572,7 +602,7 @@ showDirectoryPicker (app/platform/folder-picker)  ──► FolderPort
    └─ pulihkan folder (by name), mode, index, operasi
         │
         ▼
- Tampilkan foto saat ini ─► metadata malas (±1) ─► [RAW? DecoderPort → app/platform/raw-decoder, sesuai kebutuhan]
+ Tampilkan foto saat ini ─► metadata malas (jendela persiapan) ─► [RAW? DecoderPort → app/platform/raw-decoder, sesuai kebutuhan]
         │
  Tekan 1–9 ─► getUniqueFileName ─► Copy: tulis salinan │ Cut: handle.move() / salin+hapus
         │          └─► catat SortOperation, dorong undo, maju, enqueue tulis DB (+ katalog/koleksi)
@@ -586,20 +616,20 @@ Mesin melaporkan hasil lewat `events` dan `Notice` (kode, bukan teks); `app/sess
 
 | Modul                                         | Peran                                                                                     |
 | --------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `core/session/services/session.service.ts` (`createSession`)   | Sesi sortir: scan, urutan, sortir/undo, folder, seleksi, filter, katalog; satu-satunya pemilik state sesi |
-| `core/db/stores/project-db.store.ts`       | Baca/sanitize/tulis DB; antrean penulis tunggal; semua mutasi lewat `mutateDatabase()`    |
-| `core/db/helpers/project-db.helpers.ts`               | Pembaca hanya-baca DB RONA/KALA (`readProjectDb`)                                         |
+| `core/session/services/session.service.ts` (`createSession`)   | Penyusun sesi sortir dari service-nya (scan, urutan, sortir/undo, folder, seleksi, filter, katalog, RAW, jendela persiapan); satu-satunya pemilik state sesi |
+| `core/db/stores/project-db.store.ts`, `db-session.store.ts` | Baca/sanitize/tulis DB; antrean penulis tunggal (`enqueue`/`writeChain` di `db-session.store.ts`); semua mutasi lewat `mutateDatabase()` |
+| `core/db/helpers/project-db.helpers.ts`               | Pembaca hanya-baca DB RONA/KALA (`readProjectDb`); `db-state.helpers.ts` untuk keadaan awal dan sanitasi |
 | `core/files/services/file-ops.service.ts`              | `getUniqueFileName`, `writeFileTo`, `applyAssign` (copy/cut), `clearSortFolder`           |
 | `core/folders/helpers/folder-name.helpers.ts`         | `validateFolderName` → `{ok, name}` atau `{ok:false, code, params?}` (kode i18n yang diterjemahkan UI)   |
-| `core/media/helpers/file-formats.helpers.ts`           | Registry format (`getFileFormatInfo`, `isPreviewable`, `isSupportedImage`)                |
+| `core/media/constants/file-formats.constants.ts`, `core/media/helpers/file-formats.helpers.ts` | Registry format dan pencarinya (`getFileFormatInfo`, `isPreviewable`, `isSupportedImage`) |
 | `core/media/services/metadata.service.ts`                      | ExifReader untuk gambar, mediainfo.js untuk video, `parseCaptureDate`                     |
 | `features/media/helpers/metadata-format.helpers.ts` | Pemformat tampilan metadata (UI saja)                                                     |
-| `app/platform/raw-decoder.ts`                 | `decodeRawImage`, `decodeRawThumbnail`, `patchLibRawWorker` (adaptor `DecoderPort`)       |
+| `app/platform/raw-decoder.ts`, `raw-embedded.ts`, `raw-preview-pool.ts`, `raw-preview.worker.ts` | `decodeRawImage`, `decodeRawThumbnail`, `patchLibRawWorker`; pemindai JPEG tertanam, orientasi EXIF, kolam worker preview (adaptor `DecoderPort`) |
 | `shared/stores/status.store.ts`               | Toast; helper biasa untuk kode non-React                                                  |
 | `shared/lib/useMediaQuery.ts`                 | Hook media query; panel desktop/sheet dirender di satu tempat saja                        |
 | `core/catalog/services/catalog.service.ts`     | Satu-satunya jalur tulis katalog bersama `.creative-suite.json` (+ `.bak`); tanda di `marks.service.ts`, pelacakan pindah di `track.service.ts`, log audit di `core/project/services/audit.service.ts` |
 | `core/recent/services/recent.service.ts`, `app/platform/recents.ts` | Proyek terbaru di IndexedDB `nata-recent-projects` (logika di mesin, penyimpanan di adaptor) |
-| `features/mcp-bridge/*`, `mcp/*`              | Jembatan WebSocket tab ↔ server MCP; alat `list_photos`, `plan_sort`, `sort_photos`, dst. `mcp/node-folder.ts` adalah `FolderPort` di atas `node:fs`; `mcp/disk.ts` (server MCP tanpa tab) menulis katalog dan log audit lewat kode mesin yang sama |
+| `features/mcp-bridge/*`, `mcp/*`              | Jembatan WebSocket tab ↔ server MCP; alat `list_photos`, `plan_sort`, `sort_photos`, dst. alat didaftarkan di `mcp/tools/register.ts`; `mcp/node-folder.ts` adalah `FolderPort` di atas `node:fs`; `mcp/disk.ts` (server MCP tanpa tab) menulis katalog dan log audit lewat kode mesin yang sama |
 
 ### 11.5 Skema database `.nata-sort-db.json`
 
@@ -711,6 +741,8 @@ Repo hanya berisi `Dockerfile` dan `docker-compose.yml` untuk deployment; folder
 
 Service `web` (image `nata-sort:latest`, container `nata-sort`), `restart: unless-stopped`, port `8080:8080`, `read_only: true`, tmpfs `/tmp` (16 MB; pid dan file sementara nginx), `no-new-privileges`, `cap_drop: ALL`, batas 1,0 CPU / 128 MB (cadangan 32 MB), log `json-file` 10 MB × 3. Tidak ada `init` maupun variabel lingkungan.
 
+Compose juga memuat tiga service **dev** di bawah profil `development` (tidak ikut `docker compose up` biasa; hanya terikat ke `127.0.0.1`): `sonarqube` (`sonarqube:26.9.0.129388-community`, port 9000, volume data/extensions/logs), `sonar-scanner` (`sonarsource/sonar-scanner-cli:12.2`), dan `sonarqube-mcp` (`sonarsource/sonarqube-mcp`, 8081/mcp). Dipakai lewat `bun run sonar:setup` (satu kali), `bun run sonar` (pindai `src`, `mcp`, `scripts` dengan cakupan lcov; kebijakan 0 issue, pengecualian harus berupa `// NOSONAR: alasan`), dan `bun run sonar:export` (tulis `sonarqube/ISSUES.md`); token ada di `sonarqube/.env` (tidak masuk repo). `.dockerignore` mengeluarkan `sonarqube/`, `docs/`, `.env*`, dan isi `design-system/` selain `lib/` dari konteks build.
+
 ### 13.4 Variabel lingkungan
 
 Kontainer **tidak membaca env var apa pun** (`PORT`, `HOST`, `STATIC_DIR`, `TRUST_PROXY`, `NODE_ENV` sudah tidak ada). Port 8080 dan direktori `/usr/share/nginx/html` tertanam di konfigurasi nginx pada `Dockerfile`.
@@ -722,7 +754,7 @@ Aplikasi front-end sendiri **tidak membaca env var** dan tidak punya rahasia.
 - `server_tokens off`; kompresi gzip (nginx standar tanpa brotli).
 - Semua header keamanan dideklarasikan sekali di level `server` dengan `always` (sebuah `location` yang mendeklarasikan ulang `add_header` akan menghapus header turunan, jadi tidak ada yang melakukannya). `Cache-Control` berasal dari `map $uri $cache_control` dan tanpa `always`, sehingga 404 tidak pernah `immutable`.
 - Hanya `GET`/`HEAD` (selain itu 405).
-- `/healthz` → `ok`; `/.well-known/security.txt` disajikan sebagai berkas biasa.
+- `/healthz` → `ok`; `/.well-known/security.txt` disajikan sebagai berkas biasa; `/mcp` (paket npm server MCP hasil build) disajikan apa adanya dengan `expires -1` (`Cache-Control: no-cache` tanpa `add_header`, agar header keamanan tetap berlaku).
 - `.wasm` → `application/wasm` (dari `mime.types`); `.webmanifest` → `application/manifest+json` (lewat `location` eksplisit).
 - `/assets/*` immutable setahun (`public, max-age=31536000, immutable`); HTML, `sw.js`, manifest → `no-cache`.
 - Fallback SPA (`try_files $uri /index.html`) untuk navigasi; path di bawah `/assets/` atau ber-ekstensi yang tak ada → 404 asli.
@@ -762,29 +794,33 @@ Komponen hanya memakai token (tanpa literal warna); `bun run check:contrast` men
 | `--bg` / `--canvas`       | `#1C1C1C` / `#141414`         | `#F3F3F3` / `#E6E6E6`         | Latar app / kanvas konten               |
 | `--surface-1/2/3`         | `#232323` `#2C2C2C` `#363636` | `#FAFAFA` `#FFFFFF` `#EDEDED` | Panel · kartu/dialog · hover/sumur      |
 | `--border` / `--border-strong` | `#3B3B3B` / `#7A7A7A`    | `#DADADA` / `#8C8C8C`         | Garis tata letak / batas kontrol        |
-| `--fg` `--fg-muted` `--fg-subtle` | `#EDEDED` `#A8A8A8` `#939393` | `#1D1D1D` `#5A5A5A` `#6B6B6B` | Teks                              |
-| **`--accent`**            | **`#4FD1C5`** (teal)          | **`#0A6A6D`** (teal)          | Aksi utama, seleksi, progres            |
-| `--accent-fg`             | `#06201F`                     | `#FFFFFF`                     | Teks di atas aksen                      |
+| `--fg` `--fg-muted` `--fg-subtle` | `#EDEDED` `#A8A8A8` `#939393` | `#1D1D1D` `#5A5A5A` `#646464` | Teks                              |
+| **`--accent`** (NATA)     | **`#14B8A6`** (teal)          | **`#14B8A6`** (teal)          | Warna aksen mentah (ikon, cincin)       |
+| `--accent-fill` / `--on-accent` | `#0E8376` / `#FFFFFF`   | `#0E8376` / `#FFFFFF`         | Isi tombol dan penanda aksen, teks di atasnya |
+| `--accent-strong`         | `#14B8A6`                     | `#137A6F`                     | Aksen sebagai teks/garis kecil          |
+| `--accent-soft` / `--accent-text` | `#213B38` / campuran `accent-strong` 75% + `fg` | `#D5EFED` / idem | Latar lembut / teks beraksen |
 | `--success` `--warning` `--danger` | `#4CC38A` `#E5B04A` `#FF7A72` | `#1B7A4B` `#8A5A00` `#C2302A` | Status (warna di ikon, bukan pesan) |
-| `--brand-accent`          | `#14B8A6`                     | `#14B8A6`                     | Hanya logo (bukan teks)                 |
+| `--danger-fill`           | `#C62A3A`                     | `#C62A3A`                     | Tombol hapus (teks putih)               |
+| `--label-red/yellow/green/blue/purple` | `#FF6B63` `#F2C94C` `#4CC38A` `#6EA8FF` `#B48CFF` | `#D3302A` `#A87800` `#1B7A4B` `#1D63E0` `#7A3FD0` | Label warna katalog |
+| `--folder-1…8` / `--on-folder` | ramah-gelap (mis. `#E98AA7`) | `#B3345F` `#8D6420` `#66721A` `#1A6F7E` `#2F5FB0` `#5148B5` `#8D3A98` `#5D6672` / `#FFFFFF` | Warna folder tujuan (7 preset + 1 warisan) |
 
-- **Aksen teal milik NATA** (default; pengguna dapat memilih aksen RONA atau KALA di Pengaturan > Tampilan), bukan Ember RONA; hue ±180° jauh dari `--danger`. Rasio: aksen pada `surface-1` 8,43 (gelap) / 6,11 (terang); teks pada aksen 9,12 / 6,37.
-- **Bentuk:** radius 6 / 8 / 12 / 16 px; bayangan hanya popover/toast (`--shadow-e1`) dan dialog (`--shadow-e2`).
-- **Gerak:** `--dur-fast` 100 ms, `--dur-base` 160 ms, `--dur-slow` 240 ms, `--ease: cubic-bezier(.2,0,0,1)`; hanya `opacity`/`transform` beranimasi; tekan = skala 0,97. `prefers-reduced-motion` menolkan durasi dan menghentikan shimmer.
+- **Aksen teal milik NATA** (default; pengguna dapat memilih aksen RONA `#E5533D` atau KALA `#3B82F6` di Pengaturan > Tampilan lewat `data-accent`; token `--accent*` hanya menunjuk ke set aksen terpilih), bukan Ember RONA. Pasangan warna dijaga `bun run check:contrast` (teks ≥ 4,5, elemen UI ≥ 3, termasuk 8 warna folder, label, aksen per aplikasi, dan `--accent-text`); angka rasio dihitung skrip itu, bukan ditulis di sini.
+- **Bentuk:** radius 4 / 6 / 8 / 12 / 16 px (`--radius-xs…xl`); tinggi kontrol 32 / 40 / 48 (kecil/biasa/besar) dan 44 untuk sentuh; lapisan z bernama (`--z-base…toast`); bayangan hanya popover/toast (`--shadow-e1`, `0 4px 16px`) dan dialog (`--shadow-e2`, `0 12px 32px`).
+- **Gerak:** `--dur-fast` 120 ms, `--dur-base` 180 ms, `--dur-slow` 280 ms; kurva `--ease` `(.2,0,0,1)` hanya untuk perubahan warna, `--ease-out` `(.23,1,.32,1)` untuk masuk/keluar, `--ease-in-out` untuk gerak di layar, `--ease-sheet` untuk sheet; hanya `opacity`/`transform` beranimasi; tekan = skala 0,97. Pengali `--motion` menjadi 0 bila **Kurangi animasi** (pengaturan aplikasi, `data-reduce-motion`) menyala; CSS tidak membaca `prefers-reduced-motion` OS (tidak ditemukan di `src/`).
 - **Fokus:** ring dua-tona (`box-shadow` 2 px dalam + 4 px luar) pada `:focus-visible` di semua elemen.
 - **Tipe:** body 14/20, label 13–13,5, caption 12 (minimum), judul sambutan 28/34.
-- **Meta/PWA:** `theme-color` terang `#F3F3F3`, gelap `#1C1C1C`; manifest `#1C1C1C`.
+- **Meta/PWA:** `<meta name="theme-color">` dipasang `theme-init.ts` = `--surface-1` (terang `#FAFAFA`, gelap `#232323`); manifest `theme_color`/`background_color` `#1C1C1C`.
 
 ### 14.3 Layout responsif
 
 | Lebar              | Layout                                                                                                                              |
 | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
-| < 720 px           | Layout ponsel, satu kolom; panel folder (sheet) dan detail (sheet, dari menu bantuan); `MobileActionBar` di bawah (Previous, Sort, Grid, Next; tombol berwarna per folder); swipe 50 px |
+| < 720 px           | Layout ponsel, satu kolom; panel folder (sheet dock tak-modal) dan detail (sheet, dari tombol `?`); `MobileActionBar` di bawah (single: Previous, Sort, pengalih Single/Grid, Next; grid: Sort dan pengalih; seleksi: "N dipilih", Sort, Batal); baris `OneTapSort` di bawah filmstrip; tanda katalog melayang di atas foto; swipe 50 px atau kibasan |
 | 720–1079 px        | Panel folder + kanvas; panel detail melayang dari kanan lewat menu bantuan                                                          |
-| ≥ 1080 px          | 3 panel + status bar 24 px: **folder** (`FolderManager`, `nav`; panel katalog dan `FilterBar` juga di sini), **kanvas** (toolbar Single/Grid, progres, viewer/grid, filmstrip), **detail** (`MetadataPanel`, `OperationLog`, `Stats`, `aside`); tiap panel scroll sendiri (breakpoint di `EditorView.tsx`; lebar panel mengikuti `design-system/`) |
+| ≥ 1080 px          | 3 panel + status bar 24 px: **folder** (`FolderManager`, `nav`; `CatalogPanel` untuk rating/flag/label di bawahnya), **kanvas** (progres, viewer/grid, filmstrip, legenda pintasan; pengalih Single/Grid ada di top bar), **detail** (`MetadataPanel`, `OperationLog`, `Stats`, `aside`); tiap panel scroll sendiri (breakpoint di `EditorView.tsx`; lebar panel mengikuti `design-system/`) |
 
-- **Top bar** 48 px datar: mark + wordmark "nata" (juga di layar kecil) dan nama proyek terbuka, pemilih Single/Grid, indikator aktivitas, "Tutup proyek" (saat ada proyek), tombol bantuan `?` dan Pengaturan. Di layar sambutan (tanpa proyek) bar menyusut menjadi dua tombol ikon tanpa latar (Launcher). **Skip link** paling awal; saat rute berganti, fokus pindah ke `main` (kecuali dialog terbuka) dan judul tab menjadi "<layar> — NATA".
-- Panel dirender di satu tempat saja (`useMediaQuery("(min-width: 1080px)")` dan `720px` di `EditorView`), jadi id dan perekaman pintasan tidak ganda. Pemilih Single/Grid ada di toolbar kanvas (bukan top bar) karena state `viewMode` milik fitur sorter.
+- **Top bar** 48 px datar: kiri, mark NATA (tautan ke `/`) dan nama proyek terbuka yang menjadi **satu tombol menu proyek** (Ganti nama proyek…, Ganti proyek › [proyek terbaru lain, maks 8], Tutup proyek; tidak ada tombol Tutup terpisah di lebar mana pun); tengah, pengalih Single/Grid (≥ 720 px; di ponsel ada di bar aksi bawah); kanan, tombol **Filter** (ikon corong; berwarna aksen dan bertitik selama filter aktif; tampil di semua lebar selama proyek terbuka), indikator aktivitas (hanya < 720 px; di ≥ 720 px ada di status bar), tombol bantuan `?`, dan Pengaturan (dengan petunjuk `Ctrl+,`). Wordmark "nata" hanya di layar sambutan. Di layar awal (`/` atau `/project/…` tanpa proyek terbuka) bar transparan hanya berisi tombol ikon (GitHub, bantuan, Pengaturan). **Skip link** paling awal; saat rute berganti, fokus pindah ke `main` (kecuali dialog terbuka) dan judul tab menjadi "<layar> — NATA". **Skip link** paling awal; saat rute berganti, fokus pindah ke `main` (kecuali dialog terbuka) dan judul tab menjadi "<layar> — NATA".
+- Panel dirender di satu tempat saja (`useMediaQuery("(min-width: 1080px)")` dan `720px` di `EditorView`), jadi id dan perekaman pintasan tidak ganda. Pengalih Single/Grid memakai `view-mode.store` (shared), sehingga top bar dan bar aksi ponsel membacanya tanpa mengimpor fitur editor.
 - Media dibatasi `max-h-[75vh]` (di desktop mengisi kanvas) dengan `object-contain`. Target sentuh 44 px lewat varian `pointer-coarse:`.
 
 ### 14.4 State UI
@@ -793,11 +829,11 @@ Kosong (mark + "Buka folder untuk mulai" + satu tombol "Buka folder"; blok naik 
 
 ### 14.5 Komponen UI in-house (`shared/components/ui`)
 
-accordion, action-bar, badge, banner, button, canvas-toolbar, catalog-marks, color-picker, confirm-dialog, dialog, dropdown-menu, empty-state, input, kbd, panel-section, progress, scroll-area, segmented-control, select, selection-bar, selection-mark, shortcut-help, spinner, swatch-picker, swatch-radio, switch, tabs, tooltip (di atas primitif **Base UI**, `@base-ui/react`). Tombol: varian default (satu aksi utama per layar)/secondary/ghost/outline/destructive/link; ukuran default (h-8, sentuh h-11)/xs/sm/lg/icon/icon-xs/icon-sm/icon-lg; prop `loading` (spinner, `aria-busy`, klik diabaikan). `Dialog` memakai `<dialog>` native dengan `side="center" | "left" | "bottom"` (dipakai juga sebagai sheet). Mark: `shared/components/brand/NataMark` (ubin dengan satu sudut terbuka dan kepingan teal yang jatuh ke tempatnya) + `NataWordmark` ("nata" huruf kecil, outline kustom); kit dan aturan pakai di `brand/` (folder ini). Tanpa dependensi Radix/shadcn; primitif memakai Base UI.
+accordion, action-bar, badge, banner, button, canvas-toolbar, catalog-marks, color-picker, confirm-dialog, dialog, dropdown-menu, empty-state, error-banner, flag-icons, folder-dot, github-link, icon-group, input, kbd, panel-section, progress, scroll-area, segmented-control, select, selection-bar, selection-mark, shortcut-help, spinner, swatch-picker, swatch-radio, switch, tabs, tooltip (di atas primitif **Base UI**, `@base-ui/react`). Tombol: varian `elevated | flat | tonal | outlined` (bawaan) `| text | plain`, warna `neutral | accent | danger`, ukuran `small | regular | large`; prop `icon` (bulat, wajib `label`), `block`, `prependIcon`/`appendIcon`, `loading` (spinner, `aria-busy`, klik diabaikan), dan petunjuk `kbd` di tooltip. `Dialog` memakai **Base UI Dialog** dengan `side="center"` (jadi sheet bawah di < 640 px) `| "left" | "bottom" | "dock"` (sheet menempel dan tak-modal); sheet ditutup dengan menarik kepalanya ke bawah (≥ 96 px atau kibasan); lapisan modal ditandai `data-modal` (dipakai penjaga pintasan). Mark: `shared/components/brand/NataMark` (ubin dengan satu sudut terbuka dan kepingan teal yang jatuh ke tempatnya) + `NataWordmark` ("nata" huruf kecil, outline kustom); kit dan aturan pakai di `brand/` (folder ini). Tanpa dependensi Radix/shadcn; primitif memakai Base UI.
 
 ### 14.6 Aksesibilitas
 
-- Ada: `aria-label` pada tombol ikon dan folder, `alt` default nama file, ring fokus dua-tona, dua live region toast, landmark (`banner`, `navigation`, `main`, `complementary`), skip link, target 44 px di sentuh, `prefers-reduced-motion`, viewport yang mengizinkan zoom, operasi penuh dengan keyboard.
+- Ada: `aria-label` pada tombol ikon dan folder, `alt` default nama file, ring fokus dua-tona, dua live region toast, landmark (`banner`, `navigation`, `main`, `complementary`), skip link, target 44 px di sentuh, pengaturan "Kurangi animasi", viewport yang mengizinkan zoom, operasi penuh dengan keyboard.
 - **Celah:** audit axe/Lighthouse belum tercatat setelah redesign. _(Switch "Reduce motion" dan pemilih aksen sudah ada di Pengaturan > Tampilan; kontras warna folder kini lewat token `--folder-N`: kedua catatan lama OBSOLETE.)_
 
 ### 14.7 Bahasa
@@ -821,10 +857,11 @@ Satu toolchain: **bun**. Skrip berjalan di bun (`[run] bun = true` di `bunfig.to
 | `lint` / `lint:fix`  | `oxlint --deny-warnings --report-unused-disable-directives` / `oxlint --fix` |
 | `format` / `format:check` | `bun fmt` / `bun fmt --check .`        |
 | `typecheck`          | `bun check --no-script -b`                       |
-| `check:architecture` | `bun scripts/check-architecture.ts`            |
+| `check:architecture` | `bun scripts/check-architecture.ts` (arah impor dan pintu `index.ts`) |
+| `check:structure`    | `bun scripts/check-structure.ts` (struktur folder dan ukuran berkas `src/core` + `src/features/*`; berkas ≤ 300 baris, halaman ≤ 120; tanpa daftar pengecualian) |
 | `check:contrast`     | `bun scripts/check-contrast.ts` (kontras WCAG + guard literal warna) |
 | `check:tokens`       | `bun scripts/check-tokens.ts` (literal token; baseline di `scripts/token-literals-baseline.json`) |
-| `check`              | `lint` + `typecheck` + `check:architecture` + `check:contrast` + `check:tokens` + `test:guards` |
+| `check`              | `lint` + `typecheck` + `check:architecture` + `check:structure` + `check:contrast` + `check:tokens` + `test:guards` |
 | `test`               | `bun test --parallel --timeout=15000 src mcp`    |
 | `test:watch`         | `bun test --watch unit-test integration-test mcp/tests` |
 | `test:unit`          | `bun test --parallel --timeout=15000 unit-test`  |
@@ -834,25 +871,26 @@ Satu toolchain: **bun**. Skrip berjalan di bun (`[run] bun = true` di `bunfig.to
 | `test:all`           | `bun run test && playwright test`                |
 | `test:coverage`      | `bun test --parallel --timeout=15000 --coverage --coverage-reporter=lcov src mcp` |
 | `check:coverage`     | `bun scripts/check-coverage.ts` (gerbang: tiap area tidak boleh turun dari `scripts/coverage-baseline.json`) |
-| `test:guards`        | `bun test ./scripts/check-coverage.test.ts` (tes untuk skrip gerbang cakupan) |
+| `test:guards`        | `bun test ./scripts/check-coverage.test.ts ./scripts/check-structure.test.ts ./scripts/source-scan.test.ts` (tes skrip gerbang) |
+| `sonar:setup` / `sonar` / `sonar:export` | `bash sonarqube/setup.sh` / `sh sonarqube/scan.sh` / `bun --env-file=sonarqube/.env sonarqube/export-issues.ts` (SonarQube lokal via Docker; lihat 13.3) |
 
 ### 15.2 Strategi pengujian
 
 - Tes diletakkan di samping fitur: `src/**/tests/{unit-test,integration-test,e2e-test}/`.
 - **`bun test`** (bun 1.4.5, `--parallel`, timeout 15 s; DOM dari happy-dom): `bunfig.toml` memuat tiga preload (`src/test/vite-syntax.ts` untuk `import.meta.glob`, `src/test/dom-setup.ts` yang memasang happy-dom, `src/test/setup.ts` untuk katalog i18n Inggris dan `cleanup`/`restoreAllMocks`); `pathIgnorePatterns` mengecualikan spec Playwright dan `design-system/`; tes tanpa DOM mengimpor `@/test/node-env` lebih dulu (tes `mcp/tests` memakai `../../src/test/node-env.ts`). `bun fmt` memakai opsi di `[fmt]` pada `bunfig.toml` (tanpa titik koma, lebar 115, tanda kutip ganda); file `*.md` dan `design-system/` tidak diformat. Pembantu ada di `src/test/` (`globals.ts`, `modules.ts`, `mock-module.ts`, `wait.ts`). Mock File System Access ada di `src/test/global-mocks/file-system.ts`.
 - **Playwright:** project `chromium` (Desktop Chrome) untuk semua spec dan project `webkit` (iPhone 14) hanya untuk `*.webkit.spec.ts` (uji bahwa app menyatakan browser tak didukung dengan rapi; butuh `playwright install webkit`); `testDir: src`, `fullyParallel`; `webServer` menjalankan `bun run build && bun run preview --port ${E2E_PORT:-4175} --strictPort` (timeout 180 s); di CI `forbidOnly` dan `retries: 1`; trace dipertahankan saat gagal.
-- **Cakupan saat ini:** `CHANGELOG.md` (`[Unreleased]`) mencatat 1.097 tes `bun test` (naik dari 413 pada Vitest); angka itu belum dihitung ulang di sini. Jumlah Playwright terakhir tercatat 84 lulus pada 2.8.x (belum dijalankan ulang).
+- **Cakupan saat ini:** proses lengkap terakhir mencatat **1.475 tes** `bun test` dan **90 spec Playwright**, keduanya lulus, dengan cakupan 100% di delapan area; angka itu diambil dari laporan eksekusi, tidak dijalankan ulang saat dokumen ini diperbarui. Hitungan statis di repo: 154 berkas tes unit/integrasi (`src`, `mcp`, `scripts`) dan 20 berkas spec Playwright (hitungan `test(` di berkas spec tidak sama dengan angka 90 dari laporan eksekusi; angka eksekusi yang dipakai).
 
 | Jenis       | Lokasi                                                                                                                                                  |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Unit        | `src/**/tests/unit-test/`: mesin (`core/{ports,project,catalog,collections,db,files,folders,recent,media,session}`, termasuk `core/tests/integration-test/headless.test.ts`), adaptor (`app/{binding,platform,session}` dan `app/tests`: i18n, route-discovery, session-bound, navbar-layout, dst.), fitur (satu `tests/unit-test/<jenis>/` per modul di `features/*`), `shared` (components, lib, stores, lint) |
+| Unit        | `src/**/tests/unit-test/`: mesin (`core/{ports,project,catalog,collections,db,files,folders,recent,media,session}`, termasuk `core/tests/integration-test/headless.test.ts`), adaptor (`app/{binding,platform,session}` dan `app/tests`: app, i18n, route-discovery, route-fallbacks, session-layout, navbar-layout, theme-init, theme-provider, global-error-boundary), fitur (satu `tests/unit-test/<jenis>/` per modul di `features/*`), `shared` (components, lib, stores, lint) |
 | Integration | `src/app/tests/integration-test/app-router.test.tsx`, `src/core/db/tests/integration-test/` (DB proyek, termasuk DB eksternal)                  |
 | MCP         | `mcp/tests/` (bridge, confirm, contract, disk, node-folder, server, server-main, dst.)                                                                  |
-| Guard       | `scripts/check-coverage.test.ts` (`bun run test:guards`)                                                                                                |
+| Guard       | `scripts/check-coverage.test.ts`, `check-structure.test.ts`, `source-scan.test.ts` (`bun run test:guards`)                                              |
 | E2E         | `src/**/tests/e2e-test/` (di modul fitur: `catalog` catalog, catalog-follow, filter; `editor` sorting-flow, large-folder, motion, ux-feedback; `folders` custom-color, folder-collections, folder-color, folder-safety; `mcp-bridge` mcp; `project` project-url, close-motion; `viewer` viewer-context; `welcome` recent-projects, welcome; app: navigation, pwa, webkit iOS) |
 
 - **Coverage:** 100% baris di semua delapan area (`core`, `mcp`, `ui`, `app`, `feature-logic`, `hooks`, `shared-lib`, `stores`): `bun run test:coverage` menulis `coverage/lcov.info`, `bun run check:coverage` gagal bila sebuah area turun dari `scripts/coverage-baseline.json`. Yang tidak dihitung (`scripts/check-coverage.ts`): `src/app/main.tsx`, berkas tes dan `src/test/`, `*.d.ts`, barrel `index.ts`, dan modul tipe-saja (`*.type(s).ts`).
-- **Gerbang statis:** `bun run check` (oxlint dengan aturan kustom `nata/*`, warning menggagalkan; typecheck `bun check --no-script -b` atas empat proyek TypeScript `app`, `node`, `mcp`, `core`; `check:architecture`; `check:contrast`; `check:tokens`; `test:guards`), `bun fmt --check` (`format:check`), `bun audit`.
+- **Gerbang statis:** `bun run check` (oxlint dengan aturan kustom `nata/*`, warning menggagalkan; typecheck `bun check --no-script -b` atas empat proyek TypeScript `app`, `node`, `mcp`, `core`; `check:architecture`; `check:structure`; `check:contrast`; `check:tokens`; `test:guards`), `bun fmt --check` (`format:check`), `bun audit`.
 - **Pemeriksaan manual** _(`TDD.md`)_: alur buka folder, Copy/Cut dengan tabrakan `_1` yang dipaksa, undo kedua mode, penolakan nama folder, jalur RAW, reset DB akibat korup/downgrade.
 
 ### 15.3 Definition of Done
@@ -889,7 +927,7 @@ Versi dari `package.json` aktual (2.10.0). Satu toolchain, **bun** (`packageMana
 
 **`package.json`:** `trustedDependencies: exifreader`; `overrides`: `@babel/core@<7.29.6 → >=7.29.6 <8`, `vite@<8.0.16 → >=8.0.16`, `brace-expansion@>=5.0.0 <5.0.6 → >=5.0.6`, `glob@>=9.0.0 <14.0.2 → >=14.0.2 <15`, `minimatch@>=7.0.0 <11.0.10 → >=11.0.10 <12`, `cross-spawn@<7.1.0 → >=7.1.0 <8`.
 
-**Vite:** plugin react, tailwindcss, VitePWA, rute dev `/mcp` (`design-system/lib/mcp-dev-route.ts`, menyajikan paket yang sama dengan produksi), `preloadPages`, `classicScript` untuk `theme-init.js`; chunk terpisah untuk react, router, i18n; alias `@ → src`; `optimizeDeps.exclude: ["mediainfo.js"]`; dev server mengirim COOP `same-origin` dan COEP `require-corp`.
+**Vite:** plugin react, tailwindcss, VitePWA, rute dev `/mcp` (`design-system/lib/mcp-dev-route.ts`, menyajikan paket yang sama dengan produksi), `preloadPages` (modulepreload chunk WelcomePage/ProjectPage), `classicScript` untuk `theme-init.js`, `licenseFiles` (menyalin `LICENSE`, `NOTICE` dan menulis `THIRD-PARTY-LICENSES.md` dari `build.license`); chunk terpisah untuk react, router, i18n; alias `@ → src`; `optimizeDeps.exclude: ["mediainfo.js"]`; dev server mengirim COOP `same-origin` dan COEP `require-corp`.
 
 ---
 
@@ -968,9 +1006,9 @@ Semua item wajib mempertahankan "tanpa upload, tanpa telemetri, local-first".
 | 2.8.3          | 2026-12-13             | Lisensi Apache 2.0 (`LICENSE`, `NOTICE`, `THIRD-PARTY-LICENSES.md` dari build) dan `CONTRIBUTING.md`; Settings > MCP menampilkan format config agent lain (VS Code, Codex CLI) dalam expansion; teks MCP universal "AI agent" |
 | **2.9.0**      | 2026-12-14             | Settings > MCP per format config (bagian pertama terbuka); Tentang seperti RONA (tombol Suite workflow dan Install NATA); dialog Alur kerja suite menautkan NATA/RONA, KALA "Coming soon"; `robots.txt` memblokir mesin pencari |
 | **2.10.0**     | 2026-12-14             | Ganti nama project di daftar terbaru (nama tampilan, folder tetap); tautan GitHub di Welcome dan Tentang; tombol Bantuan "Keyboard shortcuts"; Pengaturan selalu dibuka di Tentang (perbaikan: tidak lagi tetap di Pintasan setelah Bantuan); tata letak HP tanpa Pintasan dan MCP |
-| **[Unreleased]** | setelah 2.10.0    | **Mesin headless dan toolchain bun saja:** `src/core` (TypeScript murni tanpa React/DOM/i18n; pintu `@/core/{ports,project,media,session}`) menampung DB proyek, katalog bersama, file-ops, proyek terbaru, metadata, dan sesi sortir (`createSession`); `src/app` jadi adaptor (`useSessionFacade`, `SessionBound`, port browser di `app/platform`); `useFileSystem` (1.970 baris) dihapus. Server MCP tanpa tab memakai kode mesin yang sama lewat `FolderPort` Node (`mcp/node-folder.ts`). `bun test` (happy-dom) menggantikan Vitest/jsdom, `bun check` menggantikan `tsc`, `bun fmt` menggantikan Prettier; cakupan 100% semua area (`test:coverage`, `check:coverage`), 1.097 tes. Perbaikan: pesan gagal simpan warna folder; paket MCP kini mendeklarasikan `ws` |
+| **[Unreleased]** | setelah 2.10.0    | **Mesin headless dan toolchain bun saja:** `src/core` (TypeScript murni tanpa React/DOM/i18n; satu folder datar per mesin `{ports,project,catalog,collections,db,files,folders,recent,media,session}` dengan `constants/types/helpers/services/stores` dan pintu `@/core/<mesin>`) menampung DB proyek, katalog bersama, file-ops, proyek terbaru, metadata, dan sesi sortir (`createSession`, disusun dari 19 service); `src/app` jadi adaptor (`useSessionFacade`, `SessionLayout`, port browser di `app/platform`); `useFileSystem` (1.970 baris) dihapus. Fitur dipecah jadi modul (`features/{welcome,project,editor,viewer,gallery,catalog,folders,inspector,mcp-bridge,shortcuts-help,settings,suite-workflow,media}`) dengan `check:structure` dan aturan oxlint `nata/structure`. Halaman `/` (sambutan) dan `/project/:projectId?`. Server MCP tanpa tab memakai kode mesin yang sama lewat `FolderPort` Node. `bun test` (happy-dom) menggantikan Vitest/jsdom, `bun check` menggantikan `tsc`, `bun fmt` menggantikan Prettier; cakupan 100% di 8 area, 1.475 tes + 90 spec Playwright pada proses lengkap terakhir. **UI dan alur:** warna folder dan label kustom (pemilih warna; chip "Custom" di filter; label hex lewat MCP), filter per folder, tombol Filter di top bar (titik + Reset di menu) dan menu proyek (ganti nama, ganti proyek, tutup), hitungan "N dari M" di bawah foto dihapus, log operasi per baris dengan "ke <folder>", legenda pintasan diringkas dan bisa disembunyikan, pintasan `Ctrl/Cmd+,`; ponsel: tanda katalog melayang di atas foto, dock folder tak-modal, `OneTapSort`, Prev/Next hanya di single view, sheet ditutup dengan menarik ke bawah, banner pembaruan tanpa "Nanti"; grid dan filmstrip lebih besar dan seragam. **Performa:** jendela persiapan foto searah langkah, pelepasan memori di luar jendela, worker preview RAW dengan orientasi EXIF, dekode penuh libraw hanya saat dibutuhkan (langkah RAW 304 → 50 ms di desktop, 1.385 → 650 ms di ponsel; `PERFORMANCE_REPORT_2026-12.md`). **Lainnya:** skema katalog `schemaVersion` 2; tangkapan layar instal PWA; MCP "AI agent" (`AgentBridge`, `McpTab`, `mcp/tools/register.ts`); perkakas SonarQube lokal; pembersihan ekspor tak terpakai (knip, sekali jalan) dan elemen semantik (`output`, `fieldset`, `section`). Perbaikan: pesan gagal simpan warna folder; paket MCP kini mendeklarasikan `ws` |
 
-Sumber riwayat rilis adalah `../CHANGELOG.md`; tabel ini meringkasnya (CHANGELOG tidak memuat 2.4 sampai 2.6). Skema DB tetap `"2.0"` sepanjang 2.0 → 2.10 dan `[Unreleased]`. Tag git `v2.8.1`/`v2.8.2`/`v2.8.3`/`v2.9.0`/`v2.10.0` belum ada di `.git/refs/tags` (tag terakhir: `v2.8.0`).
+Sumber riwayat rilis adalah `../CHANGELOG.md`; tabel ini meringkasnya (CHANGELOG tidak memuat 2.4 sampai 2.6). Skema DB tetap `"2.0"` sepanjang 2.0 → 2.10 dan `[Unreleased]` (skema katalog bersama `.creative-suite.json` naik ke `schemaVersion` 2). Tag git `v2.8.1`/`v2.8.2`/`v2.8.3`/`v2.9.0`/`v2.10.0` belum ada di `.git/refs/tags` (tag terakhir: `v2.8.0`).
 
 ---
 
@@ -1008,10 +1046,10 @@ Sumber riwayat rilis adalah `../CHANGELOG.md`; tabel ini meringkasnya (CHANGELOG
 | --- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
 | 1   | Versi                      | PRD/SPEC/PRINCIPLES/ARCHITECTURE/TDD: v2.0.1, 2026-07-14                                                                      | `package.json` 2.10.0; CHANGELOG sampai 2.10.0 (2026-12-14) plus `[Unreleased]` _(snapshot lama: 2.2.0)_. Label versi di docs lain bervariasi (2.0.1 atau 2.8.3) | Naikkan versi dan sinkronkan isi                                        |
 | 2   | Routing                    | "Tanpa router, single view"; `main.tsx` menormalkan path ke `/`                                                               | react-router 8, route discovery (`/` dan `/project/:projectId?`), halaman 404; `/help` sudah dihapus                                                             | Selesai 2026-12-13: klaim "no router" dikoreksi di PRD/SPEC/PRINCIPLES/ARCHITECTURE           |
-| 3   | Struktur sumber            | Path datar lama: `src/services/*`, `src/config/fileFormats.ts`, `src/stores/statusStore.ts`, `src/lib/safeName.ts`, `src/components/*` | `core/ app/ features/{sorter,media}/ (kini modul-modul di features/, lihat ARCHITECTURE.md §16) shared/` (fitur `help` sudah dihapus; logika dipindah ke `core/`), nama kebab-case (`project-db.service.ts`, `file-formats.ts`, `folder-name.ts`, …) | Peta file di bagian 11 dan 23 mengikuti layout mesin headless; file format kini di `src/core/media/helpers/file-formats.helpers.ts` (bukan lagi `features/media`). Dokumen lain (`ARCHITECTURE.md`, `DESIGN.md`, `PRD.md`) masih memuat path lama `features/sorter/{services,utils,hooks}`, `features/media/{config,services}`, dan `useFileSystem.ts` (dihapus) | Sinkronkan ke `src/core/...` |
+| 3   | Struktur sumber            | Path datar lama: `src/services/*`, `src/config/fileFormats.ts`, `src/stores/statusStore.ts`, `src/lib/safeName.ts`, `src/components/*` | `core/ app/ features/<modul>/ shared/` (`features/sorter` sudah tidak ada; dipecah jadi modul `welcome`, `project`, `editor`, `viewer`, `gallery`, `catalog`, `folders`, `inspector`, dst.; logika dipindah ke `core/`), nama berakhiran jenis (`project-db.store.ts`, `file-formats.constants.ts`, `folder-name.helpers.ts`, `*.service.ts`) | Peta file di bagian 11 dan 23 mengikuti layout mesin headless; registri format kini di `src/core/media/constants/file-formats.constants.ts` (bukan lagi `features/media`). Dokumen lain dapat masih memuat path lama `features/sorter/{services,utils,hooks}`, `features/media/{config,services}`, dan `useFileSystem.ts` (dihapus), begitu pula aturan proyek di `.claude/CLAUDE.md` (DB writes dan Formats menunjuk path lama) | Sinkronkan ke `src/core/...` |
 | 4   | UI library                 | PRD/SPEC/PRINCIPLES/CHANGELOG: shadcn/Radix; TDD mencantumkan `radix-ui`, `shadcn`, `lodash.isempty`                           | Tidak ada paket `radix-ui`/`shadcn`/`lodash.isempty` di `package.json`; primitif in-house di atas Base UI (`@base-ui/react`)     | Selesai 2026-12-13: docs dikoreksi ke Base UI                          |
 | 5   | i18n                       | Versi lama dokumen ini: "folder i18n tidak ada, string inline Indonesia"                                                      | OBSOLETE (2026-12-13): `src/shared/i18n` dihapus; string di `locales/{en,id}.json` per folder, didaftarkan `src/app/i18n`, opsi di `src/app/config/i18n.config.ts`; bahasa dipilih di Pengaturan > Tampilan | Selesai: dokumen disinkronkan                   |
-| 6   | Pengujian                  | TDD §14: belum ada suite unit; E2E "masa depan"                                                                               | `bun test` (1.097 tes menurut `CHANGELOG.md`, cakupan baris 100% semua area), Playwright, `check:architecture`, `check:tokens`, `check:coverage` | Selesai 2026-12-13: TDD §14 diperbarui; angka tes terbaru ada di bagian 15 |
+| 6   | Pengujian                  | TDD §14: belum ada suite unit; E2E "masa depan"                                                                               | `bun test` (1.475 tes pada proses lengkap terakhir, cakupan baris 100% di 8 area), Playwright (90 spec), `check:architecture`, `check:structure`, `check:tokens`, `check:coverage` | Selesai 2026-12-13: TDD §14 diperbarui; angka tes terbaru ada di bagian 15 |
 | 7   | Batch / filmstrip / grid / zoom / dialog pintasan | PRD: bulk filing = Could; PRD/SPEC tidak menyebut filmstrip, grid, loupe, `?`, shortcut grid                       | Semua sudah shipped (2.1.0/2.2.0)                                                                                  | Tambahkan ke PRD/SPEC; SPEC undo harus menyebut batch = 1 entri         |
 | 8   | Toolchain                  | Docs lama: Node 22+, pnpm 9 (OBSOLETE; sempat `node:24-alpine` + pnpm `12.8.1`)                                                                          | `engines`: node `>=22.23.4`, bun `>=1.4.5`; Docker build bun-only                                                                     | OBSOLETE: pindah ke bun `>=1.4.5` (2026-12-03, dirilis di v2.8.1)          |
 | 9   | Versi dependensi           | TDD: React ^19.2.5, Vite ^8.1.4, Tailwind ^4.2.4, exifreader ^4.41.0, libraw-wasm ^1.4.0, mediainfo.js ^0.3.7                  | React ^19.3.1, Vite ^8.4.0, Tailwind ^4.3.5, exifreader ^4.56.0, libraw-wasm ^1.6.0, mediainfo.js ^0.3.9, TypeScript ~7.0.2 | Perbarui                                                                |
@@ -1030,7 +1068,7 @@ Sumber riwayat rilis adalah `../CHANGELOG.md`; tabel ini meringkasnya (CHANGELOG
 | 22  | DESIGN.md vs UI-Design.md  | `DESIGN.md` adalah dokumen desain perangkat lunak/ADR                                                                         | Desain visual ada di `UI-Design.md`                                                                                | Tambahkan indeks `docs/`                                                |
 | 23  | `PRODUCT_KNOWLEDGE.md` | Tersimpan di akar repo                                                                                                         | Kini di `docs/PRODUCT_KNOWLEDGE.md`; tautan relatif di dalamnya mengikuti folder `docs/` (`../README.md`, `../src/...`)                                  | Selesai                                                                 |
 
-> Catatan lama "working tree mid-rename" (snapshot 2026-10-24): OBSOLETE; snapshot ini diambil dari branch `develop`, HEAD `ac4324b`, versi 2.10.0 (2026-12-17).
+> Catatan lama "working tree mid-rename" (snapshot 2026-10-24): OBSOLETE; snapshot ini diambil dari branch `develop`, HEAD `0eb8133`, versi 2.10.0 (2026-12-20).
 
 ---
 
@@ -1050,13 +1088,15 @@ Sumber riwayat rilis adalah `../CHANGELOG.md`; tabel ini meringkasnya (CHANGELOG
 
 **Bagaimana membatalkan sortir?** `Ctrl/Cmd+Z` (hingga 20 langkah, selama sesi belum di-reload).
 
-**Mengapa tombol angka tidak bekerja?** Pastikan Anda di tampilan tunggal (bukan grid), fokus tidak di kolom input, dan folder dengan tombol itu ada. Folder ke-10 dan seterusnya tidak punya pintasan otomatis (bisa diatur manual).
+**Mengapa tombol angka tidak bekerja?** Pastikan Anda di tampilan tunggal (bukan grid), fokus tidak di kolom input atau dialog, dan folder dengan tombol itu ada. Di grid, pilih foto lalu pakai menu "Salin/Pindahkan ke folder". Folder ke-10 dan seterusnya tidak punya pintasan otomatis (bisa diatur manual).
 
 **Mengapa foto HEIC tidak tampil?** Tidak ada dekoder HEIC in-browser; file tetap bisa disortir.
 
-**Mengapa preview RAW lama atau buram?** Aplikasi mengambil JPEG tertanam terbesar; bila kecil (< 800 px) dan file ≤ 80 MB, dicoba dekode libraw (maks 20 detik). Sisanya memakai preview kecil.
+**Mengapa preview RAW lama atau buram?** Aplikasi mengambil JPEG tertanam terbesar dan menampilkannya lebih dulu; bila kecil (< 800 px) dan foto bertahan di layar sebentar, atau saat kamu men-zoom melewati 1×, dicoba dekode libraw (hanya file ≤ 80 MB, maks 20 detik). Bila gagal, preview kecil tetap dipakai dan tombol coba lagi tersedia.
 
 **Apa yang terjadi bila saya menghapus folder tujuan?** Setelah konfirmasi, salinan yang dibuat NATA dihapus, file hasil Cut dikembalikan ke folder akar, dan folder dihapus bila kosong; bila ada file lain di dalamnya folder tetap ada. Tidak bisa dibatalkan.
+
+**Mengapa filter tidak hilang setelah saya membuka lagi proyek?** Filter disimpan per proyek di perangkat ini; tekan Reset di menu Filter.
 
 **Bisakah saya memakainya offline?** Ya, setelah dimuat sekali sebagai PWA. Pemrosesan file selalu lokal.
 
@@ -1112,6 +1152,8 @@ Sumber riwayat rilis adalah `../CHANGELOG.md`; tabel ini meringkasnya (CHANGELOG
 | MCP                         | Model Context Protocol: server `mcp/` yang membiarkan agen AI mengendalikan tab NATA lewat WebSocket loopback |
 | Loupe                       | Kaca pembesar bundar yang mengikuti kursor di desktop                                                   |
 | Filmstrip                   | Strip thumbnail horizontal di bawah viewer                                                              |
+| Jendela persiapan           | Foto di sekitar foto saat ini (searah langkah, ±3) yang gambar, metadata, dan RAW-nya disiapkan lebih dulu; di luarnya memori dilepas |
+| Katalog: tanda              | Rating 0–5, label warna (5 preset atau hex kustom), flag pick/reject; tersimpan di katalog bersama       |
 
 ### 23.2 Peta sumber di repositori
 
@@ -1121,14 +1163,14 @@ Sumber riwayat rilis adalah `../CHANGELOG.md`; tabel ini meringkasnya (CHANGELOG
 | Rute dan layout                         | `src/app/routes/*`, `src/app/layouts/*`, `src/features/*/routes.ts`                          |
 | Sesi sortir (state, scan, undo, aksi, event) | `src/core/session/services/session.service.ts` (`createSession`), pintu `src/core/session/index.ts`; pengikat React `src/app/binding/useSessionFacade.ts`, `src/app/routes/{SessionLayout,session-context,with-session}.tsx` |
 | Port dan adaptor platform               | `src/core/ports/*` (kontrak), `src/app/platform/*` (port browser), `src/app/session/{install,notices}.ts`, `mcp/node-folder.ts` (port Node) |
-| Zoom/pan                                | `src/features/viewer/hooks/useZoomPan.ts`                                                   |
+| Zoom/pan, loupe, swipe                  | `src/features/viewer/hooks/useZoomPan.ts`, `src/features/viewer/components/ContentViewer/hooks/` |
 | Halaman dan komponen sortir             | `src/features/project/pages/ProjectPage.tsx`, `src/features/{editor,viewer,gallery,catalog,folders,inspector}/components/*`              |
-| DB proyek                               | `src/core/db/stores/project-db.store.ts` (baca/tulis), `src/core/db/helpers/project-db.helpers.ts` (pembaca DB RONA/KALA) |
-| Operasi file / validasi nama dan pintasan folder | `src/core/files/services/file-ops.service.ts`, `src/core/folders/{folder-name,shortcut}.ts` |
+| DB proyek                               | `src/core/db/stores/{project-db,db-session}.store.ts` (baca/tulis, antrean), `src/core/db/helpers/project-db.helpers.ts` (pembaca DB RONA/KALA) |
+| Operasi file / validasi nama dan pintasan folder | `src/core/files/services/file-ops.service.ts`, `src/core/folders/helpers/{folder-name,shortcut}.helpers.ts` |
 | Format, metadata, dekoder RAW           | `src/core/media/helpers/file-formats.helpers.ts`, `src/core/media/services/metadata.service.ts`, `src/app/platform/raw-decoder.ts`; pemformat tampilan `src/features/media/helpers/metadata-format.helpers.ts` |
-| Dialog Pengaturan (Tentang, Tampilan, Pintasan, MCP, Changelog) | `src/features/settings/components/{SettingsDialog,SettingsPanel,AboutTab,AppearanceTab,McpTab}.tsx`, `src/features/suite-workflow/components/SuiteWorkflowDialog.tsx` |
+| Dialog Pengaturan (Tentang, Tampilan, Pintasan, MCP, Changelog) | `src/features/settings/components/{SettingsDialog,SettingsPanel,HelpControl,AboutTab,AppearanceTab,McpTab}.tsx`, `src/features/suite-workflow/components/SuiteWorkflowDialog.tsx` |
 | Katalog bersama dan koleksi folder      | `src/core/catalog/services/catalog.service.ts`, `src/core/catalog/`, `src/core/collections/stores/collections.store.ts`, `src/core/project/services/audit.service.ts`, `src/shared/lib/catalog-marks.ts` |
-| Server MCP dan jembatan tab             | `mcp/` (`server.ts`, `bridge.ts`, `tools/`, `disk.ts`, `node-folder.ts`), `src/features/mcp-bridge/`, `scripts/build-mcp.ts` |
+| Server MCP dan jembatan tab             | `mcp/` (`server.ts`, `bridge.ts`, `tools/{register,read,sort,schemas,context}.ts`, `disk.ts`, `node-folder.ts`), `src/features/mcp-bridge/`, `scripts/build-mcp.ts` |
 | String UI (i18n)                        | `locales/{en,id}.json` per folder, `src/app/i18n/index.ts`, `src/app/config/i18n.config.ts` |
 | Toast                                   | `src/shared/stores/status.store.ts`                                                         |
 | Tema dan token                          | `src/shared/components/theme-provider.tsx`, `src/app/styles/{tokens,globals}.css`, `src/app/theme-init.ts`, `scripts/check-contrast.ts` |
@@ -1136,8 +1178,9 @@ Sumber riwayat rilis adalah `../CHANGELOG.md`; tabel ini meringkasnya (CHANGELOG
 | Spesifikasi desain visual               | [`UI-Design.md`](UI-Design.md)                                                               |
 | Server statis dan header                | `Dockerfile` (konfigurasi nginx), `firebase.json`                                           |
 | Build dan PWA                           | `vite.config.ts`                                                                            |
-| Container                               | `Dockerfile`, `docker-compose.yml`                                                          |
-| Penegak arsitektur, lint, dan cakupan   | `scripts/check-architecture.ts`, `scripts/check-tokens.ts`, `scripts/check-coverage.ts` (+ `coverage-baseline.json`), `.oxlintrc.json`, `oxlint/plugin.ts`, `tsconfig.{app,core,node,mcp}.json` |
+| Container dan SonarQube lokal           | `Dockerfile`, `docker-compose.yml` (profil `development`), `sonarqube/`                     |
+| Performa (RAW, jendela persiapan)       | `docs/PERFORMANCE_REPORT_2026-12.md`, `docs/perf-2026-12/`, `scripts/bench/`                |
+| Penegak arsitektur, struktur, lint, dan cakupan | `scripts/check-architecture.ts`, `scripts/check-structure.ts` (+ `structure-{core,feature,rules}.ts`), `scripts/source-scan.ts`, `scripts/check-tokens.ts`, `scripts/check-coverage.ts` (+ `coverage-baseline.json`), `.oxlintrc.json`, `oxlint/{plugin,structure}.ts`, `tsconfig.{app,core,node,mcp}.json` |
 | Tes                                     | `src/**/tests/{unit-test,integration-test,e2e-test}/`, `mcp/tests/`, `bunfig.toml`, `playwright.config.ts`, `src/test/` |
 | Dokumen                                 | [`../README.md`](../README.md), [`../CHANGELOG.md`](../CHANGELOG.md), [`../CONTRIBUTING.md`](../CONTRIBUTING.md); di folder ini: [`PRD.md`](PRD.md) (produk), [`SPEC.md`](SPEC.md) (spesifikasi), [`PRINCIPLES.md`](PRINCIPLES.md) (prinsip), [`ARCHITECTURE.md`](ARCHITECTURE.md), [`DESIGN.md`](DESIGN.md) (desain perangkat lunak/ADR), [`UI-Design.md`](UI-Design.md) (desain visual), [`SECURITY.md`](SECURITY.md), [`DEPLOYMENT.md`](DEPLOYMENT.md), [`TDD.md`](TDD.md) |
 | Peta kode otomatis                      | `graphify-out/GRAPH_REPORT.md` (angka node/edge berubah tiap `graphify update`; angka 2026-12-13 sudah usang) |

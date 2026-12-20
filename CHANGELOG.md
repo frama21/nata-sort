@@ -21,6 +21,12 @@ All notable changes to this project are documented in this file.
 - **Core engines are flat.** `catalog`, `collections`, `db`, `files`, `folders` and `recent` are now engines of their own under `src/core`, beside `project`, `session`, `media` and `ports`, each with its own door (`@/core/<engine>`). No behaviour change.
 - **`src/features/sorter` is split into feature modules** (`project`, `welcome`, `editor`, `viewer`, `gallery`, `catalog`, `folders`, `inspector`, `mcp-bridge`, `shortcuts-help`, `settings`, `suite-workflow`, next to `media`) that follow the structure rules, enforced by `bun run check:structure` and the oxlint rule `nata/structure`. Helpers shared by several modules moved to `src/shared`. No behaviour change.
 - **Developer tooling: SonarQube.** `bun run sonar:setup`, `bun run sonar` and `bun run sonar:export` start a local SonarQube (and its MCP server) in Docker, scan the project with coverage and export the open issues, as in RONA. The scan is at 0 issues and 100% coverage.
+- **Code quality pass (SonarQube, knip).** Every SonarQube finding is fixed (nested ternaries, cognitive complexity, ARIA
+  roles replaced by `<output>`, `<fieldset>` and `<section>` where the look is the same, read-only props, modern array and
+  number APIs), and the dead exports and empty test folders knip found are gone. Two small behaviour changes: while a batch
+  sort runs, a failing progress callback no longer logs a spurious failed operation for a photo that was sorted, and an MCP
+  `where.folder` that is not text is answered `INVALID` (it was `NOT_FOUND`). `mcp/tools/index.ts` is now
+  `mcp/tools/register.ts`, so its coverage is measured. Fixed waits in two e2e specs are polls.
 - **Recent log rows are simpler.** Each row shows the file name with "to Good" under it (no "Copied" or "Moved": the icon says which, and has an accessible name), and the time at the right.
 - **Filter: a dot on the button, Reset in the menu.** While a filter is on, the top bar's Filter button wears a small dot and the filter menu shows Reset on the same line as its title. The result count ("12 of 240") and Reset that sat under the photos and the grid are gone, on a phone and on the desktop (an empty result keeps its "Reset filters").
 - **The shortcut legend under the canvas is shorter.** It lists only "Sort into a folder", "Previous or next" and "Undo"; "Rate", "Next unsorted" and "All shortcuts" are no longer in it (the shortcuts still work and stay in the guide).
