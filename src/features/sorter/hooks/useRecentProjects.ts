@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react"
 import { addStatus } from "@/shared/stores/status.store"
 import { t } from "i18next"
 
-import { listRecentProjects, removeRecentProject, renameRecentProject, type RecentProject } from "@/core/project"
+import { listRecentProjects, removeRecentProject, renameRecentProject, type RecentProject } from "@/core/recent"
 
 /**
  * The recent-projects list for the start screen, plus renaming and removing an entry.

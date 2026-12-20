@@ -13,8 +13,9 @@ import { ClaudeBridge } from "../components/ClaudeBridge"
 import { EditorView } from "../components/EditorView"
 import { ResumeProject } from "../components/ResumeProject"
 import { WelcomeView } from "../components/WelcomeView"
-import type { FileSystemHook } from "../types/file-system.types"
-import { getRecentProject, pendingSaves } from "@/core/project"
+import type { FileSystemHook } from "@/shared/types/file-system.types"
+import { pendingSaves } from "@/core/project"
+import { getRecentProject } from "@/core/recent"
 
 /** How long the start screen stays to fade away once a project opens (matches the 200 ms `welcome-out`). */
 const WELCOME_EXIT_MS = 200

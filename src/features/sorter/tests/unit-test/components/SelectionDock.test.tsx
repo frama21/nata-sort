@@ -3,7 +3,8 @@ import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "bun:test"
 
 import { SelectionDock } from "../../../components/SelectionDock"
-import { NO_MARKS, type SortFolder } from "@/core/project"
+import { type SortFolder } from "@/core/project"
+import { NO_MARKS } from "@/core/catalog"
 
 const folder = (id: string, name: string): SortFolder => ({
   id,

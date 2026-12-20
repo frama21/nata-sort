@@ -18,7 +18,7 @@ import { ContentViewer } from "./ContentViewer"
 import { FilterPopover, FilterSummary } from "./FilterBar"
 import { MarksBar } from "./MarksBar"
 import { SelectionDock } from "./SelectionDock"
-import { photoUrl, retainPhotoUrls } from "../utils/photo-url.utils"
+import { photoUrl, retainPhotoUrls } from "@/shared/lib/photo-url"
 import { Filmstrip } from "./Filmstrip"
 import { GridView } from "./GridView"
 import { BatchActionBar } from "./BatchActionBar"
@@ -36,10 +36,10 @@ import { CatalogPanel } from "./CatalogPanel"
 import { Stats } from "./Stats"
 import { StatusBar } from "./StatusBar"
 
-import type { FileSystemHook } from "../types/file-system.types"
+import type { FileSystemHook } from "@/shared/types/file-system.types"
 import { AHEAD, NO_FILTER, activeFilterCount, isFiltering, navWindow } from "@/core/session"
-import { NO_MARKS } from "@/core/project"
-import { catalogShortcut } from "../utils/catalog-marks.utils"
+import { NO_MARKS } from "@/core/catalog"
+import { catalogShortcut } from "@/shared/lib/catalog-marks"
 
 /** From this many megapixels a photo counts as big (see the preparation window). */
 const BIG_PHOTO_MP = 12

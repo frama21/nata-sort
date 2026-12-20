@@ -106,9 +106,9 @@ Build orchestration is `bun run build` → `bun check --no-script -b && vite bui
 
 ## 4. Module-by-module technical design
 
-The code has three layers (see [ARCHITECTURE.md](ARCHITECTURE.md)). **`src/core`** is the headless engine: pure TypeScript with no React, zustand-react, i18next or DOM (`tsconfig.core.json` has no DOM lib). Code outside `core` reaches it only through four doors: `@/core/ports`, `@/core/project`, `@/core/media`, `@/core/session` (enforced by `scripts/check-architecture.ts` and oxlint). **`src/app`** is the adapter: it hands the engine its browser ports (`app/platform/*`, `app/session/install.ts`) and binds the session to React (`app/binding/useSessionFacade.ts`, `app/routes/SessionBound.tsx` + `with-session.tsx`). **`src/features/*`** is UI only; `SorterPage` receives the `session` by props.
+The code has three layers (see [ARCHITECTURE.md](ARCHITECTURE.md)). **`src/core`** is the headless engine: pure TypeScript with no React, zustand-react, i18next or DOM (`tsconfig.core.json` has no DOM lib). Code outside `core` reaches it only through each engine's door, `@/core/<engine>` (enforced by `scripts/check-architecture.ts` and oxlint). **`src/app`** is the adapter: it hands the engine its browser ports (`app/platform/*`, `app/session/install.ts`) and binds the session to React (`app/binding/useSessionFacade.ts`, `app/routes/SessionBound.tsx` + `with-session.tsx`). **`src/features/*`** is UI only; `SorterPage` receives the `session` by props.
 
-The engine's single source of truth is [`createSession()`](../src/core/session/services/session.service.ts), which owns all sorter state and orchestrates the stateless services: the project DB ([`project-db.service.ts`](../src/core/project/db/stores/project-db.store.ts)), metadata ([`metadata.ts`](../src/core/media/services/metadata.service.ts)), file operations ([`file-ops.ts`](../src/core/project/files/services/file-ops.service.ts)), the shared catalog (`src/core/project/catalog/`), the **format registry** ([`file-formats.ts`](../src/core/media/helpers/file-formats.helpers.ts)) and the **name validator** ([`folder-name.ts`](../src/core/project/folders/helpers/folder-name.helpers.ts)). What only a browser can do reaches it through ports (`FolderPort`, `KeyValuePort`, `RecordStorePort`, `DecoderPort`, set once by `configureCore`): the RAW decoder is [`raw-decoder.ts`](../src/app/platform/raw-decoder.ts) in `app/platform`. The transient toast store stays in the UI ([`statusStore`](../src/shared/stores/status.store.ts)); the engine reports with `Notice` codes that the app turns into toasts (`app/session/notices.ts`). See [ARCHITECTURE.md](ARCHITECTURE.md) for the component composition; this section documents the internals.
+The engine's single source of truth is [`createSession()`](../src/core/session/services/session.service.ts), which owns all sorter state and orchestrates the stateless services: the project DB ([`project-db.service.ts`](../src/core/db/stores/project-db.store.ts)), metadata ([`metadata.ts`](../src/core/media/services/metadata.service.ts)), file operations ([`file-ops.ts`](../src/core/files/services/file-ops.service.ts)), the shared catalog (`src/core/catalog/`), the **format registry** ([`file-formats.ts`](../src/core/media/helpers/file-formats.helpers.ts)) and the **name validator** ([`folder-name.ts`](../src/core/folders/helpers/folder-name.helpers.ts)). What only a browser can do reaches it through ports (`FolderPort`, `KeyValuePort`, `RecordStorePort`, `DecoderPort`, set once by `configureCore`): the RAW decoder is [`raw-decoder.ts`](../src/app/platform/raw-decoder.ts) in `app/platform`. The transient toast store stays in the UI ([`statusStore`](../src/shared/stores/status.store.ts)); the engine reports with `Notice` codes that the app turns into toasts (`app/session/notices.ts`). See [ARCHITECTURE.md](ARCHITECTURE.md) for the component composition; this section documents the internals.
 
 ```mermaid
 flowchart TD
@@ -186,7 +186,7 @@ Where the pre-2.9 hook wired React effects, the session registers `watch(...)`er
 
 #### 4.1.5 Pure file-operation helpers
 
-[`src/core/project/files/services/file-ops.service.ts`](../src/core/project/files/services/file-ops.service.ts) holds the handle-level helpers (no state), now over `FolderPort`:
+[`src/core/files/services/file-ops.service.ts`](../src/core/files/services/file-ops.service.ts) holds the handle-level helpers (no state), now over `FolderPort`:
 
 - `getUniqueFileName(dir, name)` — collision-safe naming: returns `name` if free, else appends `_1`, `_2`, … before the extension until free. **Copies/moves never silently overwrite.**
 - `writeFileTo(dir, name, file)` — `getFileHandle({create:true})` → `createWritable` → `write` → `close`.
@@ -198,7 +198,7 @@ Where the pre-2.9 hook wired React effects, the session registers `watch(...)`er
 
 > Reads and writes go through `FolderPort`, so the same code serves the browser tab and the MCP server without a tab.
 
-[`src/core/project/db/stores/project-db.store.ts`](../src/core/project/db/stores/project-db.store.ts) is the only module that reads or writes `.nata-sort-db.json`. Every mutation is a **read-modify-write** of that single file.
+[`src/core/db/stores/project-db.store.ts`](../src/core/db/stores/project-db.store.ts) is the only module that reads or writes `.nata-sort-db.json`. Every mutation is a **read-modify-write** of that single file.
 
 #### 4.2.1 Public API
 
@@ -331,13 +331,13 @@ Coverage: standard raster (JPEG/JPE, PNG, GIF, WebP, AVIF, BMP/DIB, TIFF/TIF), *
 
 ### 4.7 `safeName` — folder-name validation
 
-[`src/core/project/folders/helpers/folder-name.helpers.ts`](../src/core/project/folders/helpers/folder-name.helpers.ts) exports `validateFolderName(raw)` used by the folder-add flow as **defense-in-depth** on top of the File System Access API's own path-segment rejection. It trims, then rejects: empty names, names > 200 chars, `.`/`..`, path separators / Windows-reserved punctuation (`\ / : * ? " < > |`), ASCII control chars (U+0000–U+001F), a trailing dot or space, and reserved device names (`CON`, `PRN`, `AUX`, `NUL`, `COM1-9`, `LPT1-9`). It returns `{ ok: true, name }` or `{ ok: false, code, params? }`, where `code` is an i18n key the UI translates. Sort-folder shortcuts are validated by `validateShortcut` in the neighbouring `shortcut.ts` (any single key except the reserved ones in `RESERVED_SHORTCUT_KEYS`).
+[`src/core/folders/helpers/folder-name.helpers.ts`](../src/core/folders/helpers/folder-name.helpers.ts) exports `validateFolderName(raw)` used by the folder-add flow as **defense-in-depth** on top of the File System Access API's own path-segment rejection. It trims, then rejects: empty names, names > 200 chars, `.`/`..`, path separators / Windows-reserved punctuation (`\ / : * ? " < > |`), ASCII control chars (U+0000–U+001F), a trailing dot or space, and reserved device names (`CON`, `PRN`, `AUX`, `NUL`, `COM1-9`, `LPT1-9`). It returns `{ ok: true, name }` or `{ ok: false, code, params? }`, where `code` is an i18n key the UI translates. Sort-folder shortcuts are validated by `validateShortcut` in the neighbouring `shortcut.ts` (any single key except the reserved ones in `RESERVED_SHORTCUT_KEYS`).
 
 ---
 
 ## 5. Data model (TypeScript interfaces)
 
-> Files that exist now: the project DB `.nata-sort-db.json` (schema `"2.0"`, legacy read fallbacks `nata-sort-db.json`, `nata-photo-db.json`, `photo-sorter-db.json`); the shared catalog `.creative-suite.json` (+ `.creative-suite.json.bak`, written only via `src/core/project/catalog/services/catalog.service.ts`); the MCP audit log `.nata-sort-mcp-log.jsonl` (written by `src/core/project/services/audit.service.ts`); recent projects in IndexedDB `nata-recent-projects`. The type listings below show the v2.0 shape; the current types are in `src/core/project/types/project.types.ts` and `src/core/media/types/media.types.ts` (the UI facade type is `src/features/sorter/types/file-system.types.ts`). Differences: `PhotoFile` no longer carries `url` or `moved` (blob URLs are managed by the app, a cut file's place is tracked in `movedPaths`) and `handle` is a `FileHandlePort`; `SortFolder.dirHandle` is a `FolderPort`.
+> Files that exist now: the project DB `.nata-sort-db.json` (schema `"2.0"`, legacy read fallbacks `nata-sort-db.json`, `nata-photo-db.json`, `photo-sorter-db.json`); the shared catalog `.creative-suite.json` (+ `.creative-suite.json.bak`, written only via `src/core/catalog/services/catalog.service.ts`); the MCP audit log `.nata-sort-mcp-log.jsonl` (written by `src/core/project/services/audit.service.ts`); recent projects in IndexedDB `nata-recent-projects`. The type listings below show the v2.0 shape; the current types are in `src/core/project/types/project.types.ts` and `src/core/media/types/media.types.ts` (the UI facade type is `src/features/sorter/types/file-system.types.ts`). Differences: `PhotoFile` no longer carries `url` or `moved` (blob URLs are managed by the app, a cut file's place is tracked in `movedPaths`) and `handle` is a `FileHandlePort`; `SortFolder.dirHandle` is a `FolderPort`.
 
 The domain types live in [`src/core/project/types/project.types.ts`](../src/core/project/types/project.types.ts) and [`src/core/media/types/media.types.ts`](../src/core/media/types/media.types.ts) (plus `FileFormatConfig` in `file-formats.ts`). The critical design decision is the split between **live, non-serializable objects** (handles, `File`, blob URLs) and the **serializable subset** persisted to the DB.
 
@@ -420,7 +420,7 @@ export interface ProjectState {
 }
 ```
 
-`CompleteProjectState` ([`project-db.service.ts`](../src/core/project/db/stores/project-db.store.ts)) extends `ProjectState` with `operations: SortOperation[]`, an optional `metadataCache: Record<string, PhotoMetadata>`, an optional `collectionSnapshots` (what NATA last wrote for each folder's collection in the shared catalog), and a `stats` block (`totalPhotos`, `sortedCount`, `successOperations`, `failedOperations`).
+`CompleteProjectState` ([`project-db.service.ts`](../src/core/db/stores/project-db.store.ts)) extends `ProjectState` with `operations: SortOperation[]`, an optional `metadataCache: Record<string, PhotoMetadata>`, an optional `collectionSnapshots` (what NATA last wrote for each folder's collection in the shared catalog), and a `stats` block (`totalPhotos`, `sortedCount`, `successOperations`, `failedOperations`).
 
 **Folder colors** (`FOLDER_COLORS` in `project.constants.ts`, cycled for new folders): `bg-folder-1` … `bg-folder-7`, tokens `--folder-N`. `FolderColor` is a preset, a custom canonical `#rrggbb` (lowercase, six digits; `HexColor` in `src/core/project/helpers/color.helpers.ts`, chosen in the colour picker), or `bg-folder-8`, the legacy neutral: still read and shown, the fallback for an unknown value, no longer offered. Projects saved by earlier versions hold Tailwind palette classes (`bg-red-500`, …); `normalizeFolderColor` maps each to a current class on load and makes a hex canonical. A preset is painted by its class; a hex only by inline style after `isHexColor` (`folderPaint` in `src/shared/lib/paint.ts`). In the shared catalog a label is `colorLabel`: a preset or a canonical hex, and the catalog is `schemaVersion` 2 (`CATALOG_SCHEMA_VERSION`; a v1 file is read and rewritten as v2, a higher version is `readonly`). Shortcuts are no longer fixed to `1`–`9`: a folder may take any key not in `RESERVED_SHORTCUT_KEYS`.
 
@@ -850,12 +850,12 @@ There is no server-side request/response logging of user content because the ser
 | Session engine | [`src/core/session/services/session.service.ts`](../src/core/session/services/session.service.ts) · [`session.types.ts`](../src/core/session/types/session.types.ts) |
 | React binding | [`src/app/binding/useSessionFacade.ts`](../src/app/binding/useSessionFacade.ts) |
 | Ports | [`src/core/ports`](../src/core/ports/index.ts) |
-| DB service | [`src/core/project/db/stores/project-db.store.ts`](../src/core/project/db/stores/project-db.store.ts) |
+| DB service | [`src/core/db/stores/project-db.store.ts`](../src/core/db/stores/project-db.store.ts) |
 | Metadata | [`src/core/media/services/metadata.service.ts`](../src/core/media/services/metadata.service.ts) |
 | RAW decode | [`src/app/platform/raw-decoder.ts`](../src/app/platform/raw-decoder.ts) |
 | Format registry | [`src/core/media/helpers/file-formats.helpers.ts`](../src/core/media/helpers/file-formats.helpers.ts) |
 | Status store | [`src/shared/stores/status.store.ts`](../src/shared/stores/status.store.ts) |
-| Name safety | [`src/core/project/folders/helpers/folder-name.helpers.ts`](../src/core/project/folders/helpers/folder-name.helpers.ts) |
+| Name safety | [`src/core/folders/helpers/folder-name.helpers.ts`](../src/core/folders/helpers/folder-name.helpers.ts) |
 | Types | [`src/core/project/types/project.types.ts`](../src/core/project/types/project.types.ts) · [`src/core/media/types/media.types.ts`](../src/core/media/types/media.types.ts) |
 | Audit log writer | [`src/core/project/services/audit.service.ts`](../src/core/project/services/audit.service.ts) |
 | MCP server and package | [`mcp/`](../mcp) · [`scripts/build-mcp.ts`](../scripts/build-mcp.ts) |

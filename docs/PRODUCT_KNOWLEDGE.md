@@ -168,9 +168,9 @@
 
 - Tidak ada upload, telemetri, atau egress jaringan baru; jangan melemahkan CSP atau menambah `connect-src` untuk konten pengguna.
 - Jangan menimpa file pengguna (pakai `getUniqueFileName`); default Copy; aksi destruktif harus bisa di-undo.
-- Penulisan DB hanya lewat service project-db (`enqueue`/`writeChain` di `src/core/project/db/stores/project-db.store.ts`); DB dan log operasi tidak boleh memuat handle atau objek `File`.
+- Penulisan DB hanya lewat service project-db (`enqueue`/`writeChain` di `src/core/db/stores/project-db.store.ts`); DB dan log operasi tidak boleh memuat handle atau objek `File`.
 - Input dianggap bermusuhan: validasi dan batasi file, field DB, nama folder. Tanpa `dangerouslySetInnerHTML` untuk data tak tepercaya; SVG hanya via `<img>`.
-- Layout satu arah: `app → features → shared`, dengan mesin tanpa UI di `src/core` (impor dari luar hanya lewat pintu `@/core/ports`, `@/core/project`, `@/core/media`, `@/core/session`); impor lewat `index.ts` tiap slice (ditegakkan `bun run check:architecture` dan oxlint). Pembaruan katalog bersama hanya lewat `src/core/project/catalog/services/catalog.service.ts`.
+- Layout satu arah: `app → features → shared`, dengan mesin tanpa UI di `src/core` (impor dari luar hanya lewat pintu `@/core/<mesin>`: `ports`, `project`, `catalog`, `collections`, `db`, `files`, `folders`, `recent`, `media`, `session`); impor lewat `index.ts` tiap slice (ditegakkan `bun run check:architecture` dan oxlint). Pembaruan katalog bersama hanya lewat `src/core/catalog/services/catalog.service.ts`.
 - Format baru hanya ditambahkan di `src/core/media/helpers/file-formats.helpers.ts`.
 - Cabut blob URL, hentikan worker WASM; async yang tampil ke pengguna dibungkus try/catch/finally dan menampilkan toast.
 - Dependensi produksi seminimal mungkin; `bun audit` harus bersih.
@@ -340,7 +340,7 @@ Mode disimpan di DB dan dipilih lewat tab di `FolderManager`.
 - **Statistik:** total, tersortir, belum, operasi sukses/gagal. `ProgressBar` menampilkan "Foto n/total".
 - **Tema:** `dark | light | system`, **default dark**; disimpan di `localStorage["nata-sort-theme"]`; kelas `dark` pada `<html>`, dipasang sebelum cat pertama oleh `src/app/theme-init.ts` (disajikan same-origin sebagai `/theme-init.js`, CSP tidak dilonggarkan; nilai tersimpan divalidasi, jatuh ke default gelap). Suite hanya punya dua tema: `ThemeProvider` bertipe `dark | light`, nilai lama "system" dianggap default gelap, dan tidak ada opsi mengikuti OS. Aksen (`nata` teal, `rona`, `kala`) dan "Kurangi animasi" (`data-reduce-motion`) juga disimpan di localStorage (`nata-sort-accent`, `nata-sort-reduce-motion`).
 - **Dialog Pengaturan:** satu tombol `?` (bernama "Keyboard shortcuts" bila membuka Pintasan; menu hanya di bawah 1080 px dengan proyek terbuka, berisi Show/Hide details dan Keyboard shortcuts; di layout ponsel menjadi tombol Show/Hide details langsung, tanpa menu, dan tanpa proyek tidak ada) membuka dialog yang selalu mendarat di **Tentang** (kecuali pemanggil meminta tab lain: tombol Bantuan dan `?` membuka **Pintasan**; sejak 2.10.0 tombol Pengaturan tidak lagi mewarisi tab sebelumnya). Tab (`SettingsPanel.tsx`): **Tentang**, **Tampilan** (Bahasa EN/ID, Tema Terang/Gelap, Aksen NATA/RONA/KALA, Kurangi animasi, petunjuk pintasan), **Pintasan** dan **MCP** (keduanya hanya bila `(min-width: 720px) and (pointer: fine)`; di layout ponsel kedua tab tidak ditawarkan; lihat di bawah) dan **Changelog** (timeline dari `CHANGELOG.md`, virtual scroll via `@tanstack/react-virtual`, dimuat lazy). Tersedia juga dialog **Suite workflow** (4 langkah: Sortir, Edit, Video, agen AI opsional; judul langkah NATA dan RONA menaut ke aplikasinya, KALA berlabel "Coming soon"); tombolnya ada di Tentang bersama **Install NATA** dan tautan GitHub. Lebar ≥ 640 px: daftar tab vertikal di kiri; lebih sempit: baris tab horizontal di atas. Rute `/help` sudah dihapus; navigasi utama otomatis tersembunyi selama hanya ada satu rute.
-- **Katalog bersama dan MCP (2.8.0):** rating (`Shift+1`…`5`), label warna (`Shift+6`…`9`), dan flag pick/reject (`P`/`X`) disimpan di `.creative-suite.json` (cadangan `.creative-suite.json.bak`, ditulis hanya lewat `src/core/project/catalog/services/catalog.service.ts`; `schemaVersion` 2: file v1 masih dibaca dan ditulis ulang sebagai v2, build yang hanya mengenal v1 membukanya read-only, versi di atas 2 read-only) sehingga RONA dan KALA melihatnya; tiap folder tujuan adalah koleksi di katalog. Ada banner kerusakan katalog (dengan pemulihan) dan banner "proyek berubah di luar NATA". Server MCP (`mcp/server.ts`, `bun run mcp`; paket disajikan di `<origin>/mcp`, dengan `ws` sebagai satu-satunya dependensi runtime dan Node >= 24) terhubung ke tab terbuka lewat WebSocket loopback `41174` (mati secara default, dinyalakan di Pengaturan > MCP, hanya desktop); alat: daftar/penandaan foto (`set_marks` menerima `label` berupa preset, `none`, atau `#rrggbb` huruf kecil; label hex disimpan sebagai `colorLabel: "#rrggbb"`), rencana dan eksekusi sortir, kelola folder, mode, undo.
+- **Katalog bersama dan MCP (2.8.0):** rating (`Shift+1`…`5`), label warna (`Shift+6`…`9`), dan flag pick/reject (`P`/`X`) disimpan di `.creative-suite.json` (cadangan `.creative-suite.json.bak`, ditulis hanya lewat `src/core/catalog/services/catalog.service.ts`; `schemaVersion` 2: file v1 masih dibaca dan ditulis ulang sebagai v2, build yang hanya mengenal v1 membukanya read-only, versi di atas 2 read-only) sehingga RONA dan KALA melihatnya; tiap folder tujuan adalah koleksi di katalog. Ada banner kerusakan katalog (dengan pemulihan) dan banner "proyek berubah di luar NATA". Server MCP (`mcp/server.ts`, `bun run mcp`; paket disajikan di `<origin>/mcp`, dengan `ws` sebagai satu-satunya dependensi runtime dan Node >= 24) terhubung ke tab terbuka lewat WebSocket loopback `41174` (mati secara default, dinyalakan di Pengaturan > MCP, hanya desktop); alat: daftar/penandaan foto (`set_marks` menerima `label` berupa preset, `none`, atau `#rrggbb` huruf kecil; label hex disimpan sebagai `colorLabel: "#rrggbb"`), rencana dan eksekusi sortir, kelola folder, mode, undo.
 - **Toast:** `StatusIndicator` (kanan-bawah desktop, tengah-atas di phone); dua live region (polite, dan assertive untuk error); tidak mengambil fokus; jeda saat hover/fokus; sukses hilang dalam 3 detik, **error bertahan sampai ditutup**, loading sampai dibersihkan; toast kembar hanya tampil sekali; tombol tutup.
 - **Indikator aktivitas (top bar, kiri tombol Tutup proyek):** spinner putih (memuat / menyimpan), centang hijau (tersimpan), silang merah (gagal) + pesan ("Memindahkan x…", "x selesai", diam = "Tersimpan"). Desktop selalu menampilkan pesan; ponsel menyimpan ikon dan pesan hanya muncul saat ada aktivitas (sukses hilang dalam 3 detik). Gagal menetap sampai diklik atau operasi berikutnya dimulai. Dipakai oleh pesan berikon `file`/`db` (sortir, undo, simpan DB, baca project); toast untuk sisanya.
 - **Status bar (≥ 720 px, 24 px):** indikator aktivitas di kiri; jumlah foto, sisa belum disortir, jumlah terpilih di kanan.
@@ -465,13 +465,13 @@ Catatan:
 | Konstanta                           | Nilai           | Arti                                                | Lokasi                                              |
 | ----------------------------------- | --------------- | --------------------------------------------------- | --------------------------------------------------- |
 | `MAX_UNDO`                          | 20              | Kedalaman undo                                      | `core/project/constants/project.constants.ts`                 |
-| `MAX_OPERATIONS`                    | 50              | Log operasi tersimpan                               | `core/project/db/stores/project-db.store.ts`             |
+| `MAX_OPERATIONS`                    | 50              | Log operasi tersimpan                               | `core/db/stores/project-db.store.ts`             |
 | Operasi tampil di UI                | 3               | Kartu log                                           | `features/sorter/components/OperationLog.tsx`       |
-| `MAX_SORTED_ENTRIES`                | 100.000         | Batas pemetaan saat load                            | `core/project/db/stores/project-db.store.ts`             |
-| `MAX_METADATA_ENTRIES`              | 100.000         | Batas cache metadata saat load                      | `core/project/db/stores/project-db.store.ts`             |
-| `MAX_FOLDERS`                       | 1.000           | Batas folder di DB                                  | `core/project/db/stores/project-db.store.ts`             |
-| `DB_VERSION`                        | `"2.0"`         | Versi skema (beda versi = reset)                    | `core/project/db/stores/project-db.store.ts`             |
-| Panjang nama folder                 | 200             | Karakter                                            | `core/project/folders/helpers/folder-name.helpers.ts`               |
+| `MAX_SORTED_ENTRIES`                | 100.000         | Batas pemetaan saat load                            | `core/db/stores/project-db.store.ts`             |
+| `MAX_METADATA_ENTRIES`              | 100.000         | Batas cache metadata saat load                      | `core/db/stores/project-db.store.ts`             |
+| `MAX_FOLDERS`                       | 1.000           | Batas folder di DB                                  | `core/db/stores/project-db.store.ts`             |
+| `DB_VERSION`                        | `"2.0"`         | Versi skema (beda versi = reset)                    | `core/db/stores/project-db.store.ts`             |
+| Panjang nama folder                 | 200             | Karakter                                            | `core/folders/helpers/folder-name.helpers.ts`               |
 | Folder berpintasan otomatis / warna | 9 / 7           | Warna preset = token `--folder-1`…`--folder-7`, atau hex kustom (`bg-folder-8` warisan) | `core/session/services/session.service.ts`, `core/project/constants/project.constants.ts` |
 | Worker ekstraksi tanggal (`METADATA_CONCURRENCY`) | 8 | Paralel saat scan                                 | `core/project/constants/project.constants.ts`                 |
 | Worker thumbnail RAW                | 3               | Latar belakang                                      | `core/session/services/session.service.ts`                           |
@@ -504,10 +504,15 @@ Mesin headless (`src/core`) tidak tahu React, DOM, i18next, maupun zustand-react
 
 ```
 src/
-  core/       MESIN (TypeScript murni; `tsconfig.core.json` tanpa lib DOM). Hanya empat pintu yang boleh diimpor dari luar:
+  core/       MESIN (TypeScript murni; `tsconfig.core.json` tanpa lib DOM). Hanya pintu `index.ts` tiap mesin yang boleh diimpor dari luar:
     ports/      @/core/ports: FolderPort, KeyValuePort, RecordStorePort, DecoderPort, Notice/CoreError, configureCore
-    project/    @/core/project: DB proyek (db/), katalog bersama (catalog/), koleksi folder (collections/), file-ops (files/),
-                validasi nama dan pintasan folder (folders/), proyek terbaru (recent/), audit.ts, saves.ts, project.constants.ts
+    project/    @/core/project: model domain dasar (tipe PhotoFile/SortFolder/..., warna, audit, penghitung simpan, project.constants.ts)
+    catalog/    @/core/catalog: katalog bersama `.creative-suite.json` (tanda, pencocokan, pelacakan pindah)
+    collections/ @/core/collections: tiap folder tujuan sebagai koleksi di katalog
+    db/         @/core/db: DB proyek `.nata-sort-db.json` dan pembaca DB RONA/KALA
+    files/      @/core/files: operasi file pada handle (nama unik, tulis, pindah, assign)
+    folders/    @/core/folders: validasi nama dan pintasan folder
+    recent/     @/core/recent: proyek terbaru untuk layar awal
     media/      @/core/media: registry format (config/file-formats.ts), metadata.ts (ExifReader, mediainfo.js), types
     session/    @/core/session: createSession() menampung seluruh sesi sortir (state, subscribe, actions, events); filter, selectors, store
   app/        adaptor dan composition root: App.tsx, main.tsx, theme-init.ts, config/{app.config.ts,i18n.config.ts},
@@ -532,7 +537,7 @@ design-system/  salinan panduan suite (referensi, hanya-baca; hanya lib/ masuk b
 
 String UI: `locales/{en,id}.json` di folder yang memakainya (11 folder), didaftarkan oleh `src/app/i18n/index.ts` lewat glob `/src/**/locales/*.json`; mesin tidak berisi teks, hanya kode notice yang diterjemahkan adaptor. _(`src/shared/i18n` OBSOLETE sejak 2026-12-13.)_
 
-**Aturan impor** (ditegakkan oleh oxlint dan `scripts/check-architecture.ts`): `shared` tidak boleh mengimpor `features`/`app`; fitur tidak boleh mengimpor `app`; lintas fitur harus lewat `@/features/<nama>` (`index.ts`); kode di luar `src/core` hanya mengimpor lewat pintu `@/core/ports`, `@/core/project`, `@/core/media`, `@/core/session`; `src/core` tidak mengimpor apa pun di luar dirinya (DOM-free dipaksa `tsconfig.core.json`); siklus impor dilaporkan. Satu override di `.oxlintrc.json` per folder `src/features/*`; tes `oxlint-rules.test.ts` gagal bila fitur baru belum punya override.
+**Aturan impor** (ditegakkan oleh oxlint dan `scripts/check-architecture.ts`): `shared` tidak boleh mengimpor `features`/`app`; fitur tidak boleh mengimpor `app`; lintas fitur harus lewat `@/features/<nama>` (`index.ts`); kode di luar `src/core` hanya mengimpor lewat pintu tiap mesin (`@/core/<mesin>`); `src/core` tidak mengimpor apa pun di luar dirinya (DOM-free dipaksa `tsconfig.core.json`); siklus impor dilaporkan. Satu override di `.oxlintrc.json` per folder `src/features/*`; tes `oxlint-rules.test.ts` gagal bila fitur baru belum punya override.
 
 **Route discovery:** `import.meta.glob("/src/features/*/routes.ts", {eager:true})` → `collectFeatureRoutes`. Tiap rute `{path, lazy, title?, nav?{label,order}}`; rute tak valid/duplikat dicatat `[routes]` lalu dilewati; halaman dimuat malas. Rute yang meminta sesi (`session: true`) dibungkus `SessionBound`/`with-session.tsx`, yang membuka satu sesi per mount dan membuangnya saat unmount. Menghapus folder fitur menghapus rutenya. Navbar menampilkan tautan hanya bila rute bernavigasi > 1.
 
@@ -571,18 +576,18 @@ Mesin melaporkan hasil lewat `events` dan `Notice` (kode, bukan teks); `app/sess
 | Modul                                         | Peran                                                                                     |
 | --------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | `core/session/services/session.service.ts` (`createSession`)   | Sesi sortir: scan, urutan, sortir/undo, folder, seleksi, filter, katalog; satu-satunya pemilik state sesi |
-| `core/project/db/stores/project-db.store.ts`       | Baca/sanitize/tulis DB; antrean penulis tunggal; semua mutasi lewat `mutateDatabase()`    |
-| `core/project/db/helpers/project-db.helpers.ts`               | Pembaca hanya-baca DB RONA/KALA (`readProjectDb`)                                         |
-| `core/project/files/services/file-ops.service.ts`              | `getUniqueFileName`, `writeFileTo`, `applyAssign` (copy/cut), `clearSortFolder`           |
-| `core/project/folders/helpers/folder-name.helpers.ts`         | `validateFolderName` → `{ok, name}` atau `{ok:false, code, params?}` (kode i18n yang diterjemahkan UI)   |
+| `core/db/stores/project-db.store.ts`       | Baca/sanitize/tulis DB; antrean penulis tunggal; semua mutasi lewat `mutateDatabase()`    |
+| `core/db/helpers/project-db.helpers.ts`               | Pembaca hanya-baca DB RONA/KALA (`readProjectDb`)                                         |
+| `core/files/services/file-ops.service.ts`              | `getUniqueFileName`, `writeFileTo`, `applyAssign` (copy/cut), `clearSortFolder`           |
+| `core/folders/helpers/folder-name.helpers.ts`         | `validateFolderName` → `{ok, name}` atau `{ok:false, code, params?}` (kode i18n yang diterjemahkan UI)   |
 | `core/media/helpers/file-formats.helpers.ts`           | Registry format (`getFileFormatInfo`, `isPreviewable`, `isSupportedImage`)                |
 | `core/media/services/metadata.service.ts`                      | ExifReader untuk gambar, mediainfo.js untuk video, `parseCaptureDate`                     |
 | `features/media/services/metadata-format.ts`  | Pemformat tampilan metadata (UI saja)                                                     |
 | `app/platform/raw-decoder.ts`                 | `decodeRawImage`, `decodeRawThumbnail`, `patchLibRawWorker` (adaptor `DecoderPort`)       |
 | `shared/stores/status.store.ts`               | Toast; helper biasa untuk kode non-React                                                  |
 | `shared/lib/useMediaQuery.ts`                 | Hook media query; panel desktop/sheet dirender di satu tempat saja                        |
-| `core/project/catalog/services/catalog.service.ts`     | Satu-satunya jalur tulis katalog bersama `.creative-suite.json` (+ `.bak`); tanda di `marks.service.ts`, pelacakan pindah di `track.ts`, log audit di `core/project/services/audit.service.ts` |
-| `core/project/recent/services/recent.service.ts`, `app/platform/recents.ts` | Proyek terbaru di IndexedDB `nata-recent-projects` (logika di mesin, penyimpanan di adaptor) |
+| `core/catalog/services/catalog.service.ts`     | Satu-satunya jalur tulis katalog bersama `.creative-suite.json` (+ `.bak`); tanda di `marks.service.ts`, pelacakan pindah di `track.ts`, log audit di `core/project/services/audit.service.ts` |
+| `core/recent/services/recent.service.ts`, `app/platform/recents.ts` | Proyek terbaru di IndexedDB `nata-recent-projects` (logika di mesin, penyimpanan di adaptor) |
 | `features/sorter/mcp/*`, `mcp/*`              | Jembatan WebSocket tab ↔ server MCP; alat `list_photos`, `plan_sort`, `sort_photos`, dst. `mcp/node-folder.ts` adalah `FolderPort` di atas `node:fs`; `mcp/disk.ts` (server MCP tanpa tab) menulis katalog dan log audit lewat kode mesin yang sama |
 
 ### 11.5 Skema database `.nata-sort-db.json`
@@ -830,7 +835,7 @@ Satu toolchain: **bun**. Skrip berjalan di bun (`[run] bun = true` di `bunfig.to
 | Jenis       | Lokasi                                                                                                                                                  |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Unit        | `src/**/tests/unit-test/`: mesin (`core/{ports,project/*,media,session}`, termasuk `core/tests/integration-test/headless.test.ts`), adaptor (`app/{binding,platform,session}` dan `app/tests`: changelog, i18n, route-discovery, session-bound, settings-panel, suite-workflow, dst.), fitur (`features/sorter`: components, hooks, mcp, pages, utils; `features/media`), `shared` (components, lib, stores, lint) |
-| Integration | `src/app/tests/integration-test/app-router.test.tsx`, `src/core/project/db/tests/integration-test/` (DB proyek, termasuk DB eksternal)                  |
+| Integration | `src/app/tests/integration-test/app-router.test.tsx`, `src/core/db/tests/integration-test/` (DB proyek, termasuk DB eksternal)                  |
 | MCP         | `mcp/tests/` (bridge, confirm, contract, disk, node-folder, server, server-main, dst.)                                                                  |
 | Guard       | `scripts/check-coverage.test.ts` (`bun run test:guards`)                                                                                                |
 | E2E         | `src/**/tests/e2e-test/` (sorter: sorting-flow, catalog, catalog-follow, filter, folder-collections, folder-color, folder-safety, large-folder, mcp, project-url, recent-projects, motion, close-motion, ux-feedback, viewer-context, welcome; app: navigation, pwa, webkit iOS) |
@@ -1107,11 +1112,11 @@ Sumber riwayat rilis adalah `../CHANGELOG.md`; tabel ini meringkasnya (CHANGELOG
 | Port dan adaptor platform               | `src/core/ports/*` (kontrak), `src/app/platform/*` (port browser), `src/app/session/{install,notices}.ts`, `mcp/node-folder.ts` (port Node) |
 | Zoom/pan                                | `src/features/sorter/hooks/useZoomPan.ts`                                                   |
 | Halaman dan komponen sortir             | `src/features/sorter/pages/SorterPage.tsx`, `src/features/sorter/components/*`              |
-| DB proyek                               | `src/core/project/db/stores/project-db.store.ts` (baca/tulis), `src/core/project/db/helpers/project-db.helpers.ts` (pembaca DB RONA/KALA) |
-| Operasi file / validasi nama dan pintasan folder | `src/core/project/files/services/file-ops.service.ts`, `src/core/project/folders/{folder-name,shortcut}.ts` |
+| DB proyek                               | `src/core/db/stores/project-db.store.ts` (baca/tulis), `src/core/db/helpers/project-db.helpers.ts` (pembaca DB RONA/KALA) |
+| Operasi file / validasi nama dan pintasan folder | `src/core/files/services/file-ops.service.ts`, `src/core/folders/{folder-name,shortcut}.ts` |
 | Format, metadata, dekoder RAW           | `src/core/media/helpers/file-formats.helpers.ts`, `src/core/media/services/metadata.service.ts`, `src/app/platform/raw-decoder.ts`; pemformat tampilan `src/features/media/services/metadata-format.ts` |
 | Dialog Pengaturan (Tentang, Tampilan, Pintasan, MCP, Changelog) | `src/app/layouts/settings/{SettingsDialog,SettingsPanel,AboutTab,AppearanceTab,ClaudeCodeTab,SuiteWorkflowDialog}.tsx` |
-| Katalog bersama dan koleksi folder      | `src/core/project/catalog/services/catalog.service.ts`, `src/core/project/catalog/`, `src/core/project/collections/stores/collections.store.ts`, `src/core/project/services/audit.service.ts`, `src/features/sorter/utils/catalog-marks.utils.ts` |
+| Katalog bersama dan koleksi folder      | `src/core/catalog/services/catalog.service.ts`, `src/core/catalog/`, `src/core/collections/stores/collections.store.ts`, `src/core/project/services/audit.service.ts`, `src/features/sorter/utils/catalog-marks.utils.ts` |
 | Server MCP dan jembatan tab             | `mcp/` (`server.ts`, `bridge.ts`, `tools/`, `disk.ts`, `node-folder.ts`), `src/features/sorter/mcp/`, `scripts/build-mcp.ts` |
 | String UI (i18n)                        | `locales/{en,id}.json` per folder, `src/app/i18n/index.ts`, `src/app/config/i18n.config.ts` |
 | Toast                                   | `src/shared/stores/status.store.ts`                                                         |

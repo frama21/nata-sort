@@ -17,9 +17,9 @@ import {
   type SessionEvent,
   type SessionState
 } from "@/core/session"
-import type { FileSystemHook } from "@/features/sorter/types/file-system.types"
-import { dropPhotoUrl, revokeAllPhotoUrls } from "@/features/sorter/utils/photo-url.utils"
-import { validationText } from "@/features/sorter/utils/validation-text"
+import type { FileSystemHook } from "@/shared/types/file-system.types"
+import { dropPhotoUrl, revokeAllPhotoUrls } from "@/shared/lib/photo-url"
+import { validationText } from "@/shared/lib/validation-text"
 import { haptic } from "@/shared/lib/haptics"
 import { droppedFolder, pickDirectory } from "../platform/folder-picker"
 

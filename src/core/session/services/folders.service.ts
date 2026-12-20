@@ -1,15 +1,8 @@
 // FOLDER MANAGEMENT: the sort folders of the project: add, remove, colour and shortcut.
-import {
-  FOLDER_COLORS,
-  clearSortFolder,
-  normalizeFolderColor,
-  updateDatabaseFolders,
-  validateFolderName,
-  validateShortcut,
-  type ClearedFolder,
-  type SortFolder,
-  type SortedMapping
-} from "../../project/index.ts"
+import { FOLDER_COLORS, normalizeFolderColor, type SortFolder, type SortedMapping } from "../../project/index.ts"
+import { updateDatabaseFolders } from "../../db/index.ts"
+import { clearSortFolder, type ClearedFolder } from "../../files/index.ts"
+import { validateFolderName, validateShortcut } from "../../folders/index.ts"
 import { errorMessage } from "../helpers/index.ts"
 import type { SessionContext } from "../types/index.ts"
 import type { createCatalogMovesService } from "./catalog-moves.service.ts"

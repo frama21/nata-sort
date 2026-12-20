@@ -1,16 +1,9 @@
 // The life of an open project: a database changed outside NATA, the window coming back, the name, the move mode, and
 // closing.
 import type { FolderPort } from "../../ports/index.ts"
-import {
-  acceptDbOnDisk,
-  dbChangedOutside,
-  holdDbAutosave,
-  pendingSaves,
-  renameRecentProject,
-  saveRecentProject,
-  updateDatabaseMode,
-  type MoveMode
-} from "../../project/index.ts"
+import { pendingSaves, type MoveMode } from "../../project/index.ts"
+import { acceptDbOnDisk, dbChangedOutside, holdDbAutosave, updateDatabaseMode } from "../../db/index.ts"
+import { renameRecentProject, saveRecentProject } from "../../recent/index.ts"
 import type { SessionContext } from "../types/index.ts"
 import type { createCatalogSyncService } from "./catalog-sync.service.ts"
 import type { createCollectionSyncService } from "./collection-sync.service.ts"

@@ -1,5 +1,6 @@
 import type { FolderPort } from "../../ports/index.ts"
-import type { CatalogAction, CatalogWrite, Marks, MoveMode, NavigationDirection } from "../../project/index.ts"
+import type { MoveMode, NavigationDirection } from "../../project/index.ts"
+import type { CatalogAction, CatalogWrite, Marks } from "../../catalog/index.ts"
 import type { CatalogFilter } from "./filter.types.ts"
 
 /** How many photos of one assign went through, and how many failed. */

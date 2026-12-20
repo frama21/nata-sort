@@ -11,7 +11,7 @@ import {
   DialogTitle
 } from "@/shared/components/ui/dialog"
 import { formatDay, formatFileSize } from "@/features/media"
-import type { Ambiguity } from "@/core/project"
+import type { Ambiguity } from "@/core/catalog"
 
 const MAX_PATH = 34
 

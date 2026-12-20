@@ -89,8 +89,8 @@ any file ever leaving the machine.
   load — every fallible subsystem degrades gracefully and returns a safe default.
 - **Untrusted-input mindset for local data too.** The DB file and user-entered
   folder names are treated as untrusted (they live in a folder anyone with write
-  access can tamper with). See [`project-db.service.ts`](../src/core/project/db/stores/project-db.store.ts) and
-  [`folder-name.ts`](../src/core/project/folders/helpers/folder-name.helpers.ts).
+  access can tamper with). See [`project-db.service.ts`](../src/core/db/stores/project-db.store.ts) and
+  [`folder-name.ts`](../src/core/folders/helpers/folder-name.helpers.ts).
 - **Stable keys over positional indices.** File *names* — not array positions —
   anchor every persisted relationship.
 - **Serializable state, ephemeral handles.** Anything written to disk holds no
@@ -183,7 +183,7 @@ settings dialog, PWA update, MCP), never the sort state.
 - *React Context provider* — unnecessary; the single consumer is the sorter page.
 
 **Trade-offs.** The session is large and centralizes a lot. Mitigated by pure
-file helpers in [`file-ops.ts`](../src/core/project/files/services/file-ops.service.ts)
+file helpers in [`file-ops.ts`](../src/core/files/services/file-ops.service.ts)
 (`getUniqueFileName`, `writeFileTo`, `moveFileHandle`, `applyAssign`) that are
 trivially testable in isolation, and by pushing
 DB/EXIF/catalog logic into the project and media engines. See [TDD.md](TDD.md) for how the pure helpers
@@ -220,7 +220,7 @@ export interface SortedMapping {
 **Alternatives considered.**
 - *Index-based keys* — rejected: breaks the moment the list re-sorts or a file is
   removed; the DB `2.0` schema bump exists precisely to move away from this
-  (see the `DB_VERSION` comment in [`project-db.service.ts`](../src/core/project/db/stores/project-db.store.ts)).
+  (see the `DB_VERSION` comment in [`project-db.service.ts`](../src/core/db/stores/project-db.store.ts)).
 - *Content hash keys* — rejected: hashing every file on open is expensive and
   unnecessary for a single-folder, name-unique namespace.
 
@@ -283,7 +283,7 @@ Concurrent read-modify-writes interleave and silently drop updates
 (last-writer-wins on a stale read).
 
 **Decision.** Funnel **all** DB writes through one serialized promise chain in
-[`project-db.service.ts`](../src/core/project/db/stores/project-db.store.ts). Every mutating DB function wraps its
+[`project-db.service.ts`](../src/core/db/stores/project-db.store.ts). Every mutating DB function wraps its
 body in `enqueue()`.
 
 ```ts

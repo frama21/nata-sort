@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next"
 
 import { DropdownMenu } from "@/shared/components/ui/dropdown-menu"
 import { SelectionBar } from "@/shared/components/ui/selection-bar"
-import { FolderDot } from "./FolderDot"
+import { FolderDot } from "@/shared/components/ui/folder-dot"
 import type { MoveMode, SortFolder } from "@/core/project"
 
 interface BatchActionBarProps {

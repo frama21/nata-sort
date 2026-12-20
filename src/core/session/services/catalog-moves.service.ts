@@ -1,6 +1,6 @@
 // SHARED CATALOG: the entry of a file that NATA moved (a cut, or its undo) follows it.
 import type { FolderPort } from "../../ports/index.ts"
-import { trackMoves } from "../../project/index.ts"
+import { trackMoves } from "../../catalog/index.ts"
 import type { Move, SessionContext } from "../types/index.ts"
 import type { createNoticeService } from "./notice.service.ts"
 

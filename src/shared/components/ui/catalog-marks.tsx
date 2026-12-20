@@ -3,7 +3,8 @@ import { useTranslation } from "react-i18next"
 
 import { FlagCheckIcon, FlagXIcon } from "@/shared/components/ui/flag-icons"
 import { WithTooltip } from "@/shared/components/ui/tooltip"
-import { isHexColor, type Flag, type LabelColor, type Rating } from "@/core/project"
+import { isHexColor } from "@/core/project"
+import { type Flag, type LabelColor, type Rating } from "@/core/catalog"
 import { cn } from "@/shared/lib/utils"
 
 // design-system/components/CatalogMarks and the chips of MediaThumbnail: rating, color label and flag from the

@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it } from "bun:test"
-import { fingerprint } from "@/core/project"
+import { fingerprint } from "@/core/catalog"
 import { stubGetter, stubGlobal } from "@/test/globals"
 import { waitUntil } from "@/test/wait"
 import {

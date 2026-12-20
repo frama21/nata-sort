@@ -3,7 +3,7 @@
 import { t } from "i18next"
 
 import type { FolderPort } from "@/core/ports"
-import { PROJECT_PICKER_OPTIONS } from "@/features/sorter/utils/project-picker"
+import { PROJECT_PICKER_OPTIONS } from "@/shared/lib/project-picker"
 
 /**
  * The folder the user picks (call it inside the click that asked for it).

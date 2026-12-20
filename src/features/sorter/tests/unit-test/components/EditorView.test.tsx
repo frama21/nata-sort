@@ -7,10 +7,10 @@ import { useProjectStore } from "@/shared/stores/project.store"
 import { useViewMode } from "@/shared/stores/view-mode.store"
 
 import { EditorView } from "../../../components/EditorView"
-import type { FileSystemHook } from "../../../types/file-system.types"
+import type { FileSystemHook } from "@/shared/types/file-system.types"
 import type { SortFolder } from "@/core/project"
 import { NO_FILTER } from "@/core/session"
-import { photoUrl } from "../../../utils/photo-url.utils"
+import { photoUrl } from "@/shared/lib/photo-url"
 
 stubGlobal(
   "URL",

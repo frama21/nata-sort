@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "bun:test"
 
 import { CatalogAmbiguityDialog } from "../../../components/CatalogAmbiguityDialog"
-import type { Ambiguity } from "@/core/project"
+import type { Ambiguity } from "@/core/catalog"
 
 const cand = (path: string, size = 2048) => ({ path, size, modified: Date.UTC(2024, 0, 15, 12) })
 const first: Ambiguity = {

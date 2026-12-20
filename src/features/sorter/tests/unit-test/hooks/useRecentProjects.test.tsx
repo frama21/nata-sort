@@ -2,7 +2,7 @@ import { act, renderHook } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test"
 import { recordStatuses, silenceConsole } from "@/test/sorter-hooks-fakes"
 import { mockModule } from "@/test/mock-module"
-import type { RecentProject } from "@/core/project"
+import type { RecentProject } from "@/core/recent"
 
 const project = (id: string, name: string) => ({ id, name, photoCount: 1, updatedAt: 1 }) as RecentProject
 
@@ -14,7 +14,7 @@ const service = {
     renamed: true
   }))
 }
-await mockModule("@/core/project/recent/services/recent.service", () => ({
+await mockModule("@/core/recent/services/recent.service", () => ({
   listRecentProjects: () => service.list(),
   removeRecentProject: (id: string) => service.remove(id),
   renameRecentProject: (id: string, name: string) => service.rename(id, name)

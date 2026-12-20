@@ -1,6 +1,6 @@
 // What the session says: notices with codes (`tell`), the error of the state, and why the shared catalog was not changed.
 import { notify, type NoticeIcon, type NoticeKind, type NoticeParams } from "../../ports/index.ts"
-import { hasValidBackup } from "../../project/index.ts"
+import { hasValidBackup } from "../../catalog/index.ts"
 import type { CatalogNotice, SessionContext, SessionError } from "../types/index.ts"
 
 /**

@@ -1,17 +1,16 @@
 // The SHARED CATALOG as the session reads it: on open (and again after a damaged catalog is repaired), when another
 // app changes it, and when the user answers what it could not decide alone.
 import type { FolderPort } from "../../ports/index.ts"
+import { type SortFolder } from "../../project/index.ts"
 import {
   loadMarks,
   marksOf,
-  planCollectionSync,
-  planSize,
   readCatalog,
   reconcileOnOpen,
   recoverCatalog,
-  resolveAmbiguity,
-  type SortFolder
-} from "../../project/index.ts"
+  resolveAmbiguity
+} from "../../catalog/index.ts"
+import { planCollectionSync, planSize } from "../../collections/index.ts"
 import { APP_NAME } from "../constants/index.ts"
 import type { SessionContext } from "../types/index.ts"
 import type { createCollectionSyncService } from "./collection-sync.service.ts"

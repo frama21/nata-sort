@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "bun:test"
 
 import { MarksBar } from "../../../components/MarksBar"
-import { NO_MARKS, type Marks } from "@/core/project"
+import { NO_MARKS, type Marks } from "@/core/catalog"
 
 const setup = (marks: Marks = NO_MARKS, over: Partial<Parameters<typeof MarksBar>[0]> = {}) => {
   const onAction = vi.fn()

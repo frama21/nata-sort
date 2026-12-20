@@ -3,7 +3,8 @@ import debounce from "lodash.debounce"
 
 import { extractMetadata, type PhotoMetadata } from "../../media/index.ts"
 import type { FolderPort } from "../../ports/index.ts"
-import { METADATA_PERSIST_DEBOUNCE_MS, updateDatabaseMetadata } from "../../project/index.ts"
+import { METADATA_PERSIST_DEBOUNCE_MS } from "../../project/index.ts"
+import { updateDatabaseMetadata } from "../../db/index.ts"
 import { navWindow, selectVisible } from "../helpers/index.ts"
 import type { SessionContext } from "../types/index.ts"
 

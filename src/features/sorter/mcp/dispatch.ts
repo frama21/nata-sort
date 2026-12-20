@@ -3,17 +3,12 @@
 // the user already gave. Parameters come from outside the process: they are checked again here.
 import type { McpErrorCode } from "../../../../design-system/lib/mcp-bridge"
 import { isModalOpen } from "@/shared/lib/modal"
-import type { FileSystemHook } from "../types/file-system.types"
-import {
-  isLabelColor,
-  type Marks,
-  type MoveMode,
-  NO_MARKS,
-  type PhotoFile,
-  validateFolderName
-} from "@/core/project"
+import type { FileSystemHook } from "@/shared/types/file-system.types"
+import { type MoveMode, type PhotoFile } from "@/core/project"
+import { isLabelColor, type Marks, NO_MARKS } from "@/core/catalog"
+import { validateFolderName } from "@/core/folders"
 import { FILTER_LABELS, matchesFilter, type CatalogFilter } from "@/core/session"
-import { validationText } from "../utils/validation-text"
+import { validationText } from "@/shared/lib/validation-text"
 
 /** The part of the sorter the bridge may use. */
 export type McpHost = Pick<

@@ -1,4 +1,4 @@
-import type { CatalogWrite } from "../../project/index.ts"
+import type { CatalogWrite } from "../../catalog/index.ts"
 import type { FileHandlePort } from "../../ports/index.ts"
 
 /** What the session tells about the shared catalog: a write result, a failure, nothing to do, or a valid catalog. */

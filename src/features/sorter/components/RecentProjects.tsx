@@ -6,8 +6,8 @@ import { Folder, PencilLine, Trash2 } from "lucide-react"
 import { DropdownMenu } from "@/shared/components/ui/dropdown-menu"
 
 import { useRecentProjects } from "../hooks/useRecentProjects"
-import type { RecentProject } from "@/core/project"
-import { formatRelativeTime } from "../utils/format-time.utils"
+import type { RecentProject } from "@/core/recent"
+import { formatRelativeTime } from "@/shared/lib/format-time"
 import { RenameProjectDialog } from "./RenameProjectDialog"
 
 /** Rows shown at once; a longer list scrolls (and is virtualized) instead of growing the page. */

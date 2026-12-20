@@ -5,11 +5,12 @@ import { useTranslation } from "react-i18next"
 
 import { Button } from "@/shared/components/ui/button"
 import { SwatchRadio } from "@/shared/components/ui/swatch-radio"
-import type { Rating, SortFolder } from "@/core/project"
+import type { SortFolder } from "@/core/project"
+import type { Rating } from "@/core/catalog"
 import { cn } from "@/shared/lib/utils"
 import { FlagCheckIcon, FlagOutlineIcon, FlagXIcon } from "@/shared/components/ui/flag-icons"
-import { FolderDot } from "./FolderDot"
-import { Group, IconButton } from "./IconGroup"
+import { FolderDot } from "@/shared/components/ui/folder-dot"
+import { Group, IconButton } from "@/shared/components/ui/icon-group"
 
 import { FILTER_LABELS, type CatalogFilter } from "@/core/session"
 

@@ -1,5 +1,6 @@
 // Another app's changes to the folder collections: the disk follows them, then the project is read again.
-import { applyCollectionPlan, updateDatabaseAfterOperation, updateDatabaseFolders } from "../../project/index.ts"
+import { applyCollectionPlan } from "../../collections/index.ts"
+import { updateDatabaseAfterOperation, updateDatabaseFolders } from "../../db/index.ts"
 import type { SessionContext } from "../types/index.ts"
 import type { createCollectionSyncService } from "./collection-sync.service.ts"
 import type { createNoticeService } from "./notice.service.ts"

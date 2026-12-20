@@ -2,7 +2,8 @@ import { useEffect, useRef } from "react"
 import { useVirtualizer } from "@tanstack/react-virtual"
 
 import { Thumbnail } from "./Thumbnail"
-import { type Marks, type PhotoFile, type SortedMapping } from "@/core/project"
+import { type PhotoFile, type SortedMapping } from "@/core/project"
+import { type Marks } from "@/core/catalog"
 import { ScrollArea } from "@/shared/components/ui/scroll-area"
 import { useMediaQuery } from "@/shared/lib/useMediaQuery"
 

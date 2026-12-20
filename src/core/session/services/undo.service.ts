@@ -1,6 +1,8 @@
 // UNDO: the last sort is taken back (the copies deleted, the cut files moved home).
 import type { FileHandlePort, FolderPort } from "../../ports/index.ts"
-import { moveFileHandle, updateDatabaseAfterOperation, type SortedMapping } from "../../project/index.ts"
+import { type SortedMapping } from "../../project/index.ts"
+import { updateDatabaseAfterOperation } from "../../db/index.ts"
+import { moveFileHandle } from "../../files/index.ts"
 import type { Move, SessionContext } from "../types/index.ts"
 import type { createCatalogMovesService } from "./catalog-moves.service.ts"
 import type { createCollectionSyncService } from "./collection-sync.service.ts"

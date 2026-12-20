@@ -1,16 +1,9 @@
 // The shapes of the session ("Sesi project"): its state (plain data). The session says things with codes (see
 // `ports/notice`), never with words.
 import type { PhotoMetadata } from "../../media/index.ts"
-import type {
-  Ambiguity,
-  CollectionPlan,
-  Marks,
-  MoveMode,
-  PhotoFile,
-  SortFolder,
-  SortOperation,
-  SortedMapping
-} from "../../project/index.ts"
+import type { MoveMode, PhotoFile, SortFolder, SortOperation, SortedMapping } from "../../project/index.ts"
+import type { Ambiguity, Marks } from "../../catalog/index.ts"
+import type { CollectionPlan } from "../../collections/index.ts"
 import type { NoticeParams } from "../../ports/index.ts"
 import type { CatalogFilter } from "./filter.types.ts"
 import type { NavDirection } from "./window.types.ts"

@@ -3,7 +3,7 @@ import { Menu } from "@base-ui/react/menu"
 import { ChevronDown, ChevronRight, PencilLine, Repeat, X } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
-import { listRecentProjects, type RecentProject } from "@/core/project"
+import { listRecentProjects, type RecentProject } from "@/core/recent"
 import { NataMark } from "@/shared/components/brand/NataMark"
 import { cn } from "@/shared/lib/utils"
 import { useProjectStore } from "@/shared/stores/project.store"

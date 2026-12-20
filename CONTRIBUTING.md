@@ -37,15 +37,15 @@ These are not style preferences. A change that breaks one is not merged.
 - **Never overwrite user files.** Name new files with `getUniqueFileName`. Copy is the default mode, and
   destructive actions stay undoable.
 - **Project database writes** go through `enqueue` / `writeChain` in
-  `src/core/project/db/stores/project-db.store.ts`. The shared catalog `.creative-suite.json` is written only
-  through `src/core/project/catalog/services/catalog.service.ts`. The operation log and the database never hold file
+  `src/core/db/stores/project-db.store.ts`. The shared catalog `.creative-suite.json` is written only
+  through `src/core/catalog/services/catalog.service.ts`. The operation log and the database never hold file
   handles or `File` objects.
 - **Input is hostile.** Validate and bound files, database fields and folder names. No `dangerouslySetInnerHTML`
   on untrusted data. SVG is shown only through `<img>`.
 - **Layout.** Three layers: the engine `src/core` (pure TypeScript: no React, zustand's React binding, i18next
   or DOM), the adapter `src/app`, and the UI in `src/features` and `src/shared`. Imports go one way, outside code
-  reaches the engine only through its doors (`@/core/ports`, `@/core/project`, `@/core/media`,
-  `@/core/session`), and another feature only through its `index.ts`. Sorting logic goes in `src/core`, not in
+  reaches the engine only through its doors (`@/core/<engine>`: `ports`, `project`, `catalog`, `collections`, `db`, `files`, `folders`, `recent`, `media`,
+  `session`), and another feature only through its `index.ts`. Sorting logic goes in `src/core`, not in
   a component or a hook. `bun run check:architecture` and oxlint enforce this. See the README section
   "Architecture" for the rules and for adding or removing a feature.
 - **UI text.** No hard-coded strings. Add each key to both `locales/en.json` and `locales/id.json` in the folder

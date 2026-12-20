@@ -7,8 +7,9 @@ import { mockModule, mocked } from "@/test/mock-module"
 import { makeFs, makePhoto } from "@/test/sorter-views-fakes"
 import { waitUntil } from "@/test/wait"
 import { useProjectStore } from "@/shared/stores/project.store"
-import type { FileSystemHook } from "../../../types/file-system.types"
-import { beginSave, resetSaves, type RecentProject } from "@/core/project"
+import type { FileSystemHook } from "@/shared/types/file-system.types"
+import { beginSave, resetSaves } from "@/core/project"
+import { type RecentProject } from "@/core/recent"
 
 // The session controller is a store the test drives, so the page re-renders as a real session would.
 const session = { state: makeFs(), listeners: new Set<() => void>() }
@@ -24,7 +25,7 @@ const update = (patch: Partial<FileSystemHook>) =>
   })
 
 // Bun's module registry is per file under `--parallel` (which `bun run test` uses), so nothing is put back.
-await mockModule("@/core/project/recent/services/recent.service", () => ({
+await mockModule("@/core/recent/services/recent.service", () => ({
   getRecentProject: vi.fn()
 }))
 await mockModule("@/features/sorter/components/ClaudeBridge", () => ({ ClaudeBridge: () => null }))
@@ -56,7 +57,7 @@ await mockModule("@/features/sorter/components/ResumeProject", () => ({
 }))
 
 const { SorterPage } = await import("../../../pages/SorterPage")
-const { getRecentProject } = await import("@/core/project")
+const { getRecentProject } = await import("@/core/recent")
 
 /** The page as the app gives it the session: its state follows the test's store. */
 const Page = () => <SorterPage session={useSyncExternalStore(subscribe, () => session.state)} />

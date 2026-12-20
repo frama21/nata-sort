@@ -1,4 +1,5 @@
 // The VIEW FILTER and the MARKS of photos in the shared catalog (rating, colour label, flag).
+import { type PhotoFile } from "../../project/index.ts"
 import {
   NO_MARKS,
   applyAction,
@@ -6,9 +7,8 @@ import {
   writeMarks,
   type CatalogAction,
   type CatalogWrite,
-  type Marks,
-  type PhotoFile
-} from "../../project/index.ts"
+  type Marks
+} from "../../catalog/index.ts"
 import { NO_PINNED } from "../constants/index.ts"
 import { isFiltering, pathOf, selectCatalogMarks, stepVisible, visibleIndices } from "../helpers/index.ts"
 import type { CatalogFilter, SessionContext } from "../types/index.ts"

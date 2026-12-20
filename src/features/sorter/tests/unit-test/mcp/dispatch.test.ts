@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "bun:test"
 
 import { MAX_NAMES, McpFailure, busyReason, runCall, type McpHost } from "../../../mcp/dispatch"
-import type { Marks } from "@/core/project"
+import type { Marks } from "@/core/catalog"
 
 const photo = (key: string) => ({ key, name: key }) as unknown as McpHost["photos"][number]
 const FOLDERS = [

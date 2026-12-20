@@ -12,13 +12,14 @@ import { DropdownMenu } from "@/shared/components/ui/dropdown-menu"
 import { Kbd } from "@/shared/components/ui/kbd"
 import { WithTooltip } from "@/shared/components/ui/tooltip"
 import { cn } from "@/shared/lib/utils"
-import { FolderDot } from "./FolderDot"
+import { FolderDot } from "@/shared/components/ui/folder-dot"
 import { addStatus } from "@/shared/stores/status.store"
 
 import { FolderColorPopover } from "./FolderColorPopover"
-import { catalogAction } from "../utils/catalog-marks.utils"
-import { validationText } from "../utils/validation-text"
-import { type MoveMode, type SortFolder, validateFolderName } from "@/core/project"
+import { catalogAction } from "@/shared/lib/catalog-marks"
+import { validationText } from "@/shared/lib/validation-text"
+import { type MoveMode, type SortFolder } from "@/core/project"
+import { validateFolderName } from "@/core/folders"
 
 interface FolderManagerProps {
   folders: SortFolder[]

@@ -6,8 +6,8 @@ import { FlagCheckIcon, FlagOutlineIcon, FlagXIcon } from "@/shared/components/u
 import { SegmentedControl } from "@/shared/components/ui/segmented-control"
 import { SwatchPicker } from "@/shared/components/ui/swatch-picker"
 import { PanelSection } from "@/shared/components/ui/panel-section"
-import { LABEL_KEYS } from "./label-keys"
-import { type CatalogAction, type LabelColor, type Marks } from "@/core/project"
+import { LABEL_KEYS } from "@/shared/lib/label-keys"
+import { type CatalogAction, type LabelColor, type Marks } from "@/core/catalog"
 
 interface CatalogPanelProps {
   /** Rating, label and flag of the photo being viewed, from the shared catalog. */

@@ -15,7 +15,7 @@ import { Button } from "@/shared/components/ui/button"
 import { ActionBar, ActionBarItem } from "@/shared/components/ui/action-bar"
 import type { ViewMode } from "@/shared/stores/view-mode.store"
 import { cn } from "@/shared/lib/utils"
-import { FolderDot } from "./FolderDot"
+import { FolderDot } from "@/shared/components/ui/folder-dot"
 import type { MoveMode, SortFolder } from "@/core/project"
 
 /**

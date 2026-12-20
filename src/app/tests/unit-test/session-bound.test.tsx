@@ -6,7 +6,7 @@ import userEvent from "@testing-library/user-event"
 
 import { mockModule } from "@/test/mock-module"
 import { makeFs } from "@/test/sorter-views-fakes"
-import type { FileSystemHook } from "@/features/sorter/types/file-system.types"
+import type { FileSystemHook } from "@/shared/types/file-system.types"
 import type { FeatureRoute } from "@/shared/types/route.types"
 
 // One "session" per mount of the hook, as the real one: counted when created and when disposed.

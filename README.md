@@ -278,11 +278,16 @@ components, routes and tests, so you can change or delete it mostly inside its o
 ```text
 src/
 ├── core/       # the engine: pure TypeScript, no React, DOM or translations. Outside code imports only
-│   │           # its doors: @/core/ports, @/core/project, @/core/media, @/core/session
+│   │           # its doors: @/core/<engine> (ports, project, catalog, collections, db, files, folders, recent, media, session)
 │   ├── ports/  # what the engine needs from the platform: FolderPort, KeyValuePort, RecordStorePort,
 │   │           # DecoderPort, Notice/CoreError, configureCore
-│   ├── project/# project database, shared catalog (.creative-suite.json), collections, file operations,
-│   │           # recent projects, name validation, the MCP audit log
+│   ├── project/# base domain model: photo/folder/operation types, colours, the MCP audit log, save tracking
+│   ├── catalog/# shared catalog (.creative-suite.json): marks, matching, tracking moved files
+│   ├── collections/ # each sort folder as a collection of the shared catalog
+│   ├── db/     # the project database (.nata-sort-db.json) and the reader of the other apps' databases
+│   ├── files/  # file operations on handles: unique names, write, move, assign
+│   ├── folders/# sort-folder name and shortcut validation
+│   ├── recent/ # recent projects for the start screen
 │   ├── media/  # format registry (config/file-formats.ts) and metadata extraction
 │   └── session/# createSession(): the whole sorter session (state, subscribe, actions, events)
 ├── app/        # the adapter and composition: providers, router + route discovery, layout, i18n setup,

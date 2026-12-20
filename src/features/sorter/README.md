@@ -16,16 +16,16 @@ project state is saved to `.nata-sort-db.json` inside that folder.
 - **The session** (`src/core/session/session.ts`, headless) is the controller and the only module that
   touches the services. It holds all session state; `src/app/binding/useSessionFacade.ts` binds it to React
   and hands it to `SorterPage` as the `session` prop. This feature is UI only.
-- **`core/project/db/project-db.service.ts`** persists project state. Every write goes
+- **`core/db/stores/project-db.store.ts`** persists project state. Every write goes
   through a single-writer queue, and the file is sanitized on load because it
   is untrusted input.
-- **`core/project/files/file-ops.ts`** has the copy/move helpers. They never overwrite:
+- **`core/files/services/file-ops.service.ts`** has the copy/move helpers. They never overwrite:
   name collisions get `_1`, `_2`, and so on.
 - **`utils/folder-name.ts`** validates folder names.
 - **`pages/SorterPage.tsx`** is the page. Directory handles exist only in
   memory, so it asks for confirmation before navigating away mid-session.
 
-- **`core/project/recent/recent-projects.ts`** keeps the start screen's recent list (name, photo
+- **`core/recent/services/recent.service.ts`** keeps the start screen's recent list (name, photo
   count, last update, directory handle) in IndexedDB, separate from the project DB. Handles
   stay in this store and out of `.nata-sort-db.json`. `RecentProjects.tsx` renders it (virtualized
   past 7 rows); `closeProject` in the controller hook drops the session.

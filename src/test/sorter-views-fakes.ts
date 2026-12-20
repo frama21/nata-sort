@@ -3,7 +3,7 @@ import { vi } from "bun:test"
 import { stubGlobal } from "./globals"
 
 import type { PhotoMetadata } from "@/features/media"
-import type { FileSystemHook } from "@/features/sorter/types/file-system.types"
+import type { FileSystemHook } from "@/shared/types/file-system.types"
 import { NO_FILTER } from "@/core/session"
 import type { PhotoFile } from "@/core/project"
 

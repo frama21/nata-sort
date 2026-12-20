@@ -8,18 +8,17 @@ import { basename, join, resolve } from "node:path"
 
 import { configureCore, type FolderPort } from "../src/core/ports/index.ts"
 import { isSupportedImage } from "../src/core/media/index.ts"
+import { appendAudit as appendAuditTo } from "../src/core/project/index.ts"
 import {
   CATALOG_SCHEMA_VERSION,
   NO_MARKS,
-  PROJECT_DB_FILES,
-  appendAudit as appendAuditTo,
   catalogStatus,
   loadMarks,
   readCatalog,
-  readProjectDb,
   writeMarks,
   type Marks
-} from "../src/core/project/index.ts"
+} from "../src/core/catalog/index.ts"
+import { PROJECT_DB_FILES, readProjectDb } from "../src/core/db/index.ts"
 import { ToolError } from "./errors.ts"
 import { nodeFolder } from "./node-folder.ts"
 

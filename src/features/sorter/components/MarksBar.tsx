@@ -3,11 +3,11 @@ import { useTranslation } from "react-i18next"
 
 import { SwatchPicker } from "@/shared/components/ui/swatch-picker"
 import { cn } from "@/shared/lib/utils"
-import { type CatalogAction, type LabelColor, type Marks, type Rating } from "@/core/project"
+import { type CatalogAction, type LabelColor, type Marks, type Rating } from "@/core/catalog"
 import { FlagCheckIcon, FlagOutlineIcon, FlagXIcon } from "@/shared/components/ui/flag-icons"
 import { FilterSummary } from "./FilterBar"
-import { LABEL_KEYS } from "./label-keys"
-import { Group, IconButton } from "./IconGroup"
+import { LABEL_KEYS } from "@/shared/lib/label-keys"
+import { Group, IconButton } from "@/shared/components/ui/icon-group"
 
 const LABEL_COLORS: LabelColor[] = ["red", "yellow", "green", "blue", "purple"]
 

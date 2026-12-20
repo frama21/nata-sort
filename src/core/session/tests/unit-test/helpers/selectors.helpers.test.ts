@@ -1,7 +1,8 @@
 import "@/test/node-env"
 import { describe, expect, it } from "bun:test"
 
-import type { Marks, PhotoFile } from "@/core/project"
+import type { PhotoFile } from "@/core/project"
+import type { Marks } from "@/core/catalog"
 import { NO_FILTER } from "../../../constants"
 import {
   selectCanUndo,

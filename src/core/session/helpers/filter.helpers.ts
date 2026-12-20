@@ -1,7 +1,8 @@
 // The view filter of design-system/components/FilterBar ("Isi dan perilaku (NATA grid dan filmstrip)"): it only
 // narrows what is shown.
-import { NO_MARKS, isHexColor } from "../../project/index.ts"
-import type { Flag, Marks, Rating } from "../../project/index.ts"
+import { isHexColor } from "../../project/index.ts"
+import { NO_MARKS } from "../../catalog/index.ts"
+import type { Flag, Marks, Rating } from "../../catalog/index.ts"
 import { FILTER_FLAGS, FILTER_LABELS, NO_FILTER } from "../constants/index.ts"
 import type { CatalogFilter } from "../types/index.ts"
 

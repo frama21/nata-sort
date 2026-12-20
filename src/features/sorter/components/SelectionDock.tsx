@@ -1,6 +1,7 @@
 import { OneTapSort } from "./MobileActionBar"
 import { MarksBar } from "./MarksBar"
-import type { CatalogAction, Marks, MoveMode, SortFolder } from "@/core/project"
+import type { MoveMode, SortFolder } from "@/core/project"
+import type { CatalogAction, Marks } from "@/core/catalog"
 
 /**
  * The phone grid's dock for a selection: the folder buttons in a dark panel above the bottom bar, and the marks

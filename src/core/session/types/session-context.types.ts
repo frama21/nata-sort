@@ -1,6 +1,7 @@
 import type { PhotoMetadata } from "../../media/index.ts"
 import type { FolderPort } from "../../ports/index.ts"
-import type { CollectionSnapshot, SortFolder } from "../../project/index.ts"
+import type { SortFolder } from "../../project/index.ts"
+import type { CollectionSnapshot } from "../../collections/index.ts"
 import type { SessionEvent } from "./session-events.types.ts"
 import type { SessionState } from "./session-state.types.ts"
 import type { Store } from "./store.types.ts"

@@ -5,7 +5,7 @@ import { X } from "lucide-react"
 import { Banner } from "@/shared/components/ui/banner"
 import { Button } from "@/shared/components/ui/button"
 
-import type { CatalogDamage } from "../types/file-system.types"
+import type { CatalogDamage } from "@/shared/types/file-system.types"
 
 /**
  * The danger banner over the work area while the shared catalog is damaged (design-system/components/Banner,

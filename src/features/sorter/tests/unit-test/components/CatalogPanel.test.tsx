@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "bun:test"
 
 import { CatalogPanel } from "../../../components/CatalogPanel"
-import { NO_MARKS, type Marks } from "@/core/project"
+import { NO_MARKS, type Marks } from "@/core/catalog"
 
 const setup = (marks: Marks = NO_MARKS, writable = true) => {
   const onAction = vi.fn()

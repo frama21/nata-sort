@@ -4,13 +4,13 @@ import { describe, expect, it, vi } from "bun:test"
 import { stubGetter } from "@/test/globals"
 import { waitUntil } from "@/test/wait"
 import { mockModule } from "@/test/mock-module"
-import type { RecentProject } from "@/core/project"
+import type { RecentProject } from "@/core/recent"
 
 const project = { id: "p1", name: "Holiday", photoCount: 3, updatedAt: Date.now() } as RecentProject
 let projects = [project]
 
 // The mock goes in before the component (which imports the service) is loaded.
-await mockModule("@/core/project/recent/services/recent.service", () => ({
+await mockModule("@/core/recent/services/recent.service", () => ({
   listRecentProjects: async () => projects,
   removeRecentProject: async (id: string) => {
     projects = projects.filter(p => p.id !== id)
@@ -18,7 +18,7 @@ await mockModule("@/core/project/recent/services/recent.service", () => ({
   renameRecentProject: vi.fn(async (id: string, name: string) => ({ ...project, id, name, renamed: true }))
 }))
 const { RecentProjects } = await import("../../../components/RecentProjects")
-const { renameRecentProject } = await import("@/core/project")
+const { renameRecentProject } = await import("@/core/recent")
 
 describe("RecentProjects ⋮ menu", () => {
   it("renames a project: Rename project above Remove, a name field, and the new name in the list", async () => {

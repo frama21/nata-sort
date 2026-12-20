@@ -1,4 +1,4 @@
-import type { PresetLabel } from "../../project/index.ts"
+import type { PresetLabel } from "../../catalog/index.ts"
 import type { CatalogFilter, FilterLabel } from "../types/index.ts"
 
 export const NO_FILTER: CatalogFilter = { rating: 0, labels: [], flag: "all", unsorted: false, folders: [] }

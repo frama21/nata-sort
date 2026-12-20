@@ -1,6 +1,6 @@
 import type { ComponentType } from "react"
 
-import type { FileSystemHook } from "@/features/sorter/types/file-system.types"
+import type { FileSystemHook } from "@/shared/types/file-system.types"
 import { useSessionFacade } from "../binding/useSessionFacade"
 
 /** A page that takes the open project (a route with `session: true`). */

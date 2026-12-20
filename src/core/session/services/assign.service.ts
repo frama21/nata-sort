@@ -1,13 +1,8 @@
 // FILE OPERATIONS: copy or move photos into a sort folder, one by one or in a batch.
 import type { FileHandlePort, FolderPort } from "../../ports/index.ts"
-import {
-  MAX_UNDO,
-  applyAssign,
-  updateDatabaseAfterOperation,
-  type MoveMode,
-  type SortOperation,
-  type SortedMapping
-} from "../../project/index.ts"
+import { MAX_UNDO, type MoveMode, type SortOperation, type SortedMapping } from "../../project/index.ts"
+import { updateDatabaseAfterOperation } from "../../db/index.ts"
+import { applyAssign } from "../../files/index.ts"
 import { BATCH_WITH_FAILED, NO_PINNED } from "../constants/index.ts"
 import { errorMessage, selectSelectedIndices, selectVisible, stepVisible } from "../helpers/index.ts"
 import type { AssignResult, Move, SessionContext, UndoItem } from "../types/index.ts"

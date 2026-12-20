@@ -10,7 +10,8 @@ import {
   DialogHeader,
   DialogTitle
 } from "@/shared/components/ui/dialog"
-import { type CollectionPlan, type MoveMode, planSize } from "@/core/project"
+import { type MoveMode } from "@/core/project"
+import { type CollectionPlan, planSize } from "@/core/collections"
 
 /**
  * One row per folder: what another app changed in its collection and what applying it does on disk.

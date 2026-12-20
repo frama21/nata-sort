@@ -1,7 +1,7 @@
 import "@/test/node-env"
 import { describe, expect, it } from "bun:test"
 
-import { NO_MARKS, type Marks } from "@/core/project"
+import { NO_MARKS, type Marks } from "@/core/catalog"
 import { FILTER_LABELS, LABELS, NO_FILTER } from "../../../constants"
 import { activeFilterCount, isFiltering, matchesFilter, stepVisible, visibleIndices } from "../../../helpers"
 import type { CatalogFilter } from "../../../types"

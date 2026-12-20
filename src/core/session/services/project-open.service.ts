@@ -1,16 +1,14 @@
 // DIRECTORY LOADING: opens the folder the app picked (or a recent one), replacing any open project.
 import { CoreError, type FolderPort } from "../../ports/index.ts"
+import { type SortFolder, type SortedMapping } from "../../project/index.ts"
 import {
-  getRecentProject,
   holdDbAutosave,
   initProjectDatabase,
-  releaseCatalogShortcuts,
-  saveRecentProject,
   updateDatabaseFolders,
-  updateDatabaseMetadata,
-  type SortFolder,
-  type SortedMapping
-} from "../../project/index.ts"
+  updateDatabaseMetadata
+} from "../../db/index.ts"
+import { releaseCatalogShortcuts } from "../../folders/index.ts"
+import { getRecentProject, saveRecentProject } from "../../recent/index.ts"
 import { NO_FILTER, NO_PINNED } from "../constants/index.ts"
 import type { SessionContext } from "../types/index.ts"
 import { loadFilter } from "./filter.service.ts"

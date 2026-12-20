@@ -1,5 +1,6 @@
 // FOLDER COLLECTIONS: each sort folder's collection in the shared catalog follows its directory.
-import { syncFolderCollections, updateDatabaseCollections } from "../../project/index.ts"
+import { syncFolderCollections } from "../../collections/index.ts"
+import { updateDatabaseCollections } from "../../db/index.ts"
 import type { FolderPort } from "../../ports/index.ts"
 import { COLLECTION_SYNC_DELAY_MS } from "../constants/index.ts"
 import type { SessionContext } from "../types/index.ts"

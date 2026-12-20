@@ -1,6 +1,7 @@
 // What the UI derives from the state: pure functions of it. The two that cost something to compute are kept by the
 // identity of their inputs, so the same photos, marks and filter give the same array again.
-import type { Marks, PhotoFile } from "../../project/index.ts"
+import type { PhotoFile } from "../../project/index.ts"
+import type { Marks } from "../../catalog/index.ts"
 import type { SessionState } from "../types/index.ts"
 import { visibleIndices } from "./filter.helpers.ts"
 import { memoLast } from "./memo.helpers.ts"

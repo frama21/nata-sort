@@ -1,4 +1,4 @@
-import type { PresetLabel, Rating } from "../../project/index.ts"
+import type { PresetLabel, Rating } from "../../catalog/index.ts"
 
 /** What a label chip of the filter may hold: a preset, or `custom` for every hex label. */
 export type FilterLabel = PresetLabel | "custom"

@@ -17,7 +17,7 @@ import {
 
 await installHookFakes()
 const { useSessionFacade } = await import("../../useSessionFacade")
-const { readCatalog } = await import("@/core/project")
+const { readCatalog } = await import("@/core/catalog")
 
 let statuses: ReturnType<typeof recordStatuses>
 beforeEach(() => {

@@ -13,7 +13,7 @@ import {
   updateCatalog,
   writeMarks,
   type Catalog
-} from "../../src/core/project"
+} from "../../src/core/catalog"
 import { configureCore, resetCore } from "../../src/core/ports"
 import type { FileHandlePort, FileWriter, FolderPort } from "../../src/core/ports"
 import { nodeFolder } from "../node-folder.ts"
