@@ -1,6 +1,6 @@
 import "@/test/node-env"
 import { spawnSync } from "node:child_process"
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { afterAll, describe, expect, it } from "bun:test"
@@ -16,7 +16,7 @@ writeFileSync(
   JSON.stringify({
     jsPlugins: [join(ROOT, "oxlint/plugin.ts")],
     categories: { correctness: "off" },
-    rules: { "nata/require-jsdoc": "error", "nata/check-param-names": "error" }
+    rules: { "nata/require-jsdoc": "error", "nata/check-param-names": "error", "nata/structure": "error" }
   })
 )
 
@@ -92,5 +92,34 @@ describe(".oxlintrc.json", () => {
       .flatMap(f => /^src\/features\/([^/]+)\/\*\*/.exec(f)?.[1] ?? [])
       .sort()
     expect(covered).toEqual(features)
+  })
+})
+
+describe("nata/structure", () => {
+  // The rule looks at the path: only files under src/core (not tests/) are checked, by the folder they sit in.
+  const at = (path: string, code: string) => {
+    const full = join(dir, "src/core", path)
+    mkdirSync(join(full, ".."), { recursive: true })
+    return lint(join("src/core", path), code)
+  }
+
+  it("keeps types, constants and hooks in their folders", () => {
+    expect(at("x/types/a.types.ts", "export interface A { a: 1 }\nexport type B = A\n").ok).toBe(true)
+    expect(at("x/constants/a.constants.ts", "export const MAX_A = 1\n").ok).toBe(true)
+    expect(at("x/hooks/useA.ts", "export const useA = () => 1\n").ok).toBe(true)
+    expect(at("x/services/a.service.ts", "export interface A { a: 1 }\n").out).toContain("Interfaces live in")
+    expect(at("x/services/b.service.ts", "export type B = 1\n").out).toContain("Types live in")
+    expect(at("x/services/c.service.ts", "export const MAX_A = 1\n").out).toContain("lives in `constants/")
+    expect(at("x/constants/d.constants.ts", "export const maxA = 1\n").out).toContain("UPPER_SNAKE_CASE")
+    expect(at("x/helpers/e.helpers.ts", "export const useA = () => 1\n").out).toContain("lives in `hooks/")
+    expect(at("x/helpers/f.helpers.ts", "export function useB() {}\n").out).toContain("lives in `hooks/")
+  })
+
+  it("forbids export * and ignores tests and files outside src/core", () => {
+    expect(at("x/index.ts", 'export * from "./a"\n').out).toContain("`export *` is forbidden")
+    expect(
+      at("x/tests/unit-test/helpers/a.test.ts", "export interface A { a: 1 }\nexport const MAX_A = 1\n").ok
+    ).toBe(true)
+    expect(lint("elsewhere.ts", "export interface A { a: 1 }\nexport const MAX_A = 1\n").ok).toBe(true)
   })
 })

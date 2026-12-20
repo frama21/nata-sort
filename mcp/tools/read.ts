@@ -3,7 +3,7 @@ import { z } from "zod"
 import { readProject, setMarksOnDisk, type DiskPhoto, type Marks } from "../disk.ts"
 import { ToolError } from "../errors.ts"
 import { auditDisk, noSource, paged, usesTab, type Ctx } from "./context.ts"
-import { isHexColor } from "../../src/core/project/color.ts"
+import { isHexColor } from "../../src/core/project/index.ts"
 import { flagFilter, label, labelToSet, limit, offset, photoNames, projectPath } from "./schemas.ts"
 
 const compactPhoto = (p: DiskPhoto) => ({

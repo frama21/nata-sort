@@ -10,7 +10,7 @@ const project = { id: "p1", name: "Holiday", photoCount: 3, updatedAt: Date.now(
 let projects = [project]
 
 // The mock goes in before the component (which imports the service) is loaded.
-await mockModule("@/core/project/recent/recent-projects", () => ({
+await mockModule("@/core/project/recent/services/recent.service", () => ({
   listRecentProjects: async () => projects,
   removeRecentProject: async (id: string) => {
     projects = projects.filter(p => p.id !== id)

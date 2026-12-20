@@ -45,7 +45,7 @@ any file ever leaving the machine.
 | G3 | **Chronological review.** | Files are ordered by capture date (EXIF / QuickTime), not by name or filesystem order. |
 | G4 | **Safe file operations.** | Copy is the default; collisions never overwrite; every sort is undoable. |
 | G5 | **Resilient sessions.** | Work survives a reload: state is auto-persisted to a JSON DB *inside* the opened folder. |
-| G6 | **Broad format support.** | Standard raster, RAW (10 vendor groups), SVG, video, ICO, HEIC — see [`file-formats.ts`](../src/core/media/config/file-formats.ts). |
+| G6 | **Broad format support.** | Standard raster, RAW (10 vendor groups), SVG, video, ICO, HEIC — see [`file-formats.ts`](../src/core/media/helpers/file-formats.helpers.ts). |
 | G7 | **Installable & offline.** | PWA with a Workbox service worker precaching JS/CSS/HTML/WASM; updates wait for the user to press Reload (a slim bar under the top bar, no Later); install lives in Settings → About. |
 
 ### 1.2 Constraints
@@ -89,8 +89,8 @@ any file ever leaving the machine.
   load — every fallible subsystem degrades gracefully and returns a safe default.
 - **Untrusted-input mindset for local data too.** The DB file and user-entered
   folder names are treated as untrusted (they live in a folder anyone with write
-  access can tamper with). See [`project-db.service.ts`](../src/core/project/db/project-db.service.ts) and
-  [`folder-name.ts`](../src/core/project/folders/folder-name.ts).
+  access can tamper with). See [`project-db.service.ts`](../src/core/project/db/stores/project-db.store.ts) and
+  [`folder-name.ts`](../src/core/project/folders/helpers/folder-name.helpers.ts).
 - **Stable keys over positional indices.** File *names* — not array positions —
   anchor every persisted relationship.
 - **Serializable state, ephemeral handles.** Anything written to disk holds no
@@ -146,7 +146,7 @@ current index, folders, the sort mapping, move mode, the operation log, an undo
 stack, RAW preview URLs, decode/metadata queues, and a set of directory handles.
 
 **Decision.** Concentrate all of it in one controller,
-[`createSession()`](../src/core/session/session.ts) (~1,580 lines, pure TypeScript, no React):
+[`createSession()`](../src/core/session/services/session.service.ts) (~1,580 lines, pure TypeScript, no React):
 immutable state in a tiny vanilla store (`set`, coalesced `subscribe`, and `watch(deps, run)` for what
 effects used to do), actions, and events for what only the platform can do (haptics, revoking
 blob URLs). Work in flight (directory handles, decode and metadata queues) lives in plain
@@ -183,7 +183,7 @@ settings dialog, PWA update, MCP), never the sort state.
 - *React Context provider* — unnecessary; the single consumer is the sorter page.
 
 **Trade-offs.** The session is large and centralizes a lot. Mitigated by pure
-file helpers in [`file-ops.ts`](../src/core/project/files/file-ops.ts)
+file helpers in [`file-ops.ts`](../src/core/project/files/services/file-ops.service.ts)
 (`getUniqueFileName`, `writeFileTo`, `moveFileHandle`, `applyAssign`) that are
 trivially testable in isolation, and by pushing
 DB/EXIF/catalog logic into the project and media engines. See [TDD.md](TDD.md) for how the pure helpers
@@ -203,7 +203,7 @@ same way. Array indices (`PhotoFile.id`, `currentIndex`) are treated as
 *ephemeral view state* only.
 
 ```ts
-// src/core/project/project.types.ts
+// src/core/project/types/project.types.ts
 export interface SortedMapping {
   [photoKey: string]: string; // fileName -> folderId
 }
@@ -220,7 +220,7 @@ export interface SortedMapping {
 **Alternatives considered.**
 - *Index-based keys* — rejected: breaks the moment the list re-sorts or a file is
   removed; the DB `2.0` schema bump exists precisely to move away from this
-  (see the `DB_VERSION` comment in [`project-db.service.ts`](../src/core/project/db/project-db.service.ts)).
+  (see the `DB_VERSION` comment in [`project-db.service.ts`](../src/core/project/db/stores/project-db.store.ts)).
 - *Content hash keys* — rejected: hashing every file on open is expensive and
   unnecessary for a single-folder, name-unique namespace.
 
@@ -245,7 +245,7 @@ the live `FileSystemFileHandle` on each record for convenience.
 `timestamp`, and **no handles or `File` objects**.
 
 ```ts
-// src/core/project/project.types.ts — "Intentionally holds NO FileSystem handles ...
+// src/core/project/types/project.types.ts — "Intentionally holds NO FileSystem handles ...
 // so it survives JSON.stringify intact."
 export interface SortOperation {
   photoName: string; folderId: string; folderName: string;
@@ -283,7 +283,7 @@ Concurrent read-modify-writes interleave and silently drop updates
 (last-writer-wins on a stale read).
 
 **Decision.** Funnel **all** DB writes through one serialized promise chain in
-[`project-db.service.ts`](../src/core/project/db/project-db.service.ts). Every mutating DB function wraps its
+[`project-db.service.ts`](../src/core/project/db/stores/project-db.store.ts). Every mutating DB function wraps its
 body in `enqueue()`.
 
 ```ts
@@ -373,7 +373,7 @@ files chronologically. Reading every full file up front would be prohibitively
 slow and memory-heavy.
 
 **Decision.** Extract metadata in three tiers (RAW files get one more, on-demand `deep` pass for their true dimensions):
-1. **Header-only reads.** [`metadata.ts`](../src/core/media/metadata.ts) reads
+1. **Header-only reads.** [`metadata.ts`](../src/core/media/services/metadata.service.ts) reads
    only the first `MAX_HEADER_BYTES` (2 MB) of images before parsing with
    ExifReader; video uses a chunked reader.
 2. **On-open capture-date pass, bounded-concurrency.** the session's `openProject` runs up to
@@ -603,11 +603,11 @@ HTTPS. `TRUST_PROXY`, `PORT`, `HOST` and `STATIC_DIR` no longer exist.
 
 | Pattern | Where | Purpose |
 |---------|-------|---------|
-| **Controller (headless session)** | [`createSession()`](../src/core/session/session.ts) | One session owns state + orchestration; components stay presentational. See [ADR-2](#adr-2--a-headless-session-as-controller-instead-of-a-heavier-state-library). |
+| **Controller (headless session)** | [`createSession()`](../src/core/session/services/session.service.ts) | One session owns state + orchestration; components stay presentational. See [ADR-2](#adr-2--a-headless-session-as-controller-instead-of-a-heavier-state-library). |
 | **Engine doors / Facade** | `@/core/{project,media,session,ports}`; `app/binding/useSessionFacade.ts` | Encapsulate persistence, metadata and the session behind narrow, testable APIs; the facade flattens the session for the UI. |
 | **Ports & adapters** | `core/ports` (`FolderPort`, `KeyValuePort`, `RecordStorePort`, `DecoderPort`); `app/platform/*`, `mcp/node-folder.ts` | The engine asks the platform through ports; the browser and Node each supply their own. |
 | **Strategy** | `decodeRawImage` (embedded-first vs. full decode) | Pick the decode strategy by preview availability and file size. |
-| **Registry / Table-driven config** | [`file-formats.ts`](../src/core/media/config/file-formats.ts) `PHOTO_FORMATS` | Format support is data, not branching logic — extension→config lookup tables. |
+| **Registry / Table-driven config** | [`file-formats.ts`](../src/core/media/helpers/file-formats.helpers.ts) `PHOTO_FORMATS` | Format support is data, not branching logic — extension→config lookup tables. |
 | **Producer/consumer queue** | `writeChain` in `project-db.service.ts`; `rawDecodeQueue`/`metaQueue` in the session | Serialize writes; dedupe in-flight decode/extract work. |
 | **Command + Memento (undo)** | `UndoEntry` stack + `undoLastOperation` (session) | Each sort records enough to reverse itself; undo replays the inverse operation. |
 | **Guard / Sanitizer** | `sanitizeState`, `safeRecord`, `validateFolderName` | Normalize untrusted input at the boundary; see [SECURITY.md](SECURITY.md). |
@@ -861,7 +861,7 @@ the app or block the user:
 ## 8. Extensibility: adding a new format
 
 Format support is **table-driven** — the registry
-[`file-formats.ts`](../src/core/media/config/file-formats.ts) is the single place to extend.
+[`file-formats.ts`](../src/core/media/helpers/file-formats.helpers.ts) is the single place to extend.
 
 **To add a format:**
 1. Add an entry to `PHOTO_FORMATS` with its `extensions`, optional `mimeTypes`,

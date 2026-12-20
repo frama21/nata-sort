@@ -143,7 +143,7 @@ export async function installHookFakes(): Promise<void> {
       }) as Fn) as unknown as (file: File) => Promise<string | null>
     }
   })
-  await mockModule("@/core/media/metadata", () => ({
+  await mockModule("@/core/media/services/metadata.service", () => ({
     extractMetadata: through("extractMetadata", (async (file: File) => ({
       fileSize: file.size,
       megapixels: 2,
@@ -152,7 +152,7 @@ export async function installHookFakes(): Promise<void> {
       ...(captureDates[file.name] ? { dateTaken: captureDates[file.name] } : {})
     })) as Fn)
   }))
-  await mockModule("@/core/project/recent/recent-projects", () => ({
+  await mockModule("@/core/project/recent/services/recent.service", () => ({
     listRecentProjects: through("listRecentProjects", (async () => [...recents.values()]) as Fn),
     getRecentProject: through("getRecentProject", (async (id: string) => recents.get(id)) as Fn),
     saveRecentProject: through("saveRecentProject", (async (handle: FakeDir, photoCount: number) => {
@@ -169,26 +169,36 @@ export async function installHookFakes(): Promise<void> {
       return id
     }) as Fn)
   }))
-  await mockModule("@/core/project/catalog/catalog.service", real =>
-    delegate(real as Record<string, unknown>, ["readCatalog", "hasValidBackup", "recoverCatalog"])
+  await mockModule("@/core/project/catalog/services/catalog.service", real =>
+    delegate(real as Record<string, unknown>, ["readCatalog", "hasValidBackup"])
   )
-  await mockModule("@/core/project/catalog/track", real =>
+  await mockModule("@/core/project/catalog/stores/catalog.store", real =>
+    delegate(real as Record<string, unknown>, ["recoverCatalog"])
+  )
+  await mockModule("@/core/project/catalog/stores/track.store", real =>
     delegate(real as Record<string, unknown>, ["reconcileOnOpen", "resolveAmbiguity", "trackMoves"])
   )
-  await mockModule("@/core/project/collections/collections", real =>
-    delegate(real as Record<string, unknown>, [
-      "syncFolderCollections",
-      "applyCollectionPlan",
-      "planCollectionSync"
-    ])
+  await mockModule("@/core/project/collections/stores/collections.store", real =>
+    delegate(real as Record<string, unknown>, ["syncFolderCollections"])
   )
-  await mockModule("@/core/project/catalog/marks.service", real =>
-    delegate(real as Record<string, unknown>, ["loadMarks", "writeMarks"])
+  await mockModule("@/core/project/collections/stores/collections-apply.store", real =>
+    delegate(real as Record<string, unknown>, ["applyCollectionPlan"])
   )
-  await mockModule("@/core/project/db/project-db.service", real =>
+  await mockModule("@/core/project/collections/helpers/collections.helpers", real =>
+    delegate(real as Record<string, unknown>, ["planCollectionSync"])
+  )
+  await mockModule("@/core/project/catalog/services/marks.service", real =>
+    delegate(real as Record<string, unknown>, ["loadMarks"])
+  )
+  await mockModule("@/core/project/catalog/stores/marks.store", real =>
+    delegate(real as Record<string, unknown>, ["writeMarks"])
+  )
+  await mockModule("@/core/project/db/stores/db-session.store", real =>
+    delegate(real as Record<string, unknown>, ["dbChangedOutside"])
+  )
+  await mockModule("@/core/project/db/stores/project-db.store", real =>
     delegate(real as Record<string, unknown>, [
       "initProjectDatabase",
-      "dbChangedOutside",
       "updateDatabaseAfterOperation",
       "updateDatabaseFolders",
       "updateDatabaseMode",

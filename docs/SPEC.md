@@ -44,13 +44,13 @@ See [§13 Non-goals](#13-non-goals). Broadly: no uploading, no recursion into su
 - [SECURITY.md](SECURITY.md) — threat model, CSP, headers, and audit results.
 - [DEPLOYMENT.md](DEPLOYMENT.md) — container, server, and hosting.
 - Primary source of truth in code:
-  [src/core/session/session.ts](../src/core/session/session.ts),
-  [src/core/media/config/file-formats.ts](../src/core/media/config/file-formats.ts),
-  [src/core/project/db/project-db.service.ts](../src/core/project/db/project-db.service.ts),
-  [src/core/media/metadata.ts](../src/core/media/metadata.ts),
+  [src/core/session/services/session.service.ts](../src/core/session/services/session.service.ts),
+  [src/core/media/helpers/file-formats.helpers.ts](../src/core/media/helpers/file-formats.helpers.ts),
+  [src/core/project/db/stores/project-db.store.ts](../src/core/project/db/stores/project-db.store.ts),
+  [src/core/media/services/metadata.service.ts](../src/core/media/services/metadata.service.ts),
   [src/app/platform/raw-decoder.ts](../src/app/platform/raw-decoder.ts),
-  [src/core/project/folders/folder-name.ts](../src/core/project/folders/folder-name.ts),
-  [src/core/project/project.types.ts](../src/core/project/project.types.ts).
+  [src/core/project/folders/helpers/folder-name.helpers.ts](../src/core/project/folders/helpers/folder-name.helpers.ts),
+  [src/core/project/types/project.types.ts](../src/core/project/types/project.types.ts).
 
 ---
 
@@ -93,7 +93,7 @@ See [§13 Non-goals](#13-non-goals). Broadly: no uploading, no recursion into su
 
 ## 4. Supported file formats
 
-The format registry lives in [src/core/media/config/file-formats.ts](../src/core/media/config/file-formats.ts). A file is **supported** (i.e. shown in the sorter) if its lowercased extension matches any entry below. `previewable` indicates whether the browser can render it directly. Extension matching is case-insensitive.
+The format registry lives in [src/core/media/helpers/file-formats.helpers.ts](../src/core/media/helpers/file-formats.helpers.ts). A file is **supported** (i.e. shown in the sorter) if its lowercased extension matches any entry below. `previewable` indicates whether the browser can render it directly. Extension matching is case-insensitive.
 
 ### 4.1 Standard raster images
 
@@ -303,7 +303,7 @@ See [§6](#6-state--persistence-model) for the full state & persistence model. S
 
 ### 6.1 Runtime state (in-memory)
 
-Owned by the session engine, `createSession()` in [src/core/session/session.ts](../src/core/session/session.ts) (plain TypeScript; the React binding is `useSessionFacade`), as `SessionState`. The main fields:
+Owned by the session engine, `createSession()` in [src/core/session/services/session.service.ts](../src/core/session/services/session.service.ts) (plain TypeScript; the React binding is `useSessionFacade`), as `SessionState`. The main fields:
 
 | State | Meaning | Persisted? |
 | --- | --- | --- |
@@ -320,7 +320,7 @@ Owned by the session engine, `createSession()` in [src/core/session/session.ts](
 
 ### 6.2 Persisted schema — `.nata-sort-db.json`
 
-Written inside the opened folder (older names are read as a fallback). Schema `version: "2.0"`. Shape (`CompleteProjectState`, see [src/core/project/db/project-db.service.ts](../src/core/project/db/project-db.service.ts) and [src/core/project/project.types.ts](../src/core/project/project.types.ts)):
+Written inside the opened folder (older names are read as a fallback). Schema `version: "2.0"`. Shape (`CompleteProjectState`, see [src/core/project/db/stores/project-db.store.ts](../src/core/project/db/stores/project-db.store.ts) and [src/core/project/types/project.types.ts](../src/core/project/types/project.types.ts)):
 
 ```jsonc
 {
@@ -352,7 +352,7 @@ Key facts:
 
 ### 6.3 Load, validation, sanitization & reset
 
-The database file lives in a user-writable folder and is therefore treated as **untrusted input**. On load ([src/core/project/db/project-db.service.ts](../src/core/project/db/project-db.service.ts)):
+The database file lives in a user-writable folder and is therefore treated as **untrusted input**. On load ([src/core/project/db/stores/project-db.store.ts](../src/core/project/db/stores/project-db.store.ts)):
 
 ```mermaid
 flowchart TD
@@ -484,7 +484,7 @@ All user-facing copy is localized (English and Indonesian, `locales/{en,id}.json
 
 ## 12. Folder-name validation
 
-User-entered sort-folder names are validated by [src/core/project/folders/folder-name.ts](../src/core/project/folders/folder-name.ts) (`validateFolderName`) as **defense-in-depth** on top of the File System Access API's own path-segment rejection. A name is rejected if it:
+User-entered sort-folder names are validated by [src/core/project/folders/helpers/folder-name.helpers.ts](../src/core/project/folders/helpers/folder-name.helpers.ts) (`validateFolderName`) as **defense-in-depth** on top of the File System Access API's own path-segment rejection. A name is rejected if it:
 
 - is empty (after trim), or exceeds **200** characters;
 - equals `.` or `..`;
@@ -597,29 +597,29 @@ Each feature is accepted when its criteria hold. IDs cross-reference [§5](#5-fu
 
 | Constant | Value | Where | Meaning |
 | --- | --- | --- | --- |
-| `MAX_UNDO` | 20 | [project.constants.ts](../src/core/project/project.constants.ts) | Max reversible sorts (in-memory). |
-| `METADATA_CONCURRENCY` | 8 | [project.constants.ts](../src/core/project/project.constants.ts) | Parallelism for chronological ordering. |
-| `METADATA_PERSIST_DEBOUNCE_MS` | 1500 ms | [project.constants.ts](../src/core/project/project.constants.ts) | Debounce for metadata-cache writes. |
+| `MAX_UNDO` | 20 | [project.constants.ts](../src/core/project/constants/project.constants.ts) | Max reversible sorts (in-memory). |
+| `METADATA_CONCURRENCY` | 8 | [project.constants.ts](../src/core/project/constants/project.constants.ts) | Parallelism for chronological ordering. |
+| `METADATA_PERSIST_DEBOUNCE_MS` | 1500 ms | [project.constants.ts](../src/core/project/constants/project.constants.ts) | Debounce for metadata-cache writes. |
 | Swipe threshold | 50 px | [useZoomPan.ts](../src/features/sorter/hooks/useZoomPan.ts) | Minimum horizontal swipe to navigate. |
 | Image decode retries | 2 | [ContentViewer.tsx](../src/features/sorter/components/ContentViewer.tsx) | Object-URL recreation retries. |
-| `MAX_HEADER_BYTES` | 2 MB | [metadata.ts](../src/core/media/metadata.ts) | Image header slice for EXIF. |
+| `MAX_HEADER_BYTES` | 2 MB | [metadata.ts](../src/core/media/services/metadata.service.ts) | Image header slice for EXIF. |
 | `MAX_FULL_DECODE_BYTES` | 80 MB | [raw-decoder.ts](../src/app/platform/raw-decoder.ts) | Above this, skip full RAW decode. |
 | `SHARP_PREVIEW_MIN_WIDTH` | 800 px | [raw-decoder.ts](../src/app/platform/raw-decoder.ts) | Embedded preview "sharp" threshold. |
 | `MAX_CANDIDATE_BYTES` | 40 MB | [raw-decoder.ts](../src/app/platform/raw-decoder.ts) | Cap per embedded-JPEG candidate. |
 | `MAX_PREVIEW_DIM` | 2048 px | [raw-decoder.ts](../src/app/platform/raw-decoder.ts) | Cached preview longest side. |
 | `LIBRAW_TIMEOUT_MS` | 20 000 ms | [raw-decoder.ts](../src/app/platform/raw-decoder.ts) | Per-libraw-op timeout. |
-| `DB_VERSION` | `"2.0"` | [project-db.service.ts](../src/core/project/db/project-db.service.ts) | DB schema version. |
-| `MAX_OPERATIONS` | 50 | [project-db.service.ts](../src/core/project/db/project-db.service.ts) | Persisted operation-log length. |
-| `MAX_SORTED_ENTRIES` | 100 000 | [project-db.service.ts](../src/core/project/db/project-db.service.ts) | Mapping size bound on load. |
-| `MAX_METADATA_ENTRIES` | 100 000 | [project-db.service.ts](../src/core/project/db/project-db.service.ts) | Metadata-cache size bound on load. |
-| `MAX_COLLECTION_FILES` | 100 000 | [project-db.service.ts](../src/core/project/db/project-db.service.ts) | File ids per collection snapshot on load. |
-| `MAX_FOLDERS` | 1 000 | [project-db.service.ts](../src/core/project/db/project-db.service.ts) | Folder count bound on load. |
-| Folder name max length | 200 | [folder-name.ts](../src/core/project/folders/folder-name.ts) | Max folder-name characters. |
+| `DB_VERSION` | `"2.0"` | [project-db.service.ts](../src/core/project/db/stores/project-db.store.ts) | DB schema version. |
+| `MAX_OPERATIONS` | 50 | [project-db.service.ts](../src/core/project/db/stores/project-db.store.ts) | Persisted operation-log length. |
+| `MAX_SORTED_ENTRIES` | 100 000 | [project-db.service.ts](../src/core/project/db/stores/project-db.store.ts) | Mapping size bound on load. |
+| `MAX_METADATA_ENTRIES` | 100 000 | [project-db.service.ts](../src/core/project/db/stores/project-db.store.ts) | Metadata-cache size bound on load. |
+| `MAX_COLLECTION_FILES` | 100 000 | [project-db.service.ts](../src/core/project/db/stores/project-db.store.ts) | File ids per collection snapshot on load. |
+| `MAX_FOLDERS` | 1 000 | [project-db.service.ts](../src/core/project/db/stores/project-db.store.ts) | Folder count bound on load. |
+| Folder name max length | 200 | [folder-name.ts](../src/core/project/folders/helpers/folder-name.helpers.ts) | Max folder-name characters. |
 | Status toasts kept | 3 | [status.store.ts](../src/shared/stores/status.store.ts) | Max concurrent toasts. |
 | `SUCCESS_MS` | 3 s | [status.store.ts](../src/shared/stores/status.store.ts) | Activity-message success auto-dismiss. |
 | PWA cache file cap | 4 MB | vite PWA config | Covers ~1.3 MB libraw WASM. |
-| `MAX_RECENT` | 30 | [recent-projects.ts](../src/core/project/recent/recent-projects.ts) | Recent projects kept. |
-| Folder colours | 7 presets + custom | [project.constants.ts](../src/core/project/project.constants.ts) | `bg-folder-1` … `bg-folder-7`, or a custom colour stored as canonical `#rrggbb`; `bg-folder-8` is legacy (still read and shown, the neutral fallback, no longer offered). Legacy Tailwind palette classes in old DBs are mapped on load. |
+| `MAX_RECENT` | 30 | [recent-projects.ts](../src/core/project/recent/services/recent.service.ts) | Recent projects kept. |
+| Folder colours | 7 presets + custom | [project.constants.ts](../src/core/project/constants/project.constants.ts) | `bg-folder-1` … `bg-folder-7`, or a custom colour stored as canonical `#rrggbb`; `bg-folder-8` is legacy (still read and shown, the neutral fallback, no longer offered). Legacy Tailwind palette classes in old DBs are mapped on load. |
 
 ---
 

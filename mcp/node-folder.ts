@@ -1,4 +1,4 @@
-// The engine's `FolderPort` over `node:fs` (src/core/ports/folder.types.ts): "NATA without a tab" reaches a project
+// The engine's `FolderPort` over `node:fs` (src/core/ports): "NATA without a tab" reaches a project
 // folder the way the tab does through its File System Access handle, so one catalog writer serves both. The
 // errors and the write model follow the browser's: a `DOMException` named `NotFoundError`, `TypeMismatchError`
 // or `InvalidModificationError`, a `TypeError` for a name that is not one plain entry name, and a writer that
@@ -10,7 +10,7 @@ import { openAsBlob } from "node:fs"
 import { copyFile, lstat, mkdir, open, readdir, realpath, rename, rm, rmdir } from "node:fs/promises"
 import { basename, dirname, join } from "node:path"
 
-import type { FileHandlePort, FileWriter, FolderPort } from "../src/core/ports/folder.types.ts"
+import type { FileHandlePort, FileWriter, FolderPort } from "../src/core/ports/index.ts"
 
 type Data = Parameters<FileWriter["write"]>[0]
 

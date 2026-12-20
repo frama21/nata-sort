@@ -1,7 +1,7 @@
 import "@/test/node-env"
 import { beforeEach, describe, expect, it, vi } from "bun:test"
 
-import type { FolderPort } from "../../../../ports/folder.types"
+import type { FolderPort } from "@/core/ports"
 import { MemoryDirectoryHandle, MemoryFileHandle } from "@/test/global-mocks/file-system"
 import {
   acceptDbOnDisk,

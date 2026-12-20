@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-import { isLabelColor } from "../../src/core/project/catalog/catalog.ts"
+import { isLabelColor } from "../../src/core/project/index.ts"
 
 export const projectPath = z
   .string()

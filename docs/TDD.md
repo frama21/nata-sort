@@ -87,7 +87,7 @@ flowchart LR
 | Routing | `react-router` | `^8.5.3` | Route composition in `src/app/routes` |
 | i18n | `i18next`, `react-i18next`, `i18next-browser-languagedetector` | `^27.2.10` / `^18.0.3` / `^8.3.1` | English + Indonesian UI |
 | Icons | `lucide-react` | `^1.82.0` | Icon set |
-| State | `zustand` | `^5.1.0` | UI stores in `src/shared/stores` (status, project, MCP, PWA, settings dialog, shortcut hints, view mode). The sorter session itself is a framework-free store in `src/core/session/store.ts`. |
+| State | `zustand` | `^5.1.0` | UI stores in `src/shared/stores` (status, project, MCP, PWA, settings dialog, shortcut hints, view mode). The sorter session itself is a framework-free store in `src/core/session/helpers/store.helpers.ts`. |
 | Image EXIF | `exifreader` | `^4.56.0` | Image metadata (patched, see [SECURITY.md](SECURITY.md)) |
 | Video metadata | `mediainfo.js` | `^0.3.9` | Video metadata (WASM) |
 | RAW decode | `libraw-wasm` | `^1.6.0` | Sensor decode (WASM worker) |
@@ -108,7 +108,7 @@ Build orchestration is `bun run build` → `bun check --no-script -b && vite bui
 
 The code has three layers (see [ARCHITECTURE.md](ARCHITECTURE.md)). **`src/core`** is the headless engine: pure TypeScript with no React, zustand-react, i18next or DOM (`tsconfig.core.json` has no DOM lib). Code outside `core` reaches it only through four doors: `@/core/ports`, `@/core/project`, `@/core/media`, `@/core/session` (enforced by `scripts/check-architecture.ts` and oxlint). **`src/app`** is the adapter: it hands the engine its browser ports (`app/platform/*`, `app/session/install.ts`) and binds the session to React (`app/binding/useSessionFacade.ts`, `app/routes/SessionBound.tsx` + `with-session.tsx`). **`src/features/*`** is UI only; `SorterPage` receives the `session` by props.
 
-The engine's single source of truth is [`createSession()`](../src/core/session/session.ts), which owns all sorter state and orchestrates the stateless services: the project DB ([`project-db.service.ts`](../src/core/project/db/project-db.service.ts)), metadata ([`metadata.ts`](../src/core/media/metadata.ts)), file operations ([`file-ops.ts`](../src/core/project/files/file-ops.ts)), the shared catalog (`src/core/project/catalog/`), the **format registry** ([`file-formats.ts`](../src/core/media/config/file-formats.ts)) and the **name validator** ([`folder-name.ts`](../src/core/project/folders/folder-name.ts)). What only a browser can do reaches it through ports (`FolderPort`, `KeyValuePort`, `RecordStorePort`, `DecoderPort`, set once by `configureCore`): the RAW decoder is [`raw-decoder.ts`](../src/app/platform/raw-decoder.ts) in `app/platform`. The transient toast store stays in the UI ([`statusStore`](../src/shared/stores/status.store.ts)); the engine reports with `Notice` codes that the app turns into toasts (`app/session/notices.ts`). See [ARCHITECTURE.md](ARCHITECTURE.md) for the component composition; this section documents the internals.
+The engine's single source of truth is [`createSession()`](../src/core/session/services/session.service.ts), which owns all sorter state and orchestrates the stateless services: the project DB ([`project-db.service.ts`](../src/core/project/db/stores/project-db.store.ts)), metadata ([`metadata.ts`](../src/core/media/services/metadata.service.ts)), file operations ([`file-ops.ts`](../src/core/project/files/services/file-ops.service.ts)), the shared catalog (`src/core/project/catalog/`), the **format registry** ([`file-formats.ts`](../src/core/media/helpers/file-formats.helpers.ts)) and the **name validator** ([`folder-name.ts`](../src/core/project/folders/helpers/folder-name.helpers.ts)). What only a browser can do reaches it through ports (`FolderPort`, `KeyValuePort`, `RecordStorePort`, `DecoderPort`, set once by `configureCore`): the RAW decoder is [`raw-decoder.ts`](../src/app/platform/raw-decoder.ts) in `app/platform`. The transient toast store stays in the UI ([`statusStore`](../src/shared/stores/status.store.ts)); the engine reports with `Notice` codes that the app turns into toasts (`app/session/notices.ts`). See [ARCHITECTURE.md](ARCHITECTURE.md) for the component composition; this section documents the internals.
 
 ```mermaid
 flowchart TD
@@ -125,9 +125,9 @@ flowchart TD
 
 ### 4.1 `createSession` — the session engine
 
-[`src/core/session/session.ts`](../src/core/session/session.ts) (~1,580 lines) is the single source of truth. `createSession()` returns a `Session` ([`session.types.ts`](../src/core/session/session.types.ts)): `getState()`, `subscribe(listener)`, `actions`, `subscribeEvents(listener)`, `flush()` and `dispose()`. It owns **all** sorter state, keeps the non-serializable folder handles in closure variables, and orchestrates directory loading, chronological sorting, folder management, the copy/cut assign operation (single and batch), undo, navigation, selection, the view filter, the shared catalog (marks, ambiguities, collection sync), lazy metadata extraction, RAW decode, and DB persistence. It never touches React, the DOM or i18next: it says things with codes (`Notice`, `SessionError`), and the platform-only work (haptics, blob-URL revocation) goes out as `SessionEvent`s.
+[`src/core/session/services/session.service.ts`](../src/core/session/services/session.service.ts) (~1,580 lines) is the single source of truth. `createSession()` returns a `Session` ([`session.types.ts`](../src/core/session/types/session.types.ts)): `getState()`, `subscribe(listener)`, `actions`, `subscribeEvents(listener)`, `flush()` and `dispose()`. It owns **all** sorter state, keeps the non-serializable folder handles in closure variables, and orchestrates directory loading, chronological sorting, folder management, the copy/cut assign operation (single and batch), undo, navigation, selection, the view filter, the shared catalog (marks, ambiguities, collection sync), lazy metadata extraction, RAW decode, and DB persistence. It never touches React, the DOM or i18next: it says things with codes (`Notice`, `SessionError`), and the platform-only work (haptics, blob-URL revocation) goes out as `SessionEvent`s.
 
-The state container is [`store.ts`](../src/core/session/store.ts): plain immutable state, `set`, notifications coalesced to one per tick, and `watch(deps, run)` (what a React effect did, without React). The React side is [`app/binding/useSessionFacade.ts`](../src/app/binding/useSessionFacade.ts): one session per mount of the sorter page, read with `useSyncExternalStore`, handed to the page as the `FileSystemHook` facade (`src/features/sorter/types/file-system.types.ts`), and `dispose()`d on unmount. Pure derivations live in [`selectors.ts`](../src/core/session/selectors.ts) and [`filter.ts`](../src/core/session/filter.ts).
+The state container is [`store.ts`](../src/core/session/helpers/store.helpers.ts): plain immutable state, `set`, notifications coalesced to one per tick, and `watch(deps, run)` (what a React effect did, without React). The React side is [`app/binding/useSessionFacade.ts`](../src/app/binding/useSessionFacade.ts): one session per mount of the sorter page, read with `useSyncExternalStore`, handed to the page as the `FileSystemHook` facade (`src/features/sorter/types/file-system.types.ts`), and `dispose()`d on unmount. Pure derivations live in [`selectors.ts`](../src/core/session/helpers/selectors.helpers.ts) and [`filter.ts`](../src/core/session/helpers/filter.helpers.ts).
 
 #### 4.1.1 State — `SessionState`
 
@@ -186,7 +186,7 @@ Where the pre-2.9 hook wired React effects, the session registers `watch(...)`er
 
 #### 4.1.5 Pure file-operation helpers
 
-[`src/core/project/files/file-ops.ts`](../src/core/project/files/file-ops.ts) holds the handle-level helpers (no state), now over `FolderPort`:
+[`src/core/project/files/services/file-ops.service.ts`](../src/core/project/files/services/file-ops.service.ts) holds the handle-level helpers (no state), now over `FolderPort`:
 
 - `getUniqueFileName(dir, name)` — collision-safe naming: returns `name` if free, else appends `_1`, `_2`, … before the extension until free. **Copies/moves never silently overwrite.**
 - `writeFileTo(dir, name, file)` — `getFileHandle({create:true})` → `createWritable` → `write` → `close`.
@@ -198,7 +198,7 @@ Where the pre-2.9 hook wired React effects, the session registers `watch(...)`er
 
 > Reads and writes go through `FolderPort`, so the same code serves the browser tab and the MCP server without a tab.
 
-[`src/core/project/db/project-db.service.ts`](../src/core/project/db/project-db.service.ts) is the only module that reads or writes `.nata-sort-db.json`. Every mutation is a **read-modify-write** of that single file.
+[`src/core/project/db/stores/project-db.store.ts`](../src/core/project/db/stores/project-db.store.ts) is the only module that reads or writes `.nata-sort-db.json`. Every mutation is a **read-modify-write** of that single file.
 
 #### 4.2.1 Public API
 
@@ -261,7 +261,7 @@ See [SECURITY.md](SECURITY.md) for the rationale and threat model behind these c
 
 ### 4.3 `exifService` — metadata extraction & date parsing
 
-[`src/core/media/metadata.ts`](../src/core/media/metadata.ts) exposes `extractMetadata(file, deep = false)` and `parseCaptureDate`. The display formatters (`formatFileSize`, `formatDate`, `formatDay`, `formatTimestamp`, `formatDuration`, `formatBitrate`) are UI-only and live in [`src/features/media/services/metadata-format.ts`](../src/features/media/services/metadata-format.ts).
+[`src/core/media/services/metadata.service.ts`](../src/core/media/services/metadata.service.ts) exposes `extractMetadata(file, deep = false)` and `parseCaptureDate`. The display formatters (`formatFileSize`, `formatDate`, `formatDay`, `formatTimestamp`, `formatDuration`, `formatBitrate`) are UI-only and live in [`src/features/media/services/metadata-format.ts`](../src/features/media/services/metadata-format.ts).
 
 `extractMetadata` dispatches on category (image vs video) and **always returns a `PhotoMetadata`** — on any failure it returns a default `{ fileSize, megapixels: 0, dimensions: {0,0}, isVideo }` and logs a warning. It never throws into the caller. With `deep = true` (the on-demand pass for the viewed photo) a RAW file gets its real sensor dimensions from `DecoderPort.rawDimensions`, because EXIF only gives the embedded thumbnail's size; the bulk folder scan uses `deep = false`.
 
@@ -321,7 +321,7 @@ See [§8 sequence diagrams](#8-sequence-diagrams) for the decode flow.
 
 ### 4.5 `fileFormats` — the format registry
 
-[`src/core/media/config/file-formats.ts`](../src/core/media/config/file-formats.ts) is the single registry of supported formats. `PHOTO_FORMATS` maps a format key to `{ extensions, mimeTypes?, label, category, previewable }`, with `category ∈ { standard | raw | vector | video | other }`. Derived lookups (`ALL_EXTENSIONS`, `PREVIEWABLE_EXTENSIONS`, `EXTENSION_TO_FORMAT`) power the helpers `isSupportedImage`, `isPreviewable`, and `getFileFormatInfo`, all keyed on the lowercased extension.
+[`src/core/media/helpers/file-formats.helpers.ts`](../src/core/media/helpers/file-formats.helpers.ts) is the single registry of supported formats. `PHOTO_FORMATS` maps a format key to `{ extensions, mimeTypes?, label, category, previewable }`, with `category ∈ { standard | raw | vector | video | other }`. Derived lookups (`ALL_EXTENSIONS`, `PREVIEWABLE_EXTENSIONS`, `EXTENSION_TO_FORMAT`) power the helpers `isSupportedImage`, `isPreviewable`, and `getFileFormatInfo`, all keyed on the lowercased extension.
 
 Coverage: standard raster (JPEG/JPE, PNG, GIF, WebP, AVIF, BMP/DIB, TIFF/TIF), **RAW** (Canon CR2/CR3/CRW, Nikon NEF/NRW, Sony ARW/SRF/SR2, Fuji RAF, Panasonic RW2/RAW, Olympus ORF, Pentax PEF/PTX, Leica/DNG + RWL, Hasselblad 3FR, Sigma X3F — all `previewable:false`, handled by `rawDecoder`), **vector** SVG, **other** ICO (previewable) and HEIC/HEIF (`previewable:false` — Chromium can't decode it in `<img>`), and **video** (MP4/M4V, WebM, OGV, MOV/QT, AVI, WMV, MKV, FLV, MPEG/MPG/MPE, TS, 3GP/3G2).
 
@@ -331,18 +331,18 @@ Coverage: standard raster (JPEG/JPE, PNG, GIF, WebP, AVIF, BMP/DIB, TIFF/TIF), *
 
 ### 4.7 `safeName` — folder-name validation
 
-[`src/core/project/folders/folder-name.ts`](../src/core/project/folders/folder-name.ts) exports `validateFolderName(raw)` used by the folder-add flow as **defense-in-depth** on top of the File System Access API's own path-segment rejection. It trims, then rejects: empty names, names > 200 chars, `.`/`..`, path separators / Windows-reserved punctuation (`\ / : * ? " < > |`), ASCII control chars (U+0000–U+001F), a trailing dot or space, and reserved device names (`CON`, `PRN`, `AUX`, `NUL`, `COM1-9`, `LPT1-9`). It returns `{ ok: true, name }` or `{ ok: false, code, params? }`, where `code` is an i18n key the UI translates. Sort-folder shortcuts are validated by `validateShortcut` in the neighbouring `shortcut.ts` (any single key except the reserved ones in `RESERVED_SHORTCUT_KEYS`).
+[`src/core/project/folders/helpers/folder-name.helpers.ts`](../src/core/project/folders/helpers/folder-name.helpers.ts) exports `validateFolderName(raw)` used by the folder-add flow as **defense-in-depth** on top of the File System Access API's own path-segment rejection. It trims, then rejects: empty names, names > 200 chars, `.`/`..`, path separators / Windows-reserved punctuation (`\ / : * ? " < > |`), ASCII control chars (U+0000–U+001F), a trailing dot or space, and reserved device names (`CON`, `PRN`, `AUX`, `NUL`, `COM1-9`, `LPT1-9`). It returns `{ ok: true, name }` or `{ ok: false, code, params? }`, where `code` is an i18n key the UI translates. Sort-folder shortcuts are validated by `validateShortcut` in the neighbouring `shortcut.ts` (any single key except the reserved ones in `RESERVED_SHORTCUT_KEYS`).
 
 ---
 
 ## 5. Data model (TypeScript interfaces)
 
-> Files that exist now: the project DB `.nata-sort-db.json` (schema `"2.0"`, legacy read fallbacks `nata-sort-db.json`, `nata-photo-db.json`, `photo-sorter-db.json`); the shared catalog `.creative-suite.json` (+ `.creative-suite.json.bak`, written only via `src/core/project/catalog/catalog.service.ts`); the MCP audit log `.nata-sort-mcp-log.jsonl` (written by `src/core/project/audit.ts`); recent projects in IndexedDB `nata-recent-projects`. The type listings below show the v2.0 shape; the current types are in `src/core/project/project.types.ts` and `src/core/media/types/media.types.ts` (the UI facade type is `src/features/sorter/types/file-system.types.ts`). Differences: `PhotoFile` no longer carries `url` or `moved` (blob URLs are managed by the app, a cut file's place is tracked in `movedPaths`) and `handle` is a `FileHandlePort`; `SortFolder.dirHandle` is a `FolderPort`.
+> Files that exist now: the project DB `.nata-sort-db.json` (schema `"2.0"`, legacy read fallbacks `nata-sort-db.json`, `nata-photo-db.json`, `photo-sorter-db.json`); the shared catalog `.creative-suite.json` (+ `.creative-suite.json.bak`, written only via `src/core/project/catalog/services/catalog.service.ts`); the MCP audit log `.nata-sort-mcp-log.jsonl` (written by `src/core/project/services/audit.service.ts`); recent projects in IndexedDB `nata-recent-projects`. The type listings below show the v2.0 shape; the current types are in `src/core/project/types/project.types.ts` and `src/core/media/types/media.types.ts` (the UI facade type is `src/features/sorter/types/file-system.types.ts`). Differences: `PhotoFile` no longer carries `url` or `moved` (blob URLs are managed by the app, a cut file's place is tracked in `movedPaths`) and `handle` is a `FileHandlePort`; `SortFolder.dirHandle` is a `FolderPort`.
 
-The domain types live in [`src/core/project/project.types.ts`](../src/core/project/project.types.ts) and [`src/core/media/types/media.types.ts`](../src/core/media/types/media.types.ts) (plus `FileFormatConfig` in `file-formats.ts`). The critical design decision is the split between **live, non-serializable objects** (handles, `File`, blob URLs) and the **serializable subset** persisted to the DB.
+The domain types live in [`src/core/project/types/project.types.ts`](../src/core/project/types/project.types.ts) and [`src/core/media/types/media.types.ts`](../src/core/media/types/media.types.ts) (plus `FileFormatConfig` in `file-formats.ts`). The critical design decision is the split between **live, non-serializable objects** (handles, `File`, blob URLs) and the **serializable subset** persisted to the DB.
 
 ```ts
-// src/core/media/config/file-formats.ts
+// src/core/media/helpers/file-formats.helpers.ts
 export interface FileFormatConfig {
   extensions: string[];
   mimeTypes?: string[];
@@ -351,7 +351,7 @@ export interface FileFormatConfig {
   previewable: boolean;
 }
 
-// src/core/media/types/media.types.ts, src/core/project/project.types.ts (v2.0 shape; see the note above)
+// src/core/media/types/media.types.ts, src/core/project/types/project.types.ts (v2.0 shape; see the note above)
 export interface PhotoMetadata {
   cameraMake?: string;
   cameraModel?: string;
@@ -420,9 +420,9 @@ export interface ProjectState {
 }
 ```
 
-`CompleteProjectState` ([`project-db.service.ts`](../src/core/project/db/project-db.service.ts)) extends `ProjectState` with `operations: SortOperation[]`, an optional `metadataCache: Record<string, PhotoMetadata>`, an optional `collectionSnapshots` (what NATA last wrote for each folder's collection in the shared catalog), and a `stats` block (`totalPhotos`, `sortedCount`, `successOperations`, `failedOperations`).
+`CompleteProjectState` ([`project-db.service.ts`](../src/core/project/db/stores/project-db.store.ts)) extends `ProjectState` with `operations: SortOperation[]`, an optional `metadataCache: Record<string, PhotoMetadata>`, an optional `collectionSnapshots` (what NATA last wrote for each folder's collection in the shared catalog), and a `stats` block (`totalPhotos`, `sortedCount`, `successOperations`, `failedOperations`).
 
-**Folder colors** (`FOLDER_COLORS` in `project.constants.ts`, cycled for new folders): `bg-folder-1` … `bg-folder-7`, tokens `--folder-N`. `FolderColor` is a preset, a custom canonical `#rrggbb` (lowercase, six digits; `HexColor` in `src/core/project/color.ts`, chosen in the colour picker), or `bg-folder-8`, the legacy neutral: still read and shown, the fallback for an unknown value, no longer offered. Projects saved by earlier versions hold Tailwind palette classes (`bg-red-500`, …); `normalizeFolderColor` maps each to a current class on load and makes a hex canonical. A preset is painted by its class; a hex only by inline style after `isHexColor` (`folderPaint` in `src/shared/lib/paint.ts`). In the shared catalog a label is `colorLabel`: a preset or a canonical hex, and the catalog is `schemaVersion` 2 (`CATALOG_SCHEMA_VERSION`; a v1 file is read and rewritten as v2, a higher version is `readonly`). Shortcuts are no longer fixed to `1`–`9`: a folder may take any key not in `RESERVED_SHORTCUT_KEYS`.
+**Folder colors** (`FOLDER_COLORS` in `project.constants.ts`, cycled for new folders): `bg-folder-1` … `bg-folder-7`, tokens `--folder-N`. `FolderColor` is a preset, a custom canonical `#rrggbb` (lowercase, six digits; `HexColor` in `src/core/project/helpers/color.helpers.ts`, chosen in the colour picker), or `bg-folder-8`, the legacy neutral: still read and shown, the fallback for an unknown value, no longer offered. Projects saved by earlier versions hold Tailwind palette classes (`bg-red-500`, …); `normalizeFolderColor` maps each to a current class on load and makes a hex canonical. A preset is painted by its class; a hex only by inline style after `isHexColor` (`folderPaint` in `src/shared/lib/paint.ts`). In the shared catalog a label is `colorLabel`: a preset or a canonical hex, and the catalog is `schemaVersion` 2 (`CATALOG_SCHEMA_VERSION`; a v1 file is read and rewritten as v2, a higher version is `readonly`). Shortcuts are no longer fixed to `1`–`9`: a folder may take any key not in `RESERVED_SHORTCUT_KEYS`.
 
 ---
 
@@ -496,7 +496,7 @@ A single JSON file written **inside the opened folder**. It is the durable sessi
 
 ## 7. Control-flow: opening a folder (`openProject`) in detail
 
-> (since the headless engine: the flow below is `openProject` inside `src/core/session/session.ts`, reached through `actions.openFolder(folder | Promise<folder>)`; the facade's `loadDirectory` is `openFolder(pickDirectory())`, and the picker lives in `src/app/platform/folder-picker.ts`. Current code also saves the project to the recent list, reconciles the shared catalog and syncs folder collections after the steps below.)
+> (since the headless engine: the flow below is `openProject` inside `src/core/session/services/session.service.ts`, reached through `actions.openFolder(folder | Promise<folder>)`; the facade's `loadDirectory` is `openFolder(pickDirectory())`, and the picker lives in `src/app/platform/folder-picker.ts`. Current code also saves the project to the recent list, reconciles the shared catalog and syncs folder collections after the steps below.)
 
 `openProject` is the entry point that turns a picked folder into a live session:
 
@@ -517,7 +517,7 @@ Errors other than `AbortError` (user cancelled the picker) set `error` and a fai
 
 ## 8. Sequence diagrams
 
-> (since the headless engine: the diagrams show the v2.0 shape. Read `Hook` as the `Session` from `createSession()` (`src/core/session/session.ts`) and `loadDirectory` as `openFolder`; the current code adds batch undo entries `{items, anchorIndex}`, catalog sync and the grid view.)
+> (since the headless engine: the diagrams show the v2.0 shape. Read `Hook` as the `Session` from `createSession()` (`src/core/session/services/session.service.ts`) and `loadDirectory` as `openFolder`; the current code adds batch undo entries `{items, anchorIndex}`, catalog sync and the grid view.)
 
 ### 8.1 Open folder
 
@@ -630,7 +630,7 @@ NATA has several independent asynchronous flows; each has an explicit guard agai
 
 | Flow | Hazard | Guard |
 |---|---|---|
-| **DB writes** | Two read-modify-writes of `.nata-sort-db.json` interleave (holding a shortcut key; metadata persist overlapping an assign) and drop updates. | Single `writeChain` promise; every mutator wraps its body in `enqueue()` so writes run **strictly one at a time**, and the chain survives rejections. The MCP audit log has its own chain in `core/project/audit.ts`; the shared catalog is only written through `catalog.service.ts`. |
+| **DB writes** | Two read-modify-writes of `.nata-sort-db.json` interleave (holding a shortcut key; metadata persist overlapping an assign) and drop updates. | Single `writeChain` promise; every mutator wraps its body in `enqueue()` so writes run **strictly one at a time**, and the chain survives rejections. The MCP audit log has its own chain in `core/project/services/audit.service.ts`; the shared catalog is only written through `catalog.service.ts`. |
 | **RAW decode** | The same file is decoded repeatedly as the watcher re-fires; a failed decode retries forever. | `rawDecodeQueue` (in-flight dedup), `rawPreviewKeys` (already-done skip), `failedRawDecodes` (no automatic retry; `retryRawDecode` is the user's explicit retry). |
 | **Metadata extraction** | Neighbor prefetch double-extracts the same file. | `metaQueue` in-flight set + `metadataByKey` check; a `cancelled` flag in the watcher cleanup drops stale results. |
 | **Capture-date scan** | Reading hundreds of headers serially is slow; unbounded parallelism thrashes memory. | Fixed pool of **≤ 8** workers over a shared cursor. |
@@ -765,7 +765,7 @@ NATA is a browser app whose core capability (`showDirectoryPicker`) requires a r
 
 **`--parallel` is required.** `bun test --parallel` implies `--isolate`: each test file gets a fresh module graph, so a test that mocks a module or imports `@/test/node-env` cannot leak into the others. The `test`, `test:unit`, `test:integration`, `test:mcp` and `test:coverage` scripts pass it; do not run bare `bun test` on the app tests (`test:watch` and `test:guards` do not pass it, and `test:watch` is a convenience for one file at a time).
 
-**Headless-core test style.** The engine is tested with no DOM and no React: a test imports `@/test/node-env` first, calls `configureCore({ notify, ... })` (and `resetCore()` after), builds a session with `createSession()` and drives it through a fake `FolderPort` (`makeDir()` / `asHandle()` from `@/test/catalog-fake-fs`: plain maps of files and subfolders a test seeds and inspects), then asserts on `session.getState()` and on the notice codes it collected. `src/core/tests/unit-test/headless.test.ts` loads every door in `src/core` in plain Node, and `tsconfig.core.json` (no DOM lib) makes the engine fail to compile if it names `document`, `window` or any other browser global.
+**Headless-core test style.** The engine is tested with no DOM and no React: a test imports `@/test/node-env` first, calls `configureCore({ notify, ... })` (and `resetCore()` after), builds a session with `createSession()` and drives it through a fake `FolderPort` (`makeDir()` / `asHandle()` from `@/test/catalog-fake-fs`: plain maps of files and subfolders a test seeds and inspects), then asserts on `session.getState()` and on the notice codes it collected. `src/core/tests/integration-test/headless.test.ts` loads every door in `src/core` in plain Node, and `tsconfig.core.json` (no DOM lib) makes the engine fail to compile if it names `document`, `window` or any other browser global.
 
 **Automated tests**
 
@@ -847,17 +847,17 @@ There is no server-side request/response logging of user content because the ser
 
 | Concern | File |
 |---|---|
-| Session engine | [`src/core/session/session.ts`](../src/core/session/session.ts) · [`session.types.ts`](../src/core/session/session.types.ts) |
+| Session engine | [`src/core/session/services/session.service.ts`](../src/core/session/services/session.service.ts) · [`session.types.ts`](../src/core/session/types/session.types.ts) |
 | React binding | [`src/app/binding/useSessionFacade.ts`](../src/app/binding/useSessionFacade.ts) |
 | Ports | [`src/core/ports`](../src/core/ports/index.ts) |
-| DB service | [`src/core/project/db/project-db.service.ts`](../src/core/project/db/project-db.service.ts) |
-| Metadata | [`src/core/media/metadata.ts`](../src/core/media/metadata.ts) |
+| DB service | [`src/core/project/db/stores/project-db.store.ts`](../src/core/project/db/stores/project-db.store.ts) |
+| Metadata | [`src/core/media/services/metadata.service.ts`](../src/core/media/services/metadata.service.ts) |
 | RAW decode | [`src/app/platform/raw-decoder.ts`](../src/app/platform/raw-decoder.ts) |
-| Format registry | [`src/core/media/config/file-formats.ts`](../src/core/media/config/file-formats.ts) |
+| Format registry | [`src/core/media/helpers/file-formats.helpers.ts`](../src/core/media/helpers/file-formats.helpers.ts) |
 | Status store | [`src/shared/stores/status.store.ts`](../src/shared/stores/status.store.ts) |
-| Name safety | [`src/core/project/folders/folder-name.ts`](../src/core/project/folders/folder-name.ts) |
-| Types | [`src/core/project/project.types.ts`](../src/core/project/project.types.ts) · [`src/core/media/types/media.types.ts`](../src/core/media/types/media.types.ts) |
-| Audit log writer | [`src/core/project/audit.ts`](../src/core/project/audit.ts) |
+| Name safety | [`src/core/project/folders/helpers/folder-name.helpers.ts`](../src/core/project/folders/helpers/folder-name.helpers.ts) |
+| Types | [`src/core/project/types/project.types.ts`](../src/core/project/types/project.types.ts) · [`src/core/media/types/media.types.ts`](../src/core/media/types/media.types.ts) |
+| Audit log writer | [`src/core/project/services/audit.service.ts`](../src/core/project/services/audit.service.ts) |
 | MCP server and package | [`mcp/`](../mcp) · [`scripts/build-mcp.ts`](../scripts/build-mcp.ts) |
 | Tests | [`bunfig.toml`](../bunfig.toml) · [`src/test/`](../src/test) · [`playwright.config.ts`](../playwright.config.ts) |
 | Container + nginx config | [`Dockerfile`](../Dockerfile) · [`docker-compose.yml`](../docker-compose.yml) |

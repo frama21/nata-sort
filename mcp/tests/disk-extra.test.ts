@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from "bun:test"
 
 import { mockModule } from "../../src/test/mock-module.ts"
 import { resetModules } from "../../src/test/modules.ts"
-import type { Catalog } from "../../src/core/project/catalog/catalog.ts"
+import type { Catalog } from "../../src/core/project"
 
 let dir: string
 const DB = (sortedPhotos: Record<string, string>) =>
@@ -75,7 +75,7 @@ describe("a catalog damaged mid-write", () => {
   it("stops when another writer damages the catalog while the fingerprint is taken", async () => {
     resetModules()
     await mockModule(
-      "../../src/core/project/catalog/fingerprint.ts",
+      "../../src/core/project/catalog/services/fingerprint.service.ts",
       (real: { fingerprint: (b: Blob) => Promise<string> }) => ({
         fingerprint: async (blob: Blob) => {
           await writeFile(join(dir, ".creative-suite.json"), "{ damaged by someone else")

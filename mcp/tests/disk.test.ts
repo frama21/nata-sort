@@ -4,11 +4,12 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { afterEach, beforeEach, describe, expect, it } from "bun:test"
 
-import { catalogStatus, type Catalog } from "../../src/core/project/catalog/catalog.ts"
 import {
   AUDIT_LOG_FILENAME as LOG_FILE,
-  AUDIT_LOG_MAX_LINES as LOG_MAX_LINES
-} from "../../src/core/project/audit.ts"
+  AUDIT_LOG_MAX_LINES as LOG_MAX_LINES,
+  catalogStatus,
+  type Catalog
+} from "../../src/core/project"
 import { appendAudit, readProject, setMarksOnDisk, validPhotoName } from "../disk.ts"
 
 let dir: string

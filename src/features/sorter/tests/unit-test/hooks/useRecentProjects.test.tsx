@@ -14,7 +14,7 @@ const service = {
     renamed: true
   }))
 }
-await mockModule("@/core/project/recent/recent-projects", () => ({
+await mockModule("@/core/project/recent/services/recent.service", () => ({
   listRecentProjects: () => service.list(),
   removeRecentProject: (id: string) => service.remove(id),
   renameRecentProject: (id: string, name: string) => service.rename(id, name)

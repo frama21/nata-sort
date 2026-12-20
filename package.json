@@ -20,9 +20,10 @@
     "format:check": "bun fmt --check .",
     "typecheck": "bun check --no-script -b",
     "check:architecture": "bun scripts/check-architecture.ts",
+    "check:structure": "bun scripts/check-structure.ts",
     "check:contrast": "bun scripts/check-contrast.ts",
     "check:tokens": "bun scripts/check-tokens.ts",
-    "check": "bun run lint && bun run typecheck && bun run check:architecture && bun run check:contrast && bun run check:tokens && bun run test:guards",
+    "check": "bun run lint && bun run typecheck && bun run check:architecture && bun run check:structure && bun run check:contrast && bun run check:tokens && bun run test:guards",
     "test": "bun test --parallel --timeout=15000 src mcp",
     "test:watch": "bun test --watch unit-test integration-test mcp/tests",
     "test:unit": "bun test --parallel --timeout=15000 unit-test",
@@ -32,7 +33,7 @@
     "test:all": "bun run test && playwright test",
     "test:coverage": "bun test --parallel --timeout=15000 --coverage --coverage-reporter=lcov src mcp",
     "check:coverage": "bun scripts/check-coverage.ts",
-    "test:guards": "bun test ./scripts/check-coverage.test.ts"
+    "test:guards": "bun test ./scripts/check-coverage.test.ts ./scripts/check-structure.test.ts"
   },
   "dependencies": {
     "@base-ui/react": "1.9.0",

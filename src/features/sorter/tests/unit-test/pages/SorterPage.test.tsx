@@ -24,7 +24,7 @@ const update = (patch: Partial<FileSystemHook>) =>
   })
 
 // Bun's module registry is per file under `--parallel` (which `bun run test` uses), so nothing is put back.
-await mockModule("@/core/project/recent/recent-projects", () => ({
+await mockModule("@/core/project/recent/services/recent.service", () => ({
   getRecentProject: vi.fn()
 }))
 await mockModule("@/features/sorter/components/ClaudeBridge", () => ({ ClaudeBridge: () => null }))

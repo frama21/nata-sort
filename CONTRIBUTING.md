@@ -37,8 +37,8 @@ These are not style preferences. A change that breaks one is not merged.
 - **Never overwrite user files.** Name new files with `getUniqueFileName`. Copy is the default mode, and
   destructive actions stay undoable.
 - **Project database writes** go through `enqueue` / `writeChain` in
-  `src/core/project/db/project-db.service.ts`. The shared catalog `.creative-suite.json` is written only
-  through `src/core/project/catalog/catalog.service.ts`. The operation log and the database never hold file
+  `src/core/project/db/stores/project-db.store.ts`. The shared catalog `.creative-suite.json` is written only
+  through `src/core/project/catalog/services/catalog.service.ts`. The operation log and the database never hold file
   handles or `File` objects.
 - **Input is hostile.** Validate and bound files, database fields and folder names. No `dangerouslySetInnerHTML`
   on untrusted data. SVG is shown only through `<img>`.
@@ -54,7 +54,7 @@ These are not style preferences. A change that breaks one is not merged.
 - **UI look.** Components follow the suite guide in [`design-system/`](design-system/README.md). That folder is a
   synced copy: do not edit it here. If a component or pattern you need is missing from the guide, raise it so it
   is added to the guide first, then build it in `src/`. Restyling must not remove an existing feature.
-- **File formats** are added only in `src/core/media/config/file-formats.ts`.
+- **File formats** are added only in `src/core/media/helpers/file-formats.helpers.ts`.
 - **Resources.** Revoke blob URLs and terminate WASM workers when done. Wrap user-facing async work in
   `try/catch/finally` and tell the user (a toast or the status indicator) when it fails.
 - **Dependencies.** Keep production dependencies few. Build tools go in `devDependencies`. Pin vulnerable

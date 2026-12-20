@@ -860,15 +860,15 @@ telemetry, local-first, hardened by default**.
 
 ### 12.3 Key source references
 
-- Session engine (state, actions, undo): [src/core/session/session.ts](../src/core/session/session.ts) · React binding: [src/app/binding/useSessionFacade.ts](../src/app/binding/useSessionFacade.ts)
+- Session engine (state, actions, undo): [src/core/session/services/session.service.ts](../src/core/session/services/session.service.ts) · React binding: [src/app/binding/useSessionFacade.ts](../src/app/binding/useSessionFacade.ts)
 - App shell and routes: [src/app/App.tsx](../src/app/App.tsx) · Entry: [src/app/main.tsx](../src/app/main.tsx)
-- Persistence: [src/core/project/db/project-db.service.ts](../src/core/project/db/project-db.service.ts)
-- Shared catalog: [src/core/project/catalog/catalog.service.ts](../src/core/project/catalog/catalog.service.ts)
-- File operations (copy, move, unique names): [src/core/project/files/file-ops.ts](../src/core/project/files/file-ops.ts)
-- Metadata: [src/core/media/metadata.ts](../src/core/media/metadata.ts)
+- Persistence: [src/core/project/db/stores/project-db.store.ts](../src/core/project/db/stores/project-db.store.ts)
+- Shared catalog: [src/core/project/catalog/services/catalog.service.ts](../src/core/project/catalog/services/catalog.service.ts)
+- File operations (copy, move, unique names): [src/core/project/files/services/file-ops.service.ts](../src/core/project/files/services/file-ops.service.ts)
+- Metadata: [src/core/media/services/metadata.service.ts](../src/core/media/services/metadata.service.ts)
 - RAW decode: [src/app/platform/raw-decoder.ts](../src/app/platform/raw-decoder.ts)
-- Format registry: [src/core/media/config/file-formats.ts](../src/core/media/config/file-formats.ts)
-- Name safety: [src/core/project/folders/folder-name.ts](../src/core/project/folders/folder-name.ts)
-- Types: [src/core/project/project.types.ts](../src/core/project/project.types.ts)
+- Format registry: [src/core/media/helpers/file-formats.helpers.ts](../src/core/media/helpers/file-formats.helpers.ts)
+- Name safety: [src/core/project/folders/helpers/folder-name.helpers.ts](../src/core/project/folders/helpers/folder-name.helpers.ts)
+- Types: [src/core/project/types/project.types.ts](../src/core/project/types/project.types.ts)
 - MCP server: [mcp/server.ts](../mcp/server.ts)
 - Static server config: [Dockerfile](../Dockerfile)

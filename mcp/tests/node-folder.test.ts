@@ -4,16 +4,18 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "bun:test"
 
-import { catalogStatus, type Catalog } from "../../src/core/project/catalog/catalog.ts"
 import {
+  catalogStatus,
   hasValidBackup,
+  loadMarks,
   readCatalog,
   recoverCatalog,
-  updateCatalog
-} from "../../src/core/project/catalog/catalog.service.ts"
-import { loadMarks, writeMarks } from "../../src/core/project/catalog/marks.service.ts"
-import { configureCore, resetCore } from "../../src/core/ports/config.ts"
-import type { FileHandlePort, FileWriter, FolderPort } from "../../src/core/ports/folder.types.ts"
+  updateCatalog,
+  writeMarks,
+  type Catalog
+} from "../../src/core/project"
+import { configureCore, resetCore } from "../../src/core/ports"
+import type { FileHandlePort, FileWriter, FolderPort } from "../../src/core/ports"
 import { nodeFolder } from "../node-folder.ts"
 
 let base: string

@@ -18,6 +18,8 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
+- **`src/core` follows the frontend structure rules.** One folder per kind of content (`constants/`, `types/`, `helpers/`, `services/`, `stores/`), one suffixed file per topic, a barrel in every folder, imports only through barrels, layers pointing down, files of at most 300 lines (`createSession` is now composed from 18 topic services), and tests in a unit/integration/fixtures/mocks pyramid. Enforced by `bun run check:structure` and the oxlint rule `nata/structure`. No behaviour change.
+
 - **Phone single view: the marks lie over the photo.** The rating, label and flag rows are laid over the lower edge of the photo
   (a portrait photo then fills the whole area); a small round button above the strip hides or shows the filmstrip. While the
   photo is zoomed in, the marks and the strip step aside, the photo takes their room and the zoom tools appear; they go back

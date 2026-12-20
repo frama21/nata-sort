@@ -1,9 +1,7 @@
 import "@/test/node-env"
 import { beforeEach, describe, expect, it, vi } from "bun:test"
 
-import { configureCore, resetCore } from "../../../../ports/config"
-import type { FolderPort } from "../../../../ports/folder.types"
-import type { Notice } from "../../../../ports/notice"
+import { configureCore, resetCore, type FolderPort, type Notice } from "@/core/ports"
 import { MemoryDirectoryHandle } from "@/test/global-mocks/file-system"
 import { initProjectDatabase, updateDatabaseAfterOperation, updateDatabaseFolders } from "@/core/project"
 
