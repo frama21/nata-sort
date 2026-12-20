@@ -1,0 +1,16 @@
+{
+  "common.retry": "Try again",
+  "viewer.notSorted": "Not sorted",
+  "viewer.noPhoto": "No photo to display",
+  "viewer.decodingRaw": "Decoding RAW…",
+  "viewer.decodingRawHint": "Reading the camera sensor, please wait",
+  "viewer.previewUnavailable": "Preview unavailable",
+  "viewer.loadFailed": "This file could not be displayed",
+  "viewer.loadFailedHint": "It may be damaged or too large to decode. Your original file is untouched.",
+  "viewer.zoomOut": "Zoom out",
+  "viewer.zoomReset": "Reset zoom",
+  "viewer.zoomIn": "Zoom in",
+  "viewer.prevPhoto": "Previous photo",
+  "viewer.nextPhoto": "Next photo",
+  "viewer.photoPreviewAlt": "Photo preview"
+}

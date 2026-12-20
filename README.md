@@ -303,7 +303,7 @@ scripts/        # build and check scripts (architecture, contrast, tokens, cover
 design-system/  # suite guide copied by the sync script; reference only (see Documentation)
 ```
 
-`createSession()` is the one place the sorter's state and actions live. `SorterPage` receives it as a `session`
+`createSession()` is the one place the sorter's state and actions live. `ProjectPage` receives it as a `session`
 prop from `app/routes/SessionBound.tsx`, and the UI reads it through `app/binding/useSessionFacade.ts`. The same
 engine runs outside the browser: `mcp/node-folder.ts` is a `FolderPort` over `node:fs`, so the MCP server without
 a tab (`mcp/disk.ts`) writes the catalog and the audit log with the same code as the app.

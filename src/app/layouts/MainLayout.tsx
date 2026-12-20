@@ -6,7 +6,7 @@ import { UpdateBanner } from "@/shared/components/feedback/UpdateBanner"
 import { StatusIndicator } from "@/shared/components/feedback/StatusIndicator"
 import { isModalOpen } from "@/shared/lib/modal"
 import type { FeatureRoute } from "@/shared/types/route.types"
-import { appConfig } from "../config"
+import { appConfig } from "@/shared/lib/app-config"
 import { Navbar } from "./Navbar"
 
 interface MainLayoutProps {

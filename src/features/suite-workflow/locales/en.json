@@ -1,0 +1,14 @@
+{
+  "suite.title": "Suite workflow",
+  "suite.intro": "Three apps, one project folder. Ratings, labels, flags and collections travel with the folder.",
+  "suite.name1": "NATA — Sort",
+  "suite.step1": "Open the shoot folder and sort photos and videos into folders; rate, label and flag them.",
+  "suite.name2": "RONA — Edit",
+  "suite.step2": "Open the same folder; every photo and NATA's folders are already there. Edit and export next to the originals.",
+  "suite.name3": "KALA — Video",
+  "suite.step3": "Open the same folder; folders become bins with their marks. Build the timeline and export.",
+  "suite.name4": "AI agent (optional)",
+  "suite.step4": "Let an AI agent sort, edit and export through Settings > MCP on a computer.",
+  "suite.here": "You are here",
+  "suite.soon": "Coming soon"
+}

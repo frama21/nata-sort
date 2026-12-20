@@ -7,7 +7,7 @@
 export const SCOPES = ["/src/core/", "/src/features/"]
 
 /** Feature modules (folder names under `src/features`) that are exempt until they are restructured. */
-export const PENDING = ["sorter", "media"]
+export const PENDING: string[] = []
 
 /** Folders that only feature modules have; the nearest one decides the kind of a file. */
 const UI_FOLDERS = ["components", "pages"]

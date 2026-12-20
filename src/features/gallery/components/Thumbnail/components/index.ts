@@ -1,0 +1,1 @@
+export { ThumbImage } from "./ThumbImage"

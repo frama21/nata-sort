@@ -26,7 +26,7 @@ interface SettingsDialogState {
  */
 export const KEYBOARD_LAYOUT_QUERY = "(min-width: 720px) and (pointer: fine)"
 
-/** Whether the Settings dialog is open and on which tab (the dialog itself is in `app/layouts/settings`). */
+/** Whether the Settings dialog is open and on which tab (the dialog itself is in `features/settings`). */
 export const useSettingsDialog = create<SettingsDialogState>(set => ({
   open: false,
   tab: "about",

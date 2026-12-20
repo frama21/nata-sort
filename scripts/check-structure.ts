@@ -17,7 +17,7 @@ export const SCOPES = ["core", "features"]
  * Modules under `src/features` that are exempt until they are restructured. Shrink this list as each module is
  * moved; when it is empty every feature module must follow the rules.
  */
-export const PENDING = ["sorter", "media"]
+export const PENDING: string[] = []
 const MAX_LINES = 300
 const MAX_PAGE_LINES = 120
 

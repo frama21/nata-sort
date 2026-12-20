@@ -1,23 +1,17 @@
 # Feature: media
 
-Everything about reading media files, with no UI and no routes:
-
-- **Format registry:** which extensions are supported or previewable, and their category.
-- **Metadata extraction:** EXIF via ExifReader for images, mediainfo.js for
-  video, and date parsing.
-- **RAW previews:** the largest embedded JPEG first, with a `libraw-wasm`
-  fallback. The worker is patched, and decodes have a timeout.
+Display formatters for media facts, with no UI and no routes. Format detection, metadata extraction and RAW
+decoding live in the engine `@/core/media`; this module only turns their values into text for the UI.
 
 | | |
 | --- | --- |
 | **Routes** | none |
-| **Public API** | `index.ts`: `getFileFormatInfo`, `isSupportedImage`, `extractMetadata`, `parseCaptureDate`, `format*` helpers, `decodeRawImage`, `decodeRawThumbnail`, types `FileFormatConfig`, `PhotoMetadata` |
-| **Depends on** | `exifreader`, `mediainfo.js`, `libraw-wasm` |
-| **Depended on by** | `sorter` (required) |
+| **Public API** | `index.ts`: `formatFileSize`, `formatDate`, `formatDay`, `formatTimestamp`, `formatDuration`, `formatBitrate`, type `PhotoMetadata` (re-exported from `@/core/media`) |
+| **Depends on** | `@/core/media`, `i18next` (month names in the UI language) |
+| **Depended on by** | `catalog`, `inspector` (and `editor` through them) |
 
-Only the public API above may be imported from outside this folder
-(`@/features/media`). Add support for a new file type in `config/file-formats.ts`
-only; never hard-code extension checks elsewhere.
+`src/types/libraw.d.ts` is the ambient declaration of the `libraw-wasm` package (a global `declare module`, no exports);
+it stays here so TypeScript picks it up.
 
 ## Tests
 
@@ -27,7 +21,6 @@ bun test src/features/media
 
 ## Removing it
 
-`sorter` requires this feature. Deleting it makes `pnpm typecheck` and
-`pnpm check:architecture` fail with unresolved `@/features/media` imports in
-`sorter`, and the failure is reported at build time, not at runtime. To remove
-it, first move what `sorter` uses into `sorter` or into another feature.
+`catalog` and `inspector` import the formatters. Deleting this module makes `bun check` fail with unresolved
+`@/features/media` imports there (a build-time failure, not a runtime one), and `libraw-wasm` loses its type
+declaration. To remove it, first move the formatters into those modules and `libraw.d.ts` next to its users.

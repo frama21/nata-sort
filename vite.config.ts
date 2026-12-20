@@ -11,12 +11,12 @@ import path from "path"
  * the entry script has downloaded and run. Preloading it (and the chunks it imports) in index.html
  * lets it download in parallel with the entry. Same-origin, so the CSP is unaffected.
  */
-const preloadSorterPage = (): Plugin => ({
-  name: "preload-sorter-page",
+const preloadProjectPage = (): Plugin => ({
+  name: "preload-project-page",
   transformIndexHtml: {
     order: "post",
     handler(html, ctx) {
-      const chunk = Object.values(ctx.bundle ?? {}).find(c => c.type === "chunk" && c.name === "SorterPage")
+      const chunk = Object.values(ctx.bundle ?? {}).find(c => c.type === "chunk" && c.name === "ProjectPage")
       if (!chunk || chunk.type !== "chunk") return
       return [chunk.fileName, ...chunk.imports]
         .filter(file => !html.includes(`/${file}"`)) // Vite already preloads the entry's own imports
@@ -76,7 +76,7 @@ export default defineConfig(() => ({
     mcpDevRoute(import.meta.dirname, "scripts/build-mcp.ts"),
     react(),
     tailwindcss(),
-    preloadSorterPage(),
+    preloadProjectPage(),
     classicScript("/theme-init.js", "src/app/theme-init.ts"),
     licenseFiles(),
     VitePWA({

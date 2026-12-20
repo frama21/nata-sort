@@ -522,7 +522,7 @@ src/
               layouts/{MainLayout,Navbar,GithubLink,settings/*}, providers/{AppProviders,ThemeProvider}, styles/{globals.css,tokens.css}
   features/
     sorter/   rute "/" dan "/project/:projectId?" (nav "Sortir", order 0): UI saja (components termasuk `StatusBar`, `FilterBar`,
-              constants geometri, hooks, pages/SorterPage yang menerima `session` lewat props, mcp/ jembatan tab, utils, types)
+              constants geometri, hooks, pages/ProjectPage yang menerima `session` lewat props, mcp/ jembatan tab, utils, types)
     media/    tanpa UI/rute: hanya pemformat tampilan (services/metadata-format.ts) dan tipe libraw; API publik di index.ts
   shared/     components/{ui (primitif in-house di atas Base UI), brand (NataMark, BootSplash), feedback (StatusIndicator, ActivityIndicator, UpdateBanner)},
               lib/{utils.ts (cn), useMediaQuery.ts, activity.ts, useActivity.ts, usePendingSaves.ts, keys.ts, modal.ts, haptics.ts},
@@ -878,7 +878,7 @@ Versi dari `package.json` aktual (2.10.0). Satu toolchain, **bun** (`packageMana
 
 **`package.json`:** `trustedDependencies: exifreader`; `overrides`: `@babel/core@<7.29.6 → >=7.29.6 <8`, `vite@<8.0.16 → >=8.0.16`, `brace-expansion@>=5.0.0 <5.0.6 → >=5.0.6`, `glob@>=9.0.0 <14.0.2 → >=14.0.2 <15`, `minimatch@>=7.0.0 <11.0.10 → >=11.0.10 <12`, `cross-spawn@<7.1.0 → >=7.1.0 <8`.
 
-**Vite:** plugin react, tailwindcss, VitePWA, rute dev `/mcp` (`design-system/lib/mcp-dev-route.ts`, menyajikan paket yang sama dengan produksi), `preloadSorterPage`, `classicScript` untuk `theme-init.js`; chunk terpisah untuk react, router, i18n; alias `@ → src`; `optimizeDeps.exclude: ["mediainfo.js"]`; dev server mengirim COOP `same-origin` dan COEP `require-corp`.
+**Vite:** plugin react, tailwindcss, VitePWA, rute dev `/mcp` (`design-system/lib/mcp-dev-route.ts`, menyajikan paket yang sama dengan produksi), `preloadProjectPage`, `classicScript` untuk `theme-init.js`; chunk terpisah untuk react, router, i18n; alias `@ → src`; `optimizeDeps.exclude: ["mediainfo.js"]`; dev server mengirim COOP `same-origin` dan COEP `require-corp`.
 
 ---
 
@@ -1111,7 +1111,7 @@ Sumber riwayat rilis adalah `../CHANGELOG.md`; tabel ini meringkasnya (CHANGELOG
 | Sesi sortir (state, scan, undo, aksi, event) | `src/core/session/services/session.service.ts` (`createSession`), pintu `src/core/session/index.ts`; pengikat React `src/app/binding/useSessionFacade.ts`, `src/app/routes/{SessionBound,with-session}.tsx` |
 | Port dan adaptor platform               | `src/core/ports/*` (kontrak), `src/app/platform/*` (port browser), `src/app/session/{install,notices}.ts`, `mcp/node-folder.ts` (port Node) |
 | Zoom/pan                                | `src/features/sorter/hooks/useZoomPan.ts`                                                   |
-| Halaman dan komponen sortir             | `src/features/sorter/pages/SorterPage.tsx`, `src/features/sorter/components/*`              |
+| Halaman dan komponen sortir             | `src/features/project/pages/ProjectPage.tsx`, `src/features/sorter/components/*`              |
 | DB proyek                               | `src/core/db/stores/project-db.store.ts` (baca/tulis), `src/core/db/helpers/project-db.helpers.ts` (pembaca DB RONA/KALA) |
 | Operasi file / validasi nama dan pintasan folder | `src/core/files/services/file-ops.service.ts`, `src/core/folders/{folder-name,shortcut}.ts` |
 | Format, metadata, dekoder RAW           | `src/core/media/helpers/file-formats.helpers.ts`, `src/core/media/services/metadata.service.ts`, `src/app/platform/raw-decoder.ts`; pemformat tampilan `src/features/media/services/metadata-format.ts` |

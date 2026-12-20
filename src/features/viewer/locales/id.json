@@ -1,0 +1,16 @@
+{
+  "common.retry": "Coba lagi",
+  "viewer.notSorted": "Belum disortir",
+  "viewer.noPhoto": "Tidak ada foto untuk ditampilkan",
+  "viewer.decodingRaw": "Memproses RAW…",
+  "viewer.decodingRawHint": "Membaca sensor kamera, mohon tunggu",
+  "viewer.previewUnavailable": "Preview tidak tersedia",
+  "viewer.loadFailed": "Berkas ini tidak dapat ditampilkan",
+  "viewer.loadFailedHint": "Mungkin rusak atau terlalu besar untuk diproses. Berkas aslimu tidak berubah.",
+  "viewer.zoomOut": "Perkecil",
+  "viewer.zoomReset": "Reset zoom",
+  "viewer.zoomIn": "Perbesar",
+  "viewer.prevPhoto": "Foto sebelumnya",
+  "viewer.nextPhoto": "Foto selanjutnya",
+  "viewer.photoPreviewAlt": "Pratinjau foto"
+}

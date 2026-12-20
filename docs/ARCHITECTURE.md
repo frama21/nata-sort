@@ -83,7 +83,7 @@ graph TD
     main["app/main.tsx<br/>bootstrap + installApp + SW register"]
     routes["app/routes<br/>MainLayout + SessionBound"]
     facade["app/binding/useSessionFacade.ts<br/>React binding"]
-    page["features/sorter<br/>SorterPage + components (UI only)"]
+    page["features/sorter<br/>ProjectPage + components (UI only)"]
 
     subgraph adapter["app/platform + app/session"]
         browser["browser ports<br/>localStorage · IndexedDB · RAW decoder · picker"]
@@ -124,7 +124,7 @@ graph TD
     class session ctrl;
 ```
 
-**Reading the graph.** `SorterPage` (the route's page; `App.tsx` only mounts the providers and the router) receives one `session` prop (built by `useSessionFacade()` in `src/app/binding` and handed over by the route wrapper `SessionBound`) and passes slices of the returned state and callbacks down to presentational components as props. The session is the only module that drives the project and media engines; components never call `project-db.service.ts` or `extractMetadata` directly. The engine never imports the app: it reaches the browser through the ports that `installApp()` hands over with `configureCore`, and reports with notices that `app/session/notices.ts` turns into toasts. The `statusStore` is the one side channel: the notices land there, and `StatusIndicator` reads from it.
+**Reading the graph.** `ProjectPage` (the route's page; `App.tsx` only mounts the providers and the router) receives one `session` prop (built by `useSessionFacade()` in `src/app/binding` and handed over by the route wrapper `SessionBound`) and passes slices of the returned state and callbacks down to presentational components as props. The session is the only module that drives the project and media engines; components never call `project-db.service.ts` or `extractMetadata` directly. The engine never imports the app: it reaches the browser through the ports that `installApp()` hands over with `configureCore`, and reports with notices that `app/session/notices.ts` turns into toasts. The `statusStore` is the one side channel: the notices land there, and `StatusIndicator` reads from it.
 
 ---
 
@@ -143,7 +143,7 @@ graph TD
     rp["RouterProvider"]
     ml["MainLayout<br/>Navbar · UpdateBanner · StatusIndicator · Outlet"]
     sb["SessionBound (useSessionFacade)"]
-    page["SorterPage"]
+    page["ProjectPage"]
 
     root --> strict --> app --> eb --> tp --> tt --> rp --> ml --> sb --> page
 
@@ -160,7 +160,7 @@ graph TD
 - **`StrictMode`** double-invokes effects in development; the binding is written to tolerate this (one session is created per mounted page and disposed on unmount; the session's decode/metadata queues are guarded by `Set`s, and its blob URLs are revoked on dispose).
 - **`GlobalErrorBoundary`** catches render-time exceptions and shows a recoverable error UI instead of a blank page.
 - **`ThemeProvider`** manages the light/dark/system theme (default dark, persisted under `localStorage["nata-sort-theme"]`), toggling the `.dark` class that drives the OKLCH design tokens in `globals.css`.
-- **`SorterPage`** renders one of two macro-states: the **start screen** (`WelcomeView`: pick or drop a folder, recent projects) when `photos.length === 0`, or the **workspace** (`EditorView`, see [§11](#11-component--ui-layer-view)) once a folder is loaded; the start screen lifts away over the workspace as it slides in.
+- **`ProjectPage`** renders one of two macro-states: the **start screen** (`WelcomeView`: pick or drop a folder, recent projects) when `photos.length === 0`, or the **workspace** (`EditorView`, see [§11](#11-component--ui-layer-view)) once a folder is loaded; the start screen lifts away over the workspace as it slides in.
 
 ---
 
@@ -173,12 +173,12 @@ NATA keeps three distinct kinds of state, each in exactly one place. Understandi
 | State kind | Home | Lifetime | Examples |
 | --- | --- | --- | --- |
 | **Live application state** | The session ([`createSession()`](../src/core/session/services/session.service.ts), read in React through [`useSessionFacade`](../src/app/binding/useSessionFacade.ts)) | The mounted session | `photos`, `currentIndex`, `folders`, `sortedPhotos`, `moveMode`, `operations`, `undoStack`, `rawPreviewUrls`, `metadataByKey`, `selectedKeys`, the catalog marks and the view filter |
-| **Open-project flag (top bar)** | [`useProjectStore`](../src/shared/stores/project.store.ts) (Zustand): project name, `close` callback and the project menu's `actions` (the id in the recent list, `rename`, `switchTo`), set by `SorterPage` while a project is open | While a project is open | Lets the navbar show the project menu (Rename project, Switch project, Close project) without owning the session. The Filter button talks to the editor through `useViewMode` (`filterOpen`, `filterCount`) |
+| **Open-project flag (top bar)** | [`useProjectStore`](../src/shared/stores/project.store.ts) (Zustand): project name, `close` callback and the project menu's `actions` (the id in the recent list, `rename`, `switchTo`), set by `ProjectPage` while a project is open | While a project is open | Lets the navbar show the project menu (Rename project, Switch project, Close project) without owning the session. The Filter button talks to the editor through `useViewMode` (`filterOpen`, `filterCount`) |
 | **Recent projects** | [`recent-projects.ts`](../src/core/recent/services/recent.service.ts) over the `RecordStorePort` (IndexedDB, directory handles) | Across reloads, per browser profile | Start-screen list; separate from the project DB |
 | **Transient UI feedback** | [`status.store.ts`](../src/shared/stores/status.store.ts) (Zustand) | Seconds (auto-expire) | Toasts and, for file activity (icon `file`/`db`), the `ActivityIndicator`; the engine's `saves.ts` counts in-flight user-visible project writes ("Saving…", read with `usePendingSaves`) and `shared/lib/activity.ts` derives the phase (loading > saving > saved; failures are toasts) |
 | **Durable project state** | `.nata-sort-db.json` (on disk, via [`project-db.service.ts`](../src/core/db/stores/project-db.store.ts)) and the shared catalog `.creative-suite.json` (ratings, flags, labels, folder collections; `core/catalog`) | Across reloads/sessions | Folders, per-file sort mapping, mode, `currentIndex`, operation log, metadata cache, stats; marks and collections in the catalog |
 
-The **session** (`createSession()` in [src/core/session/services/session.service.ts](../src/core/session/services/session.service.ts), composed from topic services of at most 300 lines each, framework-free) plays the controller in an MVC-ish sense: `SorterPage` and its children are the view, the engine's services (`core/project`, `core/media`) are the model/IO layer, and the session wires them together and owns all mutable session state (immutable state objects, `subscribe`, actions, events). `useSessionFacade` in `src/app/binding` is the only React part: it creates one session per mounted page, reads its state with `useSyncExternalStore` and returns the flat `FileSystemHook` object the UI consumes. See [§16](#16-layers-and-the-engine-srccore) for the layers.
+The **session** (`createSession()` in [src/core/session/services/session.service.ts](../src/core/session/services/session.service.ts), composed from topic services of at most 300 lines each, framework-free) plays the controller in an MVC-ish sense: `ProjectPage` and its children are the view, the engine's services (`core/project`, `core/media`) are the model/IO layer, and the session wires them together and owns all mutable session state (immutable state objects, `subscribe`, actions, events). `useSessionFacade` in `src/app/binding` is the only React part: it creates one session per mounted page, reads its state with `useSyncExternalStore` and returns the flat `FileSystemHook` object the UI consumes. See [§16](#16-layers-and-the-engine-srccore) for the layers.
 
 ### 5.2 Why Zustand only for small UI state
 
@@ -197,7 +197,7 @@ The session draws a careful line between **state** (what the UI renders; every c
 
 Directory **handles are never persisted** and the log holds none: they are non-serializable and session-scoped, so they are re-acquired on each folder open (the photos and folders in state carry a handle each, but `SortOperation` and the on-disk schema hold *no* handles, see [§10](#10-domain-data-model)).
 
-The binding returns a flat `FileSystemHook` ([`features/sorter/types/file-system.types.ts`](../src/features/sorter/types/file-system.types.ts)): the state slices plus the actions (`loadDirectory`, `addFolder`, `assignPhotoToFolder`, `undoLastOperation`, `navigatePhoto`, …) and a few selectors (`getCurrentPhoto`, `getCurrentFolder`, `getOperationStats`). The route wrapper `SessionBound` (`src/app/routes`) passes it to `SorterPage` as the `session` prop.
+The binding returns a flat `FileSystemHook` ([`features/sorter/types/file-system.types.ts`](../src/features/sorter/types/file-system.types.ts)): the state slices plus the actions (`loadDirectory`, `addFolder`, `assignPhotoToFolder`, `undoLastOperation`, `navigatePhoto`, …) and a few selectors (`getCurrentPhoto`, `getCurrentFolder`, `getOperationStats`). The route wrapper `SessionBound` (`src/app/routes`) passes it to `ProjectPage` as the `session` prop.
 
 ---
 
@@ -208,7 +208,7 @@ The binding returns a flat `FileSystemHook` ([`features/sorter/types/file-system
 ```mermaid
 sequenceDiagram
     actor U as User
-    participant A as SorterPage
+    participant A as ProjectPage
     participant B as useSessionFacade
     participant H as session (core)
     participant FS as File System Access API
@@ -426,7 +426,7 @@ classDiagram
 
 ## 11. Component & UI layer (view)
 
-`SorterPage` is the only view module that receives the session; everything else under `components/` is presentational and prop-driven.
+`ProjectPage` is the only view module that receives the session; everything else under `components/` is presentational and prop-driven.
 
 - **Layout**: a flat 48 px `Navbar` (mark + "NATA", main views — hidden while there is only one —, close project, and one help/settings button that opens the Settings dialog: Shortcuts, Appearance (theme, language), About, Changelog, Claude Code) over a full-height `main`; `UpdateBanner` and the toast region (`StatusIndicator`) come from `MainLayout`. `EditorView` follows the **width**, not the pointer: from 1080 px a 240 px folders panel (`FolderManager`), the canvas (view toggle, `ContentViewer` / `GridView`, `Filmstrip`) and a 280 px details panel (`MetadataPanel`, `OperationLog`, `Stats`); from 720 px the folders panel and the canvas, with the details panel floating in from the right when its toolbar button is pressed; below 720 px one column where the panels open as sheets (`DialogContent`), a fixed `MobileActionBar` shows one colored button per folder, and the 24 px `StatusBar` (activity indicator and photo counts) is hidden, the activity indicator moving to the top bar. Each panel renders in one place only (`useMediaQuery`). See [UI-Design.md](UI-Design.md).
 - **Keyboard & touch** (in `ContentViewer`): `←/→` navigate, `Space` = next, each folder's own key (default `1`–`9`, any free key; keys in `RESERVED_SHORTCUT_KEYS` are refused) assigns to that folder, `P`/`X` pick/reject in the shared catalog, `U` = jump to next unsorted, `Ctrl/Cmd+Z` = undo. Shortcuts are **ignored while typing** in an `input`/`textarea`/`contentEditable`. One-finger swipe navigates when the photo is not zoomed (`useZoomPan`, 50 px threshold).
@@ -507,7 +507,7 @@ The build is **Vite 8 (rolldown)** with three library plugins plus small inline 
 - **`license-files`** (inline) — emits `LICENSE` and `NOTICE` next to the app; `build.license` writes `THIRD-PARTY-LICENSES.md`.
 - **`mcpDevRoute`** (dev only, from `design-system/`) — serves the MCP package at `/mcp` from the dev server.
 - **Boot splash** — `index.html` ships an inline `<style>` and a static `.boot` block inside `#root`; React replaces it on first render, and `RouteLoading` (the `HydrateFallback`) renders the same markup through `BootSplash`, so the loading screen is continuous from first paint.
-- **`preload-sorter-page`** (inline) — `/` is the only page and its chunk is lazy, so the plugin adds `<link rel="modulepreload">` for `SorterPage` and its imports to `index.html`; the chunk downloads in parallel with the entry instead of after it runs. Same-origin, so no CSP change.
+- **`preload-project-page`** (inline) — `/` is the only page and its chunk is lazy, so the plugin adds `<link rel="modulepreload">` for `ProjectPage` and its imports to `index.html`; the chunk downloads in parallel with the entry instead of after it runs. Same-origin, so no CSP change.
 
 **Aliasing**: `@` → `src`. **Build script**: `bun check --no-script -b && vite build && bun scripts/build-mcp.ts` → `/app/dist` (the last step packs the MCP server as `dist/mcp`, served at `/mcp`; it is kept out of the precache). The entry chunk is split into `react`, `router` and `i18n` chunks. Output is **content-hashed** assets under `/assets/*` (immutable, cache-forever) plus non-hashed entry files (`index.html`, `sw.js`, manifest, icons) that must always revalidate — the static server enforces exactly this split (see [§14](#14-deployment-architecture)).
 
@@ -611,7 +611,7 @@ Layers, top to bottom: `src/features` and `src/shared` (view), `src/app` (adapte
 | [`src/core/recent/`](../src/core/recent) | Recent engine: the recent-projects list for the start screen |
 | [`src/core/media/`](../src/core/media) | Media engine: `constants/` + `helpers/` (format registry, `isSupportedImage`/`isPreviewable`/`getFileFormatInfo`, capture-date parsing), `services/metadata.service.ts` (EXIF/mediainfo extraction), `types/` |
 | [`src/core/ports/`](../src/core/ports) | Ports and notices: `types/` (`FolderPort`/`FileHandlePort`, `KeyValuePort`, `RecordStorePort`, `DecoderPort`, `Notice`), `helpers/` (`CoreError`, `memoryKeyValue`), `stores/core-config.store.ts` (`configureCore`) |
-| `src/features/sorter/` | The sorting UI: `pages/SorterPage.tsx` (takes `session` by props), `components/` (`EditorView`, `ContentViewer`, `GridView`, `Filmstrip`, `FolderManager`, `MetadataPanel`, `OperationLog`, `Stats`, `StatusBar`, `MobileActionBar`, catalog and dialog components, …), `hooks/` (`useRecentProjects`, `useZoomPan`), `mcp/` (the browser side of the MCP bridge), `utils/` (incl. `photo-url.utils.ts`), `types/file-system.types.ts` (the `FileSystemHook` contract), `routes.ts` |
+| `src/features/sorter/` | The sorting UI: `pages/ProjectPage.tsx` (takes `session` by props; moved to `src/features/project`), `components/` (`EditorView`, `ContentViewer`, `GridView`, `Filmstrip`, `FolderManager`, `MetadataPanel`, `OperationLog`, `Stats`, `StatusBar`, `MobileActionBar`, catalog and dialog components, …), `hooks/` (`useRecentProjects`, `useZoomPan`), `mcp/` (the browser side of the MCP bridge), `utils/` (incl. `photo-url.utils.ts`), `types/file-system.types.ts` (the `FileSystemHook` contract), `routes.ts` |
 | `src/features/media/` | UI formatters only (`formatFileSize`, `formatDate`, …) and the `PhotoMetadata` type re-export |
 | `src/shared/components/ui/` | In-house primitives (accordion, action-bar, badge, banner, button, canvas-toolbar, catalog-marks, confirm-dialog, dialog, dropdown-menu, empty-state, input, kbd, panel-section, progress, scroll-area, segmented-control, select, selection-bar, shortcut-help, spinner, swatch-picker, switch, tabs, tooltip, …; Dialog, Tooltip, Menu, Checkbox and Switch use Base UI); `brand/` and `feedback/` (`StatusIndicator`, `ActivityIndicator`, `UpdateBanner`) next to it |
 | [`src/shared/stores/`](../src/shared/stores) | Small Zustand stores: `status` (toasts, max 3, auto-expire, React-free helpers), `project`, `view-mode`, `pwa`, `mcp`, `settings-dialog`, `shortcut-hints` |
@@ -638,7 +638,7 @@ Rules, enforced by `bun run check` (`scripts/check-architecture.ts`, `bun run li
 - `shared` imports neither `features` nor `app`; a feature never imports `app`; a feature reaches another feature only through that feature's `index.ts`; runtime import cycles fail the check.
 - The engine reaches the platform through **ports** (`core/ports`): `FolderPort` (a folder on disk; the browser's File System Access handle fits it as it is), `KeyValuePort`, `RecordStorePort` (recent projects) and `DecoderPort` (RAW). The app hands them over once with `configureCore` (`app/session/install.ts`, `app/platform/browser.ts`).
 - The engine says things with a **code**, not text: `notify({ kind, code, params, icon })` and `throw new CoreError(code, params)`; `code` is the i18n key. The adapter (`app/session/notices.ts`) translates.
-- The engine's `createSession()` holds the whole sorter session: state (immutable objects), `subscribe`, `actions`, `subscribeEvents` (haptics, blob-URL revocation) and `dispose`. `useSessionFacade` is its only React binding; `SorterPage` receives the result as the `session` prop.
+- The engine's `createSession()` holds the whole sorter session: state (immutable objects), `subscribe`, `actions`, `subscribeEvents` (haptics, blob-URL revocation) and `dispose`. `useSessionFacade` is its only React binding; `ProjectPage` receives the result as the `session` prop.
 - `features/*` is UI only; `useFileSystem` and a `save` store no longer exist (`project.store` stays, for the animated close request; the pending-save count comes from `core/project/stores/saves.store.ts`).
 - The Node side: `mcp/node-folder.ts` is a `FolderPort` over `node:fs`, so the MCP server's "no tab" mode (`mcp/disk.ts`) writes the shared catalog and the audit log with the same engine code as the tab (`core/catalog`, `core/project/services/audit.service.ts`).
 - Every relative import in `src/core` carries its explicit `.ts` extension (a barrel is imported as `../helpers/index.ts`), so `node mcp/server.ts` (type stripping) can run the core files `mcp/` reaches; `check:structure` enforces it; the packed server (`dist/mcp`, Node ≥ 24) is bundled, and `ws` is its one runtime dependency.

@@ -7,7 +7,7 @@ import { listRecentProjects, type RecentProject } from "@/core/recent"
 import { NataMark } from "@/shared/components/brand/NataMark"
 import { cn } from "@/shared/lib/utils"
 import { useProjectStore } from "@/shared/stores/project.store"
-import { RenameProjectDialog } from "@/features/sorter"
+import { RenameProjectDialog } from "@/features/welcome"
 
 const POPUP =
   "min-w-44 origin-(--transform-origin) rounded-lg border border-border bg-surface-raised p-1 text-foreground shadow-e1 transition-[opacity,scale] duration-(--dur-base) ease-(--ease-out) outline-none data-ending-style:scale-[calc(1-0.05*var(--motion))] data-ending-style:opacity-0 data-starting-style:scale-[calc(1-0.05*var(--motion))] data-starting-style:opacity-0"

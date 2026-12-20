@@ -62,7 +62,7 @@ any file ever leaving the machine.
   service worker is registered and how WASM is loaded (see
   [SECURITY.md](SECURITY.md)).
 - **One screen, thin routing.** The product is one screen. React Router (see
-  [`routes.ts`](../src/features/sorter/routes.ts)) serves it at `/` and at
+  [`routes.ts`](../src/features/project/routes.ts)) serves it at `/` and at
   `/project/:projectId?`, so a refresh can reopen a project; unknown paths show a
   not-found page.
 - **Top-level, non-recursive scan.** By deliberate scope, only files directly in
@@ -152,7 +152,7 @@ effects used to do), actions, and events for what only the platform can do (hapt
 blob URLs). Work in flight (directory handles, decode and metadata queues) lives in plain
 closure variables. [`useSessionFacade`](../src/app/binding/useSessionFacade.ts) is the only React
 part: one session per mounted page, state read with `useSyncExternalStore`, handed to
-[`SorterPage.tsx`](../src/features/sorter/pages/SorterPage.tsx) as the `session` prop, which
+[`ProjectPage.tsx`](../src/features/project/pages/ProjectPage.tsx) as the `session` prop, which
 `EditorView.tsx` wires into presentational components. The global Zustand stores in
 [`src/shared/stores`](../src/shared/stores) hold only cross-cutting UI state
 (toasts in [`status.store.ts`](../src/shared/stores/status.store.ts), view mode,

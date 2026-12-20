@@ -1,0 +1,7 @@
+{
+  "filmstrip.aria": "Photo filmstrip",
+  "thumb.select": "Select {name}",
+  "thumb.deselect": "Deselect {name}",
+  "thumb.selectTip": "Select",
+  "thumb.deselectTip": "Deselect"
+}

@@ -12,10 +12,10 @@ import { cn } from "@/shared/lib/utils"
 import { useProjectStore } from "@/shared/stores/project.store"
 import { useViewMode } from "@/shared/stores/view-mode.store"
 import type { FeatureRoute } from "@/shared/types/route.types"
-import { appConfig } from "../config"
-import { GithubLink } from "./GithubLink"
+import { appConfig } from "@/shared/lib/app-config"
+import { GithubLink } from "@/shared/components/ui/github-link"
 import { ProjectMenu } from "./ProjectMenu"
-import { SettingsDialog } from "./settings/SettingsDialog"
+import { SettingsDialog } from "@/features/settings"
 
 interface NavbarProps {
   /** Discovered routes that asked for a nav link. */
