@@ -1,4 +1,5 @@
 /// <reference lib="dom" />
+import { execFileSync } from "node:child_process"
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { chromium, expect, test, type BrowserContext, type CDPSession, type Page } from "@playwright/test"
@@ -24,8 +25,52 @@ const PROFILE = `/tmp/nata-bench-profile-${LABEL}-${process.pid}`
 const CHROME = process.env.CHROME_PATH ?? "/opt/google/chrome/chrome"
 // BENCH_NO_THUMBS=1 hides createImageBitmap from the page, so the app cannot make small thumbnails (an attribution test).
 const NO_THUMBS = process.env.BENCH_NO_THUMBS === "1"
+// BENCH_DEVICE=adb drives Chrome on an Android phone instead: `adb forward tcp:9222 localabstract:chrome_devtools_remote`
+// first, `adb reverse` the app's port, keep the screen on. The data sets are smaller there, and memory is the whole
+// `com.android.chrome` PSS from `dumpsys meminfo`.
+const PHONE = process.env.BENCH_DEVICE === "adb"
+const CDP_URL = process.env.BENCH_CDP ?? "http://localhost:9222"
+const ADB_SERIAL = process.env.BENCH_ADB ?? "100.125.249.37:5555"
+const SZ = PHONE
+  ? {
+      big: 70,
+      mid: 250,
+      raw: 22,
+      fwd: 30,
+      back: 30,
+      backFrom: 50,
+      paced: 20,
+      pacedFrom: 40,
+      rawFwd: 20,
+      rawBack: 15,
+      rawFrom: 20,
+      jump: [10, 15, 60],
+      rawJump: [5, 10, 20],
+      steps: 200,
+      pages: 8
+    }
+  : {
+      big: 130,
+      mid: 600,
+      raw: 45,
+      fwd: 40,
+      back: 40,
+      backFrom: 60,
+      paced: 30,
+      pacedFrom: 50,
+      rawFwd: 30,
+      rawBack: 30,
+      rawFrom: 40,
+      jump: [10, 15, 120],
+      rawJump: [10, 15, 40],
+      steps: 500,
+      pages: 12
+    }
 
 const sleep = (ms: number) => new Promise<void>(r => setTimeout(r, ms))
+const cpu = async (cdp: CDPSession, rate: number) => {
+  if (!PHONE) await cdp.send("Emulation.setCPUThrottlingRate", { rate })
+}
 const pad = (n: number) => String(n).padStart(4, "0")
 const sorted = (a: number[]) => [...a].sort((x, y) => x - y)
 const pct = (a: number[], p: number) =>
@@ -39,7 +84,18 @@ const stats = (a: number[]) => ({
   total: round(a.reduce((x, y) => x + y, 0))
 })
 
-const pss = () => pssMB(PROFILE)
+const phonePss = () => {
+  try {
+    const out = execFileSync("adb", ["-s", ADB_SERIAL, "shell", "dumpsys", "meminfo", "com.android.chrome"], {
+      encoding: "utf8"
+    })
+    const m = /TOTAL PSS:\s+(\d+)/.exec(out)
+    return m ? Number(m[1]) / 1024 : 0
+  } catch {
+    return 0
+  }
+}
+const pss = () => (PHONE ? phonePss() : pssMB(PROFILE))
 
 interface Sample {
   t: number
@@ -70,7 +126,31 @@ const startSampler = (page: Page, cdp: CDPSession, stepOf: () => number) => {
 }
 
 // ---- data ----
-const seedJpeg = (page: Page, folder: string, count: number, w: number, h: number) =>
+// On the phone the data stays between runs (the origin's file system persists), so a folder that already has its files
+// is kept: seeding is the slow part there.
+const seeded = (page: Page, folder: string, count: number) =>
+  !PHONE
+    ? Promise.resolve(false)
+    : page.evaluate(
+        async ([folder, count]) => {
+          try {
+            const dir = await (await navigator.storage.getDirectory()).getDirectoryHandle(folder)
+            let n = 0
+            for await (const _ of dir.keys()) n++
+            return n >= count
+          } catch {
+            return false
+          }
+        },
+        [folder, count] as const
+      )
+
+const seedJpeg = async (page: Page, folder: string, count: number, w: number, h: number) => {
+  if (await seeded(page, folder, count)) return
+  await seedJpegNow(page, folder, count, w, h)
+}
+
+const seedJpegNow = (page: Page, folder: string, count: number, w: number, h: number) =>
   page.evaluate(
     async ([folder, count, w, h]) => {
       const root = await navigator.storage.getDirectory()
@@ -106,6 +186,7 @@ const seedRaw = async (page: Page, folder: string, count: number) => {
     .filter(n => n.toLowerCase().endsWith(".cr2"))
     .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
     .slice(0, count)
+  if (await seeded(page, folder, count)) return names
   await page.route("**/__bench/raw/*", route => {
     const name = decodeURIComponent(new globalThis.URL(route.request().url()).pathname.split("/").pop()!)
     return route.fulfill({ body: readFileSync(join(RAW_DIR, name)), contentType: "application/octet-stream" })
@@ -137,7 +218,7 @@ const openProject = async (page: Page, cdp: CDPSession, folder: string) => {
     ;(window as unknown as { showDirectoryPicker: () => Promise<FileSystemDirectoryHandle> }).showDirectoryPicker =
       async () => (await navigator.storage.getDirectory()).getDirectoryHandle(f)
   }, folder)
-  await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 })
+  await cpu(cdp, 1)
   await page.getByRole("button", { name: "Open folder" }).click()
   await page.waitForFunction(
     () => (window as unknown as { __bench: { shown: unknown[] } }).__bench.shown.length > 0,
@@ -147,7 +228,7 @@ const openProject = async (page: Page, cdp: CDPSession, folder: string) => {
     }
   )
   await sleep(1500)
-  await cdp.send("Emulation.setCPUThrottlingRate", { rate: CPU })
+  await cpu(cdp, CPU)
 }
 
 const resetProbe = (page: Page) =>
@@ -268,30 +349,41 @@ const inputsFrom = (snap: Snap, kind: "key" | "pointer", expects: string[]) =>
     .map((k, i) => ({ t: k.t, expect: expects[i] }))
     .filter(x => x.expect !== undefined)
 
+// A browser to drive: the desktop Chrome with its own profile, or the phone's Chrome over CDP (a new tab, left open).
+const openBrowser = async (extra: { viewport?: { width: number; height: number } } = {}) => {
+  if (PHONE) {
+    const browser = await chromium.connectOverCDP(CDP_URL)
+    const ctx = browser.contexts()[0]
+    return { ctx, page: await ctx.newPage(), close: async () => void (await browser.close()) }
+  }
+  const ctx = await chromium.launchPersistentContext(PROFILE, {
+    executablePath: CHROME,
+    headless: true,
+    ...extra,
+    serviceWorkers: "block",
+    args: ["--enable-precise-memory-info", "--js-flags=--expose-gc", "--disable-features=Translate"]
+  })
+  return { ctx, page: ctx.pages()[0] ?? (await ctx.newPage()), close: async () => ctx.close() }
+}
+
 const results: Record<string, unknown> = {}
 
 const scenario = (id: string, run: (page: Page, cdp: CDPSession, ctx: BrowserContext) => Promise<unknown>) =>
   test(id, async () => {
     test.skip(ONLY.length > 0 && !ONLY.includes(id))
-    const ctx = await chromium.launchPersistentContext(PROFILE, {
-      executablePath: CHROME,
-      headless: true,
-      viewport: { width: 1280, height: 800 },
-      serviceWorkers: "block",
-      args: ["--enable-precise-memory-info", "--js-flags=--expose-gc", "--disable-features=Translate"]
-    })
+    const { ctx, page, close } = await openBrowser({ viewport: { width: 1280, height: 800 } })
     try {
       await ctx.addInitScript(probe)
       if (NO_THUMBS)
         await ctx.addInitScript(
           () => ((window as unknown as { createImageBitmap?: unknown }).createImageBitmap = undefined)
         )
-      const page = ctx.pages()[0] ?? (await ctx.newPage())
       const cdp = await ctx.newCDPSession(page)
       await cdp.send("Runtime.enable")
       results[id] = await run(page, cdp, ctx)
     } finally {
-      await ctx.close()
+      if (PHONE) await page.close()
+      await close()
       mkdirSync(OUT, { recursive: true })
       const file = join(OUT, `${LABEL}-cpu${CPU}.json`)
       // A later run of other scenarios under the same label adds to the file instead of replacing it.
@@ -311,28 +403,23 @@ const scenario = (id: string, run: (page: Page, cdp: CDPSession, ctx: BrowserCon
 test.describe.configure({ mode: "serial" })
 
 test.beforeAll(async () => {
+  test.setTimeout(30 * 60_000)
   rmSync(PROFILE, { recursive: true, force: true })
-  const ctx = await chromium.launchPersistentContext(PROFILE, {
-    executablePath: CHROME,
-    headless: true,
-    serviceWorkers: "block"
-  })
-  const page = ctx.pages()[0] ?? (await ctx.newPage())
+  const { page, close } = await openBrowser()
   await page.goto(URL)
   const need = (id: string) => ONLY.length === 0 || ONLY.some(o => o.startsWith(id))
+  const named = (n: number) => Array.from({ length: n }, (_, i) => `photo_${pad(i + 1)}.jpg`)
   if (need("jpeg24")) {
-    await seedJpeg(page, "b-jpeg24", 130, 6000, 4000)
-    datasets.jpeg24 = {
-      folder: "b-jpeg24",
-      names: Array.from({ length: 130 }, (_, i) => `photo_${pad(i + 1)}.jpg`)
-    }
+    await seedJpeg(page, "b-jpeg24", SZ.big, 6000, 4000)
+    datasets.jpeg24 = { folder: "b-jpeg24", names: named(SZ.big) }
   }
   if (need("jpeg6")) {
-    await seedJpeg(page, "b-jpeg6", 600, 3000, 2000)
-    datasets.jpeg6 = { folder: "b-jpeg6", names: Array.from({ length: 600 }, (_, i) => `photo_${pad(i + 1)}.jpg`) }
+    await seedJpeg(page, "b-jpeg6", SZ.mid, 3000, 2000)
+    datasets.jpeg6 = { folder: "b-jpeg6", names: named(SZ.mid) }
   }
-  if (need("raw")) datasets.raw = { folder: "b-raw", names: await seedRaw(page, "b-raw", 45) }
-  await ctx.close()
+  if (need("raw")) datasets.raw = { folder: "b-raw", names: await seedRaw(page, "b-raw", SZ.raw) }
+  if (PHONE) await page.close()
+  await close()
 })
 
 test.afterAll(() => rmSync(PROFILE, { recursive: true, force: true }))
@@ -352,13 +439,13 @@ const forward = (ds: string, n: number, every: number) => async (page: Page, cdp
 const backward = (ds: string, n: number, every: number, from: number) => async (page: Page, cdp: CDPSession) => {
   const { folder, names } = datasets[ds]
   await openProject(page, cdp, folder)
-  await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 })
+  await cpu(cdp, 1)
   for (let i = 0; i < from; i++) {
     await page.keyboard.press("ArrowRight")
     await sleep(40)
   }
   await settle(page, names[from], 30_000)
-  await cdp.send("Emulation.setCPUThrottlingRate", { rate: CPU })
+  await cpu(cdp, CPU)
   await resetProbe(page)
   let step = 0
   const stop = startSampler(page, cdp, () => step)
@@ -373,7 +460,12 @@ const stripJump = async (page: Page, n: number, name: string) => {
     let el: HTMLElement | null = document.querySelector('ul[role="listbox"][aria-orientation="horizontal"]')
     while (el && !(el.scrollWidth > el.clientWidth + 10 && getComputedStyle(el).overflowX !== "visible"))
       el = el.parentElement
-    if (el) el.scrollLeft = Math.max(0, (n - 1) * 152 - 500)
+    if (el) {
+      const items = document.querySelectorAll('ul[role="listbox"] > li')
+      const stride =
+        items.length > 1 ? items[1].getBoundingClientRect().left - items[0].getBoundingClientRect().left : 152
+      el.scrollLeft = Math.max(0, (n - 1) * stride - el.clientWidth / 2)
+    }
   }, n)
   await sleep(400)
   if (process.env.BENCH_DEBUG) {
@@ -455,11 +547,15 @@ const grid = async (page: Page, cdp: CDPSession) => {
   await openProject(page, cdp, folder)
   await resetProbe(page)
   const stop = startSampler(page, cdp, () => 0)
-  await page.getByRole("radio", { name: "Grid" }).click()
+  // The Single/Grid switch is a radio in the top bar on a wide screen and a button of the bottom bar on a phone.
+  const toGrid = PHONE
+    ? page.locator('nav[aria-label="Actions"]').getByRole("button", { name: "Grid", exact: true })
+    : page.getByRole("radio", { name: "Grid" })
+  await toGrid.click()
   await sleep(2500)
   const loaded: number[] = []
   const t0 = Date.now()
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < SZ.pages; i++) {
     await page.evaluate(i => {
       const first = document.querySelector('button[aria-label^="photo_"]')
       let el: HTMLElement | null = first as HTMLElement | null
@@ -488,21 +584,23 @@ const steps500 = async (page: Page, cdp: CDPSession) => {
   let step = 0
   const stop = startSampler(page, cdp, () => step)
   const exp: string[] = []
-  for (let i = 1; i <= 500; i++) {
+  for (let i = 1; i <= SZ.steps; i++) {
     await page.keyboard.press("Shift+3") // rates the photo (a catalog write) ...
     await page.keyboard.press("ArrowRight") // ... and moves on
     exp.push(names[i])
     step = i
     await sleep(100)
   }
-  await settle(page, names[500])
+  await settle(page, names[SZ.steps])
   const snap = await snapshot(page)
   const samples = await stop()
-  const curve = [0, 100, 200, 300, 400, 500].map(s => {
-    const at = samples.filter(x => x.step >= s && x.step < s + 20)
-    const pick = (k: "pss" | "heap" | "urls") => round(at.length ? Math.max(...at.map(x => x[k])) : null)
-    return { step: s, pssMB: pick("pss"), heapMB: pick("heap"), activeUrls: pick("urls") }
-  })
+  const curve = [0, 1, 2, 3, 4, 5]
+    .map(k => Math.round((k * SZ.steps) / 5))
+    .map(s => {
+      const at = samples.filter(x => x.step >= s && x.step < s + SZ.steps / 25)
+      const pick = (k: "pss" | "heap" | "urls") => round(at.length ? Math.max(...at.map(x => x[k])) : null)
+      return { step: s, pssMB: pick("pss"), heapMB: pick("heap"), activeUrls: pick("urls") }
+    })
   const keys = snap.keys.filter(k => k.key === "ArrowRight")
   return {
     ...summarize(
@@ -515,16 +613,16 @@ const steps500 = async (page: Page, cdp: CDPSession) => {
 }
 
 // JPEG: a fast flick (150 ms a photo). RAW: a realistic sorting pace (700 ms), since a RAW takes about two seconds to open.
-scenario("jpeg24-forward", forward("jpeg24", 40, 150))
-scenario("jpeg24-backward", backward("jpeg24", 40, 150, 60))
-scenario("raw-forward", forward("raw", 30, 700))
-scenario("raw-backward", backward("raw", 30, 700, 40))
+scenario("jpeg24-forward", forward("jpeg24", SZ.fwd, 150))
+scenario("jpeg24-backward", backward("jpeg24", SZ.back, 150, SZ.backFrom))
+scenario("raw-forward", forward("raw", SZ.rawFwd, 700))
+scenario("raw-backward", backward("raw", SZ.rawBack, 700, SZ.rawFrom))
 // The pace of real sorting: about two photos a second, and the other way.
-scenario("jpeg24-paced", forward("jpeg24", 30, 500))
-scenario("jpeg24-paced-back", backward("jpeg24", 30, 500, 50))
-scenario("jpeg24-jump", (p, c) => jump("jpeg24", [10, 15, 120])(p, c))
-scenario("raw-jump", (p, c) => jump("raw", [10, 15, 40])(p, c))
-scenario("jpeg24-zoom", zoom)
+scenario("jpeg24-paced", forward("jpeg24", SZ.paced, 500))
+scenario("jpeg24-paced-back", backward("jpeg24", SZ.paced, 500, SZ.pacedFrom))
+scenario("jpeg24-jump", (p, c) => jump("jpeg24", SZ.jump)(p, c))
+scenario("raw-jump", (p, c) => jump("raw", SZ.rawJump)(p, c))
+if (!PHONE) scenario("jpeg24-zoom", zoom)
 scenario("jpeg24-grid", grid)
 scenario("jpeg6-steps500", steps500)
 

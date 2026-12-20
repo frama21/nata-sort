@@ -13,6 +13,7 @@ const PROFILE = `/tmp/nata-tiling-profile-${process.pid}`
 const CHROME = process.env.CHROME_PATH ?? "/opt/google/chrome/chrome"
 
 test("tiling probe", async () => {
+  test.skip(process.env.BENCH_DEVICE === "adb", "desktop only")
   test.setTimeout(300_000)
   const ctx = await chromium.launchPersistentContext(PROFILE, {
     executablePath: CHROME,

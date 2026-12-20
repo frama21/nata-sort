@@ -102,13 +102,14 @@ for (const cpu of [1, 4]) {
     if (scenario === "jpeg6-steps500") {
       lines.push(
         "",
-        "Memory over 500 rate-and-advance steps (max in a 20-step window):",
+        "Memory over the rate-and-advance steps (max in a window around each point):",
         "",
         "| Step | PSS before (MB) | PSS after (MB) | Heap before (MB) | Heap after (MB) | Active URLs before | Active URLs after |",
         "|---:|---:|---:|---:|---:|---:|---:|"
       )
       const curve = (rs: Result[] | undefined) => (rs ?? []).map(r => (r.curve as Record<string, number>[]) ?? [])
-      for (const [i, step] of [0, 100, 200, 300, 400, 500].entries()) {
+      const steps = (b?.length ? (b[0].curve as { step: number }[]) : []).map(c => c.step)
+      for (const [i, step] of steps.entries()) {
         const col = (rs: Result[] | undefined, k: string) =>
           median(
             curve(rs)

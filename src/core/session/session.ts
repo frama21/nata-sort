@@ -179,6 +179,11 @@ export const createSession = (): Session => {
   /** RAW photos whose full decode was started, so it runs at most once. */
   const rawFullKeys = new Set<string>()
   let rawPumping = false
+  let rawLaneBusy = false
+  /** RAW photos whose embedded preview is being decoded right now (the photo in view and one neighbour at most). */
+  const rawInFlight = new Set<string>()
+  /** The RAW previews of this many photos on each side of the one in view stay (cheap; stepping back is common). */
+  const RAW_KEPT_AROUND = 12
   let rawFullTimer: ReturnType<typeof setTimeout> | undefined
   let rawFullTimerKey: string | undefined
   const rawThumbKeys = new Set<string>()
@@ -785,10 +790,17 @@ export const createSession = (): Session => {
     const s = get()
     return s.photos[s.currentIndex]?.key === key
   }
-  const inRawWindow = (key: string) => {
-    const s = get()
-    return navWindow(selectVisible(s), s.currentIndex, s.navDirection).some(i => s.photos[i]?.key === key)
+  // The photos whose RAW previews are worth keeping: the preparation window and the ones around the photo in view.
+  const keptRawKeys = (s: SessionState) => {
+    const visible = selectVisible(s)
+    const keys = new Set(navWindow(visible, s.currentIndex, s.navDirection).map(i => s.photos[i]?.key))
+    const at = visible.indexOf(s.currentIndex)
+    if (at >= 0)
+      for (let k = Math.max(0, at - RAW_KEPT_AROUND); k <= Math.min(visible.length - 1, at + RAW_KEPT_AROUND); k++)
+        keys.add(s.photos[visible[k]]?.key)
+    return keys
   }
+  const inRawWindow = (key: string) => keptRawKeys(get()).has(key)
   const failRaw = (key: string) => {
     failedRawDecodes.add(key)
     set({ rawFailedKeys: new Set(failedRawDecodes) })
@@ -889,9 +901,20 @@ export const createSession = (): Session => {
         const s = get()
         const photo = navWindow(selectVisible(s), s.currentIndex, s.navDirection)
           .map(i => s.photos[i])
-          .find(p => p?.format.category === "raw" && !rawEmbeddedDone.has(p.key) && !failedRawDecodes.has(p.key))
+          .find(
+            p =>
+              p?.format.category === "raw" &&
+              !rawEmbeddedDone.has(p.key) &&
+              !failedRawDecodes.has(p.key) &&
+              !rawInFlight.has(p.key)
+          )
         if (!photo) return
-        await decodeEmbeddedRaw(photo)
+        rawInFlight.add(photo.key)
+        try {
+          await decodeEmbeddedRaw(photo)
+        } finally {
+          rawInFlight.delete(photo.key)
+        }
         scheduleFullRaw()
       }
     } finally {
@@ -899,23 +922,48 @@ export const createSession = (): Session => {
     }
   }
 
+  // The photo in view has a lane of its own, so a neighbour that is still being decoded when the user jumps (a decode
+  // cannot be cancelled) never makes the photo in view wait for it.
+  const startCurrentRaw = () => {
+    if (rawLaneBusy) return // one at a time: when it ends, whatever is in view then is started
+    const s = get()
+    const photo = s.photos[s.currentIndex]
+    if (
+      photo?.format.category !== "raw" ||
+      rawEmbeddedDone.has(photo.key) ||
+      failedRawDecodes.has(photo.key) ||
+      rawInFlight.has(photo.key)
+    )
+      return
+    rawLaneBusy = true
+    rawInFlight.add(photo.key)
+    void decodeEmbeddedRaw(photo).finally(() => {
+      rawLaneBusy = false
+      rawInFlight.delete(photo.key)
+      scheduleFullRaw()
+      startCurrentRaw()
+      void pumpRaw()
+    })
+  }
+
   watch(
     s => [s.currentIndex, s.photos, s.rawRetryTick, s.navEpoch, s.navDirection],
     () => {
+      startCurrentRaw()
       void pumpRaw()
       scheduleFullRaw()
       return clearFullTimer
     }
   )
 
-  // A RAW preview outside the window is let go (its URL revoked, its bookkeeping forgotten so the photo decodes again
-  // when the user comes back). The photo in view is always inside the window. Registered after the navigation watcher,
+  // A RAW preview outside the window and further than RAW_KEPT_AROUND photos from the one in view is let go (its URL
+  // revoked, its bookkeeping forgotten so the photo decodes again when the user comes back). The photo in view is kept. Registered after the navigation watcher,
   // so it sees the new epoch.
   watch(
     s => [s.currentIndex, s.photos, s.navEpoch, s.navDirection, s.filter],
     s => {
       if (s.rawPreviewUrls.size === 0) return
-      const keep = new Set(navWindow(selectVisible(s), s.currentIndex, s.navDirection).map(i => s.photos[i]?.key))
+      const keep = keptRawKeys(s)
       const gone = [...s.rawPreviewUrls].filter(([key]) => !keep.has(key))
       if (gone.length === 0) return
       const next = new Map(s.rawPreviewUrls)

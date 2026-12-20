@@ -522,23 +522,25 @@ describe("useSessionFacade: RAW preload", () => {
   }
   const started = () => calls.map(c => `${c.name}${c.full ? "+" : ""}`)
   const names = (n: number) => Array.from({ length: n }, (_, i) => `${String.fromCharCode(97 + i)}.cr2`)
+  // Far apart: the previews of photos more than 12 places from the one in view are let go.
+  const many = Array.from({ length: 40 }, (_, i) => `p${i}.cr2`)
   const go = (view: Awaited<ReturnType<typeof openWith>>, index: number) =>
     act(async () => {
       view.result.current.goToIndex(index)
       await new Promise(r => setImmediate(r))
     })
 
-  it("decodes the window one photo at a time, the one in view first", async () => {
+  it("decodes the photo in view and one neighbour at a time, the one in view first", async () => {
     control()
     const view = await openWith(project(names(6)))
     await turn()
-    expect(started()).toEqual(["a.cr2"])
+    expect(started()).toEqual(["a.cr2", "b.cr2"]) // the photo in view has a lane of its own
     expect(view.result.current.isDecodingRaw).toBe(true)
-    await release()
+    await release() // a
     expect(started()).toEqual(["a.cr2", "b.cr2"])
     expect(view.result.current.isDecodingRaw).toBe(false) // a neighbour is no spinner
-    await release()
-    await release()
+    await release() // b: c follows
+    await release() // c: d follows
     await release()
     // [current, +1, +2, +3]: e and f are out of the window.
     expect(started()).toEqual(["a.cr2", "b.cr2", "c.cr2", "d.cr2"])
@@ -560,13 +562,13 @@ describe("useSessionFacade: RAW preload", () => {
       await new Promise(r => setImmediate(r))
     })
     expect(view.result.current.currentIndex).toBe(2)
-    expect(started()).toEqual(["a.cr2"]) // still the one in flight
+    expect(started()).toEqual(["a.cr2", "b.cr2"]) // both lanes are still busy with the old window
+    await release() // a: the lane takes the photo in view now
+    await release() // b: the neighbour lane takes the next of the window
     await release()
     await release()
-    await release()
-    await release()
-    // Facing back at c: [c, b, d, a] minus a, which is done.
-    expect(started()).toEqual(["a.cr2", "c.cr2", "b.cr2", "d.cr2"])
+    // Facing back at c: [c, b, d, a] minus a and b, which are done.
+    expect(started()).toEqual(["a.cr2", "b.cr2", "c.cr2", "d.cr2"])
   })
 
   it("keeps the result of a photo that is still in the window after a move", async () => {
@@ -583,52 +585,55 @@ describe("useSessionFacade: RAW preload", () => {
   it("revokes, and does not keep, the result of a photo that left the window", async () => {
     control()
     const revoke = vi.spyOn(URL, "revokeObjectURL")
-    const view = await openWith(project(names(6)))
+    const view = await openWith(project(many))
     await turn()
-    await go(view, 5)
+    await go(view, 39)
+    await release() // p0
+    expect(revoke).toHaveBeenCalledWith("blob:emb-p0.cr2")
+    expect(view.result.current.rawPreviewUrls.has("p0.cr2")).toBe(false)
+    // It is not started again, and the new window follows: the photo in view, then the one behind it.
+    await release() // p1
     await release()
-    expect(revoke).toHaveBeenCalledWith("blob:emb-a.cr2")
-    expect(view.result.current.rawPreviewUrls.has("a.cr2")).toBe(false)
-    // It is not started again, and the new window follows: f, then e behind it.
     await release()
-    await release()
-    expect(started()).toEqual(["a.cr2", "f.cr2", "e.cr2"])
+    expect(started()).toEqual(["p0.cr2", "p1.cr2", "p39.cr2", "p38.cr2"])
   })
 
   describe("previews outside the window", () => {
     const decodeFour = async () => {
       control()
-      const view = await openWith(project(names(6)))
+      const view = await openWith(project(many))
       await turn()
       for (let i = 0; i < 4; i++) await release()
-      expect([...view.result.current.rawPreviewUrls.keys()]).toEqual(["a.cr2", "b.cr2", "c.cr2", "d.cr2"])
+      expect([...view.result.current.rawPreviewUrls.keys()]).toEqual(["p0.cr2", "p1.cr2", "p2.cr2", "p3.cr2"])
       return view
     }
 
     it("revokes and forgets every preview after a far jump, and decodes them again on the way back", async () => {
       const revoke = vi.spyOn(URL, "revokeObjectURL")
       const view = await decodeFour()
-      await go(view, 5)
-      for (const n of ["a", "b", "c", "d"]) expect(revoke).toHaveBeenCalledWith(`blob:emb-${n}.cr2`)
+      await go(view, 39)
+      for (const n of [0, 1, 2, 3]) expect(revoke).toHaveBeenCalledWith(`blob:emb-p${n}.cr2`)
       expect(view.result.current.rawPreviewUrls.size).toBe(0)
-      await go(view, 0) // f is still in flight: its result is let go on arrival
-      await release()
-      await release()
-      expect(started().slice(0, 6)).toEqual(["a.cr2", "b.cr2", "c.cr2", "d.cr2", "f.cr2", "a.cr2"])
-      expect(view.result.current.rawPreviewUrls.get("a.cr2")).toBe("blob:emb-a.cr2")
+      await go(view, 0) // the photos of the far end are still in flight: their results are let go on arrival
+      for (let i = 0; i < 12 && !view.result.current.rawPreviewUrls.has("p0.cr2"); i++) {
+        if (answered < calls.length) await release()
+        else await turn()
+      }
+      expect(started().slice(0, 4)).toEqual(["p0.cr2", "p1.cr2", "p2.cr2", "p3.cr2"])
+      expect(started()).toContain("p39.cr2")
+      expect(view.result.current.rawPreviewUrls.get("p0.cr2")).toBe("blob:emb-p0.cr2")
     })
 
-    it("keeps the photo in view and the ones around it when the window moves by a step", async () => {
+    it("keeps the photos within 12 places of the one in view, and lets go of the ones further away", async () => {
       const revoke = vi.spyOn(URL, "revokeObjectURL")
       const view = await decodeFour()
       await go(view, 1)
       expect(revoke).not.toHaveBeenCalled()
-      await go(view, 3)
-      // Window [d, e, c, f]: a and b are let go, the photo in view is not.
-      expect(revoke).toHaveBeenCalledWith("blob:emb-a.cr2")
-      expect(revoke).toHaveBeenCalledWith("blob:emb-b.cr2")
-      expect(revoke).not.toHaveBeenCalledWith("blob:emb-d.cr2")
-      expect([...view.result.current.rawPreviewUrls.keys()]).toEqual(["c.cr2", "d.cr2"])
+      await go(view, 13)
+      // p0 is 13 places away; p1, p2 and p3 are within 12.
+      expect(revoke).toHaveBeenCalledWith("blob:emb-p0.cr2")
+      expect(revoke).not.toHaveBeenCalledWith("blob:emb-p1.cr2")
+      expect([...view.result.current.rawPreviewUrls.keys()]).toEqual(["p1.cr2", "p2.cr2", "p3.cr2"])
     })
   })
 
@@ -639,9 +644,11 @@ describe("useSessionFacade: RAW preload", () => {
     await turn()
     act(() => view.result.current.closeProject())
     await release()
+    await release()
     expect(revoke).toHaveBeenCalledWith("blob:emb-a.cr2")
+    expect(revoke).toHaveBeenCalledWith("blob:emb-b.cr2")
     expect(view.result.current.rawPreviewUrls.size).toBe(0)
-    expect(started()).toEqual(["a.cr2"])
+    expect(started()).toEqual(["a.cr2", "b.cr2"])
   })
 
   describe("full decode", () => {
@@ -748,7 +755,7 @@ describe("useSessionFacade: RAW preload", () => {
       await turn()
       act(() => view.result.current.requestFullRaw("a.cr2")) // no preview yet
       act(() => view.result.current.requestFullRaw("nope.cr2")) // unknown
-      expect(started()).toEqual(["a.cr2"])
+      expect(started()).toEqual(["a.cr2", "c.cr2"])
       await release()
       act(() => view.result.current.requestFullRaw("b.jpg")) // not a RAW
       act(() => view.result.current.requestFullRaw("a.cr2"))
@@ -773,11 +780,11 @@ describe("useSessionFacade: RAW preload", () => {
     it("lets go of a full result that arrives after the photo left the window, and may ask again", async () => {
       control()
       const revoke = vi.spyOn(URL, "revokeObjectURL")
-      const view = await openWith(project(names(7)))
+      const view = await openWith(project(many))
       await turn()
-      await release()
-      act(() => view.result.current.requestFullRaw("a.cr2"))
-      await go(view, 6)
+      await release() // p0
+      act(() => view.result.current.requestFullRaw("p0.cr2"))
+      await go(view, 39)
       const full = calls.findIndex(c => c.full)
       await act(async () => {
         calls[full].answer({ url: "blob:late-full", sharp: true })
@@ -785,13 +792,13 @@ describe("useSessionFacade: RAW preload", () => {
       })
       expect(revoke).toHaveBeenCalledWith("blob:late-full")
       // The embedded preview left with the window; back in it, the photo decodes again before a full decode can follow.
-      expect(view.result.current.rawPreviewUrls.has("a.cr2")).toBe(false)
+      expect(view.result.current.rawPreviewUrls.has("p0.cr2")).toBe(false)
       await go(view, 0)
-      for (let i = 0; i < 10 && !view.result.current.rawPreviewUrls.has("a.cr2"); i++) {
+      for (let i = 0; i < 12 && !view.result.current.rawPreviewUrls.has("p0.cr2"); i++) {
         if (answered < calls.length) await release()
         else await turn()
       }
-      act(() => view.result.current.requestFullRaw("a.cr2"))
+      act(() => view.result.current.requestFullRaw("p0.cr2"))
       expect(calls.filter(c => c.full)).toHaveLength(2)
     })
   })

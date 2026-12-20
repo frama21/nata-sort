@@ -18,7 +18,6 @@ import { FilterPopover, FilterSummary } from "./FilterBar"
 import { MarksBar } from "./MarksBar"
 import { SelectionDock } from "./SelectionDock"
 import { photoUrl, retainPhotoUrls } from "../utils/photo-url.utils"
-import { thumbUrl } from "../utils/thumb-url.utils"
 import { Filmstrip } from "./Filmstrip"
 import { GridView } from "./GridView"
 import { BatchActionBar } from "./BatchActionBar"
@@ -184,6 +183,8 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
   const { photos } = fs
   const at = visible.indexOf(fs.currentIndex)
   useEffect(() => {
+    // The grid's cells show the same URLs; they all stay while it is open.
+    if (viewMode === "grid") return
     const keep = new Set<File>()
     for (const i of windowKey.split(",")) {
       const p = photos[Number(i)]
@@ -196,9 +197,9 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
       }
     retainPhotoUrls(keep)
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- `visible` is a new array each render; its length and `at` say when it matters
-  }, [windowKey, photos, at, visible.length])
-  // A far jump (more than one place in the list, or to or from a photo out of view) shows the small thumbnail of the
-  // target while its photo is still decoding. A step to the next photo keeps the previous one on screen instead.
+  }, [windowKey, photos, at, visible.length, viewMode])
+  // A far jump (more than one place in the list, or to or from a photo out of view) to a RAW shows its small thumbnail
+  // while the preview is still being made. A step to the next photo keeps the previous one on screen instead.
   const position = visible.indexOf(fs.currentIndex)
   const [lastPosition, setLastPosition] = useState(position)
   const [farJump, setFarJump] = useState(false)
@@ -207,11 +208,7 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
     setFarJump(position < 0 || lastPosition < 0 || Math.abs(position - lastPosition) > 1)
   }
   const placeholderUrl =
-    farJump && currentPhoto
-      ? currentPhoto.format.category === "raw"
-        ? (fs.rawThumbUrls.get(currentPhoto.key) ?? null)
-        : thumbUrl(currentPhoto)
-      : null
+    farJump && currentPhoto?.format.category === "raw" ? (fs.rawThumbUrls.get(currentPhoto.key) ?? null) : null
 
   // With a multi-selection active, sorting (folder button or shortcut) applies to
   // the WHOLE selection; otherwise it sorts just the given (current) photo.
