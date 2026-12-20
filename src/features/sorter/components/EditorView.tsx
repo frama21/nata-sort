@@ -37,9 +37,15 @@ import { Stats } from "./Stats"
 import { StatusBar } from "./StatusBar"
 
 import type { FileSystemHook } from "../types/file-system.types"
-import { NO_FILTER, activeFilterCount, isFiltering, navWindow } from "@/core/session"
+import { AHEAD, NO_FILTER, activeFilterCount, isFiltering, navWindow } from "@/core/session"
 import { NO_MARKS } from "@/core/project"
 import { catalogShortcut } from "../utils/catalog-marks.utils"
+
+/** From this many megapixels a photo counts as big (see the preparation window). */
+const BIG_PHOTO_MP = 12
+
+/** Filmstrip cells kept on each side of the current photo (the strip mounts about this many, with its overscan). */
+const FILMSTRIP_KEPT = 16
 
 interface EditorViewProps {
   fs: FileSystemHook
@@ -163,23 +169,34 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
     return p && p.format.category !== "video" ? photoUrl(p) : null
   }
   // The window around the current photo, most urgent first (the current one is already on screen).
-  const windowIndices = navWindow(visible, fs.currentIndex, fs.navDirection)
+  // A decoded photo takes 4 bytes a pixel (24 MP is about 96 MB) and the browser keeps little decoded image data, so for
+  // big photos a longer window only makes decodes fight the one in view: they look one ahead, as before.
+  const lookahead = (currentPhoto?.metadata?.megapixels ?? 0) >= BIG_PHOTO_MP ? 1 : AHEAD
+  const windowIndices = navWindow(visible, fs.currentIndex, fs.navDirection, lookahead)
   const warmUrls = windowIndices
     .slice(1)
     .map(previewUrlAt)
     .filter((u): u is string => u !== null)
-  // Preview URLs outside the window (and the photo in view, which is always in it) are let go; only when the window
-  // moves or the photos change.
+  // Preview URLs are let go outside what is on screen: the window the viewer prepares, and the filmstrip cells around
+  // the current photo (they show the same URL, so the browser decodes each photo once). Only when the window moves
+  // or the photos change.
   const windowKey = windowIndices.join(",")
   const { photos } = fs
+  const at = visible.indexOf(fs.currentIndex)
   useEffect(() => {
     const keep = new Set<File>()
     for (const i of windowKey.split(",")) {
       const p = photos[Number(i)]
       if (p) keep.add(p.file)
     }
+    if (at >= 0)
+      for (let k = Math.max(0, at - FILMSTRIP_KEPT); k <= Math.min(visible.length - 1, at + FILMSTRIP_KEPT); k++) {
+        const file = photos[visible[k]]?.file
+        if (file) keep.add(file)
+      }
     retainPhotoUrls(keep)
-  }, [windowKey, photos])
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- `visible` is a new array each render; its length and `at` say when it matters
+  }, [windowKey, photos, at, visible.length])
   // A far jump (more than one place in the list, or to or from a photo out of view) shows the small thumbnail of the
   // target while its photo is still decoding. A step to the next photo keeps the previous one on screen instead.
   const position = visible.indexOf(fs.currentIndex)
@@ -336,6 +353,7 @@ export const EditorView = ({ fs, closing = false }: EditorViewProps) => {
                 rawPreviewUrl={currentRawPreview}
                 rawFailed={currentPhoto ? fs.rawFailedKeys.has(currentPhoto.key) : false}
                 warmUrls={warmUrls}
+                warmOnce={lookahead > 1}
                 placeholderUrl={placeholderUrl}
                 onNavigate={fs.navigatePhoto}
                 onJumpUnsorted={fs.jumpToNextUnsorted}

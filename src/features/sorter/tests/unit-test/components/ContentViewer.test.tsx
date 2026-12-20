@@ -166,6 +166,17 @@ describe("ContentViewer: what is shown", () => {
       expect(started).toEqual(["blob:1", "blob:2", "blob:3"])
     })
 
+    it("decodes the same photos again at every step when warmOnce is off (big photos)", async () => {
+      const { started, settle } = controlled()
+      const { again } = setup({ warmUrls: ["blob:1", "blob:2"], warmOnce: false })
+      settle[0]()
+      settle[1]()
+      await flush()
+      again({ warmUrls: ["blob:2", "blob:3"], warmOnce: false })
+      await flush()
+      expect(started).toEqual(["blob:1", "blob:2", "blob:2", "blob:3"])
+    })
+
     it("decodes a failed warm-up again, and forgets the oldest ones after twelve", async () => {
       const started: string[] = []
       let fail = true

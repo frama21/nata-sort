@@ -1,10 +1,10 @@
 /// <reference lib="dom" />
-import { execFileSync } from "node:child_process"
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { chromium, expect, test, type BrowserContext, type CDPSession, type Page } from "@playwright/test"
 
 import { probe } from "./page-probe"
+import { pssMB } from "./proc"
 
 // Viewer benchmark: how fast the viewer shows photos while stepping, jumping and zooming, and what it costs in memory.
 // It drives a real Chrome (headless) against a built copy of the app (BENCH_URL), with data written to the browser's
@@ -22,6 +22,8 @@ const ONLY = (process.env.BENCH_ONLY ?? "").split(",").filter(Boolean)
 const RAW_DIR = process.env.BENCH_RAW_DIR ?? join(process.cwd(), "..", "Bookparty")
 const PROFILE = `/tmp/nata-bench-profile-${LABEL}-${process.pid}`
 const CHROME = process.env.CHROME_PATH ?? "/opt/google/chrome/chrome"
+// BENCH_NO_THUMBS=1 hides createImageBitmap from the page, so the app cannot make small thumbnails (an attribution test).
+const NO_THUMBS = process.env.BENCH_NO_THUMBS === "1"
 
 const sleep = (ms: number) => new Promise<void>(r => setTimeout(r, ms))
 const pad = (n: number) => String(n).padStart(4, "0")
@@ -37,38 +39,7 @@ const stats = (a: number[]) => ({
   total: round(a.reduce((x, y) => x + y, 0))
 })
 
-// ---- process memory of the browser (PSS, so shared pages are not counted twice) ----
-const pssMB = () => {
-  try {
-    const rows = execFileSync("ps", ["-e", "-o", "pid=,ppid=,args="], { encoding: "utf8" })
-      .split("\n")
-      .map(l => /^\s*(\d+)\s+(\d+)\s+(.*)$/.exec(l))
-      .filter((m): m is RegExpExecArray => m !== null)
-      .map(m => ({ pid: Number(m[1]), ppid: Number(m[2]), args: m[3] }))
-    const mine = new Set(rows.filter(r => r.args.includes(PROFILE) && !r.args.includes("--type=")).map(r => r.pid))
-    let grew = true
-    while (grew) {
-      grew = false
-      for (const r of rows) {
-        if (mine.has(r.pid) || !mine.has(r.ppid)) continue
-        mine.add(r.pid)
-        grew = true
-      }
-    }
-    let kb = 0
-    for (const pid of mine) {
-      try {
-        const m = /Pss:\s+(\d+) kB/.exec(readFileSync(`/proc/${pid}/smaps_rollup`, "utf8"))
-        if (m) kb += Number(m[1])
-      } catch {
-        // the process ended
-      }
-    }
-    return kb / 1024
-  } catch {
-    return 0
-  }
-}
+const pss = () => pssMB(PROFILE)
 
 interface Sample {
   t: number
@@ -87,7 +58,7 @@ const startSampler = (page: Page, cdp: CDPSession, stepOf: () => number) => {
         cdp.send("Runtime.getHeapUsage").then(h => h.usedSize / 1048576),
         page.evaluate(() => (window as unknown as { __bench: { active: Set<string> } }).__bench.active.size)
       ])
-      samples.push({ t: Date.now(), step: stepOf(), pss: pssMB(), heap, urls })
+      samples.push({ t: Date.now(), step: stepOf(), pss: pss(), heap, urls })
       await sleep(250)
     }
   })()
@@ -311,6 +282,10 @@ const scenario = (id: string, run: (page: Page, cdp: CDPSession, ctx: BrowserCon
     })
     try {
       await ctx.addInitScript(probe)
+      if (NO_THUMBS)
+        await ctx.addInitScript(
+          () => ((window as unknown as { createImageBitmap?: unknown }).createImageBitmap = undefined)
+        )
       const page = ctx.pages()[0] ?? (await ctx.newPage())
       const cdp = await ctx.newCDPSession(page)
       await cdp.send("Runtime.enable")
@@ -475,6 +450,37 @@ const zoom = async (page: Page, cdp: CDPSession) => {
   }
 }
 
+const grid = async (page: Page, cdp: CDPSession) => {
+  const { folder } = datasets.jpeg24
+  await openProject(page, cdp, folder)
+  await resetProbe(page)
+  const stop = startSampler(page, cdp, () => 0)
+  await page.getByRole("radio", { name: "Grid" }).click()
+  await sleep(2500)
+  const loaded: number[] = []
+  const t0 = Date.now()
+  for (let i = 0; i < 12; i++) {
+    await page.evaluate(i => {
+      const first = document.querySelector('button[aria-label^="photo_"]')
+      let el: HTMLElement | null = first as HTMLElement | null
+      while (el && !(el.scrollHeight > el.clientHeight + 10 && getComputedStyle(el).overflowY !== "visible"))
+        el = el.parentElement
+      if (el) el.scrollTop = (i + 1) * el.clientHeight * 0.9
+    }, i)
+    await sleep(1200)
+    loaded.push(
+      await page.evaluate(
+        () =>
+          [...document.querySelectorAll<HTMLImageElement>("img")].filter(im => im.complete && im.naturalWidth > 0)
+            .length
+      )
+    )
+  }
+  const snap = await snapshot(page)
+  const out = summarize(snap, await stop(), [])
+  return { ...out, imagesLoadedPerPage: loaded, totalMs: Date.now() - t0 }
+}
+
 const steps500 = async (page: Page, cdp: CDPSession) => {
   const { folder, names } = datasets.jpeg6
   await openProject(page, cdp, folder)
@@ -519,6 +525,7 @@ scenario("jpeg24-paced-back", backward("jpeg24", 30, 500, 50))
 scenario("jpeg24-jump", (p, c) => jump("jpeg24", [10, 15, 120])(p, c))
 scenario("raw-jump", (p, c) => jump("raw", [10, 15, 40])(p, c))
 scenario("jpeg24-zoom", zoom)
+scenario("jpeg24-grid", grid)
 scenario("jpeg6-steps500", steps500)
 
 test("report", () => {

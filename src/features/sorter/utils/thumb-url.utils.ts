@@ -128,11 +128,19 @@ const peek = (file: File): string | null => {
 }
 
 /**
- * The small thumbnail URL of a photo if it is already made, else null (and its making is queued).
+ * The small thumbnail URL of a photo if it is already made, else null. It never makes one: the viewer uses it as a
+ * stand-in and must not start decodes of its own.
  * @param photo The photo.
  * @returns The object URL, or null.
  */
-export const thumbUrl = (photo: PhotoFile): string | null => {
+export const thumbUrl = (photo: PhotoFile): string | null => peek(photo.file) || null
+
+/**
+ * Like `thumbUrl`, but a thumbnail that is not made yet is queued (it will not be cancelled by a cell unmounting).
+ * @param photo The photo.
+ * @returns The object URL, or null while it is being made.
+ */
+export const requestThumbUrl = (photo: PhotoFile): string | null => {
   const url = peek(photo.file)
   if (url === null) enqueue(photo, true)
   return url || null
@@ -141,14 +149,16 @@ export const thumbUrl = (photo: PhotoFile): string | null => {
 /**
  * A component's thumbnail URL: null while it is being made, and the full-photo URL (as before thumbnails existed)
  * for a format or browser that cannot make one, or when making failed. Mounting queues the making; unmounting
- * before it started cancels it.
+ * before it started cancels it. Disabled, it does nothing and returns null.
  * @param photo The photo.
+ * @param enabled Whether this cell wants a small thumbnail (the grid does; the filmstrip shares the viewer's decode).
  * @returns The object URL, or null.
  */
-export const useThumbUrl = (photo: PhotoFile): string | null => {
+export const useThumbUrl = (photo: PhotoFile, enabled = true): string | null => {
   const { file } = photo
   const subscribe = useCallback(
     (fn: () => void) => {
+      if (!enabled) return () => {}
       let set = listeners.get(file)
       if (!set) listeners.set(file, (set = new Set()))
       set.add(fn)
@@ -161,9 +171,10 @@ export const useThumbUrl = (photo: PhotoFile): string | null => {
         }
       }
     },
-    [file, photo]
+    [file, photo, enabled]
   )
-  const ready = useSyncExternalStore(subscribe, () => peek(file))
+  const ready = useSyncExternalStore(subscribe, () => (enabled ? peek(file) : null))
+  if (!enabled) return null
   if (ready) return ready
   if (ready === "" || !canMake(photo))
     return photo.format.category === "video" || photo.format.category === "raw" ? null : fallbackUrl(photo)

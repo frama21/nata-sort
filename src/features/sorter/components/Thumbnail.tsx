@@ -7,6 +7,7 @@ import { folderPaint } from "@/shared/lib/paint"
 import { cn } from "@/shared/lib/utils"
 import { ThumbCatalogChips, ThumbCompactChip } from "@/shared/components/ui/catalog-marks"
 import { WithTooltip } from "@/shared/components/ui/tooltip"
+import { photoUrl } from "../utils/photo-url.utils"
 import { useThumbUrl } from "../utils/thumb-url.utils"
 import { type Marks, type PhotoFile } from "@/core/project"
 
@@ -79,8 +80,12 @@ export const Thumbnail = ({
   const { t } = useTranslation()
   const isVideo = photo.format.category === "video"
   const isRaw = photo.format.category === "raw"
-  const thumb = useThumbUrl(photo) // a small JPEG; null while it is made, the full photo where it cannot be (RAW and video: null)
-  const thumbSrc = isVideo ? null : isRaw ? (rawPreviewUrl ?? null) : thumb
+  // The grid shows a small JPEG (null while it is made, the full photo where it cannot be made). The filmstrip, next to
+  // the viewer, shows the viewer's own URL: the browser decodes that photo once for both, and making thumbnails while
+  // the user steps would compete with the viewer's decode.
+  const small = size === "md"
+  const thumb = useThumbUrl(photo, small)
+  const thumbSrc = isVideo ? null : isRaw ? (rawPreviewUrl ?? null) : small ? thumb : photoUrl(photo)
 
   const placeholder = (
     <span className="flex h-full w-full flex-col items-center justify-center gap-1 text-muted-foreground">

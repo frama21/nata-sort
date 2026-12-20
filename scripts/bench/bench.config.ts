@@ -4,7 +4,7 @@ import { defineConfig } from "@playwright/test"
 // -c scripts/bench/bench.config.ts`. See viewer.bench.ts for what it measures and how.
 export default defineConfig({
   testDir: ".",
-  testMatch: "viewer.bench.ts",
+  testMatch: ["viewer.bench.ts", "tiling-probe.ts"],
   workers: 1,
   fullyParallel: false,
   timeout: 20 * 60_000,

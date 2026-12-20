@@ -30,6 +30,8 @@ interface ContentViewerProps {
   rawFailed: boolean
   /** Preview URLs of the photos worth decoding ahead of time, most urgent first (plain images only). */
   warmUrls: string[]
+  /** Photos already warmed recently are not decoded again (small photos); big ones are decoded at every step. */
+  warmOnce?: boolean
   /** A small thumbnail of the photo, shown blurred while the real one is not decoded yet (a far jump). */
   placeholderUrl?: string | null
   onNavigate: (direction: "next" | "prev") => void
@@ -51,6 +53,7 @@ export const ContentViewer = ({
   rawPreviewUrl,
   rawFailed,
   warmUrls,
+  warmOnce = true,
   placeholderUrl = null,
   onNavigate,
   onAssign,
@@ -71,7 +74,7 @@ export const ContentViewer = ({
     const state = warm.current
     // What was warmed recently is not decoded again (every step shifts the window by one photo, so only its far
     // edge is new); an old entry that fell out of the memory is simply decoded again when it comes back.
-    const urls = (warmKey ? warmKey.split("\n") : []).filter(url => !state.done.has(url)) // blob URLs hold no newline
+    const urls = (warmKey ? warmKey.split("\n") : []).filter(url => !(warmOnce && state.done.has(url))) // blob URLs hold no newline
     let cancelled = false
     let next = 0
     const pump = () => {
@@ -96,7 +99,7 @@ export const ContentViewer = ({
     return () => {
       cancelled = true
     }
-  }, [warmKey])
+  }, [warmKey, warmOnce])
   const [imgLoaded, setImgLoaded] = useState(false)
   const [imgRetries, setImgRetries] = useState(0)
   // Set once the automatic retries are used up (or a video cannot play); shows the error with a manual retry.

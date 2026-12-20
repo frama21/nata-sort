@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test"
 import { stubGlobal, unstubAllGlobals } from "@/test/globals"
 
 import { revokeAllPhotoUrls } from "../../../utils/photo-url.utils"
-import { revokeAllThumbUrls, thumbUrl, useThumbUrl } from "../../../utils/thumb-url.utils"
+import { requestThumbUrl, revokeAllThumbUrls, thumbUrl, useThumbUrl } from "../../../utils/thumb-url.utils"
 import type { PhotoFile } from "@/core/project"
 
 const photo = (name: string, category = "standard") =>
@@ -78,19 +78,35 @@ afterEach(async () => {
   convertToBlob.mockClear()
 })
 
-describe("thumbUrl (small thumbnails)", () => {
+describe("thumbUrl and requestThumbUrl (small thumbnails)", () => {
+  it("thumbUrl only looks: it never queues a thumbnail, and shows one once it is made", async () => {
+    const p = photo("peek.jpg")
+    expect(thumbUrl(p)).toBeNull()
+    expect(jobs).toHaveLength(0)
+    requestThumbUrl(p)
+    await settle()
+    expect(thumbUrl(p)).toStartWith("blob:")
+  })
+
+  it("does nothing while disabled (the filmstrip shows the viewer's URL)", () => {
+    const p = photo("off.jpg")
+    const r = renderHook(() => useThumbUrl(p, false))
+    expect(r.result.current).toBeNull()
+    expect(jobs).toHaveLength(0)
+  })
+
   it("is null while queued, then the cached JPEG URL; the bitmap is decoded downscaled and closed", async () => {
     const p = photo("a.jpg")
-    expect(thumbUrl(p)).toBeNull()
-    expect(thumbUrl(p)).toBeNull() // asking again queues nothing new
+    expect(requestThumbUrl(p)).toBeNull()
+    expect(requestThumbUrl(p)).toBeNull() // asking again queues nothing new
     expect(jobs).toHaveLength(1)
     expect(jobs[0]!.opts).toEqual({ resizeWidth: 480, resizeQuality: "medium" })
     const job = await settle()
     expect(convertToBlob).toHaveBeenCalledWith({ type: "image/jpeg", quality: 0.7 })
     expect(job.bitmap.close).toHaveBeenCalledTimes(1)
-    const url = thumbUrl(p)
+    const url = requestThumbUrl(p)
     expect(url).toStartWith("blob:")
-    expect(thumbUrl(p)).toBe(url)
+    expect(requestThumbUrl(p)).toBe(url)
     expect(jobs).toHaveLength(0)
   })
 
@@ -102,17 +118,17 @@ describe("thumbUrl (small thumbnails)", () => {
       .mockImplementation((() => ({ getContext: () => ({ drawImage: () => {} }), toBlob })) as never)
     try {
       const p = photo("a.jpg")
-      thumbUrl(p)
+      requestThumbUrl(p)
       await settle()
-      expect(thumbUrl(p)).toStartWith("blob:")
+      expect(requestThumbUrl(p)).toStartWith("blob:")
       expect(toBlob.mock.calls[0]!.slice(1)).toEqual(["image/jpeg", 0.7])
 
       toBlob.mockImplementation(cb => cb(null)) // no image: a failure
       const q = photo("b.jpg")
-      thumbUrl(q)
+      requestThumbUrl(q)
       const job = await settle()
       expect(job.bitmap.close).toHaveBeenCalled()
-      expect(thumbUrl(q)).toBeNull()
+      expect(requestThumbUrl(q)).toBeNull()
       expect(jobs).toHaveLength(0) // failed, not retried
     } finally {
       spy.mockRestore()
@@ -121,7 +137,7 @@ describe("thumbUrl (small thumbnails)", () => {
 
   it("runs 2 jobs at a time, the newest request first", async () => {
     const ps = [0, 1, 2, 3].map(i => photo(`p${i}.jpg`))
-    ps.forEach(thumbUrl)
+    ps.forEach(requestThumbUrl)
     expect(jobs.map(j => j.file.name)).toEqual(["p0.jpg", "p1.jpg"])
     await settle(0)
     expect(jobs.map(j => j.file.name)).toEqual(["p1.jpg", "p3.jpg"])
@@ -132,28 +148,28 @@ describe("thumbUrl (small thumbnails)", () => {
   it("keeps at most 800 thumbnails and revokes the oldest", async () => {
     auto = true
     const ps = Array.from({ length: 801 }, (_, i) => photo(`p${i}.jpg`))
-    ps.forEach(thumbUrl)
+    ps.forEach(requestThumbUrl)
     await tick()
     expect(revoke).toHaveBeenCalledTimes(1)
-    expect(thumbUrl(ps[800]!)).toStartWith("blob:")
-    expect(thumbUrl(ps[0]!)).toBeNull() // gone, queued again
+    expect(requestThumbUrl(ps[800]!)).toStartWith("blob:")
+    expect(requestThumbUrl(ps[0]!)).toBeNull() // gone, queued again
   })
 
   it("reading a thumbnail makes it the most recent", async () => {
     auto = true
     const ps = Array.from({ length: 800 }, (_, i) => photo(`p${i}.jpg`))
-    ps.forEach(thumbUrl)
+    ps.forEach(requestThumbUrl)
     await tick()
-    const first = thumbUrl(ps[0]!) // refreshed: p1 is now the oldest
-    thumbUrl(photo("extra.jpg"))
+    const first = requestThumbUrl(ps[0]!) // refreshed: p1 is now the oldest
+    requestThumbUrl(photo("extra.jpg"))
     await tick()
-    expect(thumbUrl(ps[0]!)).toBe(first)
+    expect(requestThumbUrl(ps[0]!)).toBe(first)
     expect(revoke).toHaveBeenCalledTimes(1)
   })
 
   it("revokeAllThumbUrls revokes the cache, drops the queue and ignores jobs that were running", async () => {
     const ps = [0, 1, 2, 3].map(i => photo(`p${i}.jpg`))
-    ps.forEach(thumbUrl)
+    ps.forEach(requestThumbUrl)
     await settle(0) // p0 made; p1 and p3 run, p2 waits
     expect(revoke).not.toHaveBeenCalled()
     revokeAllThumbUrls()
@@ -162,7 +178,7 @@ describe("thumbUrl (small thumbnails)", () => {
     await settle(0, "fail") // p3 fails after the reset: not remembered
     expect(revoke).toHaveBeenCalledTimes(2)
     expect(jobs).toHaveLength(0) // p2 never started
-    expect(thumbUrl(ps[3]!)).toBeNull()
+    expect(requestThumbUrl(ps[3]!)).toBeNull()
     expect(jobs).toHaveLength(1) // asked again
   })
 })
@@ -182,14 +198,14 @@ describe("useThumbUrl", () => {
 
   it("an unmount cancels a job that has not started, and one still wanted keeps its job", async () => {
     const run = [photo("r0.jpg"), photo("r1.jpg")]
-    run.forEach(thumbUrl) // both slots busy
+    run.forEach(requestThumbUrl) // both slots busy
     const w = photo("w.jpg")
     const x = photo("x.jpg")
     const pinnedPhoto = photo("pin.jpg")
     const first = renderHook(() => useThumbUrl(w))
     const second = renderHook(() => useThumbUrl(w))
     const gone = renderHook(() => useThumbUrl(x))
-    thumbUrl(pinnedPhoto)
+    requestThumbUrl(pinnedPhoto)
     const pin = renderHook(() => useThumbUrl(pinnedPhoto))
     gone.unmount() // x never starts
     first.unmount() // w is still wanted by the second hook
@@ -223,7 +239,7 @@ describe("useThumbUrl", () => {
     r.unmount()
     renderHook(() => useThumbUrl(bad))
     expect(jobs).toHaveLength(0) // no retry loop
-    expect(thumbUrl(bad)).toBeNull()
+    expect(requestThumbUrl(bad)).toBeNull()
   })
 
   it("keeps the fallback URLs apart from the viewer's, caps them at 400, and revokes them with everything else", () => {
@@ -262,6 +278,6 @@ describe("useThumbUrl", () => {
     expect(renderHook(() => useThumbUrl(p)).result.current).toStartWith("blob:")
     expect(renderHook(() => useThumbUrl(photo("c.mp4", "video"))).result.current).toBeNull()
     expect(renderHook(() => useThumbUrl(photo("c.cr3", "raw"))).result.current).toBeNull()
-    expect(thumbUrl(p)).toBeNull()
+    expect(requestThumbUrl(p)).toBeNull()
   })
 })

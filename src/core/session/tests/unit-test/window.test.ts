@@ -19,6 +19,11 @@ describe("navWindow", () => {
     expect(navWindow([2, 5, 6, 9, 12, 15], 6, "backward")).toEqual([6, 5, 9, 2])
   })
 
+  it("can look just one ahead, for photos too big to decode further ahead", () => {
+    expect(navWindow(all(20), 10, "forward", 1)).toEqual([10, 11, 9])
+    expect(navWindow(all(20), 10, "backward", 1)).toEqual([10, 9, 11])
+  })
+
   it("gives fewer at the ends of the list", () => {
     expect(navWindow(all(3), 0, "forward")).toEqual([0, 1, 2])
     expect(navWindow(all(3), 2, "forward")).toEqual([2, 1])

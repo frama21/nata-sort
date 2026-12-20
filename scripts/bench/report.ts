@@ -2,16 +2,19 @@ import { readFileSync, readdirSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 
 // Joins the benchmark runs into one before/after table: `bun scripts/bench/report.ts <dir> [out.md]`.
-// Runs are named `<label>-r<N>-cpu<C>.json` (label: baseline | after); the median over the repeats is used.
+// Runs are named `<label>-r<N>-cpu<C>.json`; BEFORE and AFTER (env, default baseline and after) pick the two labels to
+// compare and the median over the repeats is used.
 type Num = number | null
 type Result = Record<string, unknown>
 const dir = process.argv[2] ?? "."
 const out = process.argv[3]
+const BEFORE = process.env.BEFORE ?? "baseline"
+const AFTER = process.env.AFTER ?? "after"
 
-const files = readdirSync(dir).filter(f => /^(baseline|after)-r\d+-cpu\d+\.json$/.test(f))
+const files = readdirSync(dir).filter(f => /^[a-z0-9]+-r\d+-cpu\d+\.json$/.test(f))
 const runs: Record<string, Record<string, Result[]>> = {} // `${label}-cpu${c}` -> scenario -> results
 for (const f of files) {
-  const m = /^(baseline|after)-r\d+-cpu(\d+)\.json$/.exec(f)!
+  const m = /^([a-z0-9]+)-r\d+-cpu(\d+)\.json$/.exec(f)!
   const data = JSON.parse(readFileSync(join(dir, f), "utf8")) as { results: Record<string, Result> }
   const key = `${m[1]}-cpu${m[2]}`
   runs[key] ??= {}
@@ -43,6 +46,7 @@ const rows: [string, string, string][] = [
   ["Image decode time, total (ms)", "imageDecode.total", ""],
   ["Wasted decodes (photo never shown)", "wastedDecodes.n", ""],
   ["Wasted decode time (ms)", "wastedDecodes.ms", ""],
+  ["Images loaded in the grid, after the last page", "imagesLoadedLast", ""],
   ["RAW embedded-preview decodes (count)", "bitmapDecode.n", "createImageBitmap calls"],
   ["RAW embedded-preview decode, median (ms)", "bitmapDecode.median", ""],
   ["RAW embedded-preview decode, total (ms)", "bitmapDecode.total", ""],
@@ -67,8 +71,8 @@ const rows: [string, string, string][] = [
 
 const lines: string[] = []
 for (const cpu of [1, 4]) {
-  const before = runs[`baseline-cpu${cpu}`]
-  const after = runs[`after-cpu${cpu}`]
+  const before = runs[`${BEFORE}-cpu${cpu}`]
+  const after = runs[`${AFTER}-cpu${cpu}`]
   if (!before) continue
   lines.push(`## CPU throttle ${cpu}x`, "")
   for (const scenario of Object.keys(before)) {
@@ -83,8 +87,14 @@ for (const cpu of [1, 4]) {
       "|---|---:|---:|---:|---|"
     )
     for (const [label, path, note] of rows) {
-      const bv = med(b, path)
-      const av = med(a, path)
+      const last = (rs: Result[] | undefined) =>
+        median(
+          (rs ?? [])
+            .map(r => (r.imagesLoadedPerPage as number[] | undefined)?.at(-1))
+            .filter((x): x is number => typeof x === "number")
+        )
+      const bv = path === "imagesLoadedLast" ? last(b) : med(b, path)
+      const av = path === "imagesLoadedLast" ? last(a) : med(a, path)
       if (bv === null && av === null) continue
       if (bv === 0 && av === 0) continue
       lines.push(`| ${label} | ${fmt(bv)} | ${fmt(av)} | ${delta(bv, av)} | ${note} |`)

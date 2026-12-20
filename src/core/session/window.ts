@@ -59,11 +59,17 @@ const walk = (visible: readonly number[], from: number, dir: 1 | -1, n: number):
  * @param visible Ascending indices in view.
  * @param current The index in view (need not be in `visible`).
  * @param direction The way the user is going.
+ * @param lookahead How many photos to prepare in the direction of travel (`AHEAD` unless photos are too big for that).
  * @returns Distinct indices, urgent first.
  */
-export const navWindow = (visible: readonly number[], current: number, direction: NavDirection): number[] => {
+export const navWindow = (
+  visible: readonly number[],
+  current: number,
+  direction: NavDirection,
+  lookahead = AHEAD
+): number[] => {
   const dir = direction === "forward" ? 1 : -1
-  const ahead = walk(visible, current, dir, AHEAD)
+  const ahead = walk(visible, current, dir, lookahead)
   const behind = walk(visible, current, dir === 1 ? -1 : 1, 1)
   return [current, ...ahead.slice(0, 1), ...behind, ...ahead.slice(1)]
 }

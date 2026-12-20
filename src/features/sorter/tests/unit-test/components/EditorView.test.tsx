@@ -75,6 +75,11 @@ describe("EditorView: photos prepared around the current one", () => {
     ])
   })
 
+  it("looks only one ahead for big photos, whose decoded size would only make the decodes fight", async () => {
+    const big = ["a", "b", "c", "d", "e"].map(n => makePhoto(`${n}.jpg`, "standard", { megapixels: 24 }))
+    expect(await warmed({ photos: big, currentIndex: 1, visible: [0, 1, 2, 3, 4] })).toEqual(["c.jpg", "a.jpg"])
+  })
+
   it("goes previous, next, then further back when facing backward", async () => {
     expect(await warmed({ currentIndex: 3, navDirection: "backward", visible: [0, 1, 2, 3, 4] })).toEqual([
       "c.jpg",
@@ -92,24 +97,37 @@ describe("EditorView: photos prepared around the current one", () => {
 })
 
 describe("EditorView: preview URLs of photos outside the window", () => {
-  const five = ["a", "b", "c", "d", "e"].map(n => makePhoto(`${n}.jpg`))
+  const many = Array.from({ length: 60 }, (_, i) => makePhoto(`p${i}.jpg`))
+  const all = many.map((_, i) => i)
 
-  it("lets go of the ones outside the window, keeps the window's, and again when the window moves", () => {
+  it("lets go of the ones outside the window and the filmstrip, keeps what is on screen, and again when the window moves", () => {
     let n = 0
     vi.spyOn(URL, "createObjectURL").mockImplementation(f => `blob:${(f as File).name}#${n++}`)
-    const e1 = photoUrl(five[4]) // from an earlier look at `e`; the window of `a` (facing forward) is a, b, c, d
-    const { rerender, fs } = setup({ photos: five, currentIndex: 0, visible: [0, 1, 2, 3, 4] })
-    const a1 = (screen.getByAltText("a.jpg") as HTMLImageElement).getAttribute("src")
-    expect(photoUrl(five[0])).toBe(a1)
-    expect(photoUrl(five[4])).not.toBe(e1)
+    const far1 = photoUrl(many[40]) // from an earlier look; far from photo 0
+    const strip = photoUrl(many[10]) // a filmstrip cell next to photo 0
+    const { rerender, fs } = setup({ photos: many, currentIndex: 0, visible: all })
+    expect(photoUrl(many[40])).not.toBe(far1) // let go: a new URL had to be made
+    expect(photoUrl(many[10])).toBe(strip) // kept
+    const a1 = (screen.getByAltText("p0.jpg") as HTMLImageElement).getAttribute("src")
+    expect(photoUrl(many[0])).toBe(a1)
     // The same window again changes nothing.
     rerender(<EditorView fs={fs} />)
-    expect(photoUrl(five[0])).toBe(a1)
-    // Moving to `e`: the window is e and d.
-    rerender(<EditorView fs={session({ photos: five, currentIndex: 4, visible: [0, 1, 2, 3, 4] })} />)
-    const e2 = (screen.getByAltText("e.jpg") as HTMLImageElement).getAttribute("src")
-    expect(photoUrl(five[4])).toBe(e2)
-    expect(photoUrl(five[0])).not.toBe(a1)
+    expect(photoUrl(many[0])).toBe(a1)
+    // Moving to photo 30: photo 0 is far away now, photo 20 is a strip cell.
+    const keep20 = photoUrl(many[20])
+    rerender(<EditorView fs={session({ photos: many, currentIndex: 30, visible: all })} />)
+    expect(photoUrl(many[20])).toBe(keep20)
+    expect(photoUrl(many[0])).not.toBe(a1)
+  })
+
+  it("keeps only the window when the photo in view is hidden by the filter", () => {
+    let n = 0
+    vi.spyOn(URL, "createObjectURL").mockImplementation(f => `blob:${(f as File).name}#${n++}`)
+    const far = photoUrl(many[40])
+    const near = photoUrl(many[2]) // the one before the current photo is in the window
+    setup({ photos: many, currentIndex: 5, visible: [0, 1, 2], getCurrentPhoto: vi.fn(() => many[5]) })
+    expect(photoUrl(many[40])).not.toBe(far)
+    expect(photoUrl(many[2])).toBe(near)
   })
 })
 
