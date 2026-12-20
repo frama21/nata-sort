@@ -12,7 +12,7 @@ import { useSettingsDialog } from "@/shared/stores/settings-dialog.store"
 import { useStatusStore } from "@/shared/stores/status.store"
 import { useViewMode } from "@/shared/stores/view-mode.store"
 import { AboutTab } from "../../../components/AboutTab"
-import { ClaudeCodeTab } from "../../../components/ClaudeCodeTab"
+import { McpTab } from "../../../components/McpTab"
 import { SettingsDialog } from "../../../components/SettingsDialog"
 import { SettingsPanel } from "../../../components/SettingsPanel"
 import { ThemeProvider } from "@/shared/components/theme-provider"
@@ -75,7 +75,7 @@ describe("SettingsPanel", () => {
         <SettingsPanel open={false} onOpenChange={() => {}} />
       </ThemeProvider>
     )
-    useSettingsDialog.setState({ tab: "claude" })
+    useSettingsDialog.setState({ tab: "mcp" })
     rerender(
       <ThemeProvider>
         <SettingsPanel open onOpenChange={() => {}} />
@@ -206,7 +206,7 @@ describe("Settings > MCP > port", () => {
 
   it("applies a valid port on Enter and on blur", async () => {
     const user = userEvent.setup()
-    render(<ClaudeCodeTab />)
+    render(<McpTab />)
     await user.clear(port())
     await user.type(port(), "45000{Enter}")
     expect(useMcpStore.getState().port).toBe(45000)
@@ -218,7 +218,7 @@ describe("Settings > MCP > port", () => {
 
   it("refuses an out-of-range port on Enter with a message, and drops it on blur", async () => {
     const user = userEvent.setup()
-    render(<ClaudeCodeTab />)
+    render(<McpTab />)
     await user.clear(port())
     await user.type(port(), "80{Enter}")
     expect(useMcpStore.getState().port).toBe(DEFAULT_MCP_PORT)
@@ -230,7 +230,7 @@ describe("Settings > MCP > port", () => {
 
   it("ignores Enter and blur when nothing was typed", async () => {
     const user = userEvent.setup()
-    render(<ClaudeCodeTab />)
+    render(<McpTab />)
     await user.click(port())
     await user.keyboard("{Enter}")
     await user.tab()

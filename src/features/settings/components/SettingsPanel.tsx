@@ -12,7 +12,7 @@ import type { SettingsPanelProps } from "../types"
 import { AboutTab } from "./AboutTab"
 import { AppearanceTab } from "./AppearanceTab"
 import { ChangelogUnavailable } from "./ChangelogUnavailable"
-import { ClaudeCodeTab } from "./ClaudeCodeTab"
+import { McpTab } from "./McpTab"
 
 // Loaded on first open of the tab: it carries CHANGELOG.md and the virtual-list library.
 // A chunk that fails to download degrades to a message here instead of throwing into the route's
@@ -38,7 +38,7 @@ export const SettingsPanel = ({ open, onOpenChange }: SettingsPanelProps) => {
   // in the phone layout (design-system SettingsDialog, 2026-12-14); a hidden tab asked for shows About.
   const tabs: readonly SettingsTab[] = useMediaQuery(KEYBOARD_LAYOUT_QUERY)
     ? SETTINGS_TABS
-    : SETTINGS_TABS.filter(id => id !== "claude" && id !== "shortcuts")
+    : SETTINGS_TABS.filter(id => id !== "mcp" && id !== "shortcuts")
   const requestedTab = useSettingsDialog(s => s.tab)
   const setRemembered = useSettingsDialog(s => s.setTab)
   const [chosen, setTab] = useState<SettingsTab>(requestedTab) // the panel mounts already open on first use
@@ -83,8 +83,8 @@ export const SettingsPanel = ({ open, onOpenChange }: SettingsPanelProps) => {
             <TabsContent value="appearance" className={TAB_PANEL}>
               <AppearanceTab />
             </TabsContent>
-            <TabsContent value="claude" className={TAB_PANEL}>
-              <ClaudeCodeTab />
+            <TabsContent value="mcp" className={TAB_PANEL}>
+              <McpTab />
             </TabsContent>
             <TabsContent value="about" className={TAB_PANEL}>
               <AboutTab />

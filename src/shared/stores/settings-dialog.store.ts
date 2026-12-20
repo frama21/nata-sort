@@ -1,7 +1,7 @@
 import { create } from "zustand"
 
 /** The Settings tabs (design-system/components/SettingsDialog). */
-export type SettingsTab = "shortcuts" | "appearance" | "about" | "claude" | "changelog"
+export type SettingsTab = "shortcuts" | "appearance" | "about" | "mcp" | "changelog"
 
 interface SettingsDialogState {
   open: boolean

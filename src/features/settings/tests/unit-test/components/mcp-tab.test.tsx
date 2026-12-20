@@ -8,7 +8,7 @@ import { useMcpStore, DEFAULT_MCP_PORT } from "@/shared/stores/mcp.store"
 import { useSettingsDialog } from "@/shared/stores/settings-dialog.store"
 import { useStatusStore } from "@/shared/stores/status.store"
 
-import { ClaudeCodeTab } from "../../../components/ClaudeCodeTab"
+import { McpTab } from "../../../components/McpTab"
 import { MCP_AGENT_GROUPS } from "../../../constants"
 import { agentGroupSnippet, agentGroupTitle, currentMcpContext, mcpConfigSnippet } from "../../../helpers"
 import type { McpConfigContext } from "../../../types"
@@ -57,7 +57,7 @@ describe("Settings > MCP", () => {
 
   it("shows the snippet for the current port", () => {
     useMcpStore.setState({ port: 45000 })
-    render(<ClaudeCodeTab />)
+    render(<McpTab />)
     // Every section's config carries the port (closed sections stay in the DOM, hidden).
     expect(screen.getAllByText(/NATA_MCP_PORT/, { ignore: "code" })).toHaveLength(MCP_AGENT_GROUPS.length)
   })
@@ -65,7 +65,7 @@ describe("Settings > MCP", () => {
   it("has no standalone config in step 1; the open mcpServers section copies it and shows the toast", async () => {
     const user = userEvent.setup()
     const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue()
-    render(<ClaudeCodeTab />)
+    render(<McpTab />)
     expect(screen.queryByRole("button", { name: "Copy config" })).not.toBeInTheDocument()
     await user.click(
       screen.getByRole("button", { name: `Copy config for ${agentGroupTitle(MCP_AGENT_GROUPS[0])}` })
@@ -91,7 +91,7 @@ describe("Settings > MCP", () => {
   it("groups agents by config format, the first open, and copies the one opened", async () => {
     const user = userEvent.setup()
     const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue()
-    render(<ClaudeCodeTab />)
+    render(<McpTab />)
     const shared = "Claude Code, Claude Desktop, Cursor, Windsurf, Gemini CLI"
     expect(screen.getByRole("button", { name: new RegExp(`^${shared}`) })).toHaveAttribute("aria-expanded", "true")
     for (const name of ["Claude Code", "Claude Desktop", "Cursor", "Windsurf", "Gemini CLI"]) {
@@ -109,7 +109,7 @@ describe("Settings > MCP", () => {
   })
 
   it("names no single agent outside the format list", () => {
-    render(<ClaudeCodeTab />)
+    render(<McpTab />)
     expect(screen.getByText(/Works with any AI agent that supports MCP/)).toBeInTheDocument()
     expect(screen.queryByText(/Allow Claude Code/)).not.toBeInTheDocument()
   })

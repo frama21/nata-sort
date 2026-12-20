@@ -8,11 +8,11 @@ import type { FileSystemHook } from "@/shared/types/file-system.types"
 import type { BridgeHandle } from "../types"
 
 /**
- * Runs the Claude Code bridge (Settings > MCP) for the open session. While the switch is off it does nothing at
+ * Runs the AI agent bridge (Settings > MCP) for the open session. While the switch is off it does nothing at
  * all: the bridge code is not even downloaded and no connection is opened.
  * @param fs The sorter session the bridge acts on.
  */
-export const useClaudeBridge = (fs: FileSystemHook) => {
+export const useAgentBridge = (fs: FileSystemHook) => {
   const enabled = useMcpStore(s => s.enabled)
   const port = useMcpStore(s => s.port)
   const setStatus = useMcpStore(s => s.setStatus)
@@ -33,8 +33,8 @@ export const useClaudeBridge = (fs: FileSystemHook) => {
         host: () => fsRef.current,
         root: () => fsRef.current.getRootHandle(),
         onStatus: setStatus,
-        onConnected: () => addStatus({ type: "info", message: t("toast.claudeConnected"), icon: "folder" }),
-        onDisconnected: () => addStatus({ type: "info", message: t("toast.claudeDisconnected"), icon: "folder" })
+        onConnected: () => addStatus({ type: "info", message: t("toast.agentConnected"), icon: "folder" }),
+        onDisconnected: () => addStatus({ type: "info", message: t("toast.agentDisconnected"), icon: "folder" })
       })
       bridge.current = handle
     })

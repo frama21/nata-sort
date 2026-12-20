@@ -30,9 +30,9 @@ export const PortField = () => {
         inputMode="numeric"
         min={1024}
         max={65535}
-        aria-label={t("settings.claudePort")}
+        aria-label={t("settings.mcpPort")}
         value={draft ?? String(port)}
-        error={error ? t("settings.claudePortInvalid") : undefined}
+        error={error ? t("settings.mcpPortInvalid") : undefined}
         onChange={e => {
           setDraft(e.target.value)
           setError(false)

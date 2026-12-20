@@ -1,4 +1,4 @@
 {
-  "toast.claudeConnected": "AI agent tersambung",
-  "toast.claudeDisconnected": "AI agent terputus"
+  "toast.agentConnected": "AI agent tersambung",
+  "toast.agentDisconnected": "AI agent terputus"
 }

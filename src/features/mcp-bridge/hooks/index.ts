@@ -1,1 +1,1 @@
-export { useClaudeBridge } from "./useClaudeBridge"
+export { useAgentBridge } from "./useAgentBridge"

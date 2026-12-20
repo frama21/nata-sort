@@ -391,7 +391,7 @@ flowchart TD
 
 ## 7. Keyboard shortcuts
 
-Sort, navigation and undo shortcuts are handled in [src/features/sorter/components/ContentViewer.tsx](../src/features/sorter/components/ContentViewer.tsx) and catalog marks in [catalog-marks.utils.ts](../src/features/sorter/utils/catalog-marks.utils.ts); all are **ignored while typing** in an `<input>`, `<textarea>`, or `contenteditable` element, and inside an open modal dialog. The full list is in Settings → Shortcuts (also opened with `?`).
+Sort, navigation and undo shortcuts are handled in [src/features/viewer/components/ContentViewer/hooks/useViewerKeys.ts](../src/features/viewer/components/ContentViewer/hooks/useViewerKeys.ts) and catalog marks in [useEditorKeys.ts](../src/features/editor/components/EditorView/hooks/useEditorKeys.ts) (the key table is [catalog-marks.ts](../src/shared/lib/catalog-marks.ts)); all are **ignored while typing** in an `<input>`, `<textarea>`, or `contenteditable` element, and inside an open modal dialog. The full list is in Settings → Shortcuts (also opened with `?`).
 
 | Key | Action | Notes |
 | --- | --- | --- |
@@ -600,8 +600,8 @@ Each feature is accepted when its criteria hold. IDs cross-reference [§5](#5-fu
 | `MAX_UNDO` | 20 | [project.constants.ts](../src/core/project/constants/project.constants.ts) | Max reversible sorts (in-memory). |
 | `METADATA_CONCURRENCY` | 8 | [project.constants.ts](../src/core/project/constants/project.constants.ts) | Parallelism for chronological ordering. |
 | `METADATA_PERSIST_DEBOUNCE_MS` | 1500 ms | [project.constants.ts](../src/core/project/constants/project.constants.ts) | Debounce for metadata-cache writes. |
-| Swipe threshold | 50 px | [useZoomPan.ts](../src/features/sorter/hooks/useZoomPan.ts) | Minimum horizontal swipe to navigate. |
-| Image decode retries | 2 | [ContentViewer.tsx](../src/features/sorter/components/ContentViewer.tsx) | Object-URL recreation retries. |
+| Swipe threshold | 50 px | [zoom.constants.ts](../src/features/viewer/constants/zoom.constants.ts) | Minimum horizontal swipe to navigate. |
+| Image decode retries | 2 | [usePhotoLoad.ts](../src/features/viewer/components/ContentViewer/hooks/usePhotoLoad.ts) | Object-URL recreation retries. |
 | `MAX_HEADER_BYTES` | 2 MB | [metadata.ts](../src/core/media/services/metadata.service.ts) | Image header slice for EXIF. |
 | `MAX_FULL_DECODE_BYTES` | 80 MB | [raw-decoder.ts](../src/app/platform/raw-decoder.ts) | Above this, skip full RAW decode. |
 | `SHARP_PREVIEW_MIN_WIDTH` | 800 px | [raw-decoder.ts](../src/app/platform/raw-decoder.ts) | Embedded preview "sharp" threshold. |

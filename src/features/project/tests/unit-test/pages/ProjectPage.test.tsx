@@ -28,7 +28,7 @@ const update = (patch: Partial<FileSystemHook>) =>
 await mockModule("@/core/recent/services/recent.service", () => ({
   getRecentProject: vi.fn()
 }))
-await mockModule("@/features/mcp-bridge", () => ({ ClaudeBridge: () => null }))
+await mockModule("@/features/mcp-bridge", () => ({ AgentBridge: () => null }))
 await mockModule("@/features/editor", () => ({
   EditorView: ({ closing }: { closing: boolean }) => <div data-testid="editor" data-closing={String(closing)} />
 }))

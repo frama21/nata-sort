@@ -1,5 +1,5 @@
 /** The tabs of the Settings dialog, in display order. */
-export const SETTINGS_TABS = ["about", "appearance", "shortcuts", "claude", "changelog"] as const
+export const SETTINGS_TABS = ["about", "appearance", "shortcuts", "mcp", "changelog"] as const
 
 // Vertical list beside the content on desktop; a scrollable row under the title on phones.
 export const TAB_LIST =

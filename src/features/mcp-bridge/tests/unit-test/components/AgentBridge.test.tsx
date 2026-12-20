@@ -5,7 +5,7 @@ import { stubGlobal } from "@/test/globals"
 import { waitUntil } from "@/test/wait"
 import { useMcpStore } from "@/shared/stores/mcp.store"
 import { useStatusStore } from "@/shared/stores/status.store"
-import { ClaudeBridge } from "../../../components"
+import { AgentBridge } from "../../../components"
 import type { FileSystemHook } from "@/shared/types/file-system.types"
 
 class FakeSocket {
@@ -35,7 +35,7 @@ const fsOf = (projectName: string | null, projectId: string | null) =>
 
 const messages = () => useStatusStore.getState().statuses.map(s => s.message)
 
-describe("ClaudeBridge", () => {
+describe("AgentBridge", () => {
   beforeEach(() => {
     FakeSocket.all = []
     stubGlobal("WebSocket", FakeSocket)
@@ -47,7 +47,7 @@ describe("ClaudeBridge", () => {
   })
 
   it("renders nothing and opens no connection while the switch is off", async () => {
-    const { container } = render(<ClaudeBridge fs={fsOf("Trip", "p1")} />)
+    const { container } = render(<AgentBridge fs={fsOf("Trip", "p1")} />)
     await new Promise(resolve => setTimeout(resolve, 20))
     expect(container).toBeEmptyDOMElement()
     expect(FakeSocket.all).toHaveLength(0)
@@ -55,7 +55,7 @@ describe("ClaudeBridge", () => {
 
   it("connects on the chosen port, tells the server the project, and reports connect and disconnect", async () => {
     useMcpStore.setState({ enabled: true, port: 41200 })
-    const view = render(<ClaudeBridge fs={fsOf("Trip", "p1")} />)
+    const view = render(<AgentBridge fs={fsOf("Trip", "p1")} />)
     await waitUntil(() => expect(FakeSocket.all).toHaveLength(1))
     const ws = FakeSocket.all[0]
     expect(ws.url).toBe("ws://127.0.0.1:41200")
@@ -70,7 +70,7 @@ describe("ClaudeBridge", () => {
     expect(messages()).toEqual(["AI agent connected"])
 
     // Another project opens: the server hears about it.
-    view.rerender(<ClaudeBridge fs={fsOf("Wedding", "p2")} />)
+    view.rerender(<AgentBridge fs={fsOf("Wedding", "p2")} />)
     expect(ws.sent.at(-1)).toMatchObject({ type: "hello", project: { id: "p2", name: "Wedding" } })
 
     view.unmount()
@@ -81,7 +81,7 @@ describe("ClaudeBridge", () => {
 
   it("does not connect when it is switched off before the bridge code has loaded", async () => {
     useMcpStore.setState({ enabled: true })
-    const view = render(<ClaudeBridge fs={fsOf(null, null)} />)
+    const view = render(<AgentBridge fs={fsOf(null, null)} />)
     view.unmount()
     await new Promise(resolve => setTimeout(resolve, 50))
     expect(FakeSocket.all).toHaveLength(0)
@@ -90,7 +90,7 @@ describe("ClaudeBridge", () => {
 
   it("restarts the connection when the port changes", async () => {
     useMcpStore.setState({ enabled: true, port: 41201 })
-    render(<ClaudeBridge fs={fsOf(null, null)} />)
+    render(<AgentBridge fs={fsOf(null, null)} />)
     await waitUntil(() => expect(FakeSocket.all).toHaveLength(1))
     act(() => useMcpStore.getState().setPort(41202))
     await waitUntil(() => expect(FakeSocket.all).toHaveLength(2))

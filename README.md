@@ -288,13 +288,18 @@ src/
 │   ├── files/  # file operations on handles: unique names, write, move, assign
 │   ├── folders/# sort-folder name and shortcut validation
 │   ├── recent/ # recent projects for the start screen
-│   ├── media/  # format registry (config/file-formats.ts) and metadata extraction
+│   ├── media/  # format registry (helpers/file-formats.helpers.ts) and metadata extraction
 │   └── session/# createSession(): the whole sorter session (state, subscribe, actions, events)
 ├── app/        # the adapter and composition: providers, router + route discovery, layout, i18n setup,
 │   │           # browser ports (platform/), session wiring (binding/, session/, routes/SessionBound.tsx)
 ├── features/
-│   ├── sorter/ # the sorting workspace (route "/"): UI components, hooks, MCP bridge client
-│   └── media/  # display formatters (size, date, duration, bitrate); public API in index.ts
+│   ├── project/        # the sorting screen: owns the routes "/" and "/project/:projectId?" (one screen)
+│   ├── welcome/        # start screen, recent projects, resume project
+│   ├── editor/         # the workspace once a folder is open (layout, keys, status and action bars)
+│   ├── viewer/ gallery/ catalog/ folders/ inspector/   # the big photo, grid + filmstrip, marks + filter, sort folders, side panels
+│   ├── mcp-bridge/     # the tab's end of the AI agent (MCP) bridge
+│   ├── shortcuts-help/ settings/ suite-workflow/        # shortcut guide, Settings dialog, "Suite workflow" dialog
+│   └── media/          # display formatters (size, date, duration, bitrate)
 ├── shared/     # business-agnostic building blocks: UI primitives, small Zustand stores, cn(), route types
 └── test/       # global test setup (bunfig.toml preload) and test doubles (in-memory File System Access handles)
 mcp/            # the MCP server (Node) and its tests; packaged into dist/mcp by the build
@@ -303,17 +308,19 @@ scripts/        # build and check scripts (architecture, contrast, tokens, cover
 design-system/  # suite guide copied by the sync script; reference only (see Documentation)
 ```
 
-`createSession()` is the one place the sorter's state and actions live. `ProjectPage` receives it as a `session`
+`createSession()` is the one place the sorter's state and actions live. `ProjectPage` (`src/features/project`) receives it as a `session`
 prop from `app/routes/SessionBound.tsx`, and the UI reads it through `app/binding/useSessionFacade.ts`. The same
 engine runs outside the browser: `mcp/node-folder.ts` is a `FolderPort` over `node:fs`, so the MCP server without
 a tab (`mcp/disk.ts`) writes the catalog and the audit log with the same code as the app.
 
-Each feature uses only the folders it needs (`components/`, `hooks/`, `pages/`, `services/`, `types/`,
-`utils/`, `constants/`, `tests/`). It may also have:
+Features and the engine follow the structure rules (one folder per kind, one suffixed file per topic, a barrel per
+folder), checked by `bun run check:structure` and the oxlint rule `nata/structure`. A feature module has these
+kind folders, only the ones it needs (`components/`, `hooks/`, `pages/`, `services/`, `helpers/`, `types/`,
+`constants/`, `locales/`, `tests/`). It may also have:
 
 - **`routes.ts`** declares the feature's pages. It is found automatically, see below.
-- **`index.ts`** is the feature's public API. Only `media` and `sorter` have one,
-  because only they have consumers. If a feature has no `index.ts`, other features cannot import it.
+- **`index.ts`** is the feature's public API: the only door other modules (and `src/app`) may use. A module that
+  nobody imports (`project`, which has only routes) keeps an `index.ts` with no exports.
 - **`README.md`** documents the feature's purpose, contract, and how to remove it safely.
 
 ### Import boundaries
@@ -360,7 +367,7 @@ export const routes: FeatureRoute[] = [
   that route.
 - **Not found:** unknown URLs show a not-found page.
 - **One screen, several URLs:** routes with the same `screen` stay mounted while the URL moves between
-  them (no enter animation, scroll or focus reset). The sorter uses it for `/` and `/project/:projectId`:
+  them (no enter animation, scroll or focus reset). The `project` feature uses it for `/` and `/project/:projectId`:
   an open project lives at its own URL (its id in the recent list), a refresh reopens it (or asks for
   folder access with one click when the browser dropped it), Back asks before closing it, and an unknown
   id or a bare `/project` goes to `/`.
@@ -378,14 +385,14 @@ routes with no registry to edit. A dev server picks this up on restart.
 2. If it has pages, add `routes.ts`.
 3. If other features need it, export a minimal public API from `index.ts`.
 4. Put its tests in `tests/unit-test/`, `tests/integration-test/`, or `tests/e2e-test/`.
-5. Add a `README.md` (copy `src/features/sorter/README.md` as a template).
+5. Add a `README.md` (copy `src/features/welcome/README.md` as a template).
 
 ### Removing a feature
 
 Delete its folder, then run `bun run typecheck && bun run check:architecture && bun run test`.
 
-- **Has dependents:** both features have consumers. `sorter` uses `media`, and the app's Settings imports
-  `ShortcutsList` and `DB_VERSION` from `sorter`, so deleting either fails at `bun check` and
+- **Has dependents:** most features have consumers. For example `project` uses `welcome`, `editor` and
+  `mcp-bridge`, and `src/app` imports `settings` and `welcome`, so deleting one of those fails at `bun check` and
   `check:architecture` with "unresolved import". It never fails silently at runtime. Each feature README
   lists its dependencies.
 - **No dependents:** a feature nothing imports (and whose routes nothing links to) can be deleted with no

@@ -1,2 +1,2 @@
-// Public API of the mcp-bridge module: the Claude Code (MCP) bridge. Everything else in this folder is private.
-export { ClaudeBridge } from "./components"
+// Public API of the mcp-bridge module: the AI agent (MCP) bridge. Everything else in this folder is private.
+export { AgentBridge } from "./components"

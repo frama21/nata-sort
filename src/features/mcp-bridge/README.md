@@ -1,9 +1,9 @@
 # mcp-bridge
 
-The tab's end of the Claude Code (MCP) bridge (Settings > MCP): a WebSocket client to the local MCP server that runs the agent's calls (status, list, marks, sort, folders, undo) through the same actions as the UI and writes an audit log into the project folder.
+The tab's end of the AI agent (MCP) bridge (Settings > MCP): a WebSocket client to the local MCP server that runs the agent's calls (status, list, marks, sort, folders, undo) through the same actions as the UI and writes an audit log into the project folder.
 
 ## Public API (`index.ts`)
-- `ClaudeBridge` - renders nothing; `fs` is the sorter session it acts on. While the Settings switch is off nothing is downloaded or opened (the `services/` code is imported lazily by `hooks/useClaudeBridge.ts`).
+- `AgentBridge` - renders nothing; `fs` is the sorter session it acts on. While the Settings switch is off nothing is downloaded or opened (the `services/` code is imported lazily by `hooks/useAgentBridge.ts`).
 
 No routes.
 
@@ -17,4 +17,4 @@ No routes.
 `bun test --timeout=30000 src/features/mcp-bridge`
 
 ## Removal
-Safe to remove with its `<ClaudeBridge />` mount in the `project` module; the MCP server and Settings tab are separate.
+Safe to remove with its `<AgentBridge />` mount in the `project` module; the MCP server and Settings tab are separate.

@@ -23,7 +23,7 @@ The architecture is shaped by a handful of non-negotiable principles.
 | **Minimal, hardened delivery** | One container, one nginx process, GET/HEAD only, strict CSP, non-root user, read-only root filesystem. See [SECURITY.md](SECURITY.md) and [§14](#14-deployment-architecture). |
 | **Chromium-only, by necessity** | The File System Access API is unavailable in Firefox/Safari, so the app requires a Chromium-based browser (Chrome/Edge/Opera) and detects/handles its absence gracefully. |
 
-The codebase is deliberately **thin and layered** in three layers: a presentational React tree (`features`, `shared`), a thin adapter that wires the browser platform and binds state to React (`app`), and a headless TypeScript **engine** (`core`) that owns the session, the project files and the media knowledge and talks to the platform only through ports (see [§16](#16-layers-and-the-engine-srccore)). Routing is a small React Router setup (the sorter page lives at `/` and `/project/:projectId?`), there is no global client-state framework beyond a few small Zustand stores, and no server-side application logic.
+The codebase is deliberately **thin and layered** in three layers: a presentational React tree (`features`, `shared`), a thin adapter that wires the browser platform and binds state to React (`app`), and a headless TypeScript **engine** (`core`) that owns the session, the project files and the media knowledge and talks to the platform only through ports (see [§16](#16-layers-and-the-engine-srccore)). Routing is a small React Router setup (one screen, owned by the `project` feature, lives at `/` and `/project/:projectId?`), there is no global client-state framework beyond a few small Zustand stores, and no server-side application logic.
 
 ---
 
@@ -76,14 +76,14 @@ graph TB
 
 ## 3. Module & component map
 
-The `src` tree is organized by layer: an app shell (entry point, discovered routes, browser platform, the React binding), the engine (`core`: session, project, catalog, collections, db, files, folders, recent, media, ports), the sorter and media features (UI), and shared primitives, stores and helpers.
+The `src` tree is organized by layer: an app shell (entry point, discovered routes, browser platform, the React binding), the engine (`core`: session, project, catalog, collections, db, files, folders, recent, media, ports), the feature modules (UI, see the table in [§16](#16-layers-and-the-engine-srccore)), and shared primitives, stores and helpers.
 
 ```mermaid
 graph TD
     main["app/main.tsx<br/>bootstrap + installApp + SW register"]
     routes["app/routes<br/>MainLayout + SessionBound"]
     facade["app/binding/useSessionFacade.ts<br/>React binding"]
-    page["features/sorter<br/>ProjectPage + components (UI only)"]
+    page["features/project + feature modules<br/>ProjectPage, editor, viewer, ... (UI only)"]
 
     subgraph adapter["app/platform + app/session"]
         browser["browser ports<br/>localStorage · IndexedDB · RAW decoder · picker"]
@@ -197,7 +197,7 @@ The session draws a careful line between **state** (what the UI renders; every c
 
 Directory **handles are never persisted** and the log holds none: they are non-serializable and session-scoped, so they are re-acquired on each folder open (the photos and folders in state carry a handle each, but `SortOperation` and the on-disk schema hold *no* handles, see [§10](#10-domain-data-model)).
 
-The binding returns a flat `FileSystemHook` ([`features/sorter/types/file-system.types.ts`](../src/features/sorter/types/file-system.types.ts)): the state slices plus the actions (`loadDirectory`, `addFolder`, `assignPhotoToFolder`, `undoLastOperation`, `navigatePhoto`, …) and a few selectors (`getCurrentPhoto`, `getCurrentFolder`, `getOperationStats`). The route wrapper `SessionBound` (`src/app/routes`) passes it to `ProjectPage` as the `session` prop.
+The binding returns a flat `FileSystemHook` ([`shared/types/file-system.types.ts`](../src/shared/types/file-system.types.ts)): the state slices plus the actions (`loadDirectory`, `addFolder`, `assignPhotoToFolder`, `undoLastOperation`, `navigatePhoto`, …) and a few selectors (`getCurrentPhoto`, `getCurrentFolder`, `getOperationStats`). The route wrapper `SessionBound` (`src/app/routes`) passes it to `ProjectPage` as the `session` prop.
 
 ---
 
@@ -311,7 +311,7 @@ The engines are **framework-free modules** (no React, no DOM) that the session c
 - **Images**: reads only the first `MAX_HEADER_BYTES` (2 MB) slice and parses with `ExifReader` (`expanded: true`) — camera make/model, lens, ISO, shutter, aperture, focal length, capture date, dimensions, megapixels. For RAW files EXIF only holds the embedded thumbnail's size, so with `deep = true` the true dimensions come from the `DecoderPort` (`rawDimensions`).
 - **Video**: uses `mediainfo.js` `analyzeData` with a chunked reader — duration, fps, codecs, bitrate, dimensions, and phone-recording QuickTime date/camera tags.
 
-It also exports `parseCaptureDate` (the chronological sort key); `parseFlexibleDate` (internal) normalizes the many date shapes EXIF and mediainfo emit (`"2023:01:02 13:04:05"`, ISO 8601, `"UTC …"`). The display formatters (`formatFileSize`, `formatDate`, `formatDay`, `formatTimestamp`, `formatDuration`, `formatBitrate`) are UI code in [`features/media/services/metadata-format.ts`](../src/features/media/services/metadata-format.ts).
+It also exports `parseCaptureDate` (the chronological sort key); `parseFlexibleDate` (internal) normalizes the many date shapes EXIF and mediainfo emit (`"2023:01:02 13:04:05"`, ISO 8601, `"UTC …"`). The display formatters (`formatFileSize`, `formatDate`, `formatDay`, `formatTimestamp`, `formatDuration`, `formatBitrate`) are UI code in [`features/media/helpers/metadata-format.helpers.ts`](../src/features/media/helpers/metadata-format.helpers.ts).
 
 ### 7.3 `raw-decoder.ts` — RAW preview
 
@@ -346,7 +346,7 @@ All local IO goes through native handles obtained from `window.showDirectoryPick
 - The **root** directory handle lives in `rootHandle`; **sort sub-folder** handles live in `folderDirHandles` (`Map<folderId, dirHandle>`). Both are closure variables of `createSession`, session-scoped, and neither is persisted.
 - On every open, saved folders are **re-acquired** from disk by name; a folder that no longer exists is skipped with a warning, and its mappings are dropped.
 - After a **cut**, the file handle is **re-acquired at its new location** so it is never stale, and the new place is recorded in `movedPaths` (`Folder/name`).
-- **Blob URLs** for previews are created on first use by `photoUrl()` ([`features/sorter/utils/photo-url.utils.ts`](../src/features/sorter/utils/photo-url.utils.ts), an LRU of at most 400, keyed by the `File`) and **revoked** when the session says so (`photoUrlsCleared`, `photoUrlDropped`, `urlRevoked` events, handled in `useSessionFacade`) on reload/close/unmount, to avoid memory leaks; a failed `<img>` decode can request a fresh URL via `recreatePreviewUrl`.
+- **Blob URLs** for previews are created on first use by `photoUrl()` ([`shared/lib/photo-url.ts`](../src/shared/lib/photo-url.ts), an LRU of at most 400, keyed by the `File`) and **revoked** when the session says so (`photoUrlsCleared`, `photoUrlDropped`, `urlRevoked` events, handled in `useSessionFacade`) on reload/close/unmount, to avoid memory leaks; a failed `<img>` decode can request a fresh URL via `recreatePreviewUrl`.
 
 Because the API is Chromium-only, `pickDirectory()` (`app/platform/folder-picker.ts`) guards on `"showDirectoryPicker" in window` and surfaces a clear localized error (`toast.browserUnsupported`) otherwise. A user-cancelled picker (`AbortError`) is treated as a no-op, not an error.
 
@@ -428,7 +428,7 @@ classDiagram
 
 `ProjectPage` is the only view module that receives the session; everything else under `components/` is presentational and prop-driven.
 
-- **Layout**: a flat 48 px `Navbar` (mark + "NATA", main views — hidden while there is only one —, close project, and one help/settings button that opens the Settings dialog: Shortcuts, Appearance (theme, language), About, Changelog, Claude Code) over a full-height `main`; `UpdateBanner` and the toast region (`StatusIndicator`) come from `MainLayout`. `EditorView` follows the **width**, not the pointer: from 1080 px a 240 px folders panel (`FolderManager`), the canvas (view toggle, `ContentViewer` / `GridView`, `Filmstrip`) and a 280 px details panel (`MetadataPanel`, `OperationLog`, `Stats`); from 720 px the folders panel and the canvas, with the details panel floating in from the right when its toolbar button is pressed; below 720 px one column where the panels open as sheets (`DialogContent`), a fixed `MobileActionBar` shows one colored button per folder, and the 24 px `StatusBar` (activity indicator and photo counts) is hidden, the activity indicator moving to the top bar. Each panel renders in one place only (`useMediaQuery`). See [UI-Design.md](UI-Design.md).
+- **Layout**: a flat 48 px `Navbar` (mark + "NATA", main views — hidden while there is only one —, close project, and one help/settings button that opens the Settings dialog: Shortcuts, Appearance (theme, language), About, Changelog, MCP) over a full-height `main`; `UpdateBanner` and the toast region (`StatusIndicator`) come from `MainLayout`. `EditorView` follows the **width**, not the pointer: from 1080 px a 240 px folders panel (`FolderManager`), the canvas (view toggle, `ContentViewer` / `GridView`, `Filmstrip`) and a 280 px details panel (`MetadataPanel`, `OperationLog`, `Stats`); from 720 px the folders panel and the canvas, with the details panel floating in from the right when its toolbar button is pressed; below 720 px one column where the panels open as sheets (`DialogContent`), a fixed `MobileActionBar` shows one colored button per folder, and the 24 px `StatusBar` (activity indicator and photo counts) is hidden, the activity indicator moving to the top bar. Each panel renders in one place only (`useMediaQuery`). See [UI-Design.md](UI-Design.md).
 - **Keyboard & touch** (in `ContentViewer`): `←/→` navigate, `Space` = next, each folder's own key (default `1`–`9`, any free key; keys in `RESERVED_SHORTCUT_KEYS` are refused) assigns to that folder, `P`/`X` pick/reject in the shared catalog, `U` = jump to next unsorted, `Ctrl/Cmd+Z` = undo. Shortcuts are **ignored while typing** in an `input`/`textarea`/`contentEditable`. One-finger swipe navigates when the photo is not zoomed (`useZoomPan`, 50 px threshold).
 - **States**: start screen (pick-folder, recent projects), loading (spinner + progress text), viewer (image / video / RAW-decoding / preview-unavailable), all-sorted (success banner), error (`Banner` / `GlobalErrorBoundary`). Transient feedback is via the status-store toasts.
 - **Design tokens**: `src/app/styles/` (`globals.css`, `tokens.css`) in OKLCH, light on `:root`, dark on `.dark`, radius scale derived from `--radius: 0.625rem`. UI primitives are in-house components (Dialog, Tooltip, Menu, Checkbox and Switch are built on Base UI `@base-ui/react`; the rest are small in-house components; no Radix/shadcn) with lucide icons. All user-facing text goes through i18next (English + Indonesian): strings live in `locales/{en,id}.json` next to the code that uses them, and `src/app/i18n` loads and registers them.
@@ -599,7 +599,7 @@ Layers, top to bottom: `src/features` and `src/shared` (view), `src/app` (adapte
 | [`src/app/binding/useSessionFacade.ts`](../src/app/binding/useSessionFacade.ts) | The React binding: one session per mounted page, `useSyncExternalStore`, picker, drop, window focus, haptics, blob-URL events |
 | [`src/app/session/`](../src/app/session) | `install.ts` (`installApp()`: browser ports + `configureCore`) and `notices.ts` (engine notice or `CoreError` → translated toast) |
 | [`src/app/platform/`](../src/app/platform) | The browser's ports: `browser.ts` (`localStorage` as `KeyValuePort`), `recents.ts` (IndexedDB `RecordStorePort`), `decoder.ts` + `raw-decoder.ts` (`DecoderPort`: RAW preview pipeline), `folder-picker.ts` |
-| `src/app/layouts/`, `src/app/providers/`, `src/app/errors/` | Shell (`MainLayout`, `Navbar`, Settings dialog), theme/tooltip providers, `GlobalErrorBoundary` |
+| `src/app/layouts/`, `src/app/providers/`, `src/app/errors/` | Shell (`MainLayout`, `Navbar`, `ProjectMenu`; the Settings dialog is the `settings` feature), providers, `GlobalErrorBoundary` |
 | `src/app/i18n/`, `src/app/config/i18n.config.ts` | i18next setup: options in the config, and the orchestrator that globs every `src/**/locales/<lang>.json` (file name = language) and registers it. Non-React code imports `t` from `i18next` |
 | [`src/core/session/`](../src/core/session) | **Session** (headless): `services/session.service.ts` composes the topic services (`project-open`, `project-lifecycle`, `catalog-sync`, `collection-sync`, `raw-preview`, `raw-queue`, `marks`, `folders`, `assign`, `undo`, `navigation`, `selection`, `metadata`, ...) and exports `createSession()`; `helpers/` (vanilla store with `watch`, selectors, filter, navigation window, initial state), `constants/`, `types/` |
 | [`src/core/project/`](../src/core/project) | Project engine, the base domain model (depends on no sibling engine): `constants/`, `types/` (`PhotoFile`, `SortFolder`, ...), `helpers/` (colours), `services/` (audit log) and `stores/` (save tracking) |
@@ -611,12 +611,11 @@ Layers, top to bottom: `src/features` and `src/shared` (view), `src/app` (adapte
 | [`src/core/recent/`](../src/core/recent) | Recent engine: the recent-projects list for the start screen |
 | [`src/core/media/`](../src/core/media) | Media engine: `constants/` + `helpers/` (format registry, `isSupportedImage`/`isPreviewable`/`getFileFormatInfo`, capture-date parsing), `services/metadata.service.ts` (EXIF/mediainfo extraction), `types/` |
 | [`src/core/ports/`](../src/core/ports) | Ports and notices: `types/` (`FolderPort`/`FileHandlePort`, `KeyValuePort`, `RecordStorePort`, `DecoderPort`, `Notice`), `helpers/` (`CoreError`, `memoryKeyValue`), `stores/core-config.store.ts` (`configureCore`) |
-| `src/features/sorter/` | The sorting UI: `pages/ProjectPage.tsx` (takes `session` by props; moved to `src/features/project`), `components/` (`EditorView`, `ContentViewer`, `GridView`, `Filmstrip`, `FolderManager`, `MetadataPanel`, `OperationLog`, `Stats`, `StatusBar`, `MobileActionBar`, catalog and dialog components, …), `hooks/` (`useRecentProjects`, `useZoomPan`), `mcp/` (the browser side of the MCP bridge), `utils/` (incl. `photo-url.utils.ts`), `types/file-system.types.ts` (the `FileSystemHook` contract), `routes.ts` |
-| `src/features/media/` | UI formatters only (`formatFileSize`, `formatDate`, …) and the `PhotoMetadata` type re-export |
+| `src/features/<module>/` | One folder per feature module (table in [§16](#16-layers-and-the-engine-srccore)): `project` (`pages/ProjectPage.tsx`, takes `session` by props, and `routes.ts`), `welcome`, `editor` (`EditorView`), `viewer` (`ContentViewer`, `useZoomPan`), `gallery`, `catalog`, `folders`, `inspector`, `mcp-bridge` (`AgentBridge`, the browser side of the MCP bridge), `shortcuts-help`, `settings`, `suite-workflow`, `media` (UI formatters). Each has `index.ts`, `README.md`, kind folders, `locales/` and `tests/` |
 | `src/shared/components/ui/` | In-house primitives (accordion, action-bar, badge, banner, button, canvas-toolbar, catalog-marks, confirm-dialog, dialog, dropdown-menu, empty-state, input, kbd, panel-section, progress, scroll-area, segmented-control, select, selection-bar, shortcut-help, spinner, swatch-picker, switch, tabs, tooltip, …; Dialog, Tooltip, Menu, Checkbox and Switch use Base UI); `brand/` and `feedback/` (`StatusIndicator`, `ActivityIndicator`, `UpdateBanner`) next to it |
 | [`src/shared/stores/`](../src/shared/stores) | Small Zustand stores: `status` (toasts, max 3, auto-expire, React-free helpers), `project`, `view-mode`, `pwa`, `mcp`, `settings-dialog`, `shortcut-hints` |
-| [`src/shared/lib/`](../src/shared/lib) | `cn()` in `utils.ts`, `activity.ts` / `useActivity.ts` / `usePendingSaves.ts`, `useMediaQuery.ts`, `haptics.ts`, … |
-| `**/locales/{en,id}.json` | Flat, dot-namespaced strings, one folder per segment that uses them (e.g. `features/sorter/components/locales`); a key shared by several layers lives in the lowest one |
+| [`src/shared/lib/`](../src/shared/lib) | `cn()` in `utils.ts`, `photo-url.ts` (`photoUrl()`), `catalog-marks.ts`, `app-config.ts`, `activity.ts` / `useActivity.ts` / `usePendingSaves.ts`, `useMediaQuery.ts`, `haptics.ts`, … |
+| `**/locales/{en,id}.json` | Flat, dot-namespaced strings, one folder per segment that uses them (e.g. `features/viewer/locales`); a key shared by several layers lives in the lowest one |
 | `src/app/styles/` | `globals.css` and `tokens.css`: OKLCH design tokens (light `:root` / dark `.dark`), radius scale |
 | [`mcp/`](../mcp) | The MCP server (`server.ts`, `bridge.ts`, `tools/`); `node-folder.ts` and `disk.ts` are its "no tab" mode over the engine. Packed by `scripts/build-mcp.ts` into `dist/mcp` |
 | [`scripts/`](../scripts) | `check-architecture.ts`, `check-contrast.ts`, `check-tokens.ts`, `check-coverage.ts` (+ `coverage-baseline.json`), `build-mcp.ts` |
@@ -638,7 +637,7 @@ Rules, enforced by `bun run check` (`scripts/check-architecture.ts`, `bun run li
 - `shared` imports neither `features` nor `app`; a feature never imports `app`; a feature reaches another feature only through that feature's `index.ts`; runtime import cycles fail the check.
 - The engine reaches the platform through **ports** (`core/ports`): `FolderPort` (a folder on disk; the browser's File System Access handle fits it as it is), `KeyValuePort`, `RecordStorePort` (recent projects) and `DecoderPort` (RAW). The app hands them over once with `configureCore` (`app/session/install.ts`, `app/platform/browser.ts`).
 - The engine says things with a **code**, not text: `notify({ kind, code, params, icon })` and `throw new CoreError(code, params)`; `code` is the i18n key. The adapter (`app/session/notices.ts`) translates.
-- The engine's `createSession()` holds the whole sorter session: state (immutable objects), `subscribe`, `actions`, `subscribeEvents` (haptics, blob-URL revocation) and `dispose`. `useSessionFacade` is its only React binding; `ProjectPage` receives the result as the `session` prop.
+- The engine's `createSession()` holds the whole sorter session: state (immutable objects), `subscribe`, `actions`, `subscribeEvents` (haptics, blob-URL revocation) and `dispose`. `useSessionFacade` is its only React binding; `ProjectPage` (`features/project`) receives the result as the `session` prop.
 - `features/*` is UI only; `useFileSystem` and a `save` store no longer exist (`project.store` stays, for the animated close request; the pending-save count comes from `core/project/stores/saves.store.ts`).
 - The Node side: `mcp/node-folder.ts` is a `FolderPort` over `node:fs`, so the MCP server's "no tab" mode (`mcp/disk.ts`) writes the shared catalog and the audit log with the same engine code as the tab (`core/catalog`, `core/project/services/audit.service.ts`).
 - Every relative import in `src/core` carries its explicit `.ts` extension (a barrel is imported as `../helpers/index.ts`), so `node mcp/server.ts` (type stripping) can run the core files `mcp/` reaches; `check:structure` enforces it; the packed server (`dist/mcp`, Node ≥ 24) is bundled, and `ws` is its one runtime dependency.
@@ -669,7 +668,29 @@ Every `src/features/<module>` follows the same checks (`SCOPES = ["core", "featu
 - **Size.** At most 300 lines per file, 120 for a page.
 - **Tests.** `tests/unit-test/<kind>/` (kind = the folder under test, `components` and `pages` included), `tests/integration-test/`, `tests/e2e-test/*.spec.ts` (Playwright, one spec per user journey; shared e2e helpers live in `src/test/`), `tests/fixtures/`, `tests/mocks/`. A component folder may hold its own `tests/` with the same layout.
 
-**Pending list.** `PENDING` (exported by `scripts/check-structure.ts` and `oxlint/structure.ts`, currently `sorter` and `media`) names the feature modules that are exempt until they are restructured. When a module is done, remove its name from both lists (the two must match) and run the checks; a module that is not listed must pass. `src/shared` and `src/app` are not yet moved to these rules (PENDING: add them to `SCOPES` when restructured).
+**Pending list.** `PENDING` (exported by `scripts/check-structure.ts` and `oxlint/structure.ts`) names the feature modules that are exempt until they are restructured. It is empty now: every module under `src/features` passes. When a module is added, it must pass at once. `src/shared` and `src/app` are not yet moved to these rules (PENDING: add them to `SCOPES` when restructured).
+
+#### Feature modules
+
+`src/features/sorter` is gone. It was split into modules that follow the rules above and are checked by `check:structure` and `nata/structure`. `/` and `/project/:projectId?` are one screen (one session, one welcome → workspace cross-fade), so one module, `project`, owns both routes. Helpers shared by several modules live in `src/shared` (`lib/photo-url.ts`, `lib/catalog-marks.ts`, `lib/project-picker.ts`, `types/file-system.types.ts` for the `FileSystemHook` contract, `components/ui/{folder-dot,icon-group,github-link}.tsx`); the Settings dialog and the "Suite workflow" dialog (once in `src/app/layouts/settings`) are the `settings` and `suite-workflow` modules.
+
+| Module | Role | Public API (`index.ts`) |
+| --- | --- | --- |
+| `project` | The sorting screen: owns `/` and `/project/:projectId?`, URL and session in step, leave guards | none (routes only, `routes.ts`) |
+| `welcome` | Start screen, recent projects, "resume project" | `WelcomeView`, `ResumeProject`, `RenameProjectDialog` |
+| `editor` | The workspace once a folder is open: layout, keys, status and action bars | `EditorView` |
+| `viewer` | The big photo: zoom, pan, swipe, loupe, single-view keys | `ContentViewer` |
+| `gallery` | Virtualized grid and filmstrip | `GridView`, `Filmstrip` |
+| `catalog` | Marks, filter menu, shared-catalog dialogs and banners | `CatalogPanel`, `MarksBar`, `FilterPopover`, `FilterSummary`, `CatalogAmbiguityDialog`, `CatalogDamageBanner`, `CollectionSyncDialog` |
+| `folders` | Sort-folder panel: shortcuts, colours, copy/cut | `FolderManager` |
+| `inspector` | Read-only side panels | `MetadataPanel`, `OperationLog`, `Stats` |
+| `mcp-bridge` | The tab's end of the MCP bridge (AI agent) | `AgentBridge` |
+| `shortcuts-help` | Shortcut guide and legend | `ShortcutsList`, `ShortcutHelp` |
+| `settings` | Help and settings buttons, Settings dialog (About, Appearance, Shortcuts, MCP, Changelog) | `SettingsDialog` |
+| `suite-workflow` | The "Suite workflow" dialog | `SuiteWorkflowDialog` |
+| `media` | UI formatters for size, date, duration, bitrate | `formatFileSize`, `formatDate`, `formatDay`, `formatTimestamp`, `formatDuration`, `formatBitrate`, type `PhotoMetadata` |
+
+Each module's `README.md` lists its dependencies, tests and how to remove it.
 
 Run `bun run check:structure` (placement, imports, layers, size, tests), `bun run lint` (the oxlint rule), and `bun run test:guards` (their own tests, built on temporary trees).
 

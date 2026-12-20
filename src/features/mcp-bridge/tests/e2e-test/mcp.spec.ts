@@ -4,7 +4,7 @@ import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 import { ElicitRequestSchema } from "@modelcontextprotocol/sdk/types.js"
 import { expect, test, type Page } from "@playwright/test"
 
-// Claude Code controlling NATA (design-system/foundations/Mcp.mdx): the real MCP server (`node mcp/server.ts`) is
+// An AI agent controlling NATA (design-system/foundations/Mcp.mdx): the real MCP server (`node mcp/server.ts`) is
 // started as a child process, and an SDK client drives its tools against the tab through the WebSocket bridge.
 // Runs in the system Google Chrome, like the other specs that reopen OPFS handles (see recent-projects.spec.ts).
 const CHROME = process.env.CHROME_PATH ?? "/opt/google/chrome/chrome"
@@ -50,9 +50,9 @@ const turnOn = async (page: Page) => {
   const port = page.getByRole("spinbutton", { name: "Port" })
   await port.fill(String(PORT))
   await port.press("Enter")
-  await expect(page.getByTestId("claude-status")).toHaveText("Off")
+  await expect(page.getByTestId("mcp-status")).toHaveText("Off")
   await page.getByRole("switch", { name: "Allow AI agents to control NATA" }).click()
-  await expect(page.getByTestId("claude-status")).toHaveText("Connected")
+  await expect(page.getByTestId("mcp-status")).toHaveText("Connected")
   await page.keyboard.press("Escape")
   await expect(page.getByRole("dialog")).toBeHidden()
 }
@@ -148,7 +148,7 @@ test("connects, shows the status and toasts, and answers get_status", async ({ p
   expect((status.data as { bridge: unknown }).bridge).toMatchObject({ connected: true, project: "e2e-mcp" })
 })
 
-test("Claude Code sorts like the UI: folder, marks, copy, undo, and an audit log", async ({ page, baseURL }) => {
+test("An AI agent sorts like the UI: folder, marks, copy, undo, and an audit log", async ({ page, baseURL }) => {
   await openProject(page)
   await connectClient(baseURL!)
   await turnOn(page)
@@ -258,7 +258,7 @@ test("Cut asks the user: declined changes nothing, accepted moves the photo", as
   // A client that cannot ask is refused, whatever the arguments say.
   await client!.close()
   await connectClient(baseURL!, false)
-  await expect(page.getByTestId("claude-status")).toBeHidden()
+  await expect(page.getByTestId("mcp-status")).toBeHidden()
   await expect.poll(async () => (await tool("get_status")).data?.bridge).toMatchObject({ connected: true })
   expect(
     (await tool("sort_photos", { photos: ["photo_01.png"], folder: "Keep", mode: "cut", confirm: true })).error
@@ -316,7 +316,7 @@ test("an open dialog makes NATA BUSY; turning the switch off disconnects", async
   expect((await tool("list_photos")).data).toMatchObject({ total: 3 }) // reading is fine
   await page.getByRole("tab", { name: "MCP" }).click()
   await page.getByRole("switch", { name: "Allow AI agents to control NATA" }).click()
-  await expect(page.getByTestId("claude-status")).toHaveText("Off")
+  await expect(page.getByTestId("mcp-status")).toHaveText("Off")
   await expect(page.getByText("AI agent disconnected")).toBeVisible()
   await expect.poll(async () => (await tool("get_status")).data?.bridge).toEqual({ connected: false })
   expect((await tool("undo")).error).toMatch(/^NO_TAB/)
@@ -329,7 +329,7 @@ test("the switch is off by default and the app opens no connection", async ({ pa
   await page.getByRole("button", { name: "Settings" }).click()
   await page.getByRole("tab", { name: "MCP" }).click()
   await expect(page.getByRole("switch", { name: "Allow AI agents to control NATA" })).not.toBeChecked()
-  await expect(page.getByTestId("claude-status")).toHaveText("Off")
+  await expect(page.getByTestId("mcp-status")).toHaveText("Off")
   expect(sockets.filter(u => u.includes("127.0.0.1"))).toEqual([])
 })
 

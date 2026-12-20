@@ -1,1 +1,1 @@
-export { ClaudeBridge } from "./ClaudeBridge"
+export { AgentBridge } from "./AgentBridge"

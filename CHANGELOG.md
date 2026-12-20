@@ -18,6 +18,9 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
+- **Core engines are flat.** `catalog`, `collections`, `db`, `files`, `folders` and `recent` are now engines of their own under `src/core`, beside `project`, `session`, `media` and `ports`, each with its own door (`@/core/<engine>`). No behaviour change.
+- **`src/features/sorter` is split into feature modules** (`project`, `welcome`, `editor`, `viewer`, `gallery`, `catalog`, `folders`, `inspector`, `mcp-bridge`, `shortcuts-help`, `settings`, `suite-workflow`, next to `media`) that follow the structure rules, enforced by `bun run check:structure` and the oxlint rule `nata/structure`. Helpers shared by several modules moved to `src/shared`. No behaviour change.
+- **The MCP bridge and the Settings MCP tab no longer carry "Claude" in code names** (`ClaudeBridge` is `AgentBridge`, `ClaudeCodeTab` is `McpTab`; AI agent wording). No user-visible change.
 - **`src/core` follows the frontend structure rules.** One folder per kind of content (`constants/`, `types/`, `helpers/`, `services/`, `stores/`), one suffixed file per topic, a barrel in every folder, imports only through barrels, layers pointing down, files of at most 300 lines (`createSession` is now composed from 18 topic services), and tests in a unit/integration/fixtures/mocks pyramid. Enforced by `bun run check:structure` and the oxlint rule `nata/structure`. No behaviour change.
 
 - **Phone single view: the marks lie over the photo.** The rating, label and flag rows are laid over the lower edge of the photo

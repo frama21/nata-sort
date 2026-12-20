@@ -9,11 +9,11 @@ import { PortField } from "./PortField"
 import { SettingRow } from "./SettingRow"
 
 /**
- * Settings > MCP (design-system/components/SettingsDialog): the switch that lets Claude Code control this
+ * Settings > MCP (design-system/components/SettingsDialog): the switch that lets an AI agent control this
  * tab, the connection status, the port, and how to set it up. Off by default; off opens no connection.
  * @returns The tab's content.
  */
-export const ClaudeCodeTab = () => {
+export const McpTab = () => {
   const { t } = useTranslation()
   const enabled = useMcpStore(s => s.enabled)
   const setEnabled = useMcpStore(s => s.setEnabled)
@@ -21,16 +21,16 @@ export const ClaudeCodeTab = () => {
   const shown = MCP_STATUS[status]
   return (
     <div>
-      <SettingRow label={t("settings.claudeAllow")} hint={t("settings.claudeHint")}>
-        <Switch checked={enabled} onCheckedChange={setEnabled} aria-label={t("settings.claudeAllow")} />
+      <SettingRow label={t("settings.mcpAllow")} hint={t("settings.mcpHint")}>
+        <Switch checked={enabled} onCheckedChange={setEnabled} aria-label={t("settings.mcpAllow")} />
       </SettingRow>
-      <SettingRow label={t("settings.claudeStatus")}>
-        <span data-testid="claude-status" className={`flex items-center gap-2 text-sm ${shown.tone}`}>
+      <SettingRow label={t("settings.mcpStatus")}>
+        <span data-testid="mcp-status" className={`flex items-center gap-2 text-sm ${shown.tone}`}>
           {status === "waiting" && <Spinner className="size-3.5" />}
           {t(shown.key)}
         </span>
       </SettingRow>
-      <SettingRow label={t("settings.claudePort")} hint={t("settings.claudePortHint")}>
+      <SettingRow label={t("settings.mcpPort")} hint={t("settings.mcpPortHint")}>
         <PortField />
       </SettingRow>
       <ConnectAgent />

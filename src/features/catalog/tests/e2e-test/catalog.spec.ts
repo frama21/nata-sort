@@ -152,14 +152,14 @@ test("two files with the same fingerprint are asked about, not guessed", async (
   await expect(dialog).toBeVisible()
   await expect(dialog.getByRole("radio")).toHaveCount(2)
   expect(await catalogPaths(page).then(c => c?.files)).toEqual([{ path: "Keep/photo_1.png" }]) // not guessed
-  await page.screenshot({ path: "/tmp/claude-1000/nata-audit/e23-ambiguous-1280.png" })
+  await page.screenshot({ path: "/tmp/nata-audit/e23-ambiguous-1280.png" })
 
   const use = dialog.getByRole("button", { name: "Use this file" })
   await expect(use).toBeDisabled()
   await dialog.getByRole("radio", { name: /copy_b\.png/ }).click()
   await expect(dialog.getByRole("radio", { name: /copy_b\.png/ })).toHaveAttribute("aria-checked", "true")
   expect(await catalogPaths(page).then(c => c?.files)).toEqual([{ path: "Keep/photo_1.png" }]) // a row only selects
-  await page.screenshot({ path: "/tmp/claude-1000/nata-audit/e23-ambiguous-chosen-1280.png" })
+  await page.screenshot({ path: "/tmp/nata-audit/e23-ambiguous-chosen-1280.png" })
   await use.click()
   await expect(dialog).toBeHidden()
   await expect.poll(() => catalogPaths(page).then(c => c?.files)).toEqual([{ path: "copy_b.png" }])

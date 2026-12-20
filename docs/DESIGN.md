@@ -41,7 +41,7 @@ any file ever leaving the machine.
 | # | Goal | How it shapes the design |
 |---|------|--------------------------|
 | G1 | **Privacy by construction** — nothing is uploaded, ever. | No backend for user data, no telemetry, no network egress. Everything runs against the [File System Access API](https://developer.mozilla.org/docs/Web/API/File_System_Access_API). |
-| G2 | **Fast, keyboard-driven sorting.** | Each folder's key (default `1`–`9`) assigns to it; `Space`/arrows navigate; `U` jumps to the next unsorted; `Ctrl/Cmd+Z` undoes. See [`ContentViewer.tsx`](../src/features/sorter/components/ContentViewer.tsx). |
+| G2 | **Fast, keyboard-driven sorting.** | Each folder's key (default `1`–`9`) assigns to it; `Space`/arrows navigate; `U` jumps to the next unsorted; `Ctrl/Cmd+Z` undoes. See [`useViewerKeys.ts`](../src/features/viewer/components/ContentViewer/hooks/useViewerKeys.ts). |
 | G3 | **Chronological review.** | Files are ordered by capture date (EXIF / QuickTime), not by name or filesystem order. |
 | G4 | **Safe file operations.** | Copy is the default; collisions never overwrite; every sort is undoable. |
 | G5 | **Resilient sessions.** | Work survives a reload: state is auto-persisted to a JSON DB *inside* the opened folder. |
@@ -411,7 +411,7 @@ memory until explicitly revoked — a classic browser memory leak when navigatin
 large folders or re-opening directories.
 
 **Decision.** Create photo URLs lazily and keep them bounded: `photoUrl()` in
-[`photo-url.utils.ts`](../src/features/sorter/utils/photo-url.utils.ts) mints a URL the
+[`photo-url.ts`](../src/shared/lib/photo-url.ts) mints a URL the
 first time a photo is shown and holds at most 400 in an LRU keyed by the `File` (so a
 re-read folder never gets a stale URL). The session never touches the DOM: it reports
 `photoUrlsCleared` (project closed or reloaded), `photoUrlDropped` (fresh URL on the next
@@ -422,7 +422,7 @@ on unmount does the same. The RAW decoder also revokes any superseded embedded p
 when a full decode wins.
 
 ```ts
-// photo-url.utils.ts
+// photo-url.ts
 export const revokeAllPhotoUrls = (): void => {
   for (const url of urls.values()) URL.revokeObjectURL(url)
   urls.clear()
