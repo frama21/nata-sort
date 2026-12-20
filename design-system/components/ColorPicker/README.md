@@ -16,7 +16,7 @@ Pemilih warna custom: area saturasi dan kecerahan, slider hue, chip pratinjau, i
 - **Hue**: rel 12 px berwarna pelangi.
 - **Jempol** (area dan hue): lingkaran 16 px, cincin putih 2 px dengan garis gelap tipis di luar dan dalam, terbaca di warna apa pun; isinya warna yang dipilih. 24 px di pointer kasar.
 - **Baris bawah**: chip pratinjau dua setengah (kiri warna awal, kanan warna sekarang; setengah kiri bisa diklik untuk kembali ke warna awal, jadi tidak ada tombol reset), isian hex monospace dengan garis bawah, dan tombol pipet hanya bila `"EyeDropper" in window`.
-- Kartu tidak memuat judul atau tombol Simpan: simpan terjadi lewat commit.
+- Kartu tidak memuat judul atau tombol Simpan: simpan terjadi lewat commit. Judul dan tombol Kembali ada di **header popover pemilik**, bukan di kartu: baris `ChevronLeft` "Kembali ke palet" lalu judul `text-sm` medium. Popover folder NATA memakai "Warna custom"; popover label katalog (sel pelangi SwatchPicker, di panel Katalog, baris tanda HP) memakai "Warna label custom". Kembali menutup popover dan menyimpan warna yang baru dipratinjau; fokus kembali ke sel pelangi.
 
 ## Perilaku
 - Pratinjau langsung saat menyeret; satu commit saat pointer dilepas. Tidak ada commit per gerakan.

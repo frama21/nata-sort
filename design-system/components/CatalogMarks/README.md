@@ -11,4 +11,5 @@ Rating, label warna, dan flag dari `.creative-suite.json`, tampil sama di tiga a
 - Cocokkan tombol angka lewat `KeyboardEvent.code` (`Digit1`, `Numpad1`), bukan `key`: dengan Shift, `key` berubah menjadi simbol yang berbeda per layout keyboard.
 - Warna label katalog (`label-*`) terpisah dari warna folder NATA. Folder hanya untuk mengenali tujuan sortir; label adalah metadata yang dibagi ke tiga app.
 - Ikon flag sama di mana pun (chip thumbnail, panel info, segmented, filter): Dipilih = bendera bercentang (`flag-check`), Tanpa flag = bendera outline (`flag`), Ditolak = bendera bersilang (`flag-x`); urutan kiri ke kanan Dipilih, Tanpa flag, Ditolak.
+- Tooltip: bintang yang bisa diklik menampilkan nama dan pintasannya (Shift n); chip thumbnail dan chip kompak filmstrip menampilkan tooltip dengan kata yang sama dengan nama aksesibelnya ("Peringkat 4 dari 5", "Label Merah", "Dipilih", "Ditolak"), sehingga ikon flag kecil tidak berdiri tanpa nama.
 - Perubahan rating, label, dan flag lewat pintasan tampil instan, tanpa animasi dan tanpa toast.
