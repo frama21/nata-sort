@@ -22,6 +22,9 @@ const CHIP =
 const chipTone = (on: boolean) =>
   on ? "border-(--accent-strong) bg-accent-soft text-foreground" : "border-border bg-surface text-muted-foreground"
 
+/** The icon boxes of the menu span its width, their buttons spread evenly: every row ends at the same edge. */
+const SPREAD = "w-full justify-around px-2"
+
 /** A small muted caption above a group of the filter menu; the group carries its own accessible name. */
 const Captioned = ({
   caption,
@@ -32,7 +35,7 @@ const Captioned = ({
   className?: string
   children: ReactNode
 }) => (
-  <div className={cn("flex flex-col gap-1", className)}>
+  <div className={cn("flex flex-col gap-1.5", className)}>
     <span aria-hidden className="text-xs leading-4 text-muted-foreground">
       {caption}
     </span>
@@ -71,7 +74,7 @@ const FilterControls = ({
     <>
       {/* At least n stars: tap star n to filter, the same star again to clear. */}
       <Captioned caption={t("catalog.fieldRating")}>
-        <Group name={t("catalog.fieldRating")} role="radiogroup">
+        <Group name={t("catalog.fieldRating")} role="radiogroup" className={SPREAD}>
           {[1, 2, 3, 4, 5].map(n => (
             <IconButton
               key={n}
@@ -88,7 +91,7 @@ const FilterControls = ({
 
       {/* One of Picked, No flag, Rejected (left to right, as in the catalog panel); the active one again shows all. */}
       <Captioned caption={flagName}>
-        <Group name={flagName} role="radiogroup">
+        <Group name={flagName} role="radiogroup" className={SPREAD}>
           {(
             [
               ["pick", FlagCheckIcon],
@@ -111,7 +114,7 @@ const FilterControls = ({
 
       {/* Several colours can be on at once: each circle toggles. */}
       <Captioned caption={t("catalog.fieldLabel")}>
-        <Group name={t("catalog.fieldLabel")} role="group">
+        <Group name={t("catalog.fieldLabel")} role="group" className={SPREAD}>
           {FILTER_LABELS.map(l => {
             const on = filter.labels.includes(l)
             return (
@@ -133,7 +136,7 @@ const FilterControls = ({
         type="button"
         aria-pressed={filter.unsorted}
         onClick={() => set({ unsorted: !filter.unsorted, folders: [] })}
-        className={cn(CHIP, chipTone(filter.unsorted))}
+        className={cn(CHIP, chipTone(filter.unsorted), "self-start")}
       >
         {t("filter.unsorted")}
       </button>
@@ -150,7 +153,7 @@ const FilterControls = ({
             onWheel={e => {
               if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) e.currentTarget.scrollLeft += e.deltaY
             }}
-            className="-mx-2 flex w-0 min-w-full touch-pan-x snap-x snap-proximity scroll-px-2 items-center gap-1.5 self-stretch! overflow-x-auto overscroll-x-contain pr-6 pl-2 [mask-image:linear-gradient(to_right,transparent,#000_8px,#000_calc(100%-24px),transparent)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="-mx-4 flex w-0 min-w-full touch-pan-x snap-x snap-proximity scroll-px-4 items-center gap-1.5 self-stretch! overflow-x-auto overscroll-x-contain pr-6 pl-4 [mask-image:linear-gradient(to_right,transparent,#000_8px,#000_calc(100%-24px),transparent)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             {folders.map(folder => {
               const on = filter.folders.includes(folder.id)
@@ -228,9 +231,9 @@ export const FilterPopover = ({
         >
           <Popover.Popup
             data-slot="filter-popover"
-            className="flex origin-(--transform-origin) flex-col items-stretch gap-2 rounded-lg border border-border bg-surface-raised p-2 text-foreground shadow-e1 transition-[opacity,scale] duration-(--dur-base) ease-(--ease-out) outline-none data-ending-style:scale-[calc(1-0.05*var(--motion))] data-ending-style:opacity-0 data-starting-style:scale-[calc(1-0.05*var(--motion))] data-starting-style:opacity-0 [&>*]:self-start"
+            className="flex w-72 max-w-[calc(100vw-1rem)] origin-(--transform-origin) flex-col items-stretch gap-4 rounded-lg border border-border bg-surface-raised p-4 text-foreground shadow-e1 transition-[opacity,scale] duration-(--dur-base) ease-(--ease-out) outline-none data-ending-style:scale-[calc(1-0.05*var(--motion))] data-ending-style:opacity-0 data-starting-style:scale-[calc(1-0.05*var(--motion))] data-starting-style:opacity-0"
           >
-            <Popover.Title className="text-[13px] leading-[18px] font-medium text-muted-foreground">
+            <Popover.Title className="text-sm leading-5 font-medium text-foreground">
               {t("filter.title")}
             </Popover.Title>
             <FilterControls filter={filter} onChange={onChange} folders={folders} />
