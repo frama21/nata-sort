@@ -4,7 +4,7 @@ The design decisions and rationale behind NATA, a 100% client-side photo
 & video sorter that runs entirely in a Chromium browser. This document explains
 *why* the code is shaped the way it is, not just what it does.
 
-Version 2.11.0 · Last updated 2026-12-20 · Status: Living document
+Version 2.11.1 · Last updated 2026-12-20 · Status: Living document
 
 > **Guiding principles.** This document and the codebase follow six code principles — **Clean Code**, **YAGNI**, **DRY**, **KISS**, **Semantic** naming/HTML, and **A11y** (accessibility). Every design decision here is weighed against them: the simplest workable mechanism (KISS), no speculative abstraction (YAGNI), and shared helpers over duplication (DRY). Full definitions: **[PRINCIPLES.md](PRINCIPLES.md)**.
 

@@ -11,7 +11,7 @@
 
 Open a local folder, preview each file, and copy or move it into sort folders with single-key shortcuts. 100% client-side: no uploads, no cloud, no account.
 
-`v2.11.0` · `React 19` · `TypeScript 7` · `Vite 8` · `Tailwind CSS 4` · `Zustand 5` · `File System Access API` · `libraw-wasm` · `PWA`
+`v2.11.1` · `React 19` · `TypeScript 7` · `Vite 8` · `Tailwind CSS 4` · `Zustand 5` · `File System Access API` · `libraw-wasm` · `PWA`
 
 </div>
 
