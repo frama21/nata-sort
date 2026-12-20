@@ -16,9 +16,8 @@ const ITEM =
 const MAX_SWITCH = 8
 
 /**
- * The phone's top-bar project button (design-system TopBar, 2026-12-18): the mark and the project's name open a menu
- * with Rename project, Switch project (the other recent projects) and Close project. On wider screens the mark is a
- * link to the start screen and "Close project" is its own button, so this is not used there.
+ * The top-bar project button (design-system TopBar), on every screen size: the mark and the project's name open a menu
+ * with Rename project, Switch project (the other recent projects) and Close project.
  * @returns The menu button and the rename dialog.
  */
 export const ProjectMenu = () => {

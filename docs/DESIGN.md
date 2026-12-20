@@ -4,7 +4,7 @@ The design decisions and rationale behind NATA, a 100% client-side photo
 & video sorter that runs entirely in a Chromium browser. This document explains
 *why* the code is shaped the way it is, not just what it does.
 
-Version 2.10.0 · Last updated 2026-12-17 · Status: Living document
+Version 2.10.0 · Last updated 2026-12-20 · Status: Living document
 
 > **Guiding principles.** This document and the codebase follow six code principles — **Clean Code**, **YAGNI**, **DRY**, **KISS**, **Semantic** naming/HTML, and **A11y** (accessibility). Every design decision here is weighed against them: the simplest workable mechanism (KISS), no speculative abstraction (YAGNI), and shared helpers over duplication (DRY). Full definitions: **[PRINCIPLES.md](PRINCIPLES.md)**.
 
@@ -45,8 +45,8 @@ any file ever leaving the machine.
 | G3 | **Chronological review.** | Files are ordered by capture date (EXIF / QuickTime), not by name or filesystem order. |
 | G4 | **Safe file operations.** | Copy is the default; collisions never overwrite; every sort is undoable. |
 | G5 | **Resilient sessions.** | Work survives a reload: state is auto-persisted to a JSON DB *inside* the opened folder. |
-| G6 | **Broad format support.** | Standard raster, RAW (10 vendor groups), SVG, video, ICO, HEIC — see [`file-formats.ts`](../src/core/media/helpers/file-formats.helpers.ts). |
-| G7 | **Installable & offline.** | PWA with a Workbox service worker precaching JS/CSS/HTML/WASM; updates wait for the user to press Reload (a slim bar under the top bar, no Later); install lives in Settings → About. |
+| G6 | **Broad format support.** | Standard raster, RAW (10 vendor groups), SVG, video, ICO, HEIC — see [`file-formats.constants.ts`](../src/core/media/constants/file-formats.constants.ts) (lookups in [`file-formats.helpers.ts`](../src/core/media/helpers/file-formats.helpers.ts)). |
+| G7 | **Installable & offline.** | PWA with a Workbox service worker precaching JS, CSS, HTML, WASM, SVG, PNG, ICO and fonts; updates wait for the user to press Reload (a slim bar under the top bar, no Later); install lives in Settings → About. |
 
 ### 1.2 Constraints
 
@@ -61,9 +61,11 @@ any file ever leaving the machine.
   'wasm-unsafe-eval'` — no inline scripts, no `eval`. This constrains how the
   service worker is registered and how WASM is loaded (see
   [SECURITY.md](SECURITY.md)).
-- **One screen, thin routing.** The product is one screen. React Router (see
-  [`routes.ts`](../src/features/project/routes.ts)) serves it at `/` and at
-  `/project/:projectId?`, so a refresh can reopen a project; unknown paths show a
+- **One screen, thin routing.** The product is one screen. React Router serves it at `/`
+  (the start screen, [`welcome/routes.ts`](../src/features/welcome/routes.ts)) and at
+  `/project/:projectId?` ([`project/routes.ts`](../src/features/project/routes.ts)), so a refresh
+  can reopen a project. Both routes share the screen key `sorter` and one session, so the start
+  screen swaps for the workspace in place, with no page transition; unknown paths show a
   not-found page.
 - **Top-level, non-recursive scan.** By deliberate scope, only files directly in
   the opened folder are sorted; the destination sub-folders are created inside
@@ -89,8 +91,8 @@ any file ever leaving the machine.
   load — every fallible subsystem degrades gracefully and returns a safe default.
 - **Untrusted-input mindset for local data too.** The DB file and user-entered
   folder names are treated as untrusted (they live in a folder anyone with write
-  access can tamper with). See [`project-db.service.ts`](../src/core/db/stores/project-db.store.ts) and
-  [`folder-name.ts`](../src/core/folders/helpers/folder-name.helpers.ts).
+  access can tamper with). See [`project-db.store.ts`](../src/core/db/stores/project-db.store.ts) and
+  [`folder-name.helpers.ts`](../src/core/folders/helpers/folder-name.helpers.ts).
 - **Stable keys over positional indices.** File *names* — not array positions —
   anchor every persisted relationship.
 - **Serializable state, ephemeral handles.** Anything written to disk holds no
@@ -137,20 +139,24 @@ bug).
 
 ### ADR-2 — A headless session as controller instead of a heavier state library
 
-> **Updated 2026-12-17.** This decision started as one ~2,000-line React hook
+> **Updated 2026-12-20.** This decision started as one ~2,000-line React hook
 > (`useFileSystem`). The same idea now lives in a framework-free session in the engine
-> (`src/core`); the hook is gone. The reasoning below still holds.
+> (`src/core/session`), itself split into one service per topic; the hook is gone. The
+> reasoning below still holds.
 
 **Context.** The app has substantial, interlocking runtime state: the photo list,
 current index, folders, the sort mapping, move mode, the operation log, an undo
 stack, RAW preview URLs, decode/metadata queues, and a set of directory handles.
 
 **Decision.** Concentrate all of it in one controller,
-[`createSession()`](../src/core/session/services/session.service.ts) (~1,580 lines, pure TypeScript, no React):
-immutable state in a tiny vanilla store (`set`, coalesced `subscribe`, and `watch(deps, run)` for what
-effects used to do), actions, and events for what only the platform can do (haptics, revoking
-blob URLs). Work in flight (directory handles, decode and metadata queues) lives in plain
-closure variables. [`useSessionFacade`](../src/app/binding/useSessionFacade.ts) is the only React
+[`createSession()`](../src/core/session/services/session.service.ts) (pure TypeScript, no React). That
+file only composes about twenty topic services in `src/core/session/services` (project open, scan and
+lifecycle; assign and undo; folders and selection; navigation; marks and the shared catalog; collections;
+RAW previews and thumbnails; metadata; notices), which share a context: immutable state in a tiny vanilla
+store (`set`, coalesced `subscribe`, and `watch(deps, run)` for what effects used to do), actions, and
+events for what only the platform can do (haptics, revoking blob URLs). Work in flight (directory
+handles, decode and metadata queues, the in-flight sort keys) lives in one runtime object (`rt`, made by
+`createRuntime`), outside the state. [`useSessionFacade`](../src/app/binding/useSessionFacade.ts) is the only React
 part: one session per mounted page, state read with `useSyncExternalStore`, handed to
 [`ProjectPage.tsx`](../src/features/project/pages/ProjectPage.tsx) as the `session` prop, which
 `EditorView.tsx` wires into presentational components. The global Zustand stores in
@@ -162,8 +168,8 @@ settings dialog, PWA update, MCP), never the sort state.
 - The state is genuinely *local to one feature* — there is one view and one
   workflow. A global store (Redux/Zustand for everything) would add ceremony
   without decoupling anything.
-- Handles and queues (`rootHandle`, `folderDirHandles`, `rawDecodeQueue`,
-  `metaQueue`) must **not** trigger re-renders, so they stay outside the state. A
+- Handles and queues (`rt.rootHandle`, `rt.folderDirHandles`, `rt.rawDecodeQueue`,
+  `rt.metaQueue`) must **not** trigger re-renders, so they stay outside the state. A
   reducer/store would push us toward serializing things that must stay ephemeral.
 - With no React in it, the session runs without a DOM: the unit tests drive it
   directly, and the engine code it uses is shared with the MCP server's tab-less mode
@@ -182,8 +188,8 @@ settings dialog, PWA update, MCP), never the sort state.
   dependency.
 - *React Context provider* — unnecessary; the single consumer is the sorter page.
 
-**Trade-offs.** The session is large and centralizes a lot. Mitigated by pure
-file helpers in [`file-ops.ts`](../src/core/files/services/file-ops.service.ts)
+**Trade-offs.** The session still centralizes a lot, though no one file holds it any more. Mitigated by pure
+file helpers in [`file-ops.service.ts`](../src/core/files/services/file-ops.service.ts)
 (`getUniqueFileName`, `writeFileTo`, `moveFileHandle`, `applyAssign`) that are
 trivially testable in isolation, and by pushing
 DB/EXIF/catalog logic into the project and media engines. See [TDD.md](TDD.md) for how the pure helpers
@@ -220,7 +226,7 @@ export interface SortedMapping {
 **Alternatives considered.**
 - *Index-based keys* — rejected: breaks the moment the list re-sorts or a file is
   removed; the DB `2.0` schema bump exists precisely to move away from this
-  (see the `DB_VERSION` comment in [`project-db.service.ts`](../src/core/db/stores/project-db.store.ts)).
+  (see the `DB_VERSION` comment in [`project-db.store.ts`](../src/core/db/stores/project-db.store.ts)).
 - *Content hash keys* — rejected: hashing every file on open is expensive and
   unnecessary for a single-folder, name-unique namespace.
 
@@ -282,9 +288,9 @@ Holding down a `1`–`9` shortcut fires assignments faster than a write complete
 Concurrent read-modify-writes interleave and silently drop updates
 (last-writer-wins on a stale read).
 
-**Decision.** Funnel **all** DB writes through one serialized promise chain in
-[`project-db.service.ts`](../src/core/db/stores/project-db.store.ts). Every mutating DB function wraps its
-body in `enqueue()`.
+**Decision.** Funnel **all** DB writes through one serialized promise chain
+(`enqueue()` in [`db-session.store.ts`](../src/core/db/stores/db-session.store.ts)). Every mutating DB function in
+[`project-db.store.ts`](../src/core/db/stores/project-db.store.ts) wraps its body in `enqueue()`.
 
 ```ts
 let writeChain: Promise<unknown> = Promise.resolve();
@@ -308,7 +314,7 @@ const enqueue = <T>(task: () => Promise<T>): Promise<T> => {
 - *A mutex/lock library* — rejected: a two-line promise chain is simpler and has
   no dependency.
 - *Debounce writes* — used *additionally* for metadata (a 1500 ms debounce in the
-  session) but insufficient alone for correctness: debouncing can still overlap and
+  session's metadata service) but insufficient alone for correctness: debouncing can still overlap and
   drops intermediate operation records that must be logged.
 - *Web Locks API* — rejected: heavier, and cross-tab locking isn't the problem
   here (a single tab holds the directory handle).
@@ -327,29 +333,35 @@ shipped version — flaky (see [ADR-9](#adr-9--the-libraw-worker-patch)). But
 almost every camera embeds a full- or near-full-resolution JPEG preview inside
 the RAW.
 
-**Decision.** In [`raw-decoder.ts`](../src/app/platform/raw-decoder.ts) (the browser's `DecoderPort`), prefer the
-**largest embedded JPEG preview**; only fall back to a full libraw decode when no
-*sharp* preview (≥ `SHARP_PREVIEW_MIN_WIDTH` = 800 px) exists, and skip the full
-decode entirely for files over `MAX_FULL_DECODE_BYTES` (80 MB).
+**Decision.** In [`raw-decoder.ts`](../src/app/platform/raw-decoder.ts) (the browser's `DecoderPort`), the
+default is the **largest embedded JPEG preview** and nothing else (`decodeRawImage`); it reports whether the
+preview is *sharp* (≥ `SHARP_PREVIEW_MIN_WIDTH` = 800 px). The slow libraw decode runs only when asked for
+(`{ full: true }`), and never for files over `MAX_FULL_DECODE_BYTES` (80 MB). The session asks for it in two
+cases ([`raw-preview.service.ts`](../src/core/session/services/raw-preview.service.ts)): the photo in view has a
+preview that is not sharp and has stayed put for `FULL_RAW_DELAY_MS` (250 ms), or the user zoomed past fit
+(`requestFullRaw`). The embedded preview stays on screen meanwhile and remains the fallback.
 
 ```ts
 const embedded = await extractEmbeddedPreview(file);
-if (embedded && embedded.width >= SHARP_PREVIEW_MIN_WIDTH) return embedded.url;
-if (file.size <= MAX_FULL_DECODE_BYTES) {
+const sharp = embedded !== null && embedded.width >= SHARP_PREVIEW_MIN_WIDTH;
+if (opts?.full && file.size <= MAX_FULL_DECODE_BYTES) {
   const full = await decodeWithLibRaw(file);
-  if (full) { if (embedded) URL.revokeObjectURL(embedded.url); return full; }
+  if (full) { if (embedded) URL.revokeObjectURL(embedded.url); return { url: full, sharp: true }; }
 }
-return embedded?.url ?? null; // last resort: whatever validated preview we found
+return embedded ? { url: embedded.url, sharp } : null; // whatever validated preview we found
 ```
 
 **Rationale.**
 - The embedded preview is both *faster* and usually *sharper* than a half-size
-  sensor decode — best quality *and* best latency for the common case.
+  sensor decode — best quality *and* best latency for the common case, and it needs no libraw worker.
 - The full decode is deliberately configured half-size / AHD / sRGB and guarded
   by a 20 s timeout, an all-white-output check, and worker termination — it is a
   reliability liability, so it runs as rarely as possible.
-- Bounding the cached preview to ≤ `MAX_PREVIEW_DIM` (2048 px) via re-encode keeps
-  the RAW preview cache small even though the source slice can run to EOF.
+- The preview is re-encoded to a bounded JPEG (≤ `MAX_PREVIEW_DIM` = 2048 px; 512 px for filmstrip and grid
+  thumbnails), so the RAW preview cache stays small even though the source slice can run to EOF. The scan, decode
+  and encode run in a small worker pool ([`raw-preview-pool.ts`](../src/app/platform/raw-preview-pool.ts), 3 workers
+  for previews and 2 for thumbnails) so the main thread stays free; without workers or `OffscreenCanvas` the same
+  work runs on the main thread.
 
 **Alternatives considered.**
 - *Always full-decode with libraw* — rejected: slow, memory-heavy, and hits the
@@ -373,18 +385,19 @@ files chronologically. Reading every full file up front would be prohibitively
 slow and memory-heavy.
 
 **Decision.** Extract metadata in three tiers (RAW files get one more, on-demand `deep` pass for their true dimensions):
-1. **Header-only reads.** [`metadata.ts`](../src/core/media/services/metadata.service.ts) reads
+1. **Header-only reads.** [`metadata.service.ts`](../src/core/media/services/metadata.service.ts) reads
    only the first `MAX_HEADER_BYTES` (2 MB) of images before parsing with
    ExifReader; video uses a chunked reader.
-2. **On-open capture-date pass, bounded-concurrency.** the session's `openProject` runs up to
-   8 concurrent workers to fill capture dates *only for files not already cached*,
+2. **On-open capture-date pass, bounded-concurrency.** the session's project scan
+   ([`project-scan.service.ts`](../src/core/session/services/project-scan.service.ts)) runs up to
+   `METADATA_CONCURRENCY` = 8 concurrent workers to fill capture dates *only for files not already cached*,
    then sorts.
 3. **Lazy per-view extraction.** Full metadata for the metadata panel is
-   extracted on demand for the current photo **and its two neighbors**
-   (`currentIndex ± 1`), then cached.
+   extracted on demand for the current photo **and the ones about to be shown**: three ahead
+   in the direction of travel and one behind (`navWindow`, `AHEAD` = 3), skipping what the filter hides, then cached.
 
 The result is cached in three places: an in-memory `Map` (`metadataByKey`, the state the UI reads), a
-session variable (`metadataCache`), and the persisted DB (`metadataCache`), so re-opening a
+runtime variable (`rt.metadataCache`), and the persisted DB (`metadataCache`), so re-opening a
 folder is effectively instant.
 
 **Rationale.**
@@ -536,7 +549,7 @@ and an SPA fallback. Earlier revisions used nginx as a reverse proxy in front of
 the app.
 
 **Decision.** Ship a **single container** via `docker compose` — **no nginx, no
-reverse proxy**. A tiny hardened Node server, [`server/index.js`](../server/index.js)
+reverse proxy**. A tiny hardened Node server, `server/index.js` (deleted)
 (Express 5 + helmet 8 + compression), does all of it. The multi-stage
 [`Dockerfile`](../Dockerfile) builds the bundle (node:22-slim, pnpm 9), installs
 only `express`/`helmet`/`compression` for the runtime, and runs as the non-root
@@ -606,14 +619,14 @@ HTTPS. `TRUST_PROXY`, `PORT`, `HOST` and `STATIC_DIR` no longer exist.
 | **Controller (headless session)** | [`createSession()`](../src/core/session/services/session.service.ts) | One session owns state + orchestration; components stay presentational. See [ADR-2](#adr-2--a-headless-session-as-controller-instead-of-a-heavier-state-library). |
 | **Engine doors / Facade** | `@/core/{project,media,session,ports}`; `app/binding/useSessionFacade.ts` | Encapsulate persistence, metadata and the session behind narrow, testable APIs; the facade flattens the session for the UI. |
 | **Ports & adapters** | `core/ports` (`FolderPort`, `KeyValuePort`, `RecordStorePort`, `DecoderPort`); `app/platform/*`, `mcp/node-folder.ts` | The engine asks the platform through ports; the browser and Node each supply their own. |
-| **Strategy** | `decodeRawImage` (embedded-first vs. full decode) | Pick the decode strategy by preview availability and file size. |
-| **Registry / Table-driven config** | [`file-formats.ts`](../src/core/media/helpers/file-formats.helpers.ts) `PHOTO_FORMATS` | Format support is data, not branching logic — extension→config lookup tables. |
-| **Producer/consumer queue** | `writeChain` in `project-db.service.ts`; `rawDecodeQueue`/`metaQueue` in the session | Serialize writes; dedupe in-flight decode/extract work. |
+| **Strategy** | `decodeRawImage` (embedded-first vs. full decode) | Pick the decode strategy by preview sharpness, file size and whether a full decode was asked for. |
+| **Registry / Table-driven config** | `PHOTO_FORMATS` in [`file-formats.constants.ts`](../src/core/media/constants/file-formats.constants.ts) (lookups in [`file-formats.helpers.ts`](../src/core/media/helpers/file-formats.helpers.ts)) | Format support is data, not branching logic — extension→config lookup tables. |
+| **Producer/consumer queue** | `writeChain` in `db-session.store.ts`; `rawDecodeQueue`/`metaQueue` in the session runtime | Serialize writes; dedupe in-flight decode/extract work. |
 | **Command + Memento (undo)** | `UndoEntry` stack + `undoLastOperation` (session) | Each sort records enough to reverse itself; undo replays the inverse operation. |
 | **Guard / Sanitizer** | `sanitizeState`, `safeRecord`, `validateFolderName` | Normalize untrusted input at the boundary; see [SECURITY.md](SECURITY.md). |
 | **Adapter (fallback)** | `moveFileHandle` | Uses native `handle.move()` when present, else copy-then-delete. |
-| **Debounce** | `persistMetadata` in the session (lodash.debounce, 1500 ms) | Coalesce metadata-cache writes during navigation. |
-| **Bounded concurrency (worker pool)** | capture-date pass in the session's `openProject` | Up to 8 cooperating async workers sharing a cursor. |
+| **Debounce** | `persistMetadata` in the session's metadata service (lodash.debounce, 1500 ms) | Coalesce metadata-cache writes during navigation. |
+| **Bounded concurrency (worker pool)** | capture-date pass in the session's project scan; RAW preview workers ([`raw-preview-pool.ts`](../src/app/platform/raw-preview-pool.ts)) | Up to 8 cooperating async workers sharing a cursor; a pool of Web Workers for RAW previews. |
 | **Observer store** | [`status.store.ts`](../src/shared/stores/status.store.ts) (Zustand); the session's own `subscribe` | Transient toasts triggerable from outside React; session state change notifications. |
 | **Error Boundary** | `GlobalErrorBoundary` ([`src/app/errors`](../src/app/errors)), mounted in [`AppProviders.tsx`](../src/app/providers/AppProviders.tsx) | Contain render-time crashes below the theme provider. |
 
@@ -718,33 +731,37 @@ flowchart TD
 ### 5.4 RAW embedded-JPEG extraction & validation
 
 **Goal.** Find the *largest decodable* embedded JPEG in a RAW file without
-truncating it.
+truncating it, and show it upright.
 
-**Steps.**
+**Steps** ([`raw-embedded.ts`](../src/app/platform/raw-embedded.ts), run in a worker by
+[`raw-preview.worker.ts`](../src/app/platform/raw-preview.worker.ts)).
 1. Read the whole file into a `Uint8Array` and collect every SOI offset (a JPEG
-   starts with `FF D8 FF`).
+   starts with `FF D8 FF`), jumping between `0xFF` bytes with `indexOf`.
 2. Build candidate spans: each SOI to the **next** SOI (or EOF), capped at
    `MAX_CANDIDATE_BYTES` (40 MB) — an over-long span means the scan ran into raw
    sensor data, not a preview.
-3. Sort candidates largest-first (bigger spans more likely hold the full preview).
-4. For up to the first 6 candidates, wrap the slice in a `Blob` and validate with
-   `createImageBitmap`. The JPEG decoder finds the real EOI itself and ignores
-   trailing bytes — this sidesteps the truncation failure mode of a hand-rolled
-   EOI scan on formats like Sony ARW.
-5. Keep the candidate with the widest decoded bitmap; **re-encode** it to a
-   bounded JPEG (≤ `MAX_PREVIEW_DIM` 2048 px, quality 0.9) so the cache never
-   holds a tens-of-MB source slice.
+3. Read each candidate's frame size from its own header (walk the marker segments to the SOF within the first
+   64 KB, no decoding). A candidate with no readable frame is sensor data that merely starts with `FF D8 FF`
+   and is dropped. Sort widest first, longest first among equals.
+4. Read the RAW's TIFF orientation tag (the embedded JPEG is usually stored unrotated); a JPEG with its own
+   EXIF block is already rotated by the browser, so it counts as upright.
+5. Take the first candidate that decodes: `createImageBitmap` with a resize (the browser downsizes while
+   decoding, so the full-size bitmap is never built), draw it upright on an `OffscreenCanvas` and encode a
+   bounded JPEG (≤ `MAX_PREVIEW_DIM` 2048 px, quality 0.85). The decoder finds the real EOI itself and
+   ignores trailing bytes — this sidesteps the truncation failure mode of a hand-rolled EOI scan on formats
+   like Sony ARW.
 
 ```ts
-for (let i = 0; i + 2 < data.length; i++)
-  if (data[i] === 0xff && data[i+1] === 0xd8 && data[i+2] === 0xff) sois.push(i);
+for (let i = data.indexOf(0xff); i !== -1 && i + 2 < data.length; i = data.indexOf(0xff, i + 1))
+  if (data[i + 1] === 0xd8 && data[i + 2] === 0xff) sois.push(i);
 // ... spans = SOI[i] .. min(SOI[i+1] ?? EOF, SOI[i] + MAX_CANDIDATE_BYTES)
-// ... sort by span length desc, validate first 6 with createImageBitmap,
-//     keep widest, re-encode via bitmapToDataUrl().
+// ... sizedCandidates(): header-declared width, widest first; first one that decodes wins
 ```
 
-If `createImageBitmap` is unavailable, the algorithm trusts the largest candidate
-without validation (a graceful degradation path).
+Without workers or `OffscreenCanvas` the same steps run on the main thread (`extractEmbeddedPreviewSlow`,
+encoding on a regular canvas); with no candidate that has a readable header it decodes the largest spans and keeps the
+widest; if `createImageBitmap` is unavailable the largest candidate is trusted without validation (a graceful
+degradation path).
 
 ### 5.5 All-white decode detection
 
@@ -801,7 +818,7 @@ NATA has three concurrency hotspots, each handled explicitly:
 
 2. **Duplicate/overlapping async work → dedupe sets.** The lazy metadata watcher
    and the RAW decode watcher can both re-fire for the same file (state changes,
-   neighbor prefetch). Each guards with a set held in the session:
+   neighbor prefetch). Each guards with a set held in the session runtime (`rt`):
    - `metaQueue` — a key currently being extracted is skipped.
    - `rawDecodeQueue` + `rawPreviewKeys` + `failedRawDecodes` — a key
      already decoded, in-flight, or previously *failed* is not retried. A failed
@@ -851,8 +868,12 @@ the app or block the user:
   catches render-time exceptions of everything below it, and each route has its own
   error boundary.
 - **Browser capability check.** Missing `showDirectoryPicker` yields a clear
-  localized error telling the user to use Chrome/Edge/Opera, instead of a
-  cryptic `undefined` failure.
+  localized error ("Your browser does not support the File System Access API"; the start screen already says
+  it works in Chrome, Edge and Opera), instead of a cryptic `undefined` failure.
+- **Outside changes are surfaced, never overwritten.** When the project database changes on disk while NATA
+  holds unsaved changes, a warning banner over the work area offers *Reload* or *Keep mine* (it has no close
+  button; nothing is saved until one is chosen). A damaged shared catalog shows a danger banner (*Restore from
+  backup* or *Start a new catalog*) and stays read-only; the damaged file is copied aside, never deleted.
 - **User-cancelled picker is not an error.** `AbortError` from the directory
   picker is swallowed silently.
 
@@ -861,7 +882,8 @@ the app or block the user:
 ## 8. Extensibility: adding a new format
 
 Format support is **table-driven** — the registry
-[`file-formats.ts`](../src/core/media/helpers/file-formats.helpers.ts) is the single place to extend.
+[`file-formats.constants.ts`](../src/core/media/constants/file-formats.constants.ts) is the single place to extend (the helpers in
+[`file-formats.helpers.ts`](../src/core/media/helpers/file-formats.helpers.ts) read from it).
 
 **To add a format:**
 1. Add an entry to `PHOTO_FORMATS` with its `extensions`, optional `mimeTypes`,

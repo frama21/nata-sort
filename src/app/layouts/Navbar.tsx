@@ -23,7 +23,7 @@ interface NavbarProps {
 }
 
 /**
- * Top bar: mark + name (a menu with Rename, Switch and Close while a project is open), main views in the centre, then Filter and the
+ * Top bar: mark + name (a menu with Rename, Switch and Close while a project is open), the Single/Grid switch (centred from 720 px), then Filter and the
  * Settings/help button, with the file-activity indicator beside them. On the start screen it shrinks to the icon buttons
  * (GitHub, help, settings), with no background or border (design-system Launcher and TopBar).
  */
