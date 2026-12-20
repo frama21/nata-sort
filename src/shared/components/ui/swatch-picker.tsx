@@ -169,9 +169,16 @@ export const SwatchPicker = ({
                 className="origin-(--transform-origin) rounded-lg border border-border bg-surface-raised p-3 text-foreground shadow-e1 transition-[opacity,scale] duration-(--dur-base) ease-(--ease-out) outline-none data-ending-style:scale-[calc(1-0.05*var(--motion))] data-ending-style:opacity-0 data-starting-style:scale-[calc(1-0.05*var(--motion))] data-starting-style:opacity-0"
               >
                 {/* The same header as the folder colour popover: Back (keeps the colour) and a title. */}
-                <div className="flex w-52 flex-col gap-2">
-                  <div className="flex items-center gap-1">
-                    <Button icon label={t("colorPicker.back")} variant="text" size="small" onClick={close}>
+                <div className="flex w-52 flex-col gap-1.5">
+                  <div className="-mt-1 flex items-center gap-1">
+                    <Button
+                      icon
+                      label={t("colorPicker.back")}
+                      variant="text"
+                      size="small"
+                      className="pointer-coarse:min-h-8 pointer-coarse:min-w-8"
+                      onClick={close}
+                    >
                       <ChevronLeft />
                     </Button>
                     <span className="text-sm font-medium">{t("catalog.customColor")}</span>

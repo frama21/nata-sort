@@ -149,9 +149,16 @@ export const FolderColorPopover = ({
                   />
                 </div>
               ) : (
-                <div className="flex w-52 flex-col gap-2">
-                  <div className="flex items-center gap-1">
-                    <Button icon label={t("folder.back")} variant="text" size="small" onClick={toGrid}>
+                <div className="flex w-52 flex-col gap-1.5">
+                  <div className="-mt-1 flex items-center gap-1">
+                    <Button
+                      icon
+                      label={t("folder.back")}
+                      variant="text"
+                      size="small"
+                      className="pointer-coarse:min-h-8 pointer-coarse:min-w-8"
+                      onClick={toGrid}
+                    >
                       <ChevronLeft />
                     </Button>
                     <span className="text-sm font-medium">{t("folder.customColor")}</span>
