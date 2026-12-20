@@ -9,3 +9,5 @@ Chip filter katalog di atas grid. Chip aktif memakai `--accent-soft` dan garis `
 - Filter hanya menyaring tampilan: navigasi panah, pintasan folder, "U" (berikutnya yang belum disortir), dan pilihan mengikuti foto yang terlihat. Foto yang keluar dari filter karena diberi tanda tetap tampil sampai pindah foto (tidak hilang di tangan user).
 - Tanpa hasil: EmptyState kecil "Tidak ada foto yang cocok" dengan tombol "Reset filter".
 - Filter tidak disimpan ke katalog; disimpan per project di perangkat (localStorage), dan direset saat project lain dibuka.
+
+- **Menu Filter (2026-12-20):** popover selebar 288 px (maks lebar layar − 16 px) dengan padding 16 px dan jarak antar kelompok 16 px; judul "Filter" 14 px `fg`; caption 12 px dengan jarak 6 px ke kotaknya. Kotak Rating, Flag, dan Label selebar menu dan tombol di dalamnya tersebar rata (sama-sama berujung di tepi yang sama, tinggi 28 px, 40 px di layar sentuh); chip Unsorted dan folder rata kiri, carousel folder meluber sampai tepi popover.
