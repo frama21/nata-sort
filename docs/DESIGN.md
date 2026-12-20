@@ -4,7 +4,7 @@ The design decisions and rationale behind NATA, a 100% client-side photo
 & video sorter that runs entirely in a Chromium browser. This document explains
 *why* the code is shaped the way it is, not just what it does.
 
-Version 2.11.0 · Last updated 2026-12-20 · Status: Living document
+Version 2.11.1 · Last updated 2026-12-20 · Status: Living document
 
 > **Guiding principles.** This document and the codebase follow six code principles — **Clean Code**, **YAGNI**, **DRY**, **KISS**, **Semantic** naming/HTML, and **A11y** (accessibility). Every design decision here is weighed against them: the simplest workable mechanism (KISS), no speculative abstraction (YAGNI), and shared helpers over duplication (DRY). Full definitions: **[PRINCIPLES.md](PRINCIPLES.md)**.
 
@@ -589,7 +589,7 @@ image stage, and Node appeared in three `FROM` lines (`node:22-slim`, twice
 headers, `$cache_control` map, SPA fallback, 405 for non-GET/HEAD, `/healthz`) is a
 heredoc in the [`Dockerfile`](../Dockerfile), so the repo's only deploy files are
 `Dockerfile` and `docker-compose.yml`. The only other stage is the build stage on
-`oven/bun:1.4.5-alpine` (no Node image; `bun run --bun build`). `server/` is deleted. One extra `location = /mcp` serves the MCP server package that
+`oven/bun:1.5.0-alpine` (no Node image; `bun run --bun build`). `server/` is deleted. One extra `location = /mcp` serves the MCP server package that
 `bun run build` packs into `dist/mcp`.
 
 **Rationale.**

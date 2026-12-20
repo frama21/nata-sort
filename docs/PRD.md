@@ -2,7 +2,7 @@
 
 A product-level specification for NATA, a 100% client-side, keyboard-driven photo & video sorter that runs entirely in the browser and never uploads a byte.
 
-Version 2.11.0 · Last updated 2026-12-20 · Status: Living document
+Version 2.11.1 · Last updated 2026-12-20 · Status: Living document
 
 > **Guiding principles.** This product and its codebase follow six code principles — **Clean Code**, **YAGNI**, **DRY**, **KISS**, **Semantic** naming/HTML, and **A11y** (accessibility). The requirements deliberately prioritize a small, focused, accessible product with no feature bloat (YAGNI/A11y). Full definitions: **[PRINCIPLES.md](PRINCIPLES.md)**.
 
@@ -58,7 +58,7 @@ user's own file handles.
 | **Hardened by default** | Strict Content-Security-Policy, cross-origin isolation, and a defense-in-depth server and container (see [SECURITY.md](SECURITY.md)). |
 | **Suite-ready & agent-ready** | Marks live in the shared catalog `.creative-suite.json`, read by RONA and KALA; an opt-in MCP server lets an AI agent sort through the open tab, over a loopback WebSocket only. |
 
-### Current state (2.11.0; first written at v2.0.1)
+### Current state (2.11.1; first written at v2.0.1)
 
 The product was a **single-view application**. Since 2.3.0 it has a thin React Router (today `/` is the start (welcome) page and `/project/:projectId?` the project page, two pages of one sorter screen, so the start screen swaps for the workspace in place), and since 2.8.0 a shared catalog, a grid view with a filter menu, and an MCP server; the current release is 2.10.0. Its core triage workflow is feature-complete. Version 2.0 introduced
 chronological ordering, undo, PWA/offline support, lazy cached metadata, and
@@ -648,7 +648,7 @@ Grounded in [DEPLOYMENT.md](DEPLOYMENT.md).
 | ID | Requirement |
 | --- | --- |
 | NFR-D1 | The app deploys as a **single container** via `docker compose` — **no separate reverse proxy** in the stack; the only deploy files are `Dockerfile` and `docker-compose.yml`. The same compose file also holds developer-only services under the `development` profile (see §7.9); a plain `up` never starts them. |
-| NFR-D2 | The runtime is unprivileged nginx (`nginxinc/nginx-unprivileged:alpine`) with its config embedded in the `Dockerfile`, running non-root, `EXPOSE 8080`, with a `/healthz` healthcheck. The build stage is `oven/bun:1.4.5-alpine` (no Node image). |
+| NFR-D2 | The runtime is unprivileged nginx (`nginxinc/nginx-unprivileged:alpine`) with its config embedded in the `Dockerfile`, running non-root, `EXPOSE 8080`, with a `/healthz` healthcheck. The build stage is `oven/bun:1.5.0-alpine` (no Node image). |
 | NFR-D3 | Container hardening: read-only root FS + tmpfs `/tmp`, `no-new-privileges`, `cap_drop ALL`, CPU/memory limits (1 CPU / 128 MB), log rotation, `restart: unless-stopped`. |
 | NFR-D4 | For public HTTPS, TLS is terminated at the platform edge and forwarded to the container; HSTS is always sent and honoured by browsers over HTTPS. |
 
@@ -782,6 +782,7 @@ timeline
 | 2.8.0 (2026-11-29) | Suite release: shared catalog (rating, label, flag), folder collections, filter bar (now the top bar's filter menu), MCP server, project URLs. |
 | 2.8.1 – 2.10.0 (2026-12) | License files, contributor guide, settings and MCP-setup polish, rename project. |
 | 2.11.0 (2026-12-20) | `bun` toolchain (`bun test`, `bun check`, `bun fmt`), headless engine in `src/core`, every line covered by a test; custom colours for folders and labels; the top bar's Filter button (with a dot) and filter menu (Reset inside, no count on the page; folder filter); start screen and project as two pages (`/` and `/project/:projectId?`); phone single view (marks over the photo, filmstrip toggle, one-tap folder row, pull-down sheets); update bar with Reload only; a preparation window for the photos around the current one and faster, upright RAW previews; shorter recent-log rows and shortcut legend; MCP described for any AI agent; SonarQube dev tooling (developer-only). |
+| 2.11.1 (2026-12-20) | Toolchain: bun 1.5.0 and TypeScript 7.1 (`package.json`, build stage of the `Dockerfile`). No change to the app. |
 
 #### Post-2.0.1 — Security & deployment hardening (reflected in this doc set)
 
@@ -832,7 +833,7 @@ telemetry, local-first** (G1, N1, N6).
 | Library | mediainfo.js | Video metadata. | Its WASM isn't emitted at build; video metadata degrades gracefully. |
 | Framework | React 19.3, React Router 8, Vite 8 (rolldown), Tailwind v4, Base UI (`@base-ui/react`) primitives with in-house components, Zustand, i18next, TanStack Virtual (grid and filmstrip) | App shell & UI. | Major upgrades may require rework. |
 | Runtime | nginx (`nginxinc/nginx-unprivileged:alpine`) | Static server & headers. | Header/CSP regressions would weaken posture. |
-| Build/tooling | bun 1.4.5+ (package manager, `bun test` with happy-dom, `bun check`, `bun fmt`; build stage `oven/bun:1.4.5-alpine`, no Node) (`bun.lock`), oxlint, vite-plugin-pwa (Workbox) | Build, test & PWA. | Toolchain drift; keep lockfile audited. |
+| Build/tooling | bun 1.5.0+ (package manager, `bun test` with happy-dom, `bun check`, `bun fmt`; build stage `oven/bun:1.5.0-alpine`, no Node) (`bun.lock`), oxlint, vite-plugin-pwa (Workbox) | Build, test & PWA. | Toolchain drift; keep lockfile audited. |
 | Library | `ws` (the one runtime dependency of the packed MCP server `dist/mcp`; Node 24+ to run it) | AI-agent (MCP) bridge. | Opt-in feature only; the web app does not use it. |
 
 ### 10.3 Risks & mitigations

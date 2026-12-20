@@ -1,6 +1,6 @@
 /**
  * Lets `bun test` load the app code, which is written for Vite: `import.meta.glob(..., { eager: true })`, `?url`
- * imports and the `import.meta.env` flags (bun 1.4.5 has `?raw`, but no glob and no DEV/PROD/MODE). Preloaded by bunfig.toml before any test file.
+ * imports and the `import.meta.env` flags (bun 1.4.5 had `?raw`, but no glob and no DEV/PROD/MODE; bun 1.5 reads these Vite spellings itself, so this preload may be dropped later). Preloaded by bunfig.toml before any test file.
  */
 import { plugin } from "bun"
 import { readFileSync } from "node:fs"

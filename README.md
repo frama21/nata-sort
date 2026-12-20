@@ -11,7 +11,7 @@
 
 Open a local folder, preview each file, and copy or move it into sort folders with single-key shortcuts. 100% client-side: no uploads, no cloud, no account.
 
-`v2.11.0` · `React 19` · `TypeScript 7` · `Vite 8` · `Tailwind CSS 4` · `Zustand 5` · `File System Access API` · `libraw-wasm` · `PWA`
+`v2.11.1` · `React 19` · `TypeScript 7` · `Vite 8` · `Tailwind CSS 4` · `Zustand 5` · `File System Access API` · `libraw-wasm` · `PWA`
 
 </div>
 
@@ -252,7 +252,7 @@ shadcn dependency. The toolchain is bun only: `bun test` (happy-dom) + React Tes
 
 ## Getting started
 
-Requires Node 22.23.4+ and bun 1.4.5+.
+Requires Node 22.23.4+ and bun 1.5.0+.
 
 ```bash
 bun install
@@ -433,7 +433,7 @@ Delete its folder, then run `bun run typecheck && bun run check:architecture && 
 ## Run with Docker
 
 Deployment is a **single container** driven by `docker compose`. A two-stage
-`Dockerfile` builds the app with bun on `oven/bun:1.4.5-alpine` (no Node
+`Dockerfile` builds the app with bun on `oven/bun:1.5.0-alpine` (no Node
 appears), then an unprivileged `nginx` runtime serves the static output. The
 whole nginx config lives in the `Dockerfile` (the deploy files are
 `Dockerfile` and `docker-compose.yml`, plus `firebase.json` for Firebase Hosting): strict CSP + security headers,

@@ -2,7 +2,7 @@
 
 How NATA is secured, the results of a full security audit, and how to report a vulnerability.
 
-Version 2.11.0 · Last updated 2026-12-20 · Status: Living document
+Version 2.11.1 · Last updated 2026-12-20 · Status: Living document
 
 > **Guiding principles.** This document and the codebase follow six code principles — **Clean Code**, **YAGNI**, **DRY**, **KISS**, **Semantic** naming/HTML, and **A11y** (accessibility). The security posture favors the smallest attack surface and least privilege (KISS/YAGNI), one canonical header definition mirrored across deployment targets (DRY), and clear, auditable controls (Clean Code). Full definitions: **[PRINCIPLES.md](PRINCIPLES.md)**.
 
@@ -181,7 +181,7 @@ The app deploys as **one container** via `docker compose` — no separate revers
 
 **Image (`Dockerfile`)**
 
-- Two stages: (1) build the SPA on `oven/bun:1.4.5-alpine` (bun only, no Node anywhere in the image chain, thrown away); (2) `nginxinc/nginx-unprivileged:alpine` containing **only** the nginx config and the static `dist`.
+- Two stages: (1) build the SPA on `oven/bun:1.5.0-alpine` (bun only, no Node anywhere in the image chain, thrown away); (2) `nginxinc/nginx-unprivileged:alpine` containing **only** the nginx config and the static `dist`.
 - Runs as the unprivileged `nginx` user (no root), listening on `8080`.
 - No build toolchain and no frontend dependencies in the final image.
 - `HEALTHCHECK` uses BusyBox `wget --spider` against `/healthz`.

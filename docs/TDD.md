@@ -2,7 +2,7 @@
 
 The deep engineering reference for NATA: every module, data structure, control flow, concurrency guarantee, performance limit, and deployment detail, grounded in the actual source.
 
-Version 2.11.0 · Last updated 2026-12-20 · Status: Living document
+Version 2.11.1 · Last updated 2026-12-20 · Status: Living document
 
 > **Guiding principles.** This document and the codebase follow six code principles — **Clean Code**, **YAGNI**, **DRY**, **KISS**, **Semantic** naming/HTML, and **A11y** (accessibility). The technical design keeps modules small and single-purpose (Clean Code/KISS), shares logic through one helper per concern (DRY), and models the domain with meaningful types (Semantic). Full definitions: **[PRINCIPLES.md](PRINCIPLES.md)**.
 
@@ -79,7 +79,7 @@ flowchart LR
 | Layer | Technology | Version | Role |
 |---|---|---|---|
 | UI framework | React + React DOM | `^19.3.1` | Component model, StrictMode |
-| Language | TypeScript | `~7.0.2` | Types, `bun check` project build |
+| Language | TypeScript | `~7.1.2` | Types, `bun check` project build |
 | Bundler / dev server | Vite (rolldown) | `^8.4.0` | Build + HMR |
 | Styling | Tailwind CSS | `^4.3.5` (`@tailwindcss/vite`) | Utility CSS, OKLCH tokens |
 | Styling helpers | `tailwind-merge`, `clsx`, `class-variance-authority` | `^3.7.1` / `^2.1.1` / `^0.7.1` | Class merging, variants |
@@ -94,12 +94,12 @@ flowchart LR
 | PWA | `vite-plugin-pwa` (Workbox) | `^2.0.0` | Service worker, offline |
 | Virtualization | `@tanstack/react-virtual` | `^3.14.28` | Virtual grid and filmstrip |
 | Utilities | `lodash.debounce` | `^4.0.8` | Debounce |
-| Test | `bun test` (happy-dom via `@happy-dom/global-registrator`, Testing Library), Playwright | `1.4.5` / `~1.65.1` | Unit, integration, MCP, and E2E tests (§14) |
+| Test | `bun test` (happy-dom via `@happy-dom/global-registrator`, Testing Library), Playwright | `1.5.0` / `~1.65.1` | Unit, integration, MCP, and E2E tests (§14) |
 | Lint / format | oxlint, `bun fmt` | `~1.95.0` / bun | Lint with custom rules in `oxlint/plugin.ts` (`nata/require-jsdoc`, `nata/check-param-names`) and `oxlint/structure.ts` (`nata/structure`); formatter options in `bunfig.toml` |
 | Static analysis | SonarQube Community (dev profile only), `sonarsource/sonar-scanner-cli` | image tags in `docker-compose.yml` | Code smells, duplication, coverage; `bun run sonar` (§14) |
 | **Server** | nginx (`nginxinc/nginx-unprivileged:alpine`) | image tag | Static HTTP server, security headers, gzip |
-| Build | bun | `1.4.5` (`oven/bun:1.4.5-alpine`, build stage only; no Node) | Build |
-| Package manager | bun | `1.4.5`+ (`bun.lock`) | Frontend deps |
+| Build | bun | `1.5.0` (`oven/bun:1.5.0-alpine`, build stage only; no Node) | Build |
+| Package manager | bun | `1.5.0`+ (`bun.lock`) | Frontend deps |
 
 Build orchestration is `bun run build` → `bun check --no-script -b && vite build && bun scripts/build-mcp.ts` (typecheck of four projects: app, node, mcp, core). See [§13 Build pipeline](#13-build-pipeline).
 
@@ -704,7 +704,7 @@ The design principle throughout: **serialize the one shared mutable resource** (
 
 | Stage | Base image | What it does |
 |---|---|---|
-| **1. build** | `oven/bun:1.4.5-alpine` | copy `package.json` + `bun.lock`, `bun install --frozen-lockfile` (with a cache mount), `bun run --bun build` → `/app/dist` (the SPA plus the MCP package `dist/mcp`). No Node in the file. Of `design-system/`, only `lib/` is in the build context (`.dockerignore`). |
+| **1. build** | `oven/bun:1.5.0-alpine` | copy `package.json` + `bun.lock`, `bun install --frozen-lockfile` (with a cache mount), `bun run --bun build` → `/app/dist` (the SPA plus the MCP package `dist/mcp`). No Node in the file. Of `design-system/`, only `lib/` is in the build context (`.dockerignore`). |
 | **2. runtime** | `nginxinc/nginx-unprivileged:alpine` | Writes `/etc/nginx/conf.d/default.conf` from a heredoc, copies `dist` to `/usr/share/nginx/html`; runs non-root; `EXPOSE 8080`; `HEALTHCHECK` runs `wget -q --spider http://127.0.0.1:8080/healthz`. |
 
 The frontend toolchain and dependencies never reach the runtime image — only the compiled static output ships.

@@ -2,7 +2,7 @@
 
 How to build, run, and host NATA. Two first-class targets are supported — a **single hardened Docker container** and **Firebase Hosting** — and both ship the **same** strict security headers.
 
-Version 2.11.0 · Last audited against the code 2026-12-20 · Status: Living document
+Version 2.11.1 · Last audited against the code 2026-12-20 · Status: Living document
 
 > **Guiding principles.** This guide and the codebase follow six code principles — **Clean Code**, **YAGNI**, **DRY**, **KISS**, **Semantic** naming/HTML, and **A11y**. In deployment they show up as a deliberately minimal, single-purpose runtime (KISS/YAGNI), one canonical security-header definition mirrored across targets (DRY), and readable, self-documenting config. Full definitions: **[PRINCIPLES.md](PRINCIPLES.md)**.
 
@@ -25,7 +25,7 @@ Both targets apply the identical header set documented in [SECURITY.md](SECURITY
 
 ## 2. Prerequisites
 
-- **Build (outside Docker only):** bun 1.4.5+ and Node 22.23.4+ (`engines` and `packageManager` in `package.json`; every script runs on bun). The Docker build needs neither.
+- **Build (outside Docker only):** bun 1.5.0+ and Node 22.23.4+ (`engines` and `packageManager` in `package.json`; every script runs on bun). The Docker build needs neither.
 - **MCP server (running it, not building it):** Node 24+ (`engines` of the `dist/mcp` package).
 - **Docker target:** Docker Engine + Compose v2.
 - **Firebase target:** the Firebase CLI (`npm i -g firebase-tools`) and access to the Firebase project in [`.firebaserc`](../.firebaserc).
@@ -44,7 +44,7 @@ docker compose down             # stop & remove
 
 A two-stage [`Dockerfile`](../Dockerfile):
 
-1. **build** (`oven/bun:1.4.5-alpine`) — no Node in the image chain. `bun install --frozen-lockfile` (with `package.json` + `bun.lock` copied first) then `bun run --bun build` → `dist/` (`--bun` runs vite, tsc and the build scripts on bun): the SPA, plus `dist/mcp`, the MCP server package built by `scripts/build-mcp.ts` (see §5). Of `design-system/`, only `lib/` is in the build context (`.dockerignore`).
+1. **build** (`oven/bun:1.5.0-alpine`) — no Node in the image chain. `bun install --frozen-lockfile` (with `package.json` + `bun.lock` copied first) then `bun run --bun build` → `dist/` (`--bun` runs vite, tsc and the build scripts on bun): the SPA, plus `dist/mcp`, the MCP server package built by `scripts/build-mcp.ts` (see §5). Of `design-system/`, only `lib/` is in the build context (`.dockerignore`).
 2. **runtime** (`nginxinc/nginx-unprivileged:alpine`) — the nginx config is a heredoc in the `Dockerfile` (the repo's only deploy files are `Dockerfile` and `docker-compose.yml`); `dist/` is copied to `/usr/share/nginx/html`. Runs non-root on `:8080`. No Node, no toolchain, no frontend deps.
 
 The nginx config is described in §5.
