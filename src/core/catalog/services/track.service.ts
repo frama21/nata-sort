@@ -12,7 +12,7 @@ export const resolveFile = async (root: FolderPort, path: string): Promise<File 
     const parts = path.split("/")
     let dir = root
     for (const part of parts.slice(0, -1)) dir = await dir.getDirectoryHandle(part)
-    return await (await dir.getFileHandle(parts[parts.length - 1])).getFile()
+    return await (await dir.getFileHandle(parts.at(-1)!)).getFile()
   } catch {
     return null
   }

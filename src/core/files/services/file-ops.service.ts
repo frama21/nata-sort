@@ -99,6 +99,22 @@ export const applyAssign = async (
 }
 
 /**
+ * Removes the directory after its folder was emptied; a directory that is already gone counts as removed.
+ * @param root The project folder.
+ * @param dir The folder's directory.
+ * @returns True when the directory is gone.
+ */
+const removeEmptiedDir = async (root: FolderPort, dir: FolderPort): Promise<boolean> => {
+  try {
+    await root.removeEntry(dir.name)
+    return true
+  } catch (err) {
+    // Already gone (a DOMException is an Error): nothing left to remove.
+    return err instanceof Error && err.name === "NotFoundError"
+  }
+}
+
+/**
  * Removes only NATA's own files from a sort folder, then the directory if nothing else is in it. NATA's files are
  * the media files directly in it: a copy is deleted, a cut file goes back to the root (never overwriting). Subfolders
  * and other files are never touched.
@@ -137,14 +153,8 @@ export const clearSortFolder = async (
     }
   }
   if (out.kept === 0) {
-    try {
-      await root.removeEntry(dir.name)
-      out.removed = true
-    } catch (err) {
-      // Already gone (a DOMException is an Error): nothing left to remove.
-      if (err instanceof Error && err.name === "NotFoundError") out.removed = true
-      else out.kept++
-    }
+    if (await removeEmptiedDir(root, dir)) out.removed = true
+    else out.kept++
   }
   return out
 }

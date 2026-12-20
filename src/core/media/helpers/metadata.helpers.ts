@@ -66,20 +66,20 @@ const parseFlexibleDate = (raw: string): Date | null => {
   // Already ISO-ish (has a "T") — let Date handle it directly.
   if (s.includes("T")) {
     const iso = new Date(s)
-    if (!isNaN(iso.getTime())) return iso
+    if (!Number.isNaN(iso.getTime())) return iso
   }
 
   const [datePartRaw, ...timeParts] = s.split(/\s+/)
   // EXIF uses colons in the date ("2023:01:02"); normalize to dashes.
-  const datePart = datePartRaw.replace(/:/g, "-")
+  const datePart = datePartRaw.replaceAll(":", "-")
   const timePart = timeParts.join(" ") || "00:00:00"
 
   const candidate = new Date(`${datePart}T${timePart}`)
-  if (!isNaN(candidate.getTime())) return candidate
+  if (!Number.isNaN(candidate.getTime())) return candidate
 
   // Last resort: let the engine try the original string.
   const fallback = new Date(raw)
-  return isNaN(fallback.getTime()) ? null : fallback
+  return Number.isNaN(fallback.getTime()) ? null : fallback
 }
 
 /**

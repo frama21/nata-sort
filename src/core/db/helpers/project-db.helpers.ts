@@ -36,6 +36,21 @@ const readNata = (d: Obj): ProjectDbResult => {
   }
 }
 
+const isRating = (v: unknown): v is 1 | 2 | 3 | 4 | 5 =>
+  typeof v === "number" && Number.isInteger(v) && v >= 1 && v <= 5
+
+const isLabel = (v: unknown): v is LabelColor => str(v) && (LABELS.includes(v) || isHexColor(v))
+
+const ronaFile = (i: Obj, path: string): ViewFile => {
+  const f: ViewFile = { path }
+  if (isRating(i.rating)) f.rating = i.rating
+  if (isLabel(i.colorLabel)) f.colorLabel = i.colorLabel
+  if (i.flag === "pick" || i.flag === "reject") f.flag = i.flag
+  if (Array.isArray(i.keywords) && i.keywords.some(str)) f.keywords = i.keywords.filter(str)
+  if (i.missing === true) f.missing = true
+  return f
+}
+
 const readRona = (d: Obj): ProjectDbResult => {
   const sv =
     typeof d.schemaVersion === "number" && Number.isInteger(d.schemaVersion) && d.schemaVersion >= 1
@@ -46,16 +61,7 @@ const readRona = (d: Obj): ProjectDbResult => {
     return newer ? { status: "readonly" } : CORRUPT
   const files: ViewFile[] = []
   for (const i of d.images) {
-    if (!isObj(i) || !str(i.relativePath)) continue
-    const f: ViewFile = { path: i.relativePath }
-    if (typeof i.rating === "number" && i.rating >= 1 && i.rating <= 5 && Number.isInteger(i.rating))
-      f.rating = i.rating as 1
-    if (str(i.colorLabel) && (LABELS.includes(i.colorLabel) || isHexColor(i.colorLabel)))
-      f.colorLabel = i.colorLabel as LabelColor
-    if (i.flag === "pick" || i.flag === "reject") f.flag = i.flag
-    if (Array.isArray(i.keywords) && i.keywords.some(str)) f.keywords = i.keywords.filter(str)
-    if (i.missing === true) f.missing = true
-    files.push(f)
+    if (isObj(i) && str(i.relativePath)) files.push(ronaFile(i, i.relativePath))
   }
   const view: ProjectDbView = { app: "rona", version: String(sv), folders: [], files }
   if (str(d.name)) view.name = d.name

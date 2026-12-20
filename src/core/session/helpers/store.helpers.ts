@@ -26,7 +26,7 @@ export const createStore = <S extends object>(initial: S): Store<S> => {
         w.cleanup = w.run(state) ?? undefined
       }
     } while (scheduled)
-    for (const listener of [...listeners]) listener()
+    for (const listener of [...listeners]) listener() // NOSONAR: iterate a copy, a listener may unsubscribe while they run
   }
 
   return {

@@ -6,7 +6,7 @@
 export const memoLast = <A extends readonly unknown[], R>(fn: (...args: A) => R): ((...args: A) => R) => {
   let last: { args: A; result: R } | undefined
   return (...args) => {
-    if (last && last.args.every((a, i) => Object.is(a, args[i]))) return last.result
+    if (last?.args.every((a, i) => Object.is(a, args[i]))) return last.result
     last = { args, result: fn(...args) }
     return last.result
   }

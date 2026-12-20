@@ -1,6 +1,6 @@
 // DIRECTORY LOADING: opens the folder the app picked (or a recent one), replacing any open project.
 import { CoreError, type FolderPort } from "../../ports/index.ts"
-import { type SortFolder, type SortedMapping } from "../../project/index.ts"
+import { type PhotoFile, type SortFolder, type SortedMapping } from "../../project/index.ts"
 import {
   holdDbAutosave,
   initProjectDatabase,
@@ -17,6 +17,16 @@ import type { createCollectionSyncService } from "./collection-sync.service.ts"
 import type { createNoticeService } from "./notice.service.ts"
 import type { createProjectScanService } from "./project-scan.service.ts"
 import type { createRawPreviewService } from "./raw-preview.service.ts"
+
+// Drops mappings that point at folders that no longer exist.
+const restoreSorted = (sorted: SortedMapping, folders: readonly SortFolder[]): SortedMapping => {
+  const validFolderIds = new Set(folders.map(f => f.id))
+  const restored: SortedMapping = {}
+  for (const [photoKey, folderId] of Object.entries(sorted)) {
+    if (validFolderIds.has(folderId)) restored[photoKey] = folderId
+  }
+  return restored
+}
 
 /**
  * Makes the project-open service of a session.
@@ -109,6 +119,47 @@ export const createProjectOpenService = (
     return restoredFolders
   }
 
+  // Adds the project to the recent list, and takes a name given there once it is known.
+  const rememberRecent = (dirHandle: FolderPort, count: number) => {
+    void saveRecentProject(dirHandle, count).then(async id => {
+      // Only if this folder is still the open one (it may have been closed or replaced meanwhile).
+      if (!id || rt.rootHandle !== dirHandle) return
+      setProjectId(id)
+      // A name given in the recent list replaces the folder's in the top bar.
+      const recent = await getRecentProject(id)
+      if (recent?.renamed && rt.rootHandle === dirHandle) set({ projectName: recent.name })
+    })
+  }
+
+  // An in-place reload stays on the photo in view and keeps the selection of photos that are still there.
+  const keepViewOf = (imageFiles: readonly PhotoFile[]) => {
+    const keep = rt.keepView
+    rt.keepView = null
+    if (!keep) return
+    const at = imageFiles.findIndex(p => p.key === keep.key)
+    if (at >= 0) set({ currentIndex: at })
+    const still = new Set(imageFiles.map(p => p.key))
+    set({ selectedKeys: new Set([...keep.selected].filter(k => still.has(k))) })
+  }
+
+  // The toast that ends a successful open.
+  const reportOpened = (dirHandle: FolderPort, count: number, unreadable: number, quiet?: boolean) => {
+    if (count === 0) {
+      // Nothing to sort: say why instead of announcing success and silently returning to the start screen.
+      setError({ code: "toast.noSupportedPhotos", params: { name: dirHandle.name } })
+      return
+    }
+    if (!quiet) tell("success", "toast.projectLoaded", "file")
+    if (unreadable > 0) tell("error", "toast.filesUnreadable", "file", { count: unreadable })
+  }
+
+  // A cancelled pick (AbortError) is silent; anything else is shown.
+  const reportOpenFailure = (err: unknown) => {
+    if (!(err instanceof Error) || err.name === "AbortError") return
+    setError(err instanceof CoreError ? { code: err.code, params: err.params } : { code: "", text: err.message })
+    tell("error", "toast.projectLoadFailed", "file")
+  }
+
   // Opens the folder `pickDirectory` returns, replacing any open project.
   const openProject = async (pickDirectory: () => Promise<FolderPort>, opts?: { quiet?: boolean }) => {
     tell("loading", "toast.loadingProject", "file")
@@ -134,16 +185,7 @@ export const createProjectOpenService = (
       const nextMetaMap = await orderByCaptureDate(imageFiles, cache)
 
       set({ photos: imageFiles, metadataByKey: nextMetaMap })
-      if (imageFiles.length > 0) {
-        void saveRecentProject(dirHandle, imageFiles.length).then(async id => {
-          // Only if this folder is still the open one (it may have been closed or replaced meanwhile).
-          if (!id || rt.rootHandle !== dirHandle) return
-          setProjectId(id)
-          // A name given in the recent list replaces the folder's in the top bar.
-          const recent = await getRecentProject(id)
-          if (recent?.renamed && rt.rootHandle === dirHandle) set({ projectName: recent.name })
-        })
-      }
+      if (imageFiles.length > 0) rememberRecent(dirHandle, imageFiles.length)
 
       // Persist the freshly-extracted metadata so future opens are instant.
       // Fire-and-forget: the write is queued and its errors are handled inside.
@@ -155,45 +197,19 @@ export const createProjectOpenService = (
       // The shared catalog: files that moved outside NATA are found again by fingerprint. Never blocks or fails the open.
       void runCatalogOpenSteps(dirHandle, restoredFolders)
 
-      // Drop mappings that point at folders that no longer exist.
-      const validFolderIds = new Set(restoredFolders.map(f => f.id))
-      const restoredSorted: SortedMapping = {}
-      for (const [photoKey, folderId] of Object.entries(dbState.sortedPhotos)) {
-        if (validFolderIds.has(folderId)) restoredSorted[photoKey] = folderId
-      }
       set({
-        sortedPhotos: restoredSorted,
+        sortedPhotos: restoreSorted(dbState.sortedPhotos, restoredFolders),
         moveMode: dbState.moveMode,
         currentIndex: Math.min(dbState.currentIndex, Math.max(imageFiles.length - 1, 0)),
         operations: dbState.operations ?? []
       })
-      // An in-place reload stays on the photo in view and keeps the selection of photos that are still there.
-      const keep = rt.keepView
-      rt.keepView = null
-      if (keep) {
-        const at = imageFiles.findIndex(p => p.key === keep.key)
-        if (at >= 0) set({ currentIndex: at })
-        const still = new Set(imageFiles.map(p => p.key))
-        set({ selectedKeys: new Set([...keep.selected].filter(k => still.has(k))) })
-      }
+      keepViewOf(imageFiles)
 
       set({ isLoading: false })
 
-      if (imageFiles.length === 0) {
-        // Nothing to sort: say why instead of announcing success and silently
-        // returning to the start screen.
-        setError({ code: "toast.noSupportedPhotos", params: { name: dirHandle.name } })
-      } else {
-        if (!opts?.quiet) tell("success", "toast.projectLoaded", "file")
-        if (unreadable > 0) tell("error", "toast.filesUnreadable", "file", { count: unreadable })
-      }
+      reportOpened(dirHandle, imageFiles.length, unreadable, opts?.quiet)
     } catch (err) {
-      if (err instanceof Error && err.name !== "AbortError") {
-        setError(
-          err instanceof CoreError ? { code: err.code, params: err.params } : { code: "", text: err.message }
-        )
-        tell("error", "toast.projectLoadFailed", "file")
-      }
+      reportOpenFailure(err)
       set({ isLoading: false })
     } finally {
       clearNotice()

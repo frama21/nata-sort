@@ -17,7 +17,7 @@ import type { NameValidation } from "../types/index.ts"
  */
 const hasControlChar = (s: string): boolean => {
   for (let i = 0; i < s.length; i++) {
-    if (s.charCodeAt(i) < 0x20) return true
+    if (s.codePointAt(i)! < 0x20) return true
   }
   return false
 }

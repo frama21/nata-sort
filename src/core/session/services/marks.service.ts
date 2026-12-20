@@ -15,6 +15,13 @@ import type { CatalogFilter, SessionContext } from "../types/index.ts"
 import { saveFilter } from "./filter.service.ts"
 import type { createNoticeService } from "./notice.service.ts"
 
+// The mark an action changes, with its new value.
+const patchOf = (action: CatalogAction, next: Marks): Partial<Marks> => {
+  if (action.kind === "rating") return { rating: next.rating }
+  if (action.kind === "label") return { colorLabel: next.colorLabel }
+  return { flag: next.flag }
+}
+
 /**
  * Makes the marks service of a session.
  * @param ctx - What the services of the session share.
@@ -83,13 +90,7 @@ export const createMarksService = (
     // One decision for the whole selection, taken from the photo in view (else the first selected).
     const lead = targets.find(p => p.key === current.key) ?? targets[0]
     const next = applyAction(selectCatalogMarks(s).get(lead.key) ?? NO_MARKS, action)
-    const patch: Partial<Marks> =
-      action.kind === "rating"
-        ? { rating: next.rating }
-        : action.kind === "label"
-          ? { colorLabel: next.colorLabel }
-          : { flag: next.flag }
-    void commitMarks(targets, patch)
+    void commitMarks(targets, patchOf(action, next))
   }
 
   const setMarksOf = (keys: readonly string[], patch: Partial<Marks>) => {

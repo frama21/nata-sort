@@ -11,6 +11,9 @@ export interface FileWriter {
 /** Permission modes of a folder or file the user granted access to. */
 export type PermissionMode = "read" | "readwrite"
 
+/** The answer to a permission query or request. */
+export type PermissionResult = "granted" | "denied" | "prompt"
+
 /** A file in a folder. */
 export interface FileHandlePort {
   readonly kind: "file"
@@ -18,8 +21,8 @@ export interface FileHandlePort {
   getFile(): Promise<File>
   createWritable(options?: { keepExistingData?: boolean }): Promise<FileWriter>
   isSameEntry?(other: unknown): Promise<boolean>
-  queryPermission?(descriptor?: { mode?: PermissionMode }): Promise<"granted" | "denied" | "prompt">
-  requestPermission?(descriptor?: { mode?: PermissionMode }): Promise<"granted" | "denied" | "prompt">
+  queryPermission?(descriptor?: { mode?: PermissionMode }): Promise<PermissionResult>
+  requestPermission?(descriptor?: { mode?: PermissionMode }): Promise<PermissionResult>
 }
 
 /** A folder: the project folder, a sort folder, or a subfolder. */
@@ -33,6 +36,6 @@ export interface FolderPort {
   /** Renames the folder in place where the platform can (Chromium); the engine copies file by file otherwise. */
   move?(name: string): Promise<void>
   isSameEntry?(other: unknown): Promise<boolean>
-  queryPermission?(descriptor?: { mode?: PermissionMode }): Promise<"granted" | "denied" | "prompt">
-  requestPermission?(descriptor?: { mode?: PermissionMode }): Promise<"granted" | "denied" | "prompt">
+  queryPermission?(descriptor?: { mode?: PermissionMode }): Promise<PermissionResult>
+  requestPermission?(descriptor?: { mode?: PermissionMode }): Promise<PermissionResult>
 }

@@ -26,9 +26,9 @@ export const parseHex = (input: string): HexColor | null => {
 }
 
 export const hexToRgb = (hex: HexColor): Rgb => ({
-  r: parseInt(hex.slice(1, 3), 16),
-  g: parseInt(hex.slice(3, 5), 16),
-  b: parseInt(hex.slice(5, 7), 16)
+  r: Number.parseInt(hex.slice(1, 3), 16),
+  g: Number.parseInt(hex.slice(3, 5), 16),
+  b: Number.parseInt(hex.slice(5, 7), 16)
 })
 
 const byte = (n: number) => Math.max(0, Math.min(255, Math.round(n)))
@@ -50,23 +50,22 @@ export const hexToHsv = (hex: HexColor): Hsv => {
   return { h, s: max === 0 ? 0 : d / max, v: max }
 }
 
+// The unrounded RGB of a hue, by the sixth of the colour wheel it is in (`hh` is the hue in sixths).
+const sextant = (hh: number, c: number, x: number): [number, number, number] => {
+  if (hh < 1) return [c, x, 0]
+  if (hh < 2) return [x, c, 0]
+  if (hh < 3) return [0, c, x]
+  if (hh < 4) return [0, x, c]
+  if (hh < 5) return [x, 0, c]
+  return [c, 0, x]
+}
+
 export const hsvToHex = ({ h, s, v }: Hsv): HexColor => {
   const hh = (((h % 360) + 360) % 360) / 60
   const c = v * s
   const x = c * (1 - Math.abs((hh % 2) - 1))
   const m = v - c
-  const [r, g, b] =
-    hh < 1
-      ? [c, x, 0]
-      : hh < 2
-        ? [x, c, 0]
-        : hh < 3
-          ? [0, c, x]
-          : hh < 4
-            ? [0, x, c]
-            : hh < 5
-              ? [x, 0, c]
-              : [c, 0, x]
+  const [r, g, b] = sextant(hh, c, x)
   return rgbToHex({ r: (r + m) * 255, g: (g + m) * 255, b: (b + m) * 255 })
 }
 

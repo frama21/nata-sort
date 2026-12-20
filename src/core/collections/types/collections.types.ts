@@ -1,9 +1,16 @@
+import type { CatalogFile } from "../../catalog/index.ts"
 import type { FolderPort, NoticeParams } from "../../ports/index.ts"
 
 /** What NATA last wrote for a folder's collection: the base to tell another app's changes from its own. */
 export interface CollectionSnapshot {
   name: string
   fileIds: string[]
+}
+
+/** A sort folder as the collection plan sees it: its id and directory name. */
+export interface FolderName {
+  id: string
+  name: string
 }
 
 /** A sort folder with its directory. */
@@ -52,4 +59,18 @@ export interface SyncOptions {
 export interface MediaFile {
   name: string
   file: File
+}
+
+/** The part of a catalog entry read from a file that has no entry yet (its marks come from a twin or are empty). */
+export type FreshInfo = Omit<CatalogFile, "path" | "rating" | "colorLabel" | "flag" | "keywords">
+
+/** What `applyCollectionPlan` carries from one step to the next. */
+export interface ApplyState {
+  root: FolderPort
+  out: ApplyResult
+  removed: ReadonlySet<string>
+  current: Map<string, { name: string; dir: FolderPort }>
+  prefixes: { from: string; to: string }[]
+  moves: { from: string; to: string }[]
+  dropPaths: string[]
 }

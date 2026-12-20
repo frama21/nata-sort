@@ -62,7 +62,7 @@ const isPlausibleFolderName = (name: string): boolean =>
   name.length <= 255 &&
   name !== "." &&
   name !== ".." &&
-  ![...name].some(c => c === "/" || c === "\\" || c.charCodeAt(0) < 0x20)
+  ![...name].some(c => c === "/" || c === "\\" || c.codePointAt(0)! < 0x20)
 
 /**
  * Normalize a validated-but-untrusted project state: strip pollution vectors,
@@ -117,7 +117,7 @@ export const operationPatch = (
   current: CompleteProjectState,
   update: OperationUpdate
 ): Partial<CompleteProjectState> => {
-  const sortedPhotos = { ...current.sortedPhotos, ...(update.sortedPatch ?? {}) }
+  const sortedPhotos = { ...current.sortedPhotos, ...update.sortedPatch }
   for (const k of update.removedKeys ?? []) delete sortedPhotos[k]
   const operations = [...current.operations, ...(update.operations ?? [])].slice(-MAX_OPERATIONS)
   const successOps = operations.filter(o => o.success).length

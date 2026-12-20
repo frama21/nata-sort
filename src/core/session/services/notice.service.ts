@@ -1,6 +1,7 @@
 // What the session says: notices with codes (`tell`), the error of the state, and why the shared catalog was not changed.
 import { notify, type NoticeIcon, type NoticeKind, type NoticeParams } from "../../ports/index.ts"
 import { hasValidBackup } from "../../catalog/index.ts"
+import { CATALOG_TOAST } from "../constants/index.ts"
 import type { CatalogNotice, SessionContext, SessionError } from "../types/index.ts"
 
 /**
@@ -24,8 +25,7 @@ export const createNoticeService = (ctx: SessionContext) => {
 
   // Why the shared catalog was not changed: a toast (read-only, failed write) or, when damaged, the banner.
   const noticeCatalog = (result: CatalogNotice) => {
-    const code =
-      result === "readonly" ? "toast.catalogReadonly" : result === "failed" ? "toast.catalogWriteFailed" : null
+    const code = CATALOG_TOAST[result]
     if (!code || rt.catalogNoticeShown) return
     rt.catalogNoticeShown = true
     tell(result === "failed" ? "error" : "info", code, "folder")

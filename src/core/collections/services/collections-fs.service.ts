@@ -33,7 +33,7 @@ export const fileAt = async (root: FolderPort, path: string) => {
   const parts = path.split("/")
   let dir = root
   for (const part of parts.slice(0, -1)) dir = await dir.getDirectoryHandle(part)
-  const name = parts[parts.length - 1]
+  const name = parts.at(-1)!
   return { dir, name, handle: await dir.getFileHandle(name) }
 }
 

@@ -1,14 +1,67 @@
 // FILE OPERATIONS: copy or move photos into a sort folder, one by one or in a batch.
-import type { FileHandlePort, FolderPort } from "../../ports/index.ts"
-import { MAX_UNDO, type MoveMode, type SortOperation, type SortedMapping } from "../../project/index.ts"
+import type { FolderPort } from "../../ports/index.ts"
+import { MAX_UNDO, type MoveMode, type PhotoFile } from "../../project/index.ts"
 import { updateDatabaseAfterOperation } from "../../db/index.ts"
 import { applyAssign } from "../../files/index.ts"
 import { BATCH_WITH_FAILED, NO_PINNED } from "../constants/index.ts"
 import { errorMessage, selectSelectedIndices, selectVisible, stepVisible } from "../helpers/index.ts"
-import type { AssignResult, Move, SessionContext, UndoItem } from "../types/index.ts"
+import type { AssignBatch, AssignResult, AssignTarget, SessionContext } from "../types/index.ts"
 import type { createCatalogMovesService } from "./catalog-moves.service.ts"
 import type { createCollectionSyncService } from "./collection-sync.service.ts"
 import type { createNoticeService } from "./notice.service.ts"
+
+/**
+ * Copies or moves each photo into the target, one by one; a failure is recorded and does not stop the rest.
+ * @param photos All the photos of the session.
+ * @param indices The indices to sort.
+ * @param target The sort folder.
+ * @param mode Copy or cut.
+ * @param root The project folder.
+ * @param movedPaths Where each cut photo is now, by key.
+ * @param onProgress Called after each photo with the done and total counts.
+ * @returns What was done.
+ */
+const runBatch = async (
+  photos: readonly PhotoFile[],
+  indices: readonly number[],
+  target: AssignTarget,
+  mode: MoveMode,
+  root: FolderPort,
+  movedPaths: Readonly<Record<string, string>>,
+  onProgress?: (done: number, total: number) => void
+): Promise<AssignBatch> => {
+  const batch: AssignBatch = {
+    assignedDelta: {},
+    handleUpdates: new Map(),
+    ops: [],
+    undoItems: [],
+    catalogMoves: []
+  }
+  for (const idx of indices) {
+    const photo = photos[idx]
+    if (!photo) continue
+    const op = { photoName: photo.name, folderId: target.id, folderName: target.name, mode }
+    try {
+      const { createdName, handle } = await applyAssign(photo, target.dirHandle, mode, root)
+      batch.assignedDelta[photo.key] = target.id
+      if (mode === "cut") {
+        batch.handleUpdates.set(photo.key, handle)
+        batch.catalogMoves.push({
+          key: photo.key,
+          from: movedPaths[photo.key] ?? photo.name,
+          to: `${target.dirHandle.name}/${createdName}`,
+          handle
+        })
+      }
+      batch.ops.push({ ...op, success: true, timestamp: Date.now() })
+      batch.undoItems.push({ photoKey: photo.key, photoName: photo.name, createdName, folderId: target.id, mode })
+    } catch (err) {
+      batch.ops.push({ ...op, success: false, error: errorMessage(err), timestamp: Date.now() })
+    }
+    onProgress?.(batch.ops.length, indices.length)
+  }
+  return batch
+}
 
 /**
  * Makes the assign service of a session.
@@ -32,11 +85,27 @@ export const createAssignService = (
   const { scheduleCollectionSync } = deps.collectionSync
   const { trackCatalogMoves } = deps.catalogMoves
 
+  // The toast that closes a sort: one photo or a batch, done or failed.
+  const announce = (ok: number, fail: number, total: number, firstName: string) => {
+    const kind = ok > 0 ? "success" : "error"
+    if (total === 1) {
+      if (ok > 0) tell(kind, "toast.singleDone", "file", { name: firstName })
+      else tell(kind, "toast.singleFail", "file")
+    } else if (fail) tell(kind, BATCH_WITH_FAILED, "file", { ok, fail })
+    else tell(kind, "toast.batchProcessed", "file", { ok })
+  }
+
+  // The loading toast while a sort runs: the count for a batch, the photo's name for a single one.
+  const announceStart = (count: number, mode: MoveMode, name: string) => {
+    if (count > 1) tell("loading", "toast.processingBatch", "file", { count })
+    else tell("loading", mode === "cut" ? "toast.moving" : "toast.copying", "file", { name })
+  }
+
   // Shared core for single sort and batch sort: copy/move each photo into
   // `target`, then apply ONE batched state update + ONE undo entry.
   const assignManyToTarget = async (
     requested: number[],
-    target: { id: string; name: string; dirHandle: FolderPort },
+    target: AssignTarget,
     mode: MoveMode,
     opts: { advance: boolean; onProgress?: (done: number, total: number) => void }
   ): Promise<AssignResult> => {
@@ -51,62 +120,22 @@ export const createAssignService = (
     for (const i of indices) rt.sortingSet.add(photos[i].key)
     set({ sortingKeys: new Set(rt.sortingSet) })
 
-    const isBatch = indices.length > 1
-    if (isBatch) tell("loading", "toast.processingBatch", "file", { count: indices.length })
-    else
-      tell("loading", mode === "cut" ? "toast.moving" : "toast.copying", "file", {
-        name: photos[indices[0]]?.name ?? ""
-      })
+    announceStart(indices.length, mode, photos[indices[0]]?.name ?? "")
 
     try {
-      const assignedDelta: SortedMapping = {}
-      const handleUpdates = new Map<string, FileHandlePort>()
-      const ops: SortOperation[] = []
-      const undoItems: UndoItem[] = []
-      const catalogMovesNow: Move[] = []
-
-      for (const idx of indices) {
-        const photo = photos[idx]
-        if (!photo) continue
-        try {
-          const { createdName, handle } = await applyAssign(photo, target.dirHandle, mode, root)
-          assignedDelta[photo.key] = target.id
-          if (mode === "cut") {
-            handleUpdates.set(photo.key, handle)
-            catalogMovesNow.push({
-              key: photo.key,
-              from: movedPaths[photo.key] ?? photo.name,
-              to: `${target.dirHandle.name}/${createdName}`,
-              handle
-            })
-          }
-          ops.push({
-            photoName: photo.name,
-            folderId: target.id,
-            folderName: target.name,
-            mode,
-            success: true,
-            timestamp: Date.now()
-          })
-          undoItems.push({ photoKey: photo.key, photoName: photo.name, createdName, folderId: target.id, mode })
-          opts.onProgress?.(ops.length, indices.length)
-        } catch (err) {
-          ops.push({
-            photoName: photo.name,
-            folderId: target.id,
-            folderName: target.name,
-            mode,
-            success: false,
-            error: errorMessage(err),
-            timestamp: Date.now()
-          })
-          opts.onProgress?.(ops.length, indices.length)
-        }
-      }
+      const { assignedDelta, handleUpdates, ops, undoItems, catalogMoves } = await runBatch(
+        photos,
+        indices,
+        target,
+        mode,
+        root,
+        movedPaths,
+        opts.onProgress
+      )
 
       const okCount = undoItems.length
       const failCount = ops.length - okCount
-      trackCatalogMoves(root, catalogMovesNow)
+      trackCatalogMoves(root, catalogMoves)
 
       if (handleUpdates.size > 0) {
         set(s => ({
@@ -126,7 +155,7 @@ export const createAssignService = (
       let newIndex = currentIndex
       // Stay on a photo that failed so the user sees it and can retry, rather than skipping past it.
       if (opts.advance && failCount === 0) {
-        const last = indices[indices.length - 1]
+        const last = indices.at(-1)!
         newIndex = stepVisible(visible, last, 1) ?? last
         set({ currentIndex: newIndex, pinned: NO_PINNED })
       }
@@ -141,12 +170,7 @@ export const createAssignService = (
       if (okCount > 0) scheduleCollectionSync(root)
 
       emit({ type: "haptic", kind: okCount > 0 ? "success" : "error" })
-      const kind = okCount > 0 ? "success" : "error"
-      if (!isBatch) {
-        if (okCount > 0) tell(kind, "toast.singleDone", "file", { name: photos[indices[0]]?.name ?? "" })
-        else tell(kind, "toast.singleFail", "file")
-      } else if (failCount) tell(kind, BATCH_WITH_FAILED, "file", { ok: okCount, fail: failCount })
-      else tell(kind, "toast.batchProcessed", "file", { ok: okCount })
+      announce(okCount, failCount, indices.length, photos[indices[0]]?.name ?? "")
       return { ok: okCount, failed: failCount }
     } catch (err) {
       console.warn("[Hook] assign failed:", err)

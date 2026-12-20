@@ -32,7 +32,7 @@ export const createUndoService = (
 
   const undoLastOperation = async (): Promise<boolean> => {
     const { undoStack, folders, photos } = get()
-    const entry = undoStack[undoStack.length - 1]
+    const entry = undoStack.at(-1)
     const root = rt.rootHandle
     // A second Ctrl+Z while one is in flight would undo the same entry twice.
     if (!entry || !root || rt.undoing) return false

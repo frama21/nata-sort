@@ -20,7 +20,9 @@ export const trackNav = (prev: NavTrack, fromPos: number, toPos: number, now: nu
   if (fromPos < 0 || toPos < 0 || Math.abs(toPos - fromPos) > 1) return { ...prev, run: 0, last: 0, at: now }
   const step = toPos > fromPos ? 1 : -1
   const run = step === prev.last && now - prev.at <= RUN_GAP_MS ? prev.run + 1 : 1
-  const direction: NavDirection = step === 1 ? "forward" : run >= BACK_RUN ? "backward" : prev.direction
+  let direction: NavDirection = prev.direction
+  if (step === 1) direction = "forward"
+  else if (run >= BACK_RUN) direction = "backward"
   return { direction, run, last: step, at: now }
 }
 

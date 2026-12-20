@@ -79,6 +79,60 @@ export function catalogStatus(text: string): CatalogStatus {
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
 /**
+ * Merges one file present on both sides: the fields I changed against base win, the rest comes from disk.
+ * @param b The file as I read it.
+ * @param m The file with my changes.
+ * @param d The file on disk now.
+ * @returns The merged file.
+ */
+const mergeFileFields = (b: CatalogFile, m: CatalogFile, d: CatalogFile): CatalogFile => {
+  const out: Record<string, unknown> = { ...d }
+  for (const k of SHARED_FIELDS) {
+    if (same(m[k], b[k])) continue
+    if (m[k] === undefined) delete out[k]
+    else out[k] = m[k]
+  }
+  return out as unknown as CatalogFile
+}
+
+/**
+ * Three-way merge of the file entries (see `mergeCatalog`).
+ * @param base The catalog as I read it.
+ * @param mine The catalog with my changes.
+ * @param disk The catalog on disk now.
+ * @returns The merged files by id.
+ */
+const mergeFiles = (base: Catalog, mine: Catalog, disk: Catalog): Catalog["files"] => {
+  const files: Catalog["files"] = { ...disk.files }
+  for (const id of new Set([...Object.keys(base.files), ...Object.keys(mine.files)])) {
+    const b = base.files[id]
+    const m = mine.files[id]
+    const d = disk.files[id]
+    if (!m) {
+      if (b && d && same(b, d)) delete files[id]
+    } else files[id] = b && d ? mergeFileFields(b, m, d) : m
+  }
+  return files
+}
+
+/**
+ * Three-way merge of the collections (see `mergeCatalog`).
+ * @param base The catalog as I read it.
+ * @param mine The catalog with my changes.
+ * @param disk The catalog on disk now.
+ * @returns The merged collections.
+ */
+const mergeCollections = (base: Catalog, mine: Catalog, disk: Catalog): Catalog["collections"] => {
+  const cols = new Map(disk.collections.map(k => [k.id, k]))
+  const baseCols = new Map(base.collections.map(k => [k.id, k]))
+  for (const k of mine.collections) if (!same(k, baseCols.get(k.id))) cols.set(k.id, k)
+  for (const k of base.collections) {
+    if (!mine.collections.some(x => x.id === k.id) && same(k, cols.get(k.id))) cols.delete(k.id)
+  }
+  return [...cols.values()]
+}
+
+/**
  * Three-way merge before a write: what I changed (mine against base, the catalog I read) wins per field;
  * fields I did not change come from disk. A file or collection I removed stays removed if disk did not change it.
  * The result has `schemaVersion` 2 (a v1 catalog rewritten becomes v2), `revision = disk.revision + 1`, and `ext` from disk overwritten by my keys.
@@ -89,41 +143,14 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
  * @returns The catalog to write.
  */
 export function mergeCatalog(base: Catalog, mine: Catalog, disk: Catalog): Catalog {
-  const files: Catalog["files"] = { ...disk.files }
-  for (const id of new Set([...Object.keys(base.files), ...Object.keys(mine.files)])) {
-    const b = base.files[id]
-    const m = mine.files[id]
-    const d = disk.files[id]
-    if (!m) {
-      if (b && d && same(b, d)) delete files[id]
-      continue
-    }
-    if (!b || !d) {
-      files[id] = m
-      continue
-    }
-    const out: Record<string, unknown> = { ...d }
-    for (const k of SHARED_FIELDS) {
-      if (same(m[k], b[k])) continue
-      if (m[k] === undefined) delete out[k]
-      else out[k] = m[k]
-    }
-    files[id] = out as unknown as CatalogFile
-  }
-  const cols = new Map(disk.collections.map(k => [k.id, k]))
-  const baseCols = new Map(base.collections.map(k => [k.id, k]))
-  for (const k of mine.collections) if (!same(k, baseCols.get(k.id))) cols.set(k.id, k)
-  for (const k of base.collections) {
-    if (!mine.collections.some(x => x.id === k.id) && same(k, cols.get(k.id))) cols.delete(k.id)
-  }
   return {
     ...disk,
     schemaVersion: CATALOG_SCHEMA_VERSION,
     revision: disk.revision + 1,
     updatedAt: mine.updatedAt,
     writer: mine.writer,
-    files,
-    collections: [...cols.values()],
+    files: mergeFiles(base, mine, disk),
+    collections: mergeCollections(base, mine, disk),
     ext: { ...disk.ext, ...mine.ext }
   }
 }

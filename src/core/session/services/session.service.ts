@@ -34,7 +34,7 @@ export const createSession = (): Session => {
   // EVENTS: what the platform does for the session.
   const eventListeners = new Set<(event: SessionEvent) => void>()
   const emit = (event: SessionEvent) => {
-    for (const listener of [...eventListeners]) listener(event)
+    for (const listener of [...eventListeners]) listener(event) // NOSONAR: iterate a copy, a listener may unsubscribe while they run
   }
   const ctx: SessionContext = { get: store.get, set: store.set, watch: store.watch, emit, rt: createRuntime() }
 

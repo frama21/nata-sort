@@ -13,5 +13,6 @@ export type {
   NoticeKind,
   NoticeParams,
   PermissionMode,
+  PermissionResult,
   RecordStorePort
 } from "./types/index.ts"
