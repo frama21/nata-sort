@@ -675,12 +675,14 @@ const grid = async (page: Page, cdp: CDPSession) => {
   return { ...out, imagesLoadedPerPage: loaded, totalMs: Date.now() - t0 }
 }
 
-const steps500 = async (page: Page, cdp: CDPSession) => {
+const steps500 = async (page: Page, cdp: CDPSession, ctx: BrowserContext) => {
   const { folder, names } = datasets.jpeg6
   await openProject(page, cdp, folder)
   await resetProbe(page)
   let step = 0
   const stop = startSampler(page, cdp, () => step)
+  await profileStart(cdp)
+  await traceStart(page, ctx)
   const exp: string[] = []
   for (let i = 1; i <= SZ.steps; i++) {
     await page.keyboard.press("Shift+3") // rates the photo (a catalog write) ...
@@ -690,6 +692,8 @@ const steps500 = async (page: Page, cdp: CDPSession) => {
     await sleep(100)
   }
   await settle(page, names[SZ.steps])
+  await profileStop(cdp, "jpeg6-steps500")
+  await traceStop(ctx)
   const snap = await snapshot(page)
   const samples = await stop()
   const curve = [0, 1, 2, 3, 4, 5]
