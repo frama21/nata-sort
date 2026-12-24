@@ -16,3 +16,11 @@ type Story = StoryObj<typeof meta>
 
 export const Playground: Story = {}
 export const Playing: Story = { args: { playing: true } }
+
+/** Untuk memutar berkas video: bilah cari di atas baris. */
+export const WithSeekBar: Story = { name: "Dengan bilah cari", args: { seek: 13 } }
+
+/** Bilah cari dan suara. Di kolom sempit bilah volume disembunyikan, tombol bisukan tetap. */
+export const WithSound: Story = { name: "Dengan suara", args: { seek: 13, volume: 80 } }
+
+export const Muted: Story = { name: "Dibisukan", args: { seek: 13, volume: 80, muted: true } }

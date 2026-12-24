@@ -12,3 +12,9 @@ Baris pemutaran video (KALA preview; RONA/NATA bila memutar video).
 - Tengah (benar-benar di tengah kolom): Bingkai sebelumnya (Button `text` ikon), Putar/Jeda (Button `tonal` ikon), Bingkai berikutnya. Spasi untuk putar/jeda.
 - Kanan: Layar penuh (Button `text` ikon). Alat lain milik app (loop, volume pratinjau) di kanan sebelum Layar penuh, maksimal 2.
 - Di HP sama, tinggi 48 px; tombol bingkai disembunyikan di bawah 480 px.
+
+## Bilah cari dan suara (pilihan)
+Untuk app yang memutar berkas video (NATA). Tanpa keduanya baris tetap seperti di atas.
+- Bilah cari (`seek`): trek Slider (`cs-range`, isian `--accent-strong` dari kiri) selebar baris dengan padding samping 12 px, tepat di atas baris; tinggi 24 px (44 px di pointer kasar). Tanpa label tampak; nama aksesibel "Cari posisi".
+- Suara (`volume`, `muted`): tombol Bisukan/Bunyikan (Button `text` ikon) lalu bilah volume 80 px, di kanan sebelum Layar penuh. Dihitung satu alat dari maksimal 2. Bilah volume disembunyikan bila kolom lebih sempit dari 520 px; tombolnya tetap.
+- Fokus di pemutar: Spasi putar/jeda, panah kiri/kanan mundur/maju 5 detik, panah atas/bawah volume. Tombol bingkai menjeda dulu lalu mundur atau maju satu bingkai.

@@ -33,6 +33,13 @@ export const LabelRow: Story = {
   args: { label: "Label warna", colors: LABEL_SWATCHES, value: "none" }
 }
 
+/** Baris label ringkas di panel info 208 px: satu baris, lingkaran 22 px, tersebar rata. */
+export const LabelRowCompact: Story = {
+  name: "Baris label, ringkas",
+  args: { label: "Label warna", colors: LABEL_SWATCHES, value: "none", compact: true },
+  decorators: [(S) => <div style={{ width: 208, minHeight: 360 }}><S /></div>]
+}
+
 /** Label custom terpilih: lingkaran berisi warna itu, cincin pelangi tipis, dan cincin pilihan seperti preset. */
 export const LabelRowCustom: Story = {
   name: "Baris label, warna custom terpilih",

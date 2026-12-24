@@ -20,6 +20,8 @@ export interface SwatchPickerProps {
   eyedropper?: boolean
   /** Bergulir satu baris (latar KALA); bawaan membungkus. */
   scroll?: boolean
+  /** Ringkas: lingkaran 22 px, jarak 8 px, selalu satu baris tersebar rata selebar kolom (baris Label katalog), tanpa membesar di layar sentuh. */
+  compact?: boolean
   /** Grid dengan jumlah kolom tetap (palet folder: 4). Panah atas dan bawah melompat satu baris. */
   columns?: number
   /**
@@ -66,7 +68,7 @@ function CustomPane({ start, onLive, onSelect, onCancel }: PaneProps) {
 }
 
 /** Pilihan warna: lingkaran 32 px (target 44 px) dalam grup radio. Juga titik band HSL, kanal kurva, palet folder, dan label katalog. */
-export function SwatchPicker({ label, colors, value, none, custom, eyedropper, scroll, columns, customView = "popover", defaultOpen, onChange }: SwatchPickerProps) {
+export function SwatchPicker({ label, colors, value, none, custom, eyedropper, scroll, compact, columns, customView = "popover", defaultOpen, onChange }: SwatchPickerProps) {
   const name = useId()
   const [sel, setSel] = useState(value)
   const [seen, setSeen] = useState(value)
@@ -164,7 +166,7 @@ export function SwatchPicker({ label, colors, value, none, custom, eyedropper, s
   )
 
   return (
-    <fieldset className="cs-swatches" data-scroll={scroll ? "true" : undefined} data-grid={columns ? "" : undefined} style={columns ? cssVars({ "--cols": columns }) : undefined} aria-label={label} onKeyDown={onKeyDown}>
+    <fieldset className="cs-swatches" data-scroll={scroll ? "true" : undefined} data-compact={compact ? "" : undefined} data-grid={columns ? "" : undefined} style={columns ? cssVars({ "--cols": columns }) : undefined} aria-label={label} onKeyDown={onKeyDown}>
       {eyedropper && <button type="button" className="cs-sw cs-sw-tool" aria-label="Eyedropper"><Icon name="pipette" /></button>}
       {none && <label className="cs-sw"><input type="radio" name={name} checked={sel === "none"} onChange={() => select("none")} aria-label="Tanpa warna" /><span className="cs-sw-dot cs-sw-none" /></label>}
       {colors.map((c) => (

@@ -568,6 +568,14 @@ button, a, [role="button"], [role="tab"], [role="switch"], label.cs-choice, .cs-
 .cs-transport-play { display: flex; align-items: center; gap: var(--space-1); }
 .cs-transport-end { justify-self: end; display: flex; gap: var(--space-1); }
 @media (max-width: 479px) { .cs-transport-play .cs-btn-text { display: none; } }
+/* Pilihan: bilah cari di atas baris, volume di kanan. Tanpa keduanya baris tidak berubah. */
+.cs-transport { container-type: inline-size; }
+.cs-transport-seekable { grid-template-rows: 24px 48px; height: auto; }
+.cs-transport-seek { grid-column: 1 / -1; }
+.cs-transport-end { align-items: center; }
+.cs-transport-end .cs-transport-volume { width: 80px; }
+@container (max-width: 519px) { .cs-transport-end .cs-transport-volume { display: none; } }
+@media (pointer: coarse) { .cs-transport-seekable { grid-template-rows: 44px 48px; } .cs-transport-seek, .cs-transport-volume { height: 44px; } }
 
 /* Timeline */
 .cs-tl { --tl-head: 236px; position: relative; display: grid; grid-template-columns: var(--tl-head) minmax(0, 1fr); align-content: start; min-height: 220px; padding-bottom: 56px; box-sizing: border-box; background: var(--surface-1); }
@@ -742,6 +750,13 @@ button, a, [role="button"], [role="tab"], [role="switch"], label.cs-choice, .cs-
 .cs-sw-rainbow[data-filled] .cs-icon { display: none; }
 .cs-sw-custom[data-selected="true"] .cs-sw-dot { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--fg); }
 .cs-sw-custom:focus-visible .cs-sw-dot { box-shadow: 0 0 0 2px var(--focus-inner), 0 0 0 4px var(--focus-outer); }
+/* Ringkas (baris Label katalog): satu baris, lingkaran 22 px, jarak 8 px, tersebar rata; target sentuh tidak membesar. */
+.cs-swatches[data-compact] { flex-wrap: nowrap; justify-content: space-between; gap: var(--space-2); }
+.cs-swatches[data-compact] .cs-sw { width: 22px; height: 22px; }
+.cs-swatches[data-compact] .cs-sw-dot { width: 22px; height: 22px; }
+.cs-swatches[data-compact] .cs-sw-rainbow { --ring: 4px; }
+.cs-swatches[data-compact] .cs-sw-rainbow[data-filled]::after { inset: 2px; }
+.cs-swatches[data-compact] .cs-sw-rainbow .cs-icon { width: 12px; height: 12px; }
 .cs-swatches[data-grid] { display: grid; grid-template-columns: repeat(var(--cols), 44px); }
 .cs-sw-pop { position: absolute; top: calc(100% + 6px); left: 0; z-index: var(--z-popover); transform-origin: top left; animation: cs-sw-pop-in var(--dur-base) var(--ease-out); }
 .cs-sw-pop[data-align="end"] { left: auto; right: 0; transform-origin: top right; }
