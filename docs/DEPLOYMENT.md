@@ -2,7 +2,7 @@
 
 How to build, run, and host NATA. Two first-class targets are supported — a **single hardened Docker container** and **Firebase Hosting** — and both ship the **same** strict security headers.
 
-Version 2.11.1 · Last audited against the code 2026-12-20 · Status: Living document
+Version 2.12.0 · Last audited against the code 2026-12-24 · Status: Living document
 
 > **Guiding principles.** This guide and the codebase follow six code principles — **Clean Code**, **YAGNI**, **DRY**, **KISS**, **Semantic** naming/HTML, and **A11y**. In deployment they show up as a deliberately minimal, single-purpose runtime (KISS/YAGNI), one canonical security-header definition mirrored across targets (DRY), and readable, self-documenting config. Full definitions: **[PRINCIPLES.md](PRINCIPLES.md)**.
 
@@ -10,7 +10,7 @@ Version 2.11.1 · Last audited against the code 2026-12-20 · Status: Living doc
 
 ## 1. Overview
 
-NATA is a static single-page app: the build output in `dist/` is just HTML, JS, CSS, and WASM. The only job of a deployment is to serve those files **with the right security headers and MIME types** and route unknown paths back to `index.html`.
+NATA is a static single-page app: the build output in `dist/` is just HTML, JS, CSS, and WASM (the decoding engines; the service worker precaches them, about 8.6 MB in total). The only job of a deployment is to serve those files **with the right security headers and MIME types** and route unknown paths back to `index.html`.
 
 There is **no separate reverse proxy** in the stack: the container is a single unprivileged nginx whose config lives in the `Dockerfile`. Pick one target:
 
@@ -158,10 +158,23 @@ See [SECURITY.md](SECURITY.md) §7 for the full verification checklist.
 | --- | --- |
 | `SharedArrayBuffer is not defined` | Cross-origin isolation missing — ensure COOP `same-origin` + COEP `require-corp` reach the browser (both targets set them; a proxy must not strip them). |
 | HSTS not applied | HSTS is only honoured over HTTPS; terminate TLS in front of the container. |
-| Video metadata blank | Known functional limitation: `MediaInfoModule.wasm` is not emitted at build time, so video metadata degrades gracefully. Not a security issue — see [SECURITY.md](SECURITY.md) §8. |
+| A video does not play or has no details | The engine under `/assets/` was not served: check that `.wasm` files are sent as `application/wasm`. Or the file is damaged, or its codec is one the device has to decode and cannot (the viewer names it). |
 | Static asset returns `index.html` | Should not happen — nginx returns `404` for missing assets. Verify you built with `bun run build` and the asset exists in `dist/`. |
 
 ---
+
+## Release: LGPL sources
+
+FFmpeg and LibRaw are LGPL, and the app delivers them as WebAssembly. With every release or deployment, offer their
+exact sources at the same place as the app, for example as files of the GitHub release:
+
+1. FFmpeg 9.1: `ffmpeg-9.1.tar.xz`, the tarball whose checksum is in `scripts/engines/video/build.sh`.
+2. LibRaw 0.22.1, with the LibRaw-Wasm wrapper and Little CMS 2.19.1 it is built with: archives of the three commits
+   named in `scripts/engines/libraw/inner.sh`.
+3. The recipes: `scripts/engines/` at the released commit. They hold the changes made to both libraries and the steps
+   to rebuild and replace them.
+
+When a version changes, publish the new sources with that release and keep the older ones beside the older releases.
 
 ## 10. Related documents
 

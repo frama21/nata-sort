@@ -2,7 +2,7 @@
 
 A product-level specification for NATA, a 100% client-side, keyboard-driven photo & video sorter that runs entirely in the browser and never uploads a byte.
 
-Version 2.11.1 · Last updated 2026-12-20 · Status: Living document
+Version 2.12.0 · Last updated 2026-12-24 · Status: Living document
 
 > **Guiding principles.** This product and its codebase follow six code principles — **Clean Code**, **YAGNI**, **DRY**, **KISS**, **Semantic** naming/HTML, and **A11y** (accessibility). The requirements deliberately prioritize a small, focused, accessible product with no feature bloat (YAGNI/A11y). Full definitions: **[PRINCIPLES.md](PRINCIPLES.md)**.
 
@@ -58,9 +58,9 @@ user's own file handles.
 | **Hardened by default** | Strict Content-Security-Policy, cross-origin isolation, and a defense-in-depth server and container (see [SECURITY.md](SECURITY.md)). |
 | **Suite-ready & agent-ready** | Marks live in the shared catalog `.creative-suite.json`, read by RONA and KALA; an opt-in MCP server lets an AI agent sort through the open tab, over a loopback WebSocket only. |
 
-### Current state (2.11.1; first written at v2.0.1)
+### Current state (2.12.0; first written at v2.0.1)
 
-The product was a **single-view application**. Since 2.3.0 it has a thin React Router (today `/` is the start (welcome) page and `/project/:projectId?` the project page, two pages of one sorter screen, so the start screen swaps for the workspace in place), and since 2.8.0 a shared catalog, a grid view with a filter menu, and an MCP server; the current release is 2.10.0. Its core triage workflow is feature-complete. Version 2.0 introduced
+The product was a **single-view application**. Since 2.3.0 it has a thin React Router (today `/` is the start (welcome) page and `/project/:projectId?` the project page, two pages of one sorter screen, so the start screen swaps for the workspace in place), and since 2.8.0 a shared catalog, a grid view with a filter menu, and an MCP server; the current release is 2.12.0. Its core triage workflow is feature-complete. Version 2.0 introduced
 chronological ordering, undo, PWA/offline support, lazy cached metadata, and
 collision-safe file operations; version 2.0.1 hardened the RAW-preview pipeline
 against decoder hangs and truncated embedded previews. A dedicated security and
@@ -179,7 +179,7 @@ primary environment, with a usable mobile experience as a secondary surface.
   sort on a laptop during downtime.
 - **Needs:** The app must fully function without a network after first load.
 - **How NATA helps:** As an installable PWA with a Workbox precache
-  (including the RAW-decode WASM), it launches and operates offline.
+  (including the decoding engines), it launches and operates offline.
 
 ### Persona D — "Anton", the phone-first casual sorter
 
@@ -278,7 +278,7 @@ table in §6.
 
 - **AC-2.1.1** Given images with EXIF `DateTimeOriginal`, when the list is built,
   then they are ordered by that capture time.
-- **AC-2.1.2** Given videos, when ordering, then QuickTime/mediainfo dates are
+- **AC-2.1.2** Given videos, when ordering, then the container's date tags are
   used as the sort key.
 - **AC-2.1.3** Given a file with no readable capture date, then the file's
   `lastModified` timestamp is used as the fallback key.
@@ -287,17 +287,19 @@ table in §6.
 
 > As a user, I want to preview standard images, RAW, SVG, and video inline.
 
-- **AC-2.2.1** Given a standard raster image (JPEG/PNG/WebP/AVIF/GIF/BMP/TIFF) or
-  SVG, when selected, then it previews inline.
+- **AC-2.2.1** Given a standard raster image (JPEG/PNG/WebP/AVIF/GIF/BMP, and
+  JPEG XL in Chrome/Edge 155+) or SVG, when selected, then it previews inline.
 - **AC-2.2.2** Given a RAW file, when selected, then the app extracts and shows
   the largest embedded JPEG preview (upright, whatever its orientation tag); if
-  it is not sharp enough, a full `libraw-wasm` decode replaces it once the photo
+  it is not sharp enough, a full LibRaw decode replaces it once the photo
   has stayed in view for a moment or is zoomed past 100% (subject to size/timeout
   guards).
 - **AC-2.2.3** Given a video, when selected, then it previews using the native
-  player where the container/codec is browser-supported.
-- **AC-2.2.4** Given a HEIC/HEIF file, then it is marked **non-previewable**
-  (Chromium cannot decode HEIC in `<img>`) while still being sortable.
+  player, or NATA's own player when the browser cannot; a codec neither NATA nor
+  the device decodes is named in a message.
+- **AC-2.2.4** Given a HEIC/HEIF, TIFF or JPEG 2000 file, then the app decodes
+  a preview on the device; beyond its limits (1 GB, 200 megapixels, 30 s, or an
+  unsupported colour layout) it shows "Preview unavailable" and stays sortable.
 - **AC-2.2.5** Given a RAW decode that hangs or fails, then a 20s timeout, worker
   termination, and error handling ensure the UI recovers and remains responsive.
 
@@ -309,7 +311,7 @@ table in §6.
   camera make/model, lens, ISO, shutter, aperture, focal length, date,
   dimensions, and megapixels.
 - **AC-2.3.2** Given a video, then the panel shows duration, fps, codecs,
-  bitrate, and dimensions (via mediainfo.js) where available.
+  bitrate, dimensions, date and camera (read by the video engine) where available.
 - **AC-2.3.3** Given navigation to a file, then metadata is extracted **lazily**
   (the current file plus the few photos ahead and behind it), read header-only for
   images (first 2MB), and **cached** in memory and in the project database.
@@ -428,7 +430,7 @@ table in §6.
 - **AC-5.2.1** Given a supported browser, then the app is installable as a PWA
   (standalone display).
 - **AC-5.2.2** Given the app has been loaded once, then it launches and functions
-  offline, including RAW decode (the ~1.3MB libraw WASM is precached).
+  offline, including RAW, HEIC, TIFF and JPEG 2000 decoding (their decoders are precached).
 
 **US-5.3 — Trust the privacy & security posture**
 
@@ -508,8 +510,8 @@ desirable future enhancements; **Won't** = explicitly excluded for now.
 | FR-M2 | Scan **top-level** images & videos only (non-recursive). | US-1.1 | Shipped |
 | FR-M3 | Chronological ordering by capture date, with `lastModified` fallback. | US-2.1 | Shipped |
 | FR-M4 | Inline preview for standard raster and SVG. | US-2.2 | Shipped |
-| FR-M5 | RAW preview via largest embedded JPEG, with `libraw-wasm` full-decode fallback and guards (size/timeout/worker termination). | US-2.2 | Shipped |
-| FR-M6 | Video preview for browser-supported containers/codecs. | US-2.2 | Shipped |
+| FR-M5 | RAW preview via largest embedded JPEG, with a LibRaw full-decode fallback and guards (size/timeout/worker termination). | US-2.2 | Shipped |
+| FR-M6 | Video preview: in the browser's player when it can, else in NATA's own player (no conversion). | US-2.2 | Shipped (own player since 2.12.0) |
 | FR-M7 | Sort with keys `1`–`9` into folders; auto-advance. | US-3.1 | Shipped |
 | FR-M8 | Copy mode (default) and Cut mode (move). | US-3.2 | Shipped |
 | FR-M9 | Filename-collision-safe writes (`_1`, `_2`, … suffixes). | US-3.3 | Shipped |
@@ -524,14 +526,14 @@ desirable future enhancements; **Won't** = explicitly excluded for now.
 
 | ID | Requirement | Stories | Status |
 | --- | --- | --- | --- |
-| FR-S1 | Metadata panel for images (EXIF) and video (mediainfo.js). | US-2.3 | Shipped |
+| FR-S1 | Metadata panel for images (EXIF) and video (video engine). | US-2.3 | Shipped |
 | FR-S2 | Lazy, header-only, cached metadata extraction (memory + DB). | US-2.3 | Shipped |
 | FR-S3 | Jump to next unsorted (`U`) and "all sorted" completion state. | US-3.5 | Shipped |
-| FR-S4 | Installable PWA with offline precache (incl. libraw WASM). | US-5.2 | Shipped |
+| FR-S4 | Installable PWA with offline precache (decoding engines included). | US-5.2 | Shipped |
 | FR-S5 | Recent operation log (≤ 50, serializable) and stats. | US-5.1 | Shipped |
 | FR-S6 | Responsive desktop (folders panel, canvas, details panel from 1080 px) & phone (bottom action bar, sheets, swipe) layouts. | US-3.6 | Shipped |
 | FR-S7 | Light/dark theme (default dark; no system-follow option) and an accent colour. | — | Shipped |
-| FR-S8 | Graceful degradation of video metadata when its WASM isn't emitted. | US-2.3 | Shipped (known limitation) |
+| FR-S8 | Graceful degradation when a video cannot be read: default metadata, still sortable. | US-2.3 | Shipped |
 | FR-S9 | Automatic image-preview retry on load failure. | US-2.2 | Shipped |
 | FR-S10 | Rating, colour label, and pick/reject flag in the shared catalog `.creative-suite.json`; the top bar's filter menu (rating, flag, label, unsorted, folder) over grid and filmstrip. | US-6.1, US-6.2 | Shipped (2.8.0; filter menu and folder filter since) |
 | FR-S11 | Grid view with multi-select and batch sort. | US-6.2 | Shipped (2.1.0) |
@@ -549,7 +551,7 @@ desirable future enhancements; **Won't** = explicitly excluded for now.
 | FR-C1 | Redo (forward of undo) in addition to undo. | Natural complement to FR-M10. |
 | FR-C2 | Configurable/extended shortcuts beyond `1`–`9` (e.g. more than 9 folders). | Shipped in 2.3.0: any non-reserved key can be bound; folders past the ninth start without a key. |
 | FR-C3 | Bulk/multi-select filing. | Shipped in 2.1.0: grid view with multi-select and batch sort. |
-| FR-C4 | HEIC decode support if/when a viable in-browser decoder is available. | Currently non-previewable. |
+| FR-C4 | HEIC decode support if/when a viable in-browser decoder is available. | Shipped (the browser or the device decodes), with TIFF, JPEG 2000 and JPEG XL. |
 | FR-C5 | Ratings/flags or lightweight tags. | Ratings, colour labels, and flags shipped in 2.8.0 via the shared catalog; tags and keywords did not (see N4). |
 | FR-C6 | Optional recursive scan mode. | Would relax N3 behind a toggle. |
 | FR-C7 | Export/import of the project database or a sort report. | Portability/audit. |
@@ -597,7 +599,7 @@ in the `Dockerfile` config (verified live).
 | --- | --- |
 | NFR-Perf1 | Metadata is read **header-only** (first 2MB for images) and lazily, so opening a large folder does not read every file in full up front. |
 | NFR-Perf2 | RAW previews prefer the embedded JPEG (fast) and re-encode to a bounded JPEG (≤ 2048px) so the cache stays small. |
-| NFR-Perf3 | Full libraw sensor decode is **skipped for files > 80MB** and guarded by a 20s timeout with worker termination to bound CPU/memory. |
+| NFR-Perf3 | Full LibRaw sensor decode is **skipped for files > 80MB** and guarded by a 20s timeout with worker termination to bound CPU/memory. |
 | NFR-Perf4 | Blob URLs are created on load and **revoked** on reload/unmount to avoid memory leaks. |
 | NFR-Perf5 | DB writes are serialized through one promise chain to prevent lost updates under rapid input. |
 | NFR-Perf6 | Metadata and decoded previews are cached in memory and (metadata) in the DB to avoid recomputation. |
@@ -610,7 +612,7 @@ in the `Dockerfile` config (verified live).
 | --- | --- |
 | NFR-B1 | Requires a Chromium-based browser (Chrome/Edge/Opera) that implements the File System Access API. |
 | NFR-B2 | Firefox and Safari are not supported (API unavailable); the app should communicate this rather than fail obscurely. |
-| NFR-B3 | HEIC/HEIF is marked non-previewable because Chromium cannot decode it in `<img>` (files remain sortable). |
+| NFR-B3 | Chromium shows no HEIC/HEIF, TIFF or JPEG 2000 in `<img>`; NATA makes their previews on the device. |
 
 ### 7.5 Accessibility
 
@@ -638,7 +640,7 @@ in the `Dockerfile` config (verified live).
 | ID | Requirement |
 | --- | --- |
 | NFR-O1 | Installable PWA (standalone display; 192/512 and maskable icons; theme/background `#1C1C1C`). |
-| NFR-O2 | Workbox precaches JS/CSS/HTML/WASM etc. (`maximumFileSizeToCacheInBytes` 4MB to cover the ~1.3MB libraw WASM); update strategy `prompt`: a new service worker waits until the user accepts it in the update bar. |
+| NFR-O2 | Workbox precaches JS/CSS/HTML/WASM etc. (about 8.6 MB; `maximumFileSizeToCacheInBytes` 10MB which covers the video engine of 3.3MB); update strategy `prompt`: a new service worker waits until the user accepts it in the update bar. |
 | NFR-O3 | The service worker is registered by `registerPwa()` (called from `main.tsx`; no inline script) to keep the strict CSP intact. |
 
 ### 7.8 Deployment & operability
@@ -690,7 +692,7 @@ success; instrumentation is deliberately external.
 
 | KPI | Definition | Target |
 | --- | --- | --- |
-| Format preview coverage | Share of listed files that preview. | High across standard/RAW/video; HEIC knowingly excluded. |
+| Format preview coverage | Share of listed files that preview. | High across standard/RAW/HEIC/TIFF/video; files nothing on the device decodes stay sortable. |
 | Supported-browser success | Successful folder-open on Chromium browsers. | 100% where the API is present. |
 
 ### 8.4 Security posture
@@ -783,6 +785,7 @@ timeline
 | 2.8.1 – 2.10.0 (2026-12) | License files, contributor guide, settings and MCP-setup polish, rename project. |
 | 2.11.0 (2026-12-20) | `bun` toolchain (`bun test`, `bun check`, `bun fmt`), headless engine in `src/core`, every line covered by a test; custom colours for folders and labels; the top bar's Filter button (with a dot) and filter menu (Reset inside, no count on the page; folder filter); start screen and project as two pages (`/` and `/project/:projectId?`); phone single view (marks over the photo, filmstrip toggle, one-tap folder row, pull-down sheets); update bar with Reload only; a preparation window for the photos around the current one and faster, upright RAW previews; shorter recent-log rows and shortcut legend; MCP described for any AI agent; SonarQube dev tooling (developer-only). |
 | 2.11.1 (2026-12-20) | Toolchain: bun 1.5.0 and TypeScript 7.1 (`package.json`, build stage of the `Dockerfile`). No change to the app. |
+| 2.12.0 (2026-12-24) | NATA's own decoding engines (RAW, JPEG 2000, JPEG XL, GoPro RAW, video in free codecs); previews for HEIC and TIFF; a player for video the browser does not open; video thumbnails and details; more formats; a note about files that are not shown. |
 
 #### Post-2.0.1 — Security & deployment hardening (reflected in this doc set)
 
@@ -802,7 +805,6 @@ Not a numbered app-feature release, but a material posture change captured in
 | Horizon | Candidate theme | Draws from |
 | --- | --- | --- |
 | Near | Redo, export of a sort report. | FR-C1, FR-C7 |
-| Mid | HEIC preview if a viable in-browser decoder emerges. | FR-C4 |
 | Later | Optional recursive scan (behind a toggle); lightweight tags or keywords. | FR-C5, FR-C6 |
 
 Any future work must preserve the non-negotiable pillars: **no uploads, no
@@ -828,9 +830,9 @@ telemetry, local-first** (G1, N1, N6).
 | Type | Dependency | Role | Risk if it changes |
 | --- | --- | --- | --- |
 | Platform API | File System Access API | The entire local-file capability. | Removal/regression would break the core; no fallback (N5). |
-| Library | `libraw-wasm` (^1.6.0) | RAW full-decode fallback. | Upstream bugs (already patched for worker hang); ~1.3MB WASM size. |
+| Library | LibRaw, FFmpeg, hayro-jpeg2000, jxl-rs, GoPro VC-5 (NATA's builds, `scripts/engines`) | RAW, video, JPEG 2000, JPEG XL, GoPro RAW. | Rebuilt and updated by us; LibRaw and FFmpeg are LGPL; WASM size (about 8.6 MB precache). |
+| Library | `geotiff` | TIFF previews. | JavaScript; a few rare layouts are not read. |
 | Library | ExifReader (^4.56.0) | Image EXIF parsing of untrusted files. | Security-sensitive; kept ≥ patched (4.39.0); `bun audit` clean. |
-| Library | mediainfo.js | Video metadata. | Its WASM isn't emitted at build; video metadata degrades gracefully. |
 | Framework | React 19.3, React Router 8, Vite 8 (rolldown), Tailwind v4, Base UI (`@base-ui/react`) primitives with in-house components, Zustand, i18next, TanStack Virtual (grid and filmstrip) | App shell & UI. | Major upgrades may require rework. |
 | Runtime | nginx (`nginxinc/nginx-unprivileged:alpine`) | Static server & headers. | Header/CSP regressions would weaken posture. |
 | Build/tooling | bun 1.5.0+ (package manager, `bun test` with happy-dom, `bun check`, `bun fmt`; build stage `oven/bun:1.5.0-alpine`, no Node) (`bun.lock`), oxlint, vite-plugin-pwa (Workbox) | Build, test & PWA. | Toolchain drift; keep lockfile audited. |
@@ -845,10 +847,10 @@ telemetry, local-first** (G1, N1, N6).
 | R3 | RAW decoder hangs/crashes freeze the UI. | Medium | High | Upstream worker-hang patch, 20s timeout, all-white check, worker termination, 80MB skip. |
 | R4 | Corrupt/incompatible DB breaks a returning session. | Low | Medium | Version check + reset with visible warning; `sanitizeState` hardening. |
 | R5 | Untrusted-image parsing DoS (exifreader advisories). | Medium | High | Bumped (now ^4.56.0); header-only reads; bounded collections. |
-| R6 | Video metadata missing due to un-emitted WASM. | Known | Low | Extractor catches failure and returns defaults; documented functional limitation. |
+| R6 | A video or HEIC file in a codec the device cannot decode, or a large video decoded in software. | Medium | Low | File is sortable and the codec is named; the player drops pictures to keep up. |
 | R7 | Large libraries strain memory (blob URLs, caches). | Medium | Medium | Lazy metadata, bounded preview re-encode, blob-URL revocation, bounded caches. |
 | R8 | Misconfigured HTTPS/edge weakens HSTS. | Low | Medium | TLS-at-edge guidance; hardened container defaults. |
-| R9 | HEIC users expect previews. | Medium | Low | File is sortable and clearly marked non-previewable; revisit if a decoder appears. |
+| R9 | A HEIC, TIFF or JPEG 2000 file beyond the decoder limits has no preview. | Low | Low | File is sortable and shows "Preview unavailable". |
 
 ---
 
@@ -869,7 +871,6 @@ telemetry, local-first** (G1, N1, N6).
 ### 11.2 Future ideas (unprioritized backlog)
 
 - **Redo** to complement undo; extend the reversible-history window.
-- **HEIC preview** once a viable in-browser decoder is available.
 - **Lightweight tags or keywords** (without becoming a full DAM; ratings, labels, and flags already exist).
 - **Optional recursive scan** behind an explicit toggle.
 - **Export/import** of the project database and a human-readable sort report.

@@ -56,19 +56,41 @@ These are not style preferences. A change that breaks one is not merged.
 - **UI look.** Components follow the suite guide in [`design-system/`](design-system/README.md). That folder is a
   synced copy: do not edit it here. If a component or pattern you need is missing from the guide, raise it so it
   is added to the guide first, then build it in `src/`. Restyling must not remove an existing feature.
-- **File formats** are added only in `src/core/media/constants/file-formats.constants.ts`.
+- **File formats** are added only in `src/core/media/constants/` (`file-formats.constants.ts`, with RAW and video in
+  `raw-formats.constants.ts` and `video-formats.constants.ts`).
 - **Resources.** Revoke blob URLs and terminate WASM workers when done. Wrap user-facing async work in
   `try/catch/finally` and tell the user (a toast or the status indicator) when it fails.
 - **Dependencies.** Keep production dependencies few. Build tools go in `devDependencies`. Pin vulnerable
   transitive packages in `overrides` in `package.json`. A new dependency must pass `bun audit`.
 - **Ask before changing** the CSP and security headers (the nginx config in the `Dockerfile` and
-  `firebase.json`), the libraw worker patch and its 20 s timeout, or the database schema version `"2.0"`.
+  `firebase.json`), the 20 s libraw timeout, or the
+  database schema version `"2.0"`.
   Bumping the schema version resets every user's project.
 - **Lint** is oxlint (`.oxlintrc.json`, warnings fail). Every function declaration needs a JSDoc block (lint enforces it), and exported
   arrow functions and components get one too, as in the rest of the code. A rule
   oxlint lacks is written as a custom rule in `oxlint/plugin.ts` with a test in
   `src/shared/tests/unit-test/lint`. Do not add ESLint.
 - **Language.** Code, comments, README, CHANGELOG and this file are in English.
+
+## Decoding engines
+
+The WebAssembly decoders in `src/app/platform/engines/<name>/` are built by NATA and committed; never edit the output by
+hand (the small `nata-jp2.mjs` glue and its types are the exception: they are written by hand). Each has a recipe in
+`scripts/engines/<name>/` (`libraw`, `jp2`, `jxl`, `vc5`, `video`) with pinned versions, commits or checksums and a
+pinned Docker image. To rebuild one, run its script from the repository root (Docker and network access are needed):
+
+```bash
+scripts/engines/<name>/build.sh
+```
+
+- To change a library version, edit the version and its checksum or commit in the recipe, rebuild, and commit recipe and
+  output together. This is also how the LGPL libraries (LibRaw, FFmpeg) can be replaced.
+- Keep the safety settings: no `eval` or `new Function` (`-sDYNAMIC_EXECUTION=0`), bounded sizes, and for FFmpeg the
+  LGPL configuration only (never `--enable-gpl`, `--enable-nonfree` or `--enable-version3`).
+- Never add a decoder for a codec that needs a patent license or whose status is unclear (see ADR-15 in
+  [docs/DESIGN.md](docs/DESIGN.md)); `scripts/engines/codecs.test.ts`, part of `bun run check`, fails when one gets in.
+- A new engine or library version needs its license text next to the output and its entry in `NOTICE`.
+- The video engine has a check on your own files: `bun scripts/engines/video/check.mjs file...`.
 
 ## Tests
 
@@ -115,7 +137,8 @@ Every item must pass:
 Versions follow [Semantic Versioning](https://semver.org). A release sets `version` in `package.json`, turns
 `[Unreleased]` into `[x.y.z] - YYYY-MM-DD` in the changelog (the `[Unreleased]` heading is removed with it, and comes back with the next change), and updates the version in the header of each
 document in `docs/` that carries one (`Version x.y.z` under the title; `docs/PRODUCT_KNOWLEDGE.md` has it in its
-first table).
+first table). Publishing a release also means publishing the LGPL sources: see
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#release-lgpl-sources).
 
 ## License
 

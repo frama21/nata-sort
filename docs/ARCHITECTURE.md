@@ -2,7 +2,7 @@
 
 The end-to-end design of **NATA** — a 100% client-side photo & video sorter that runs entirely in a Chromium browser, backed by a single hardened static-file container for delivery.
 
-Version 2.11.1 · Last audited against the code 2026-12-20 · Status: Living document
+Version 2.12.0 · Last audited against the code 2026-12-24 · Status: Living document
 
 > **Guiding principles.** This document and the codebase follow six code principles — **Clean Code**, **YAGNI**, **DRY**, **KISS**, **Semantic** naming/HTML, and **A11y** (accessibility). The architecture embodies them as a single-view, backend-free design (YAGNI/KISS), one headless session plus one status store with no duplicated state (DRY), and clear module boundaries with meaningful names (Clean Code/Semantic). Full definitions: **[PRINCIPLES.md](PRINCIPLES.md)**.
 
@@ -17,7 +17,7 @@ The architecture is shaped by a handful of non-negotiable principles.
 | Principle | How it is realized |
 | --- | --- |
 | **Local-first, zero egress** | No backend API, no telemetry, no analytics, no network calls after the initial asset load. `connect-src` in the CSP is restricted to `'self' blob: data:` plus the loopback WebSocket of the opt-in AI-agent (MCP) bridge (`ws://127.0.0.1:41174`, `ws://localhost:41174`). Files are read from and written to the user's chosen directory via native handles. |
-| **The browser is the runtime** | Heavy work (RAW demosaicing, video probing, EXIF parsing) is done in-page with WASM. Cross-origin isolation (COOP+COEP+CORP) is enabled so `SharedArrayBuffer` is available to the WASM workers. |
+| **The browser is the runtime** | Heavy work (RAW demosaicing, picture and video decoding, EXIF parsing) is done in-page with WASM. Cross-origin isolation (COOP+COEP+CORP) is enabled so `SharedArrayBuffer` is available to the WASM workers. |
 | **Single source of truth per concern** | Durable project state lives in one JSON file inside the opened folder; live application state lives in one headless session (`core/session`); transient UI toasts live in one Zustand store. |
 | **Fail safe, never destructive** | Copy is the default mode; collisions never overwrite (a `_1`, `_2`, … suffix is appended); every sort is undoable; a corrupt/incompatible database is copied aside (`.nata-sort-db.unreadable-<time>.json`) and reset with a visible warning rather than trusted, and one written by a newer version is left untouched (nothing is saved to it). |
 | **Minimal, hardened delivery** | One container, one nginx process, GET/HEAD only, strict CSP, non-root user, read-only root filesystem. See [SECURITY.md](SECURITY.md) and [§14](#14-deployment-architecture). |
@@ -36,7 +36,7 @@ graph TB
     subgraph browser["Chromium browser (Chrome / Edge / Opera)"]
         direction TB
         spa["NATA SPA<br/>React 19 + TypeScript"]
-        wasm["WASM workers<br/>libraw-wasm · mediainfo.js"]
+        wasm["WASM workers<br/>NATA engines: LibRaw · FFmpeg · JPEG 2000 · JPEG XL · VC-5"]
         sw["Service Worker<br/>(Workbox precache)"]
         spa --- wasm
         spa --- sw
@@ -318,18 +318,18 @@ The engines are **framework-free modules** (no React, no DOM) that the session c
 
 [src/core/media/services/metadata.service.ts](../src/core/media/services/metadata.service.ts). `extractMetadata(file, deep = false)` dispatches on category:
 
-- **Images**: reads only the first `MAX_HEADER_BYTES` (2 MB) slice and parses with `ExifReader` (`expanded: true`) — camera make/model, lens, ISO, shutter, aperture, focal length, capture date, dimensions, megapixels. For RAW files EXIF only holds the embedded thumbnail's size, so with `deep = true` the true dimensions come from the `DecoderPort` (`rawDimensions`).
-- **Video**: uses `mediainfo.js` `analyzeData` with a chunked reader — duration, fps, codecs, bitrate, dimensions, and phone-recording QuickTime date/camera tags.
+- **Images**: reads only the first `MAX_HEADER_BYTES` (2 MB) slice and parses with `ExifReader` (`expanded: true`) — camera make/model, lens, ISO, shutter, aperture, focal length, capture date, dimensions, megapixels. For RAW files EXIF only holds the embedded thumbnail's size, so with `deep = true` the true dimensions come from the `DecoderPort` (`rawDimensions`); HEIC, TIFF and JPEG 2000 ask it only when EXIF has no size.
+- **Video**: asks `DecoderPort.videoInfo`, which reads the headers with the video engine ([§12.3](#123-video-playback-and-metadata)) — duration, frame rate, codecs, bitrate, dimensions, and the container's date and camera tags.
 
-It also exports `parseCaptureDate` (the chronological sort key, in `core/media/helpers/metadata.helpers.ts`); `parseFlexibleDate` (internal to that file) normalizes the many date shapes EXIF and mediainfo emit (`"2023:01:02 13:04:05"`, ISO 8601, `"UTC …"`). The display formatters (`formatFileSize`, `formatDate`, `formatDay`, `formatTimestamp`, `formatDuration`, `formatBitrate`) are UI code in [`features/media/helpers/metadata-format.helpers.ts`](../src/features/media/helpers/metadata-format.helpers.ts).
+It also exports `parseCaptureDate` (the chronological sort key, in `core/media/helpers/metadata.helpers.ts`); `parseFlexibleDate` (internal to that file) normalizes the many date shapes EXIF and video containers emit (`"2023:01:02 13:04:05"`, ISO 8601, `"UTC …"`). The display formatters (`formatFileSize`, `formatDate`, `formatDay`, `formatTimestamp`, `formatDuration`, `formatBitrate`) are UI code in [`features/media/helpers/metadata-format.helpers.ts`](../src/features/media/helpers/metadata-format.helpers.ts).
 
 ### 7.3 `raw-decoder.ts` — RAW preview
 
-[src/app/platform/raw-decoder.ts](../src/app/platform/raw-decoder.ts), the browser's side of the engine's `DecoderPort` (`app/platform/decoder.ts`: `rawDimensions`, `decodeRaw`, `rawThumbnail`). It needs a canvas and a WASM worker, so it lives in the adapter, not the engine. `decodeRawImage(file, opts?)` returns `{ url, sharp }` or `null`; its helpers `raw-embedded.ts` (the JPEG scan and the scaled decode, also used inside a worker), `raw-preview-pool.ts` and `raw-preview.worker.ts` keep the embedded-preview decode off the main thread. Full detail in [§12](#12-previewdecoding-pipeline).
+[src/app/platform/raw-decoder.ts](../src/app/platform/raw-decoder.ts) is one part of the browser's side of the engine's `DecoderPort` (`app/platform/decoder.ts`: `rawDimensions`, `decodeRaw`, `rawThumbnail`, `videoInfo`, `openVideo`), which sends each file by its format to the RAW decoder, to `image-decoder.ts` (HEIC, TIFF, JPEG 2000, JPEG XL) or to the video modules (`video-thumbnail.ts`, `video-info.ts`, `video-player.ts`) (the "raw" in the names is the first of these formats). It needs a canvas and WASM workers, so it lives in the adapter, not the engine. `decodeRawImage(file, opts?)` returns `{ url, sharp }` or `null`; its helpers `raw-embedded.ts` (the JPEG scan and the scaled decode, also used inside a worker), `worker-pool.ts` and `raw-preview.worker.ts` keep the embedded-preview decode off the main thread. Full detail in [§12](#12-previewdecoding-pipeline).
 
 ### 7.4 Supporting config & helpers
 
-- [core/media/constants/file-formats.constants.ts](../src/core/media/constants/file-formats.constants.ts) holds the format registry (`PHOTO_FORMATS`) and [core/media/helpers/file-formats.helpers.ts](../src/core/media/helpers/file-formats.helpers.ts) reads it — each entry has `extensions`, `mimeTypes`, `label`, `category` (`standard | raw | vector | video | other`), and `previewable`; plus `isSupportedImage`, `isPreviewable`, `getFileFormatInfo`. HEIC/HEIF is marked **non-previewable** because Chromium cannot decode it in `<img>`.
+- [core/media/constants/](../src/core/media/constants) holds the format registry (`PHOTO_FORMATS` in `file-formats.constants.ts`, with the RAW and video families in `raw-formats.constants.ts` and `video-formats.constants.ts`) and [core/media/helpers/file-formats.helpers.ts](../src/core/media/helpers/file-formats.helpers.ts) reads it — each entry has `extensions`, `mimeTypes`, `label`, `category` (`standard | raw | vector | video | other`), `previewable` and an optional `decoder` (`heic | tiff | jp2 | jxl`; `.jxl` gets its decoder only in a browser that cannot show it); plus `isSupportedImage`, `isPreviewable`, `getFileFormatInfo`, and `needsDecoder` / `needsThumbnail`, which say where a picture comes from. HEIC/HEIF, TIFF and JPEG 2000 are **non-previewable** (Chromium cannot show them in `<img>`) and are decoded by the platform.
 - [core/folders/helpers/folder-name.helpers.ts](../src/core/folders/helpers/folder-name.helpers.ts) — `validateFolderName()` rejects path separators, Windows-reserved punctuation, ASCII control chars, `"."`/`".."`, reserved device names (`CON`/`PRN`/`AUX`/`NUL`/`COM1-9`/`LPT1-9`), trailing dot/space, and names > 200 chars. Defense-in-depth on top of the File System Access API's own path-segment rejection. It returns a result with an i18n `code`, not text. `core/folders/helpers/shortcut.helpers.ts` validates a folder's sort key against `RESERVED_SHORTCUT_KEYS` and the other folders.
 - [core/files/services/file-ops.service.ts](../src/core/files/services/file-ops.service.ts) (with `helpers/file-name.helpers.ts`) — the file helpers of [§8](#8-file-system-access-api-integration--handle-lifecycle).
 - [shared/lib/utils.ts](../src/shared/lib/utils.ts) — `cn()` (clsx + tailwind-merge).
@@ -447,7 +447,7 @@ classDiagram
 
 - **Layout**: a flat 48 px `Navbar` (the NATA mark, or with a project open the project menu — Rename, Switch, Close —; the Single/Grid switch and the Filter button while a project is open; main-view links only while there are several and no project is open; the GitHub link on the start screen; and the help/settings buttons that open the Settings dialog: Shortcuts, Appearance (language, theme, accent, reduce motion), MCP, About, Changelog) over a full-height `main`; `UpdateBanner` and the toast region (`StatusIndicator`) come from `MainLayout`. `EditorView` follows the **width**, not the pointer: from 1080 px a 240 px folders panel (`FolderManager`), the canvas (view toggle, `ContentViewer` / `GridView`, `Filmstrip`) and a 280 px details panel (`MetadataPanel`, `OperationLog`, `Stats`); from 720 px the folders panel and the canvas, with the details panel floating in from the right when its toolbar button is pressed; below 720 px one column where the panels open as sheets (`DialogContent`), a fixed `MobileActionBar` shows one colored button per folder, and the 24 px `StatusBar` (activity indicator and photo counts) is hidden, the activity indicator moving to the top bar. Each panel renders in one place only (`useMediaQuery`). See [UI-Design.md](UI-Design.md).
 - **Keyboard & touch** (`useViewerKeys` in `ContentViewer`, `useEditorKeys` in `EditorView`): `←/→` navigate, `Space` = next, each folder's own key (default `1`–`9`, any free key; keys in `RESERVED_SHORTCUT_KEYS` are refused) assigns to that folder, `P`/`X` pick/reject and `Shift`+digit rate/label in the shared catalog (`shared/lib/catalog-marks.ts`), `U` = jump to next unsorted, `Ctrl/Cmd+Z` = undo. Shortcuts are **ignored while typing** in an `input`/`textarea`/`contentEditable`. One-finger swipe navigates when the photo is not zoomed (`useZoomPan`, 50 px threshold).
-- **States**: start screen (pick-folder, recent projects), loading (spinner + progress text), viewer (image / video / RAW-decoding / preview-unavailable), all-sorted (success banner), error (`Banner` / `GlobalErrorBoundary`). Transient feedback is via the status-store toasts.
+- **States**: start screen (pick-folder, recent projects), loading (spinner + progress text), viewer (image / video / decoding / preview-unavailable), all-sorted (success banner), error (`Banner` / `GlobalErrorBoundary`). Transient feedback is via the status-store toasts.
 - **Design tokens**: `src/app/styles/` (`globals.css`, `tokens.css`) in OKLCH, light on `:root`, dark on `:root[data-theme="dark"]`, accent chosen with `data-accent`, a fixed radius scale (`--radius-xs` 4 px to `--radius-xl` 16 px). UI primitives are in-house components (Dialog, Tooltip, Menu, Select, Tabs, Switch, SegmentedControl and the swatch picker are built on Base UI `@base-ui/react`; the rest are small in-house components; no Radix/shadcn) with lucide icons. All user-facing text goes through i18next (English + Indonesian): strings live in `locales/{en,id}.json` next to the code that uses them, and `src/app/i18n` loads and registers them.
 - **Accessibility**: aria-labels on nav/folder buttons, labelled radio groups for theme and language in Settings, full keyboard operation, and a focus-visible ring (`outline-ring/50`).
 
@@ -457,7 +457,7 @@ The UI is bilingual: English by default (the fallback; only an explicit choice i
 
 ## 12. Preview/decoding pipeline
 
-Previewing is where most of the client-side compute lives. Standard raster formats and SVG render directly via `<img src=blob:>`; video renders in a `<video>` element. Two categories need real decoding work: **RAW** stills and **video metadata**.
+Previewing is where most of the client-side compute lives. Standard raster formats and SVG render directly via `<img src=blob:>`; video renders in a `<video>` element when the browser can play it. The rest needs real decoding work: **RAW**, **HEIC, TIFF and JPEG 2000** stills (and JPEG XL where the browser lacks it), **video thumbnails**, **video metadata** and **videos the browser cannot play**.
 
 ### 12.0 The preparation window (`core/session/helpers/window.helpers.ts`)
 
@@ -476,7 +476,7 @@ janked a phone); the grid and filmstrip cells show the same preview URLs as the 
 
 ### 12.1 RAW preview (`raw-decoder.ts`)
 
-RAW files are not previewable in `<img>`, so the session asks the `DecoderPort` to decode them on demand. It decodes the photo in view and then the RAW photos around it (the window of `core/session/helpers/window.helpers.ts`), embedded preview only, one at a time and in the direction of travel; a result for a photo that left the window is revoked. The slow libraw decode (`decodeRaw(file, { full: true })`) runs only when the photo in view stayed put for 250 ms with a preview under 800 px (or none), or when the viewer asks once the user zooms past 1x (`requestFullRaw`). The strategy is **quality-first but reliability-biased**:
+RAW, HEIC, TIFF and JPEG 2000 files are not previewable in `<img>`, so the session asks the `DecoderPort` to decode them on demand ([§12.2](#122-heic-tiff-jpeg-2000-and-jpeg-xl) covers the last three). It decodes the photo in view and then such photos around it (the window of `core/session/helpers/window.helpers.ts`), the quick preview only (for a RAW the embedded JPEG), one at a time and in the direction of travel; a result for a photo that left the window is revoked. The full decode (`decodeRaw(file, { full: true })`) runs only when the photo in view stayed put for 250 ms with a preview under 800 px (or none), or when the viewer asks once the user zooms past 1x (`requestFullRaw`). For RAW the strategy is **quality-first but reliability-biased**:
 
 ```mermaid
 flowchart TD
@@ -489,29 +489,45 @@ flowchart TD
     main --> sharp
     slow --> sharp
     sharp -->|"yes, or no full option"| done["blob URL + sharp flag"]
-    sharp -->|"no, and full: true"| size{"file ≤ 80MB?"}
-    size -->|yes| libraw["libraw-wasm: camera thumbnail first,<br/>else half-size · AHD · sRGB · 20s timeout"]
+    sharp -->|"no, and full: true"| wide{"embedded JPEG<br/>wider than 2048px?"}
+    wide -->|yes| reread["re-read it at ≤ 4096px"]
+    wide -->|no| size{"file ≤ 80MB?"}
+    size -->|yes| libraw["LibRaw engine: sensor data, half-size · AHD · sRGB,<br/>else LibRaw's thumbnail · 20s timeout"]
     size -->|no| fallback["use small embedded preview if any"]
-    libraw --> checks["patch worker hang · all-white check · terminate worker"]
+    libraw --> checks["all-white check · dispose worker"]
     checks --> done
+    reread --> done
     fallback --> done
     scan -->|none decodes| nullres["null → 'preview unavailable'"]
 ```
 
-Constants: `MAX_FULL_DECODE_BYTES` = 80 MB, `SHARP_PREVIEW_MIN_WIDTH` = 800, `MAX_CANDIDATE_BYTES` = 40 MB (in `raw-embedded.ts`), `MAX_PREVIEW_DIM` = 2048, `RAW_THUMB_DIM` = 512, `LIBRAW_TIMEOUT_MS` = 20 000 (in `raw-decoder.ts`).
+Constants: `MAX_FULL_DECODE_BYTES` = 80 MB, `SHARP_PREVIEW_MIN_WIDTH` = 800, `MAX_CANDIDATE_BYTES` = 40 MB (in `raw-embedded.ts`), `MAX_PREVIEW_DIM` = 2048, `MAX_FULL_DIM` = 4096, `RAW_THUMB_DIM` = 512, `LIBRAW_TIMEOUT_MS` = 20 000 (in `raw-decoder.ts`).
 
 Robustness measures worth calling out:
 
-- **`patchLibRawWorker()`** works around an upstream `libraw-wasm` bug (through ≥ 1.4.0) where a worker error read the rejecter from the wrong key, leaving the decode promise pending forever ("n is not a function"). The patch re-binds `onmessage`/`onerror` so the promise always settles.
-- Every libraw call is wrapped in **`withTimeout`** (20 s); the decoded buffer is checked for an **all-white** failure signature; and the **worker is terminated** in a `finally` so decoding many RAWs doesn't accumulate workers.
+- **LibRaw is NATA's own build** (`scripts/engines/libraw`, 0.22.1), compiled without `eval` or `new Function`, so it runs under the CSP. It settles its own replies; `raw-decoder.ts` disposes the instance when its worker fails.
+- **DNG that LibRaw cannot read** (JPEG XL data, and GoPro `.gpr` with VC-5) is first expanded to an uncompressed DNG (`dng-expand.ts`, in a worker, 30 s limit; VC-5 with an RGGB or GBRG filter only). The original file is not touched.
+- Every libraw call is wrapped in **`withTimeout`** (20 s); the decoded buffer is checked for an **all-white** failure signature; and the **worker is disposed** in a `finally` so decoding many RAWs doesn't accumulate workers.
 - The session tracks decode state in plain sets (`rawDecodeQueue`, `rawPreviewKeys`, `failedRawDecodes`) so a file is decoded at most once and a prior failure is never retried in a loop (the viewer offers an explicit retry, `retryRawDecode`).
-- The libraw path first asks LibRaw for the camera's own embedded thumbnail and only then demosaics the sensor data. The filmstrip and grid get small previews (`decodeRawThumbnail`, longest side 512 px, embedded JPEG only, no libraw, decoded by a second pool of 2 preview workers) for every RAW in the background, three at a time (`RAW_THUMB_CONCURRENCY`). True RAW dimensions (`getRawDimensions`) also come from the largest embedded JPEG, so they never compete with a decode for the libraw worker.
+- The libraw path demosaics the sensor data and asks LibRaw for its thumbnail only when that fails. The filmstrip and grid get small previews (`decodeRawThumbnail`, longest side 512 px, the embedded JPEG, decoded by a second pool of 2 preview workers; a RAW without one goes through libraw, one at a time). Thumbnails are made in the background for every file that needs one, three at a time (`RAW_THUMB_CONCURRENCY`), photos on screen first, then those nearest the current one. True RAW dimensions (`getRawDimensions`) are those of the largest embedded JPEG; when a file has none, or one much smaller than the sensor image, LibRaw reads the sensor size from the file's metadata without decoding (files up to 256 MB).
 
-### 12.2 Video metadata (`mediainfo.js`)
+### 12.2 HEIC, TIFF, JPEG 2000 and JPEG XL
 
-Video metadata is extracted with `mediainfo.js` via a chunked reader. Note the accepted limitation: `MediaInfoModule.wasm` is **not emitted at build time** (Vite cannot resolve its runtime `new URL()`), so video metadata **degrades gracefully** — the extractor catches the failure and returns the default metadata rather than crashing. This is a functional, non-security note (also recorded in [SECURITY.md](SECURITY.md)). `mediainfo.js` is excluded from Vite's dependency pre-bundling (`optimizeDeps.exclude`) for this reason.
+- [`image-decoder.ts`](../src/app/platform/image-decoder.ts) runs `image-decode.worker.ts` in at most two workers. JPEG 2000 (hayro-jpeg2000) and JPEG XL (jxl-rs) are NATA's engines in [`app/platform/engines/`](../src/app/platform/engines); TIFF uses geotiff. Each is loaded only when such a file is met. Output is a JPEG: 2048 px, 4096 px on zoom, 512 px for thumbnails; an RGB colour profile (iPhone Display P3) is copied into it.
+- HEIC: the browser's own decoding is tried first; else NATA's HEIF reader (`heif-*.ts`) takes the HEVC pictures out of the file and the device decodes them (WebCodecs), or the viewer says it cannot.
+- JPEG XL uses the engine only in a browser that cannot show it.
+- TIFF: 1-bit and fax (CCITT G3/G4), palette, 2 and 4-bit grey, 9 to 16-bit, 32-bit, signed and floating-point samples, CIELab and ICCLab, and CMYK through its ICC profile (the plain inverse of the inks without a usable one).
+- Limits: files over 1 GB, pictures over 200 megapixels and decodes over 30 s get no preview. Refused: other TIFF colour interpretations, mismatched sample depths, 17 to 31-bit samples, pre-1993 LZW, YCbCr that is not JPEG data, several sub-byte samples per pixel in one plane, and JPEG 2000 colour spaces other than grey, RGB (YCC is converted) and CMYK.
 
-### 12.3 Lazy metadata extraction
+### 12.3 Video: playback and metadata
+
+- **Browser first.** A video is shown in a `<video>` element. NATA's own player takes over at once for containers no browser opens (AVI, WMV, FLV, MPEG/VOB, TS/MTS/M2TS, MXF), and otherwise when the element fails or shows no picture.
+- **The engine** is FFmpeg's libraries (LGPL parts only), built by `scripts/engines/video`, one build without threads (3.3 MB), in module workers. It reads the file in slices, never whole. It opens the containers, reads the facts and decodes the free formats only ([ADR-15](DESIGN.md#adr-15--no-decoder-for-paid-codecs-the-device-decodes)).
+- **Player** (`video-player.ts`, `video-stream.ts`): pictures are decoded with WebCodecs when the device takes the codec, else by the engine, and drawn on a canvas up to 1920 px on the long side. Sound (`video-sound.ts`) is decoded by the engine when it can, else by the device, and goes through Web Audio, whose clock leads. WebCodecs does not deinterlace: interlaced video is decoded and deinterlaced by the engine when it can, else the fields are blended by drawing at half size. A picture nothing can decode ends in "This device does not support this format" with the codec's name; with only the sound missing, the picture plays with a note. A worker that stays silent for 30 s ends playback with an error.
+- **Metadata and thumbnails** (`video-info.ts`, up to two workers, ended after 5 s without work, 20 s limit per job): duration, coded size, frame rate, codecs, bitrate and container tags, for any codec. [`video-thumbnail.ts`](../src/app/platform/video-thumbnail.ts) lets the browser draw one frame (10 s limit); when it cannot, the worker takes one from the engine or the device's decoder.
+- Nothing is converted: no file is written.
+
+### 12.4 Lazy metadata extraction
 
 Beyond the initial capture-date pass, full metadata is extracted **lazily** for the photos of the preparation window of [§12.0](#120-the-preparation-window-coresessionhelperswindowhelpersts) (the current photo, then the next ones in the direction of travel, one at a time), guarded by `metaQueue` so each key is processed once (a RAW gets one extra `deep` pass for its true dimensions), cached in `metadataCache`, mirrored into `metadataByKey` state for display, and **debounced-persisted** to the DB. `EditorView` merges the freshest lazily-extracted metadata into the current photo before handing it to `MetadataPanel` (`core/session/services/metadata.service.ts`).
 
@@ -525,7 +541,7 @@ The build is **Vite 8 (rolldown)** with three library plugins plus small inline 
 - **`@tailwindcss/vite`** — Tailwind CSS v4.
 - **`vite-plugin-pwa`** (Workbox) — the offline service worker.
 - **`classic-script`** (inline) — compiles `src/app/theme-init.ts` to a classic `/theme-init.js` (dev and build) that must run before first paint; a module script is deferred and the CSP forbids inline scripts.
-- **`license-files`** (inline) — emits `LICENSE` and `NOTICE` next to the app; `build.license` writes `THIRD-PARTY-LICENSES.md`.
+- **`license-files`** (inline) — emits `LICENSE` and `NOTICE` next to the app; `build.license` writes `THIRD-PARTY-LICENSES.md`, and the plugin adds the license texts of the engines and the packages that only the workers bundle.
 - **`mcpDevRoute`** (dev only, from `design-system/lib/mcp-dev-route.ts`) — serves the MCP package at `/mcp` from the dev server (built by `scripts/build-mcp.ts`).
 - **Boot splash** — `index.html` ships an inline `<style>` and a static `.boot` block inside `#root`; React replaces it on first render, and `RouteLoading` (the `HydrateFallback`) renders the same markup through `BootSplash`, so the loading screen is continuous from first paint.
 - **`preload-pages`** (inline) — the page chunks are lazy, so the plugin adds `<link rel="modulepreload">` for `WelcomePage`, `ProjectPage` and their imports to `index.html`; they download in parallel with the entry instead of after it runs. Same-origin, so no CSP change.
@@ -537,10 +553,10 @@ The build is **Vite 8 (rolldown)** with three library plugins plus small inline 
 - `registerType: "prompt"` — a new SW **waits** (no `skipWaiting`/`clientsClaim`) until the user presses **Reload** in `UpdateBanner`, which posts `SKIP_WAITING` and reloads that tab once on `controllerchange`. Other tabs keep their version. Reload is disabled while a project write is in flight (`usePendingSaves`).
 - `injectRegister: false` — registration lives in `pwa.store.ts` using the native `navigator.serviceWorker` API (no `workbox-window` dependency, and **no inline `<script>`**, keeping the strict CSP intact). That store is the single owner of PWA state (waiting update, install event, installed flag); the offline-ready message goes through the existing toast store, which de-duplicates.
 - Install: the `beforeinstallprompt` event is kept and used by the **Install app** button in Settings → About; browsers without it get a generic hint. The app never shows an install prompt on its own (the event is not `preventDefault`ed, so Chrome may show its own dismissible hint).
-- Workbox precaches `js,css,html,wasm,svg,png,ico,woff2` with `maximumFileSizeToCacheInBytes = 4 MB` to cover the ~1.3 MB libraw WASM, `cleanupOutdatedCaches`, and `navigateFallback: /index.html` (denied for `/assets/*`, `/mcp` and file-like paths, so a missing asset 404s). `public/screenshots/` and the MCP package (`mcp`) are excluded from the precache. There is no runtime caching: the app makes no network requests for data.
+- Workbox precaches `js,css,html,wasm,svg,png,ico,woff2` (about 8.6 MB, engines included) with `maximumFileSizeToCacheInBytes = 10 MB` which covers the largest engine (video, 3.3 MB). The engines therefore download in the background once the service worker is registered and work offline, `cleanupOutdatedCaches`, and `navigateFallback: /index.html` (denied for `/assets/*`, `/mcp` and file-like paths, so a missing asset 404s). `public/screenshots/` and the MCP package (`mcp`) are excluded from the precache. There is no runtime caching: the app makes no network requests for data. Workers are built as ES modules so that each decoder can be loaded on demand.
 - Manifest: `display: standalone`, theme/background `#1C1C1C`, 192 & 512 + maskable icons, four install-dialog screenshots (two wide, two narrow, WebP), `launch_handler: navigate-existing`, English name "NATA — Local Photo & Video Sorter". The screenshots are static files in `public/screenshots/`.
 
-**Dependency hygiene** ([package.json](../package.json)): the browser bundle depends only on runtime libraries (React, `@base-ui/react`, `@tanstack/react-virtual`, exifreader, libraw-wasm, mediainfo.js, i18next/react-i18next, react-router, zustand, lucide, small lodash utilities). Build tools — and the MCP server's `@modelcontextprotocol/sdk`, `ws` and `zod`, which `scripts/build-mcp.ts` bundles into `dist/mcp` — are in `devDependencies`, and `overrides` pin patched versions of dev/build-only transitive deps so `bun audit` is clean for both the full tree and `--prod`. See [SECURITY.md](SECURITY.md) for the audit findings.
+**Dependency hygiene** ([package.json](../package.json)): the browser bundle depends only on runtime libraries (React, `@base-ui/react`, `@tanstack/react-virtual`, exifreader, geotiff, i18next/react-i18next, react-router, zustand, lucide, small lodash utilities). The other decoders are vendored engines, not packages. Build tools — and the MCP server's `@modelcontextprotocol/sdk`, `ws` and `zod`, which `scripts/build-mcp.ts` bundles into `dist/mcp` — are in `devDependencies`, and `overrides` pin patched versions of dev/build-only transitive deps so `bun audit` is clean for both the full tree and `--prod`. See [SECURITY.md](SECURITY.md) for the audit findings.
 
 Dev-time cross-origin isolation is provided by Vite's dev server headers (`COOP: same-origin`, `COEP: require-corp`), matching production.
 
@@ -621,7 +637,7 @@ Layers, top to bottom: `src/features` and `src/shared` (view), `src/app` (adapte
 | [`src/app/routes/`](../src/app/routes) | `routes.tsx` (`createAppRoutes`: the route tree under `MainLayout`), `feature-routes.ts` + `route-discovery.ts` (glob and validate each `src/features/*/routes.ts`), `route-fallbacks.tsx` (loading, error, not found); `SessionLayout` (one session for every `session: true` route, the AI agent bridge, the error banner), `session-context.ts` and `with-session.tsx` give such a page its open project |
 | [`src/app/binding/useSessionFacade.ts`](../src/app/binding/useSessionFacade.ts) | The React binding: one session per mounted page, `useSyncExternalStore`, picker, drop, window focus, haptics, blob-URL events |
 | [`src/app/session/`](../src/app/session) | `install.ts` (`installApp()`: browser ports + `configureCore`) and `notices.ts` (engine notice or `CoreError` → translated toast) |
-| [`src/app/platform/`](../src/app/platform) | The browser's ports: `browser.ts` (`localStorage` as `KeyValuePort`), `recents.ts` (IndexedDB `RecordStorePort`), `decoder.ts` + `raw-decoder.ts` (`DecoderPort`: RAW preview pipeline) with `raw-embedded.ts`, `raw-preview-pool.ts` and `raw-preview.worker.ts` (the embedded-preview decode in workers), `folder-picker.ts` (picker and dropped folder) |
+| [`src/app/platform/`](../src/app/platform) | The browser's ports: `browser.ts` (`localStorage` as `KeyValuePort`), `recents.ts` (IndexedDB `RecordStorePort`), `decoder.ts` (`DecoderPort`) with `raw-decoder.ts`, `raw-embedded.ts` and `raw-preview.worker.ts` (RAW), `dng-expand.ts` (DNG LibRaw cannot read), `image-decoder.ts` and `image-decode.worker.ts` with the HEIC, TIFF, JPEG 2000 and JPEG XL decoders, the `video-*.ts` modules (thumbnail, facts, player, worker), `engines/` (the vendored WebAssembly decoders), `worker-pool.ts`, `folder-picker.ts` (picker and dropped folder) |
 | `src/app/layouts/`, `src/app/providers/`, `src/app/errors/`, `src/app/theme-init.ts` | Shell (`MainLayout`, `Navbar`, `ProjectMenu`; the Settings dialog is the `settings` feature), providers (`AppProviders`), `GlobalErrorBoundary`, and the classic script that sets the theme before first paint |
 | `src/app/i18n/`, `src/app/config/i18n.config.ts` | i18next setup: options in the config, and the orchestrator that globs every `src/**/locales/<lang>.json` (file name = language) and registers it. Non-React code imports `t` from `i18next` |
 | [`src/core/session/`](../src/core/session) | **Session** (headless): `services/session.service.ts` composes the topic services (`notice`, `project-open`, `project-scan`, `project-lifecycle`, `catalog-sync`, `catalog-moves`, `collection-sync`, `collection-apply`, `raw-preview`, `raw-queue`, `raw-thumbnails`, `marks`, `folders`, `assign`, `undo`, `navigation`, `selection`, `filter`, `metadata`) and exports `createSession()`; `helpers/` (vanilla store with `watch`, runtime object, selectors, filter, navigation window, RAW helpers, initial state), `constants/`, `types/` |
@@ -632,7 +648,7 @@ Layers, top to bottom: `src/features` and `src/shared` (view), `src/app` (adapte
 | [`src/core/files/`](../src/core/files) | Files engine: unique names, write, move, assign, clear a sort folder |
 | [`src/core/folders/`](../src/core/folders) | Folders engine: sort-folder name and shortcut validation |
 | [`src/core/recent/`](../src/core/recent) | Recent engine: the recent-projects list for the start screen |
-| [`src/core/media/`](../src/core/media) | Media engine: `constants/` + `helpers/` (format registry, `isSupportedImage`/`isPreviewable`/`getFileFormatInfo`, capture-date parsing, `megapixelsFrom`), `services/metadata.service.ts` (EXIF/mediainfo extraction), `types/` |
+| [`src/core/media/`](../src/core/media) | Media engine: `constants/` + `helpers/` (format registry, `isSupportedImage`/`isPreviewable`/`getFileFormatInfo`, capture-date parsing, `megapixelsFrom`), `services/metadata.service.ts` (EXIF and video facts), `types/` |
 | [`src/core/ports/`](../src/core/ports) | Ports and notices: `types/` (`FolderPort`/`FileHandlePort`, `KeyValuePort`, `RecordStorePort`, `DecoderPort`, `Notice`), `helpers/` (`CoreError`, `memoryKeyValue`, the default config), `stores/core-config.store.ts` (`configureCore`, `coreConfig`, `notify`) |
 | `src/features/<module>/` | One folder per feature module (table in [§16](#16-layers-and-the-engine-srccore)): `project` (`pages/ProjectPage.tsx`, takes `session` by props, and `routes.ts`), `welcome` (`pages/WelcomePage.tsx` and `routes.ts`), `editor` (`EditorView`), `viewer` (`ContentViewer`, `useZoomPan`), `gallery`, `catalog`, `folders`, `inspector`, `mcp-bridge` (`AgentBridge`, the browser side of the MCP bridge), `shortcuts-help`, `settings`, `suite-workflow`, `media` (UI formatters). Each has `index.ts`, `README.md`, kind folders, `tests/` and (except `media`) `locales/`; `project` and `welcome` also have `pages/` and `routes.ts` |
 | `src/shared/components/` | `ui/`: in-house primitives (accordion, action-bar, badge, banner, button, canvas-toolbar, catalog-marks, color-picker, confirm-dialog, dialog, dropdown-menu, empty-state, error-banner, input, kbd, panel-section, progress, scroll-area, segmented-control, select, selection-bar, shortcut-help, spinner, swatch-picker, switch, tabs, tooltip, …; Dialog, Tooltip, Menu, Select, Tabs, Switch, SegmentedControl and the swatch picker use Base UI); `brand/` (`BootSplash`, `NataMark`) and `feedback/` (`StatusIndicator`, `ActivityIndicator`, `UpdateBanner`) next to it; `theme-provider.tsx` |
@@ -646,7 +662,7 @@ Layers, top to bottom: `src/features` and `src/shared` (view), `src/app` (adapte
 | [`design-system/`](../design-system) | The suite design system copied from the workspace root (tokens, components, foundations, the MCP bridge protocol in `lib/`); do not edit here, `sync-manifest.json` records what was copied |
 | [`sonarqube/`](../sonarqube) | Dev-only static analysis (SonarQube under the Compose profile `development`): setup, scan and export scripts, `sonar-project.properties` |
 | `src/test/` | Shared test setup preloaded by `bunfig.toml` (`vite-syntax.ts`, `dom-setup.ts`, `setup.ts`: happy-dom, jest-dom matchers) and shared fakes and helpers (fake file systems, IndexedDB, e2e helpers) |
-| `src/types/` | Ambient declarations (`libraw.d.ts`, `vite-env.d.ts`) |
+| `src/types/` | Ambient declarations (`vite-env.d.ts`) |
 | [`vite.config.ts`](../vite.config.ts) | Vite + React + Tailwind + PWA config, `@`→`src` alias, dev COOP/COEP |
 | [`Dockerfile`](../Dockerfile) | Two-stage build (`oven/bun:1.5.0-alpine` → unprivileged nginx) with the nginx config embedded |
 | [`docker-compose.yml`](../docker-compose.yml) | Single-container deployment + hardening (plus the `development` profile for SonarQube) |
