@@ -17,17 +17,42 @@ licenses and copyright notices to THIRD-PARTY-LICENSES.md: dist/THIRD-PARTY-LICE
 The components below need a note of their own, because their license is not MIT/ISC/BSD-style or
 because they contain code that the package's own license does not cover.
 
-* LibRaw (inside libraw-wasm, libraw.wasm and its worker)
+NATA's decoders are open-source libraries compiled to WebAssembly by the recipes in scripts/engines/, which name
+each version and let anyone rebuild or replace a library. Every one is a separate file loaded at run time. Their
+license texts are in src/app/platform/engines/ and in THIRD-PARTY-LICENSES.md.
+
+* LibRaw 0.22.1 (engines/libraw; reads RAW photos)
   Copyright LibRaw LLC. Used under the GNU Lesser General Public License 2.1
   (LibRaw is dual-licensed under LGPL 2.1 or CDDL 1.0).
   Source: https://www.libraw.org and https://github.com/LibRaw/LibRaw
-  libraw.wasm is shipped as a separate, unmodified file loaded at run time and can be replaced with
-  another build of LibRaw. Build of the WebAssembly module: https://github.com/ybouane/LibRaw-Wasm
-  (libraw-wasm itself is ISC). libraw-wasm also links Little CMS (MIT, Copyright Marti Maria Saguer).
+  Modified by the build recipe: a fix for Canon CRW files, and threads for Sigma X3F files. Built with libraw-wasm
+  (ISC, https://github.com/ybouane/LibRaw-Wasm) and a wrapper in scripts/engines/libraw. It includes the X3F tools
+  (BSD, Copyright Roland Karlsson), Little CMS (MIT, Copyright Marti Maria Saguer), libpng, zlib and libjpeg:
+  this software is based in part on the work of the Independent JPEG Group.
 
-* MediaInfoLib (inside mediainfo.js)
-  Copyright 2002-2016 MediaArea.net SARL. BSD 2-Clause License.
-  Source: https://github.com/MediaArea/MediaInfoLib and https://github.com/buzz/mediainfo.js
+* FFmpeg 9.1 (engines/video; opens videos and decodes the free formats)
+  This software uses libraries from the FFmpeg project under the GNU Lesser General Public License 2.1 or later.
+  Copyright the FFmpeg developers. Built without any GPL or non-free part.
+  Source: https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz
+  Modified by the build recipe: two unused transform tables are left out of libavutil/tx.c.
+  It contains no decoder for H.264, HEVC, AAC, VC-1, DNxHD, DTS and other codecs that need a patent license; those are
+  decoded by the user's own browser and device, or not at all.
+
+* jxl-rs 0.8.0 (engines/jxl; reads JPEG XL)
+  Copyright the JPEG XL Project Authors. BSD 3-Clause License. Source: https://github.com/libjxl/jxl-rs
+
+* hayro-jpeg2000 0.6.0 and fearless_simd 1.4.0 (engines/jp2; read JPEG 2000)
+  Copyright the Hayro Authors and Raph Levien. Apache License 2.0 or MIT. Source: https://github.com/LaurenzV/hayro
+
+* GoPro GPR, the VC-5 decoder only (engines/vc5; reads GoPro RAW)
+  Copyright GoPro Inc. Apache License 2.0 or MIT. Source: https://github.com/gopro/gpr
+
+* geotiff (reads TIFF)
+  Copyright Fabian Schindler and EOX IT Services GmbH. MIT License.
+  Source: https://github.com/geotiffjs/geotiff.js
+
+* DNG
+  This product includes DNG technology under license by Adobe.
 
 * ExifReader
   Copyright Mattias Wallander. Mozilla Public License 2.0, used unmodified.

@@ -1,0 +1,19 @@
+[package]
+name = "nata-jp2"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+# No "image" feature: it only adds an integration with the image crate and a CMS that NATA does not use.
+hayro-jpeg2000 = { version = "=0.6.0", default-features = false, features = ["std", "simd"] }
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true

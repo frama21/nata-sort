@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises"
+import { readFile, readdir, writeFile } from "node:fs/promises"
 import { defineConfig, transformWithOxc, type Plugin } from "vite"
 import { mcpDevRoute } from "./design-system/lib/mcp-dev-route.ts"
 import react from "@vitejs/plugin-react"
@@ -63,6 +63,34 @@ const classicScript = (url: string, source: string): Plugin => {
   }
 }
 
+/** The decoders built by scripts/engines, each with its license texts. */
+const ENGINES = "src/app/platform/engines"
+
+/** Modules bundled into workers: `build.license` only sees the main bundle's. */
+const workerModules = new Set<string>()
+
+const collectWorkerModules = (): Plugin => ({
+  name: "collect-worker-modules",
+  generateBundle(_options, bundle) {
+    for (const chunk of Object.values(bundle))
+      if (chunk.type === "chunk") for (const id of chunk.moduleIds) workerModules.add(id)
+  }
+})
+
+/**
+ * The license entry of the package a bundled module comes from, in the layout of `build.license`.
+ * @param id Module id.
+ * @returns Its heading and text, or `null` for a module of the app.
+ */
+const licenseEntry = async (id: string) => {
+  const dir = /^[^\0].*\/node_modules\/(?:@[^/]+\/)?[^/?]+/.exec(id)?.[0]
+  if (!dir) return null
+  const { name, version, license } = JSON.parse(await readFile(path.join(dir, "package.json"), "utf8"))
+  const file = (await readdir(dir)).find(entry => /^(license|licence|copying)/i.test(entry))
+  const text = file ? `\n${(await readFile(path.join(dir, file), "utf8")).trim()}\n` : ""
+  return { heading: `## ${name} - ${version} (${license})\n`, text }
+}
+
 /**
  * Ships the project's own LICENSE and NOTICE next to the built app (Apache 2.0, section 4); the bundled packages'
  * licenses go to THIRD-PARTY-LICENSES.md through `build.license`.
@@ -73,6 +101,19 @@ const licenseFiles = (): Plugin => ({
   async generateBundle() {
     for (const fileName of ["LICENSE", "NOTICE"])
       this.emitFile({ type: "asset", fileName, source: await readFile(fileName, "utf8") })
+  },
+  // After everything is written: add the packages only the workers bundle, and NATA's own builds of open decoders.
+  async writeBundle({ dir }) {
+    const file = path.join(dir!, "THIRD-PARTY-LICENSES.md")
+    let licenses = await readFile(file, "utf8")
+    for (const entry of (await readdir(ENGINES, { recursive: true })).sort())
+      if (/\/(licen[sc]e|copying|copyright|notice)[^/]*$/i.test(entry))
+        licenses += `\n## Decoder ${entry}\n\n${(await readFile(path.join(ENGINES, entry), "utf8")).trim()}\n`
+    for (const id of [...workerModules].sort()) {
+      const entry = await licenseEntry(id)
+      if (entry && !licenses.includes(entry.heading)) licenses += `\n${entry.heading}${entry.text}`
+    }
+    await writeFile(file, licenses)
   }
 })
 
@@ -147,8 +188,8 @@ export default defineConfig(() => ({
       },
       workbox: {
         globPatterns: ["**/*.{js,css,html,wasm,svg,png,ico,woff2}"],
-        // libraw wasm is ~1.3 MB; raise the precache size limit to cover it.
-        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
+        // The decoders must work offline too; the limit covers the biggest one (video).
+        maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
         // Install-dialog images are fetched by the browser, never by the app: keep them out of the precache.
         globIgnores: ["screenshots/**", "mcp"], // the MCP server package (/mcp) is for npx, not the app
         cleanupOutdatedCaches: true,
@@ -180,10 +221,13 @@ export default defineConfig(() => ({
       }
     }
   },
+  // The image decoder's worker loads each library on demand: that needs ES workers (the default, iife, cannot split).
+  worker: { format: "es" as const, plugins: () => [collectWorkerModules()] },
   optimizeDeps: {
+    // Imported only inside that worker: pre-bundle them up front, or dev reloads the page on the first such file.
+    include: ["geotiff"],
     // Only crawl the app entry; other *.html (design-system previews, graphify-out) are not the app.
-    entries: ["index.html"],
-    exclude: ["mediainfo.js"]
+    entries: ["index.html"]
   },
   resolve: {
     alias: { "@": path.resolve(import.meta.dirname, "src") }

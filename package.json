@@ -36,7 +36,7 @@
     "sonar": "sh sonarqube/scan.sh",
     "sonar:setup": "bash sonarqube/setup.sh",
     "sonar:export": "bun --env-file=sonarqube/.env sonarqube/export-issues.ts",
-    "test:guards": "bun test ./scripts/check-coverage.test.ts ./scripts/check-structure.test.ts ./scripts/source-scan.test.ts"
+    "test:guards": "bun test ./scripts/check-coverage.test.ts ./scripts/check-structure.test.ts ./scripts/source-scan.test.ts ./scripts/engines/codecs.test.ts"
   },
   "dependencies": {
     "@base-ui/react": "1.9.0",
@@ -45,12 +45,11 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "exifreader": "^4.56.0",
+    "geotiff": "^3.0.5",
     "i18next": "^27.2.10",
     "i18next-browser-languagedetector": "^8.3.1",
-    "libraw-wasm": "^1.6.0",
     "lodash.debounce": "^4.0.8",
     "lucide-react": "^1.82.0",
-    "mediainfo.js": "^0.3.9",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-i18next": "^18.0.3",
@@ -87,7 +86,8 @@
     "brace-expansion@>=5.0.0 <5.0.6": ">=5.0.6",
     "glob@>=9.0.0 <14.0.2": ">=14.0.2 <15",
     "minimatch@>=7.0.0 <11.0.10": ">=11.0.10 <12",
-    "cross-spawn@<7.1.0": ">=7.1.0 <8"
+    "cross-spawn@<7.1.0": ">=7.1.0 <8",
+    "hono@<4.13.26": ">=4.13.26 <5"
   },
   "trustedDependencies": [
     "exifreader"
