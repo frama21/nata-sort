@@ -162,7 +162,10 @@ test("two files with the same fingerprint are asked about, not guessed", async (
   await page.screenshot({ path: "/tmp/nata-audit/e23-ambiguous-chosen-1280.png" })
   await use.click()
   await expect(dialog).toBeHidden()
-  await expect.poll(() => catalogPaths(page).then(c => c?.files)).toEqual([{ path: "copy_b.png" }])
+  // The chosen file takes the entry over; the other one, lying in the Keep folder, then gets an entry of its own.
+  await expect
+    .poll(() => catalogPaths(page).then(c => c?.files))
+    .toEqual([{ path: "copy_b.png" }, { path: "Keep/copy_a.png" }])
 })
 
 test("a file that is gone is marked missing and its entry stays", async ({ page }) => {
