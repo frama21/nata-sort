@@ -15,12 +15,12 @@ describe("ChangelogTimeline", () => {
     stubGetter(HTMLElement.prototype, "offsetHeight", () => 20) // every row measures 20 px
     render(<ChangelogTimeline />)
     const region = screen.getByRole("region", { name: "Changelog" })
-    await screen.findByRole("heading", { level: 3, name: "v2.11.1" })
+    await screen.findByRole("heading", { level: 3, name: "v2.12.0" })
 
     // Release headings: versions get a "v", dates are localised, odd dates stay as written.
     expect(
-      within(region).getByRole("heading", { level: 3, name: "v2.11.1" }).nextElementSibling
-    ).toHaveTextContent("Dec 20, 2026")
+      within(region).getByRole("heading", { level: 3, name: "v2.12.0" }).nextElementSibling
+    ).toHaveTextContent("Dec 24, 2026")
     expect(
       within(region).getByRole("heading", { level: 3, name: "v2.10.0" }).nextElementSibling
     ).toHaveTextContent("Dec 14, 2026")

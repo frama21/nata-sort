@@ -2,6 +2,62 @@
 
 All notable changes to this project are documented in this file.
 
+## [2.12.0] - 2026-12-24
+
+### Added
+
+- **NATA's own decoding engines.** Open-source libraries, compiled by NATA from pinned versions (`scripts/engines/`):
+  LibRaw (RAW), hayro-jpeg2000 (JPEG 2000), jxl-rs (JPEG XL), GoPro's VC-5 decoder (GoPro RAW) and FFmpeg (video).
+  They run on your device, download in the background after the page has loaded and are kept for offline use.
+- **No decoder for codecs that need a patent license.** NATA ships none for H.264, HEVC, AAC, VC-1/WMV9, DNxHD/HR,
+  DTS, TrueHD, WMA Pro/Voice/Lossless, QCELP, CineForm, VP8, VP9, AV1 or Opus: your browser and device decode them.
+  When they cannot, the viewer says "This device does not support this format" and names the codec; when only the sound
+  cannot be decoded, the picture plays with a note. Such files can still be sorted, and their details are shown.
+- **Previews for HEIC, TIFF and JPEG 2000.** `.heic`, `.heif`, `.hif`, `.tif`, `.tiff`, `.jp2`, `.j2k` and `.j2c` files
+  have a preview (2048 px, up to 4096 px when zoomed) and a thumbnail. Display P3 photos from an iPhone keep their
+  colours. HEIC is shown by the browser itself (Safari), or NATA reads the file and your device decodes its HEVC
+  pictures. TIFF covers 1-bit and fax (G3/G4), palette, 2 and 4-bit grey, signed and floating-point samples, CIELab and
+  ICCLab, and CMYK through its colour profile (approximate without one). JPEG 2000 covers CMYK, palette, alpha and
+  signed data. Files over 1 GB, pictures over 200 megapixels and decodes that take more than 30 seconds get no preview,
+  nor do a few rare TIFF layouts and damaged files.
+- **More videos play.** AVI, WMV, FLV, MPEG, VOB, TS, MTS, M2TS, MXF and other files the browser does not open play in
+  NATA's own player, with seek, frame step, sound, volume and full screen, when their codecs are free ones (for example
+  MPEG-1/2, DivX and Xvid, WMV 7/8, DV, ProRes, MP3, AC-3) or your device can decode them. The browser still plays what
+  it can, and NATA does not convert files.
+- **Video thumbnails and video details.** A video shows one of its frames with a film chip and its length. The info panel
+  shows duration, size, frame rate, codecs, bitrate, capture date and camera, and videos are ordered by their capture date.
+- **More formats.** `.jfif`; `.jxl` (shown by the browser when it can, by NATA's decoder otherwise); `.hif`; RAW `.arq`,
+  `.ori`, `.fff`, `.srw`, `.iiq`, `.mos`, `.mef`, `.mrw`, `.mdc`, `.erf`, `.dcr`, `.kdc`, `.sti` and GoPro `.gpr`; DNG with
+  JPEG XL data; video `.vob`, `.mts`, `.m2ts`, `.mxf`, `.360`, `.insv` and `.lrv`.
+- **A note about files that are not shown.** Opening a folder says how many files NATA does not show and their most
+  common extensions. Sidecar, system and hidden files are not counted.
+
+### Changed
+
+- **RAW thumbnails** are made for the photos on screen first, then for those nearest the current one. A RAW without an
+  embedded JPEG gets a preview and a thumbnail from LibRaw, one file at a time (files up to 80 MB, 20 s timeout), and
+  shows its true size.
+- **Zooming a RAW** re-reads a large embedded JPEG at up to 4096 px, or decodes the sensor data.
+- **The offline cache is larger:** about 8.6 MB (it was about 3.0 MB), because it holds the decoding engines. An
+  engine is only run when a file needs it.
+- **Dependencies.** The packages `libraw-wasm` and `mediainfo.js` are replaced by NATA's engines; `geotiff` reads TIFF.
+- **Licenses.** `NOTICE` names every engine and its license (LibRaw and FFmpeg are LGPL), `THIRD-PARTY-LICENSES.md`
+  includes their license texts and the packages that only the background workers use, and Settings > About names FFmpeg,
+  LibRaw and DNG.
+
+### Fixed
+
+- **LibRaw now runs in the production build.** The released package used `new Function`, which the Content Security
+  Policy forbids, so every LibRaw decode failed there. NATA's build of LibRaw uses none; the policy is unchanged.
+- **Video details are no longer blank** in the production build.
+- RAW thumbnails are no longer lost when the photo list changes while one is being decoded.
+- Portrait Apple DNG previews are upright.
+
+### Security
+
+- Every decoder runs in a worker with size and time limits, and none uses `eval`.
+- An override keeps `hono` at 4.13.26 or newer (a development dependency), so `bun audit` stays clean.
+
 ## [2.11.1] - 2026-12-20
 
 ### Changed
