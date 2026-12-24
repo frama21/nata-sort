@@ -27,6 +27,7 @@ const setup = (over: Partial<Parameters<typeof GridView>[0]> = {}) => {
     getFolderMeta: vi.fn(() => null),
     onOpen: vi.fn(),
     onSelect: vi.fn(),
+    onInView: vi.fn(),
     ...over
   }
   return { props, ...render(<GridView {...props} />) }
@@ -77,6 +78,16 @@ describe("GridView", () => {
     setup({ sortedPhotos: { "p0.jpg": "f1" }, getFolderMeta, catalogMarks: new Map([["p0.jpg", marks]]) })
     expect(getFolderMeta).toHaveBeenCalledWith("f1")
     expect(getFolderMeta).toHaveBeenCalledWith(undefined)
+  })
+
+  it("tells which photos are on screen, without the ones rendered ahead", () => {
+    const many = Array.from({ length: 200 }, (_, i) => makePhoto(`m${i}.jpg`))
+    const onInView = vi.fn()
+    const { container } = setup({ photos: many, onInView })
+    const inView = onInView.mock.lastCall![0] as string[]
+    expect(inView[0]).toBe("m0.jpg")
+    expect(inView).toEqual(many.slice(0, inView.length).map(p => p.key))
+    expect(inView.length).toBeLessThan(container.querySelectorAll("[data-index] > *").length)
   })
 
   it("centres the grid on the current photo when it opens past the first", () => {

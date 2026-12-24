@@ -1,3 +1,4 @@
+import { needsDecoder } from "@/core/media"
 import { NO_FILTER } from "@/core/session"
 import type { FileSystemHook } from "@/shared/types/file-system.types"
 
@@ -29,7 +30,7 @@ export const useEditorModel = (fs: FileSystemHook): EditorModel => {
     : null
 
   const currentRawPreview =
-    currentPhoto?.format.category === "raw" ? fs.rawPreviewUrls.get(currentPhoto.key) || null : null
+    currentPhoto && needsDecoder(currentPhoto.format) ? fs.rawPreviewUrls.get(currentPhoto.key) || null : null
 
   // The filter only narrows the view: the viewer, the grid and the strip show (and count) the photos in view.
   const { visible } = fs

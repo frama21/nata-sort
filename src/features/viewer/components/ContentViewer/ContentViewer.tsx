@@ -21,6 +21,7 @@ export const ContentViewer = ({
   currentFolder,
   rawPreviewUrl,
   rawFailed,
+  rawUnsupported = false,
   warmUrls,
   warmOnce = true,
   placeholderUrl = null,
@@ -45,7 +46,7 @@ export const ContentViewer = ({
     onSwipeLeft: () => onNavigate("next"),
     onSwipeRight: () => onNavigate("prev")
   })
-  useZoomSync({ isZoomed: zoom.isZoomed, isRaw: load.isRaw, photo, onZoomedChange, onRequestFullRaw })
+  useZoomSync({ isZoomed: zoom.isZoomed, isDecoded: load.isDecoded, photo, onZoomedChange, onRequestFullRaw })
   useViewerKeys({ currentIndex, onNavigate, onAssign, onJumpUnsorted, onUndo })
 
   // With marks laid over the photo's lower edge the fitted photo is lifted (see LIFT); zoomed, the marks are away.
@@ -67,6 +68,7 @@ export const ContentViewer = ({
           imgRef={imgRef}
           lift={lift}
           onRetryRaw={onRetryRaw}
+          rawUnsupported={rawUnsupported}
         />
 
         {overlay && <PhotoOverlay isZoomed={zoom.isZoomed}>{overlay}</PhotoOverlay>}

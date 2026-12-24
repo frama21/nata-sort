@@ -1,5 +1,6 @@
 export { NoPhoto } from "./NoPhoto"
 export { PhotoOverlay } from "./PhotoOverlay"
+export { VideoPlayer } from "./VideoPlayer"
 export { ViewerHead } from "./ViewerHead"
 export { ViewerMedia } from "./ViewerMedia"
 export { ZoomStage } from "./ZoomStage"

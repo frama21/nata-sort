@@ -10,6 +10,8 @@ export interface ContentViewerProps {
   rawPreviewUrl: string | null
   /** True when this RAW's preview could not be decoded (so "pending" and "failed" can be told apart). */
   rawFailed: boolean
+  /** It failed because this device has no decoder for the picture (HEIC). */
+  rawUnsupported?: boolean
   /** Preview URLs of the photos worth decoding ahead of time, most urgent first (plain images only). */
   warmUrls: string[]
   /** Photos already warmed recently are not decoded again (small photos); big ones are decoded at every step. */

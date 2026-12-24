@@ -8,7 +8,7 @@ export const FolderChip = ({ folderMeta }: FolderChipProps) => {
   return (
     <span
       className={cn(
-        "absolute bottom-1.5 left-1.5 z-10 inline-flex h-5 w-fit min-w-5 max-w-[calc(100%-0.75rem)] items-center rounded-md px-1.5 text-xs font-medium text-on-folder",
+        "pointer-events-auto inline-flex h-5 w-fit min-w-5 max-w-full items-center rounded-md px-1.5 text-xs font-medium text-on-folder",
         paint.className
       )}
       style={paint.style}

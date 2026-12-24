@@ -26,6 +26,7 @@ const setup = (over: Partial<Parameters<typeof Filmstrip>[0]> = {}) => {
     getFolderMeta: vi.fn(() => null),
     onOpen: vi.fn(),
     onSelect: vi.fn(),
+    onInView: vi.fn(),
     ...over
   }
   return { props, ...render(<Filmstrip {...props} />) }
@@ -46,6 +47,16 @@ describe("Filmstrip", () => {
     fireEvent.click(screen.getByRole("button", { name: "Select p0.jpg" }))
     expect(props.onSelect).toHaveBeenCalledWith(0, "toggle")
     expect(screen.getByRole("button", { name: "Deselect p2.jpg" })).toBeInTheDocument()
+  })
+
+  it("tells which photos are on screen, without the ones rendered ahead", () => {
+    const many = Array.from({ length: 200 }, (_, i) => makePhoto(`m${i}.jpg`))
+    const onInView = vi.fn()
+    setup({ photos: many, currentIndex: 0, onInView })
+    const inView = onInView.mock.lastCall![0] as string[]
+    expect(inView[0]).toBe("m0.jpg")
+    expect(inView).toEqual(many.slice(0, inView.length).map(p => p.key))
+    expect(inView.length).toBeLessThan(screen.getAllByRole("option").length)
   })
 
   it("sizes its items for the width and follows the current photo", () => {

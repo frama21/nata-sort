@@ -12,8 +12,10 @@ and the single-view keyboard (arrows, Space, `U`, Ctrl/Cmd+Z, folder shortcuts).
 ## Layout
 
 - `components/ContentViewer/` - the component, its parts (`ViewerHead`, `ViewerMedia` = the image area: load error,
-  video, zoomable photo, RAW decoding skeleton or "no preview"; `ZoomStage`, `LoupeLens`, `PhotoOverlay`,
-  `NoPhoto`), its hooks (`usePhotoLoad`, `useLoupe`, `useWarmUp`, `useZoomSync`, `useViewerKeys`), constants (`LIFT`, `WARM_PARALLEL`, `WARMED_KEPT`) and types.
+  video, zoomable photo, decoding skeleton or "no preview"; `ZoomStage`, `LoupeLens`, `PhotoOverlay`,
+  `NoPhoto`, `VideoPlayer` = the app's own player on a canvas, for a video the browser cannot play: containers it
+  does not open at once, with seek, frame-step, volume and full-screen controls as design-system `Transport`, others after its `<video>` fails or shows no picture; codecs nothing here decodes end in a message naming them; the platform decodes, through
+  `DecoderPort.openVideo`), its hooks (`useVideoPlayer`, `usePhotoLoad`, `useLoupe`, `useWarmUp`, `useZoomSync`, `useViewerKeys`), constants (`LIFT`, `WARM_PARALLEL`, `WARMED_KEPT`) and types.
 - `hooks/useZoomPan.ts`, `helpers/`, `constants/`, `types/` - zoom and pan logic and the loupe geometry.
 - `locales/` - `viewer.*` keys (plus `common.retry`). Props type `ContentViewerProps` is exported from the component
   folder, not from the module `index.ts`.
@@ -24,7 +26,8 @@ None.
 
 ## Dependencies
 
-`@/core/project`, `@/core/folders` (types and reserved shortcut keys), `@/shared/*`. No other feature module.
+`@/core/project`, `@/core/folders` (types and reserved shortcut keys), `@/core/ports` (the video player),
+`@/features/media` (duration format), `@/shared/*`.
 
 ## Tests
 

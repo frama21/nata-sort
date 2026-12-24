@@ -33,4 +33,5 @@ export interface ZoomStageProps {
 export interface ViewerMediaProps extends ZoomStageProps {
   /** Retries a RAW decode that failed. */
   onRetryRaw: (photoKey: string) => void
+  rawUnsupported: boolean
 }

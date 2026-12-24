@@ -28,6 +28,7 @@ export const SingleViewer = ({ fs, layout, model, photoWindow }: SingleViewerPro
       currentFolder={fs.getCurrentFolder()}
       rawPreviewUrl={model.currentRawPreview}
       rawFailed={currentPhoto ? fs.rawFailedKeys.has(currentPhoto.key) : false}
+      rawUnsupported={currentPhoto ? fs.rawUnsupportedKeys.has(currentPhoto.key) : false}
       warmUrls={photoWindow.warmUrls}
       warmOnce={photoWindow.warmOnce}
       overlay={marksOverlay || undefined}

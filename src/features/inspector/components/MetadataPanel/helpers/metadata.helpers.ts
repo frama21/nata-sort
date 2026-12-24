@@ -1,5 +1,6 @@
 import type { TFunction } from "i18next"
 
+import { needsDecoder } from "@/core/media"
 import type { PhotoFile } from "@/core/project"
 import { formatBitrate, formatDate, formatDuration, formatFileSize, formatTimestamp } from "@/features/media"
 
@@ -36,8 +37,8 @@ export const buildMetadataGroups = (photo: PhotoFile, t: TFunction): MetadataGro
   const captureDate = formatDate(metadata.dateTaken)
   const dateLabel = captureDate !== "-" ? captureDate : formatTimestamp(photo.file?.lastModified)
 
-  // RAW dimensions are resolved by a deferred pass; until then a RAW photo reports 0.
-  const dimsPending = photo.format.category === "raw" && metadata.dimensions.width === 0
+  // The decoder resolves dimensions in a deferred pass; until then such a file reports 0.
+  const dimsPending = needsDecoder(photo.format) && metadata.dimensions.width === 0
   const dims =
     metadata.dimensions.width === 0 ? "" : `${metadata.dimensions.width} × ${metadata.dimensions.height}`
   return [

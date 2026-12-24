@@ -1,7 +1,7 @@
 # Feature: settings
 
 The top bar's help (?) and settings buttons (`HelpControl` and the settings button, both rendered by
-`SettingsDialog`), and the Settings dialog they open (loaded on first open), with the tabs About, Appearance
+`SettingsDialog`), and the Settings dialog they open (loaded on first open), with the tabs About (help topics, among them the open-source and DNG notice), Appearance
 (language, theme, accent, Reduce animations, shortcut hints), Shortcuts (not on phones), MCP (`McpTab`: connect an AI
 agent) and the changelog timeline. `HelpControl` is a menu (Show/Hide details, Keyboard shortcuts) below 1080 px with a
 project open; on phones it is the Show/Hide details button, or absent without a project. The module also owns the

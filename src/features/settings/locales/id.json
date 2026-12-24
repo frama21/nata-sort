@@ -57,6 +57,8 @@
   "settings.aboutNoProject": "Tidak ada proyek yang terbuka.",
   "settings.aboutSummary": "NATA adalah pengurut foto & video yang sepenuhnya berjalan di sisi klien.",
   "settings.aboutPrivacy": "Filemu tidak pernah meninggalkan perangkat ini — semuanya dibaca, disortir, dan disimpan secara lokal di browsermu.",
+  "help.licenses.title": "Perangkat lunak sumber terbuka",
+  "help.licenses.body": "Aplikasi ini memakai pustaka dari proyek FFmpeg di bawah LGPLv2.1, LibRaw, dan perangkat lunak sumber terbuka lain. This product includes DNG technology under license by Adobe. Teks lisensinya ada di /THIRD-PARTY-LICENSES.md di situs ini.",
   "help.privacy.title": "Privasi",
   "help.privacy.body": "Semua file diproses di browsermu. Tidak ada yang diunggah, dan aplikasi tidak mengirim data ke server mana pun.",
   "help.browser.title": "Persyaratan browser",

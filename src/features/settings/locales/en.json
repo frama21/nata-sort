@@ -57,6 +57,8 @@
   "settings.aboutNoProject": "No project open.",
   "settings.aboutSummary": "NATA is a fully client-side photo & video sorter.",
   "settings.aboutPrivacy": "Your files never leave this device — everything is read, sorted, and saved locally in your browser.",
+  "help.licenses.title": "Open-source software",
+  "help.licenses.body": "This software uses libraries from the FFmpeg project under the LGPLv2.1, LibRaw and other open-source software. This product includes DNG technology under license by Adobe. The licenses are at /THIRD-PARTY-LICENSES.md on this site.",
   "help.privacy.title": "Privacy",
   "help.privacy.body": "All files are processed in your browser. Nothing is uploaded, and the app sends no data to any server.",
   "help.browser.title": "Browser requirements",
