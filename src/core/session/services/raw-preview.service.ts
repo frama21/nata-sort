@@ -1,7 +1,9 @@
-// RAW previews: decoding one (the embedded JPEG, or the slow full libraw decode), keeping the ones near the photo in
-// view, and letting the rest go. The embedded JPEG is quick, so the photos around the current one get it ahead of time.
+// Decoded previews, for every format the browser cannot show (named "raw" after the first of them): making one (for a
+// RAW the embedded JPEG, or the slow full libraw decode), keeping the ones near the photo in view, and letting the rest
+// go. The first preview is quick, so the photos around the current one get it ahead of time.
 // The full decode runs only for a photo that stayed in view for `FULL_RAW_DELAY_MS` with a preview that is not sharp,
 // or when the viewer asks for it (the user zoomed in).
+import { needsDecoder } from "../../media/index.ts"
 import { coreConfig } from "../../ports/index.ts"
 import type { PhotoFile } from "../../project/index.ts"
 import { FULL_RAW_DELAY_MS } from "../constants/index.ts"
@@ -31,6 +33,7 @@ export const createRawPreviewService = (ctx: SessionContext) => {
     rt.rawFullKeys.clear()
     rt.rawThumbKeys.clear()
     rt.rawThumbQueue.clear()
+    rt.rawThumbEpoch++
   }
 
   const isCurrentRaw = (key: string) => {
@@ -38,9 +41,13 @@ export const createRawPreviewService = (ctx: SessionContext) => {
     return s.photos[s.currentIndex]?.key === key
   }
   const inRawWindow = (key: string) => keptRawKeys(get()).has(key)
-  const failRaw = (key: string) => {
+  // `unsupported`: this device cannot decode the picture's codec, which the viewer says instead of a plain failure.
+  const failRaw = (key: string, unsupported = false) => {
     rt.failedRawDecodes.add(key)
-    set({ rawFailedKeys: new Set(rt.failedRawDecodes) })
+    set(s => ({
+      rawFailedKeys: new Set(rt.failedRawDecodes),
+      rawUnsupportedKeys: unsupported ? new Set(s.rawUnsupportedKeys).add(key) : s.rawUnsupportedKeys
+    }))
   }
   // Shows a decoded preview, replacing (and revoking) an older one. A photo that left the window while it was being
   // decoded is not worth the memory: its URL is let go.
@@ -78,7 +85,10 @@ export const createRawPreviewService = (ctx: SessionContext) => {
       const { key } = photo
       try {
         const res = await coreConfig().decoder?.decodeRaw(photo.file)
-        if (!res) {
+        if (res === "unsupported") {
+          rt.rawEmbeddedDone.add(key)
+          failRaw(key, true)
+        } else if (!res) {
           // Nothing to show yet: the full decode may still find a picture.
           rt.rawEmbeddedDone.add(key)
           rt.rawSoft.add(key)
@@ -101,7 +111,9 @@ export const createRawPreviewService = (ctx: SessionContext) => {
     await withRawSpinner(key, async () => {
       try {
         const res = await coreConfig().decoder?.decodeRaw(photo.file, { full: true })
-        if (res) {
+        if (res === "unsupported") {
+          if (!rt.rawPreviewKeys.has(key)) failRaw(key, true)
+        } else if (res) {
           if (!storeRawPreview(key, res.url)) rt.rawFullKeys.delete(key)
         } else if (!rt.rawPreviewKeys.has(key)) failRaw(key)
       } catch (err) {
@@ -132,7 +144,7 @@ export const createRawPreviewService = (ctx: SessionContext) => {
   // is already a preview to improve.
   const requestFullRaw = (photoKey: string) => {
     const photo = get().photos.find(p => p.key === photoKey)
-    if (photo?.format.category === "raw" && rt.rawPreviewKeys.has(photoKey)) void decodeFullRaw(photo)
+    if (photo && needsDecoder(photo.format) && rt.rawPreviewKeys.has(photoKey)) void decodeFullRaw(photo)
   }
 
   const retryRawDecode = (photoKey: string) => {
@@ -140,7 +152,11 @@ export const createRawPreviewService = (ctx: SessionContext) => {
     rt.rawEmbeddedDone.delete(photoKey)
     rt.rawSoft.delete(photoKey)
     rt.rawFullKeys.delete(photoKey)
-    set(s => ({ rawFailedKeys: new Set(rt.failedRawDecodes), rawRetryTick: s.rawRetryTick + 1 }))
+    set(s => ({
+      rawFailedKeys: new Set(rt.failedRawDecodes),
+      rawUnsupportedKeys: new Set([...s.rawUnsupportedKeys].filter(key => key !== photoKey)),
+      rawRetryTick: s.rawRetryTick + 1
+    }))
   }
 
   // Recreate a photo's object URL after an <img> load error. A fresh URL forces

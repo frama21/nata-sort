@@ -1,7 +1,7 @@
 // LAZY METADATA: extract for the current photo (+ neighbours) on demand, and write what was found, debounced.
 import debounce from "lodash.debounce"
 
-import { extractMetadata, type PhotoMetadata } from "../../media/index.ts"
+import { extractMetadata, needsDecoder, type PhotoMetadata } from "../../media/index.ts"
 import type { FolderPort } from "../../ports/index.ts"
 import { METADATA_PERSIST_DEBOUNCE_MS, type PhotoFile } from "../../project/index.ts"
 import { updateDatabaseMetadata } from "../../db/index.ts"
@@ -23,21 +23,26 @@ export const createMetadataService = (ctx: SessionContext) => {
     METADATA_PERSIST_DEBOUNCE_MS
   )
 
-  // RAW files need a second, deeper pass: the fast bulk scan only captured the embedded thumbnail's size
-  // (e.g. 160×120), so re-extract with libraw for the real sensor dimensions. Everything else is done once cached.
+  // Files the decoder reads may need a second, deeper pass: for a RAW the fast bulk scan only captured the embedded
+  // thumbnail's size (e.g. 160×120), and the others may have no size at all. A video cached without a size was cached
+  // before the app could read it. Everything else is done once cached.
+  const hasSecondPass = (p: PhotoFile) => needsDecoder(p.format) || p.format.category === "video"
   const needsExtraction = (p: PhotoFile, existing: PhotoMetadata | undefined) => {
-    const rawNeedsDeepDims =
-      p.format.category === "raw" && (!existing || existing.megapixels === 0) && !rt.rawDimsDone.has(p.key)
-    return !existing || rawNeedsDeepDims
+    // Under one megapixel a RAW's cached size is its thumbnail's, kept by an earlier version.
+    const sizeKnown = existing && existing.megapixels >= (p.format.category === "raw" ? 1 : 0.1)
+    const needsDeepDims = hasSecondPass(p) && !sizeKnown && !rt.rawDimsDone.has(p.key)
+    return !existing || needsDeepDims
   }
 
-  // Reads one photo's metadata and keeps it. Returns false when the run was cancelled meanwhile (stop the run).
+  // Reads one photo's metadata and keeps it. Returns false when the run must stop: cancelled, or the file is gone.
   const extractOne = async (p: PhotoFile, isCancelled: () => boolean): Promise<boolean> => {
     rt.metaQueue.add(p.key)
-    if (p.format.category === "raw") rt.rawDimsDone.add(p.key)
+    if (hasSecondPass(p)) rt.rawDimsDone.add(p.key)
     try {
-      const meta = await extractMetadata(p.file, p.format.category === "raw")
-      if (isCancelled()) return false
+      const meta = await extractMetadata(p.file, needsDecoder(p.format))
+      // A run cancelled meanwhile still keeps what it read (the second pass is not tried again); only a file that
+      // left the list is dropped.
+      if (!get().photos.some(x => x.key === p.key && x.file === p.file)) return false
       rt.metadataCache[p.key] = meta
       set(s => ({ metadataByKey: new Map(s.metadataByKey).set(p.key, meta) }))
       if (rt.rootHandle) persistMetadata(rt.rootHandle, rt.metadataCache)
@@ -46,7 +51,7 @@ export const createMetadataService = (ctx: SessionContext) => {
     } finally {
       rt.metaQueue.delete(p.key)
     }
-    return true
+    return !isCancelled()
   }
 
   watch(

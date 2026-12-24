@@ -105,7 +105,7 @@ export const createProjectLifecycleService = (
     revokeAllUrls()
     rt.rawDecodeQueue.clear()
     rt.failedRawDecodes.clear()
-    set({ rawFailedKeys: new Set() })
+    set({ rawFailedKeys: new Set(), rawUnsupportedKeys: new Set() })
     rt.metaQueue.clear()
     rt.rawDimsDone.clear()
     rt.metadataCache = {}

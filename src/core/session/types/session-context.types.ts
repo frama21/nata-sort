@@ -45,6 +45,10 @@ export interface SessionRuntime {
   rawInFlight: Set<string>
   rawThumbKeys: Set<string>
   rawThumbQueue: Set<string>
+  /** Counts the clears of the thumbnails (close, reopen): a decode started before one is stale. */
+  rawThumbEpoch: number
+  /** Keys of the photos the gallery shows: their thumbnails are decoded first. */
+  rawThumbsInView: ReadonlySet<string>
   metaQueue: Set<string>
   /** RAW files whose real (libraw) dimensions have already been resolved, so the lazy deep-dims pass runs at most once. */
   rawDimsDone: Set<string>

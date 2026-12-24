@@ -1,16 +1,15 @@
 /* oxlint-disable typescript/no-explicit-any */
 import ExifReader from "exifreader"
-import mediaInfoFactory from "mediainfo.js"
 
 import { coreConfig } from "../../ports/index.ts"
 import { MAX_HEADER_BYTES } from "../constants/index.ts"
-import { desc, getFileFormatInfo, megapixelsFrom, str, toNum } from "../helpers/index.ts"
+import { desc, getFileFormatInfo, megapixelsFrom, needsDecoder, toNum, videoMetadata } from "../helpers/index.ts"
 import type { PhotoMetadata } from "../types/index.ts"
 
 /**
- * Extract metadata from an image (EXIF) or video (mediainfo.js).
+ * Extract metadata from an image (EXIF) or video (the platform reads its headers).
  *
- * `deep` controls the accurate-but-expensive RAW dimension pass: for RAW files,
+ * `deep` controls the accurate-but-expensive dimension pass of the platform decoder. For RAW files,
  * EXIF only exposes the embedded thumbnail's size (e.g. 160×120 for a Nikon
  * NEF), so the platform decoder gives the true sensor dimensions. That spins up a wasm
  * worker, so the bulk folder scan calls with deep=false (it only needs capture
@@ -31,13 +30,21 @@ export const extractMetadata = async (file: File, deep = false): Promise<PhotoMe
 
   try {
     if (isVideo) {
-      return await extractVideoMetadata(file, defaultMetadata)
+      const facts = await coreConfig().decoder?.videoInfo?.(file)
+      return facts ? videoMetadata(facts, defaultMetadata) : defaultMetadata
     }
-    const meta = await extractImageMetadata(file, defaultMetadata)
+    // A file EXIF cannot read (CRW, a bare JPEG 2000 codestream) still gets its size from the decoder.
+    const meta = await extractImageMetadata(file, defaultMetadata).catch(err => {
+      console.warn("Failed to read EXIF:", err)
+      return defaultMetadata
+    })
 
-    // RAW: EXIF gave us the thumbnail's size — replace it with libraw's real
-    // sensor dimensions when we're allowed to do the expensive pass.
-    if (deep && format?.category === "raw") {
+    // A RAW's EXIF size is often its thumbnail's: the quick pass reports none, so the accurate one still runs.
+    if (!deep && format?.category === "raw") return { ...meta, dimensions: { width: 0, height: 0 }, megapixels: 0 }
+
+    // The expensive pass, when allowed. A RAW's EXIF size is the thumbnail's, so the decoder always answers for it;
+    // for the other decoded formats it is asked only when EXIF has no size.
+    if (deep && format && needsDecoder(format) && (format.category === "raw" || !meta.dimensions.width)) {
       const dims = await coreConfig().decoder?.rawDimensions(file)
       if (dims) {
         return {
@@ -96,70 +103,5 @@ const extractImageMetadata = async (file: File, base: PhotoMetadata): Promise<Ph
     dateTaken: desc(exif.DateTimeOriginal, exif.DateTimeDigitized, exif.DateTime),
     megapixels,
     dimensions: { width, height }
-  }
-}
-
-const extractVideoMetadata = async (file: File, base: PhotoMetadata): Promise<PhotoMetadata> => {
-  const mediainfo = await mediaInfoFactory()
-
-  const getSize = () => file.size
-
-  const readChunk = async (chunkSize: number, offset: number) => {
-    return new Uint8Array(await file.slice(offset, offset + chunkSize).arrayBuffer())
-  }
-
-  const result = await mediainfo.analyzeData(getSize, readChunk)
-
-  // Result structure: result.media.track[]
-  // track[0] = General, track[1] = Video, track[2] = Audio, ...
-  const tracks = (result as any)?.media?.track || []
-
-  const generalTrack = tracks.find((t: any) => t["@type"] === "General")
-  const videoTrack = tracks.find((t: any) => t["@type"] === "Video")
-  const audioTrack = tracks.find((t: any) => t["@type"] === "Audio")
-
-  // Phone-recorded videos store camera/date in QuickTime "extra" tags; the key
-  // naming varies between mediainfo versions, so check both forms.
-  const extra = generalTrack?.extra || {}
-  const xtra = (...keys: string[]) => str(...keys.map(k => extra[k]))
-
-  const width = toNum(videoTrack?.Width) ?? 0
-  const height = toNum(videoTrack?.Height) ?? 0
-  const megapixels = megapixelsFrom(width, height)
-
-  // Duration is reported in seconds by mediainfo.js.
-  const duration = toNum(generalTrack?.Duration) ?? toNum(videoTrack?.Duration)
-  const fps = toNum(videoTrack?.FrameRate)
-  const bitrate = toNum(generalTrack?.OverallBitRate) ?? toNum(videoTrack?.BitRate)
-
-  const dateTaken = str(
-    xtra("com.apple.quicktime.creationdate", "com_apple_quicktime_creationdate"),
-    generalTrack?.Encoded_Date,
-    generalTrack?.Recorded_Date,
-    generalTrack?.Tagged_Date,
-    generalTrack?.File_Modified_Date
-  )
-
-  return {
-    ...base,
-    cameraMake: str(
-      xtra("com.apple.quicktime.make", "com_apple_quicktime_make"),
-      generalTrack?.Encoded_Hardware_CompanyName
-    ),
-    cameraModel: str(
-      xtra("com.apple.quicktime.model", "com_apple_quicktime_model"),
-      generalTrack?.Model,
-      generalTrack?.Encoded_Hardware_Name,
-      generalTrack?.Encoded_Application,
-      generalTrack?.Writing_Application
-    ),
-    dateTaken,
-    megapixels,
-    dimensions: { width, height },
-    duration: duration && duration > 0 ? duration : undefined,
-    fps,
-    videoCodec: videoTrack?.Format || undefined,
-    audioCodec: audioTrack?.Format || undefined,
-    bitrate
   }
 }

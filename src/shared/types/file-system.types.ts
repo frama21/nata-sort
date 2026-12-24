@@ -39,6 +39,8 @@ export interface FileSystemHook {
   isDecodingRaw: boolean
   /** RAW photos whose preview could not be decoded (offered a retry). */
   rawFailedKeys: ReadonlySet<string>
+  /** Failed because this device has no decoder for the picture. */
+  rawUnsupportedKeys: ReadonlySet<string>
   metadataByKey: Map<string, PhotoMetadata>
   canUndo: boolean
   /** Keys of the currently multi-selected photos. */
@@ -139,6 +141,8 @@ export interface FileSystemHook {
   retryRawDecode: (photoKey: string) => void
   /** Decodes a RAW's full-quality preview once; the viewer calls it when the user zooms past 1x. */
   requestFullRaw: (photoKey: string) => void
+  /** Tells which photos the gallery shows (their RAW thumbnails are decoded first). Renders nothing. */
+  setPhotosInView: (keys: readonly string[]) => void
   setMoveMode: (mode: MoveMode) => void
   toggleSelect: (photoIndex: number) => void
   /** Selects only this photo (or clears the selection when it is already the only one). */

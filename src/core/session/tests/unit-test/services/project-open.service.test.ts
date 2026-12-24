@@ -55,6 +55,36 @@ describe("project open service", () => {
     ])
   })
 
+  it("says once how many files were left out, with at most the three most common extensions", async () => {
+    const ignored = [".hidden.psd", ".nata-sort-db.json", "a.xmp", "a.aae", "Thumbs.db", "notes.txt", "README"]
+    const out = ["1.psd", "2.PSD", "3.exr", "4.exr", "5.zip", "6.ai", "7.psd"]
+    const dir = project(["a.jpg", ...ignored, ...out])
+    await session.actions.openFolder(asHandle(dir))
+    const told = notices.filter(n => n.kind !== "clear" && n.code === "toast.filesNotShown")
+    expect(told).toEqual([
+      {
+        kind: "info",
+        code: "toast.filesNotShown",
+        icon: "folder", // a toast: the activity indicator would keep an info message for good
+        params: { count: 7, extensions: ".psd, .exr, .ai" }
+      }
+    ])
+  })
+
+  it("does not repeat the left out files when the project is read again in place", async () => {
+    await session.actions.openFolder(asHandle(project(["a.jpg", "1.psd"])))
+    notices.length = 0
+    await session.actions.reloadExternal()
+    expect(kinds(notices)).toContain("info:toast.projectChangedOutside")
+    expect(kinds(notices)).not.toContain("info:toast.filesNotShown")
+  })
+
+  it("adds nothing about left out files when there is nothing to sort", async () => {
+    await session.actions.openFolder(asHandle(project(["1.psd"])))
+    expect(session.getState().error?.code).toBe("toast.noSupportedPhotos")
+    expect(kinds(notices)).not.toContain("info:toast.filesNotShown")
+  })
+
   it("says nothing was found in a folder without photos, with the folder's name", async () => {
     await session.actions.openFolder(asHandle(project(["notes.txt"])))
     expect(session.getState().error).toEqual({ code: "toast.noSupportedPhotos", params: { name: "Trip" } })

@@ -1,6 +1,7 @@
-import LibRaw from "libraw-wasm"
-
-import { createPreviewPool } from "./raw-preview-pool"
+import { needsExpansion } from "./dng-tiff"
+import LibRaw from "./engines/libraw/index.js"
+import type { PreviewRequest } from "./raw-preview.worker"
+import { createWorkerPool } from "./worker-pool"
 import {
   drawOriented,
   hasOwnExif,
@@ -8,6 +9,7 @@ import {
   readJpegSize,
   readTiffOrientation,
   scaledPreviewBlob,
+  type ScaledPreview,
   sizedCandidates,
   swapsSides
 } from "./raw-embedded"
@@ -21,8 +23,9 @@ import {
  *    a full / near-full resolution JPEG preview — it is both fast AND sharp.
  *    (The first/smallest embedded JPEG is a tiny thumbnail and looks pixelated,
  *    so we must pick the biggest one.)
- * 2. If there is no decently-sized embedded preview, fall back to a libraw-wasm
- *    decode of the actual sensor data.
+ * 2. If there is no decently-sized embedded preview, fall back to a LibRaw
+ *    decode of the actual sensor data (engines/libraw). A DNG it cannot decode
+ *    (JPEG XL, GoPro VC-5) is expanded first (dng-expand.ts).
  * 3. Convert to a blob/data URL for display.
  * ============================================================
  */
@@ -42,42 +45,22 @@ const SHARP_PREVIEW_MIN_WIDTH = 800
 // caching tens of MB per RAW.
 const MAX_PREVIEW_DIM = 2048
 
+// Longest side of a full decode (asked for by zooming in): more detail than the preview at a bounded memory cost.
+const MAX_FULL_DIM = 4096
+
+// Reading only the sensor size still holds the whole file in LibRaw's memory: above this the embedded JPEG answers.
+const MAX_IDENTIFY_BYTES = 256 * 1024 * 1024
+
+// LibRaw's size must beat the embedded JPEG's area by this much to replace it: below, the two differ only by the
+// sensor's border pixels, and the camera's own size is the one people know.
+const SENSOR_OVER_PREVIEW = 1.2
+
 // Longest side for RAW *thumbnails* (filmstrip/grid) — small and memory-cheap.
 const RAW_THUMB_DIM = 512
 
 // Hard ceiling for a single libraw decode so a dead/stuck worker can't hang the
 // RAW preview forever.
 const LIBRAW_TIMEOUT_MS = 20000
-
-/**
- * libraw-wasm (through at least 1.4.0) ships a broken worker message handler: it
- * reads the promise rejecter from `.throw`, but `runFn` stores it under
- * `.error`. So any worker error throws "n is not a function" inside onmessage
- * and leaves the decode promise pending forever (the RAW spinner hangs).
- * Re-bind the handler to the correct keys, and reject on worker errors, so the
- * promise always settles.
- * @param raw A LibRaw instance whose worker should be patched.
- */
-const patchLibRawWorker = (raw: unknown): void => {
-  // oxlint-disable-next-line typescript/no-explicit-any
-  const r = raw as any
-  const worker: Worker | undefined = r?.worker
-  if (!worker) return
-
-  worker.onmessage = ({ data }: MessageEvent) => {
-    const pending = r.waitForWorker
-    if (!pending) return
-    r.waitForWorker = false
-    if (data?.error) pending.error(data.error)
-    else pending.return(data?.out)
-  }
-  worker.onerror = (event: ErrorEvent) => {
-    const pending = r.waitForWorker
-    if (!pending) return
-    r.waitForWorker = false
-    pending.error(event?.message || "libraw worker error")
-  }
-}
 
 /**
  * Reject if a promise doesn't settle within `ms`.
@@ -101,21 +84,51 @@ const withTimeout = <T>(promise: Promise<T>, ms: number): Promise<T> =>
   })
 
 /**
- * Read the *real* pixel dimensions of a RAW file.
+ * The pixel dimensions of a RAW file: those of its largest embedded JPEG, or LibRaw's sensor size when the file has no
+ * JPEG or only one much smaller than the sensor image.
+ * @param file RAW file to inspect.
+ * @returns The upright dimensions, or `null` when neither is known.
+ */
+export const getRawDimensions = async (file: File): Promise<{ width: number; height: number } | null> => {
+  const embedded = await embeddedSize(file)
+  const sensor = file.size <= MAX_IDENTIFY_BYTES ? await sensorSize(file) : null
+  if (!sensor) return embedded
+  if (!embedded) return sensor
+  return sensor.width * sensor.height > embedded.width * embedded.height * SENSOR_OVER_PREVIEW ? sensor : embedded
+}
+
+/**
+ * The sensor size LibRaw reads from the file's metadata, without decoding it.
+ * @param file RAW file to inspect.
+ * @returns The upright size, or `null` when LibRaw cannot tell.
+ */
+const sensorSize = async (file: File): Promise<{ width: number; height: number } | null> => {
+  let raw: LibRaw | null = null
+  try {
+    const libraw = (raw = openWorker())
+    await withTimeout(libraw.open(new Uint8Array(await file.arrayBuffer())), LIBRAW_TIMEOUT_MS)
+    const meta = await withTimeout(libraw.metadata(), LIBRAW_TIMEOUT_MS)
+    return meta && meta.width > 0 && meta.height > 0 ? { width: meta.width, height: meta.height } : null
+  } catch {
+    return null
+  } finally {
+    raw?.dispose()
+  }
+}
+
+/**
+ * The size of the *largest embedded JPEG preview*.
  *
  * ExifReader (and most EXIF libs) return the dimensions of the tiny embedded
  * thumbnail IFD for RAW formats — e.g. a Nikon NEF reports 160×120 — because the
  * true sensor size lives in a SubIFD they don't chase.
  *
- * Instead we read the intrinsic size of the *largest embedded JPEG preview*,
- * which every camera writes at (essentially) full resolution. This is a pure
- * `createImageBitmap` decode with NO libraw worker, so it never contends with an
- * in-flight RAW preview decode — the reason a worker-based read was unreliable
- * when a photo was opened (decode + dimensions racing for the same wasm worker).
+ * Every current camera writes it at (essentially) full resolution. This is a pure
+ * `createImageBitmap` decode with no LibRaw worker.
  * @param file RAW file to inspect.
  * @returns The dimensions, or `null` if the RAW has no decodable embedded JPEG.
  */
-export const getRawDimensions = async (file: File): Promise<{ width: number; height: number } | null> => {
+const embeddedSize = async (file: File): Promise<{ width: number; height: number } | null> => {
   try {
     if (typeof createImageBitmap !== "function") return null
     const data = new Uint8Array(await file.arrayBuffer())
@@ -166,9 +179,9 @@ export const getRawDimensions = async (file: File): Promise<{ width: number; hei
 /**
  * Decode a RAW file to a URL the browser can display. By default only the embedded JPEG is used (fast and
  * worker-free), however small it is, and `sharp` says whether it is wide enough to be shown as is. With
- * `full`, a libraw decode of the sensor data is tried first (the embedded preview is the fallback).
+ * `full`, a bigger picture is looked for first (the preview is the fallback).
  * @param file RAW file to decode.
- * @param opts `full` tries libraw (when the file is small enough) instead of settling for the embedded preview.
+ * @param opts `full` looks for a picture with more detail instead of settling for the preview.
  * @returns The preview URL and whether it is sharp, or `null` on failure.
  */
 export const decodeRawImage = async (
@@ -179,8 +192,8 @@ export const decodeRawImage = async (
     const embedded = await extractEmbeddedPreview(file)
     const sharp = embedded !== null && embedded.width >= SHARP_PREVIEW_MIN_WIDTH
 
-    if (opts?.full && file.size <= MAX_FULL_DECODE_BYTES) {
-      const full = await decodeWithLibRaw(file)
+    if (opts?.full) {
+      const full = await decodeFull(file, embedded?.width ?? 0)
       if (full) {
         if (embedded) URL.revokeObjectURL(embedded.url)
         return { url: full, sharp: true }
@@ -194,103 +207,150 @@ export const decodeRawImage = async (
   }
 }
 
+// Thumbnails that need a libraw decode take turns, so a folder of them holds one file in memory at a time.
+let sensorThumbnails: Promise<unknown> = Promise.resolve()
+
 /**
- * Fast, worker-free RAW thumbnail for the filmstrip/grid: extract the largest
- * embedded JPEG preview and re-encode it small. Skips the slow/flaky libraw
- * sensor decode entirely, so many thumbnails can be decoded in the background.
- * Returns null when the RAW has no embedded preview.
+ * RAW thumbnail for the filmstrip/grid: the largest embedded JPEG preview, re-encoded small. A RAW without one is
+ * demosaiced by libraw (slow, one at a time, within the size limit of a full decode).
  * @param file RAW file to decode.
  * @returns A small preview URL (blob URL; the caller revokes it), or `null` if none was found.
  */
 export const decodeRawThumbnail = async (file: File): Promise<string | null> => {
   const embedded = await extractEmbeddedPreview(file, RAW_THUMB_DIM, thumbWorkers)
-  return embedded?.url ?? null
+  if (embedded) return embedded.url
+  if (file.size > MAX_FULL_DECODE_BYTES) return null
+  const decoded = sensorThumbnails.then(() => decodeWithLibRaw(file, RAW_THUMB_DIM)) // it never rejects
+  sensorThumbnails = decoded
+  return (await decoded)?.url ?? null
 }
 
 /**
- * Extract the camera's embedded thumbnail/preview via LibRaw. This works across
- * RAW formats (JPEG or bitmap previews) even when the raw byte-scan finds
- * nothing, and it's cheap — no demosaicing of the full sensor.
- * @param raw An opened LibRaw instance.
- * @returns A preview data URL, or `null` if LibRaw has none.
+ * A picture with more pixels than the preview shows. An embedded JPEG wider than the preview is re-read bigger (the
+ * camera's own rendering, no demosaicing); otherwise libraw decodes the file.
+ * @param file RAW file to decode.
+ * @param embeddedWidth Width of the embedded JPEG, 0 when there is none.
+ * @returns The URL, or `null` when nothing larger than the preview comes out.
  */
-const libRawThumbnail = async (raw: InstanceType<typeof LibRaw>): Promise<string | null> => {
+const decodeFull = async (file: File, embeddedWidth: number): Promise<string | null> => {
+  if (embeddedWidth > MAX_PREVIEW_DIM) return (await extractEmbeddedPreview(file, MAX_FULL_DIM))?.url ?? null
+  if (file.size > MAX_FULL_DECODE_BYTES) return null
+  const decoded = await decodeWithLibRaw(file)
+  if (!decoded) return null
+  if (decoded.longSide > embeddedWidth) return decoded.url
+  URL.revokeObjectURL(decoded.url)
+  return null
+}
+
+/** A picture libraw produced, with its longest side in pixels. */
+type LibRawPicture = { url: string; longSide: number } | null
+
+/**
+ * Demosaic the sensor data.
+ * @param raw An opened LibRaw instance.
+ * @param maxDim Longest side of the output, in pixels.
+ * @returns The picture (LibRaw already stands it upright), or `null` if it cannot decode this file.
+ */
+const libRawSensor = async (raw: LibRaw, maxDim: number): Promise<LibRawPicture> => {
   try {
-    const thumb = await withTimeout(raw.thumbnailData(), LIBRAW_TIMEOUT_MS)
-    if (!thumb) return null
-    const bytes = thumb.data
-    if (!bytes || !(bytes instanceof Uint8Array) || bytes.length === 0) {
-      return null
-    }
-    // Most embedded thumbnails are a complete JPEG file.
-    if (thumb.format === "jpeg" || (bytes[0] === 0xff && bytes[1] === 0xd8)) {
-      // Copy into a fresh Uint8Array so the Blob part is ArrayBuffer-backed.
-      return URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: "image/jpeg" }))
-    }
-    // Otherwise it's a raw RGB bitmap.
-    return rgbToDataUrl(bytes, thumb.width, thumb.height)
+    const image = await withTimeout(raw.imageData(), LIBRAW_TIMEOUT_MS)
+    const pixels = image?.data
+    if (!(pixels instanceof Uint8Array) || pixels.length === 0 || checkIfAllWhite(pixels)) return null
+    const url = rgbToDataUrl(pixels, image.width, image.height, maxDim)
+    return url ? { url, longSide: Math.min(maxDim, Math.max(image.width, image.height)) } : null
   } catch {
     return null
   }
 }
 
 /**
- * Decode a RAW with libraw-wasm. Tries the embedded thumbnail/preview first
- * (fast & reliable), then falls back to a full sensor decode.
- * @param file RAW file to decode.
- * @returns A preview data URL, or `null` on failure.
+ * The thumbnail LibRaw finds (a JPEG or a bitmap), for files whose sensor data it cannot decode.
+ * @param raw An opened LibRaw instance.
+ * @param maxDim Longest side of a bitmap's output, in pixels.
+ * @returns The picture, or `null` if LibRaw has none.
  */
-const decodeWithLibRaw = async (file: File): Promise<string | null> => {
-  let raw: InstanceType<typeof LibRaw> | null = null
+const libRawThumbnail = async (raw: LibRaw, maxDim: number): Promise<LibRawPicture> => {
   try {
-    raw = new LibRaw()
-    patchLibRawWorker(raw) // work around the upstream hang-on-error bug
+    const thumb = await withTimeout(raw.thumbnailData(), LIBRAW_TIMEOUT_MS)
+    const bytes = thumb?.data
+    if (!thumb || !(bytes instanceof Uint8Array) || bytes.length === 0) return null
+    const longSide = Math.max(thumb.width, thumb.height)
+    // Most embedded thumbnails are a complete JPEG file.
+    if (thumb.format === "jpeg" || (bytes[0] === 0xff && bytes[1] === 0xd8)) {
+      // Copy into a fresh Uint8Array so the Blob part is ArrayBuffer-backed.
+      return { url: URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: "image/jpeg" })), longSide }
+    }
+    // Otherwise it's a raw RGB bitmap.
+    const url = rgbToDataUrl(bytes, thumb.width, thumb.height, maxDim)
+    return url ? { url, longSide } : null
+  } catch {
+    return null
+  }
+}
 
-    const arrayBuffer = await file.arrayBuffer()
-    const fileBuffer = new Uint8Array(arrayBuffer)
+/**
+ * A LibRaw instance with its own worker (`dispose` ends it, and the decoding threads with it).
+ * @returns The instance.
+ */
+const openWorker = (): LibRaw => {
+  const libraw = new LibRaw()
+  // It settles every reply itself but does not listen for its worker failing to start or crashing.
+  libraw.worker.onerror = () => libraw.dispose()
+  return libraw
+}
 
+/** A DNG expansion that takes longer is given up and its worker ended. */
+const EXPAND_TIMEOUT_MS = 30_000
+const expandWorkers = createWorkerPool<File, ArrayBuffer | null>(
+  1,
+  () => new Worker(new URL("./dng-expand.worker.ts", import.meta.url), { type: "module" }),
+  EXPAND_TIMEOUT_MS
+)
+
+/**
+ * The bytes to hand LibRaw: the file, or for a DNG it cannot decode (JPEG XL, VC-5) an uncompressed copy made in a
+ * worker. When that fails the file goes as it is, and LibRaw's thumbnail may still come out.
+ * @param file RAW file.
+ * @returns The bytes.
+ */
+const librawBytes = async (file: File): Promise<ArrayBuffer> => {
+  const buffer = await file.arrayBuffer()
+  if (!needsExpansion(buffer)) return buffer
+  const expanded = await expandWorkers(file)
+  return expanded instanceof ArrayBuffer ? expanded : buffer
+}
+
+/**
+ * Decode a RAW with LibRaw: the sensor data, or LibRaw's thumbnail when that cannot be decoded. The sensor goes
+ * first: it is the larger picture, and a thumbnail call that never answers would hold up every call after it.
+ * @param file RAW file to decode.
+ * @param maxDim Longest side of the output, in pixels.
+ * @returns The picture, or `null` on failure.
+ */
+const decodeWithLibRaw = async (file: File, maxDim = MAX_FULL_DIM): Promise<LibRawPicture> => {
+  let raw: LibRaw | null = null
+  try {
+    const data = await librawBytes(file)
+    const libraw = (raw = openWorker())
+
+    // The buffer is transferred to the worker, not copied.
     await withTimeout(
-      raw.open(fileBuffer, {
+      libraw.open(new Uint8Array(data), {
         useCameraWb: true,
         userQual: 3, // AHD interpolation
-        halfSize: true, // half-res is fast & memory-safe; embedded JPEG covers sharpness
+        halfSize: true, // half-res is fast & memory-safe
         outputColor: 1, // sRGB
         outputBps: 8,
         noAutoBright: false
       }),
       LIBRAW_TIMEOUT_MS
     )
-
-    // 1) Fast, reliable path: the camera's embedded thumbnail/preview.
-    const thumb = await libRawThumbnail(raw)
-    if (thumb) return thumb
-
-    // 2) Last resort: decode the actual sensor data.
-    const meta = await withTimeout(raw.metadata(), LIBRAW_TIMEOUT_MS).catch(() => null)
-    const imageDataResult = await withTimeout(raw.imageData(), LIBRAW_TIMEOUT_MS)
-
-    const imageData = imageDataResult?.data
-    const width = imageDataResult?.width || meta?.width || 0
-    const height = imageDataResult?.height || meta?.height || 0
-
-    if (!imageData || !(imageData instanceof Uint8Array) || imageData.length === 0) {
-      return null
-    }
-
-    if (checkIfAllWhite(imageData)) return null
-
-    return rgbToDataUrl(imageData, width, height)
+    return (await libRawSensor(libraw, maxDim)) ?? (await libRawThumbnail(libraw, maxDim))
   } catch {
     return null
   } finally {
-    // libraw spawns one worker per instance — terminate it so decoding many
-    // RAW files doesn't accumulate workers.
-    try {
-      // oxlint-disable-next-line typescript/no-explicit-any
-      ;(raw as any)?.worker?.terminate?.()
-    } catch {
-      /* ignore */
-    }
+    // One worker per instance: end it so decoding many RAW files doesn't accumulate workers.
+    raw?.dispose()
   }
 }
 
@@ -388,6 +448,13 @@ const decodeWidest = async (
 
 // Embedded previews are decoded in workers (the main thread stays free for the viewer): up to 3 for the photo in view
 // and its neighbours, up to 2 for the small thumbnails.
+const createPreviewPool = (max: number) => {
+  const run = createWorkerPool<PreviewRequest, ScaledPreview>(
+    max,
+    () => new Worker(new URL("./raw-preview.worker.ts", import.meta.url), { type: "module" })
+  )
+  return (file: File, maxDim: number) => run({ file, maxDim })
+}
 const previewWorkers = createPreviewPool(3)
 const thumbWorkers = createPreviewPool(2)
 
@@ -458,13 +525,14 @@ const extractEmbeddedPreview = async (
 }
 
 /**
- * Convert RGB(A)/grayscale pixel data to a data URL via Canvas.
+ * Convert RGB(A)/grayscale pixel data to a data URL via Canvas, at most `maxDim` px long.
  * @param pixelData RGB, RGBA, or grayscale samples.
  * @param width Image width in pixels.
  * @param height Image height in pixels.
+ * @param maxDim Longest side of the output, in pixels.
  * @returns A data URL, or `null` if the canvas is unavailable.
  */
-const rgbToDataUrl = (pixelData: Uint8Array, width: number, height: number): string | null => {
+const rgbToDataUrl = (pixelData: Uint8Array, width: number, height: number, maxDim: number): string | null => {
   try {
     if (width <= 0 || height <= 0) return null
     const pixelCount = width * height
@@ -499,7 +567,16 @@ const rgbToDataUrl = (pixelData: Uint8Array, width: number, height: number): str
     }
 
     ctx.putImageData(imageData, 0, 0)
-    return canvas.toDataURL("image/jpeg", 0.92)
+    // halfSize does not shrink an already demosaiced file (a 48 MP ProRAW comes out whole), so bound it here.
+    const scale = Math.min(1, maxDim / Math.max(width, height))
+    if (scale === 1) return canvas.toDataURL("image/jpeg", 0.92)
+    const small = document.createElement("canvas")
+    small.width = Math.max(1, Math.round(width * scale))
+    small.height = Math.max(1, Math.round(height * scale))
+    const smallCtx = small.getContext("2d")
+    if (!smallCtx) return null
+    smallCtx.drawImage(canvas, 0, 0, small.width, small.height)
+    return small.toDataURL("image/jpeg", 0.92)
   } catch {
     return null
   }

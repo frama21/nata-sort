@@ -47,7 +47,7 @@ export const createSession = (): Session => {
   const metadata = createMetadataService(ctx)
   const rawPreview = createRawPreviewService(ctx)
   createRawQueueService(ctx, { rawPreview })
-  createRawThumbnailsService(ctx)
+  const rawThumbnails = createRawThumbnailsService(ctx)
   const catalogMoves = createCatalogMovesService(ctx, { notice: notices.notice })
   const marks = createMarksService(ctx, { notice: notices.notice })
   const folders = createFoldersService(ctx, { notices, collectionSync, catalogMoves, marks })
@@ -96,6 +96,7 @@ export const createSession = (): Session => {
     recreatePreviewUrl: rawPreview.recreatePreviewUrl,
     retryRawDecode: rawPreview.retryRawDecode,
     requestFullRaw: rawPreview.requestFullRaw,
+    setPhotosInView: rawThumbnails.setPhotosInView,
     setMoveMode: lifecycle.setMoveMode,
     toggleSelect: selection.toggleSelect,
     selectOnly: selection.selectOnly,

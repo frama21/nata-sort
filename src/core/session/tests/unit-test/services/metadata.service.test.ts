@@ -35,6 +35,48 @@ describe("metadata service", () => {
       expect(reader.calls).toEqual(["d.jpg", "e.jpg", "c.jpg"]) // current, +1, -1
     })
 
+    it("keeps what a cancelled run was still reading", async () => {
+      await openUncached()
+      let finish = () => {}
+      reader.run = () =>
+        new Promise<PhotoMetadata>(resolve => {
+          finish = () =>
+            resolve({ fileSize: 1, megapixels: 1, dimensions: { width: 7, height: 5 }, isVideo: false })
+        })
+      session.actions.goToIndex(2)
+      await settle()
+      const done = finish
+      session.actions.goToIndex(4)
+      await settle()
+      done()
+      await settle()
+      const kept = session.getState().metadataByKey
+      expect([...kept.values()].some(meta => meta.dimensions.width === 7)).toBe(true)
+    })
+
+    it("reads a video cached without a size once more, and only once", async () => {
+      const unread = { fileSize: 1, megapixels: 0, dimensions: { width: 0, height: 0 }, isVideo: true }
+      reader.run = async () => unread
+      await session.actions.openFolder(asHandle(project(["v.mp4"])))
+      await settle()
+      reader.calls = []
+      session.actions.goToIndex(0)
+      await settle()
+      expect(reader.calls.length).toBeLessThanOrEqual(1)
+    })
+
+    it("reads a RAW again when the size kept from an earlier version is its thumbnail's", async () => {
+      const size = (width: number, height: number, megapixels: number) => async () =>
+        ({ fileSize: 1, megapixels, dimensions: { width, height }, isVideo: false }) as PhotoMetadata
+      reader.run = size(380, 252, 0.1)
+      await session.actions.openFolder(asHandle(project(["a.jpg", "b.jpg", "c.jpg", "d.jpg", "k.dcr"])))
+      await settle() // the first photo's window ends before the RAW
+      reader.run = size(3040, 2016, 6.1)
+      session.actions.goToIndex(4)
+      await settle()
+      expect([...session.getState().metadataByKey.values()].at(-1)?.dimensions.width).toBe(3040)
+    })
+
     it("does not carry on with the old window once the user has moved on", async () => {
       await openUncached()
       const held: Array<() => void> = []

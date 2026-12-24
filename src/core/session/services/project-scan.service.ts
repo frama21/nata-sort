@@ -24,8 +24,10 @@ export const createProjectScanService = (deps: { tell: ReturnType<typeof createN
     const imageFiles: PhotoFile[] = []
     let index = 0
     let unreadable = 0
+    const unsupported: string[] = []
     for await (const entry of dirHandle.values()) {
-      if (entry.kind === "file" && isSupportedImage(entry.name)) {
+      if (entry.kind === "file" && !isSupportedImage(entry.name)) unsupported.push(entry.name)
+      else if (entry.kind === "file") {
         let file: File
         try {
           file = await entry.getFile()
@@ -58,7 +60,7 @@ export const createProjectScanService = (deps: { tell: ReturnType<typeof createN
         })
       }
     }
-    return { imageFiles, unreadable }
+    return { imageFiles, unreadable, unsupported }
   }
 
   // EXTRACT CAPTURE DATES (concurrent) to order photos chronologically. Only files without cached metadata are read

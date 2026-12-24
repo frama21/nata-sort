@@ -1,29 +1,22 @@
 import "@/test/node-env"
 import { afterEach, beforeAll, beforeEach, describe, expect, it, mock, vi } from "bun:test"
-import type { DecoderPort } from "../../../../ports"
+import type { DecoderPort, VideoFacts } from "../../../../ports"
 import { configureCore, resetCore } from "../../../../ports"
 
 let exifResult: unknown
 let exifLoad: ReturnType<typeof vi.fn>
-let mediaResult: unknown
-let analyze: ReturnType<typeof vi.fn>
 
 type Service = typeof import("../../../services/metadata.service")
 let service: Service
 
 beforeAll(async () => {
   mock.module("exifreader", () => ({ default: { load: (...args: unknown[]) => exifLoad(...args) } }))
-  mock.module("mediainfo.js", () => ({
-    default: async () => ({ analyzeData: (...args: unknown[]) => analyze(...args) })
-  }))
   service = await import("../../../services/metadata.service")
 })
 
 beforeEach(() => {
   exifResult = {}
   exifLoad = vi.fn(async () => exifResult)
-  mediaResult = {}
-  analyze = vi.fn(async () => mediaResult)
 })
 
 afterEach(() => {
@@ -166,12 +159,12 @@ describe("extractMetadata (RAW)", () => {
     return { decoder, rawDimensions }
   }
 
-  it("keeps the thumbnail size of the EXIF during the cheap folder scan", async () => {
+  it("reports no size during the cheap folder scan: the EXIF size may be the thumbnail's", async () => {
     exifResult = rawExif()
     const { decoder, rawDimensions } = decoderOf({ width: 600, height: 400 })
     configureCore({ decoder })
     const meta = await service.extractMetadata(raw())
-    expect(meta.dimensions).toEqual({ width: 160, height: 120 })
+    expect(meta.dimensions).toEqual({ width: 0, height: 0 })
     expect(rawDimensions).not.toHaveBeenCalled()
   })
 
@@ -198,6 +191,17 @@ describe("extractMetadata (RAW)", () => {
     expect(meta.dimensions).toEqual({ width: 160, height: 120 })
   })
 
+  it("asks the decoder for a HEIC only when EXIF gave no size", async () => {
+    const { decoder, rawDimensions } = decoderOf({ width: 600, height: 400 })
+    configureCore({ decoder })
+    const heic = () => new File([new Uint8Array(8)], "shot.heic")
+    exifResult = rawExif()
+    expect((await service.extractMetadata(heic(), true)).dimensions).toEqual({ width: 160, height: 120 })
+    expect(rawDimensions).not.toHaveBeenCalled()
+    exifResult = {}
+    expect((await service.extractMetadata(heic(), true)).dimensions).toEqual({ width: 600, height: 400 })
+  })
+
   it("does not run the deep pass for a standard image", async () => {
     exifResult = rawExif()
     const { decoder, rawDimensions } = decoderOf({ width: 600, height: 400 })
@@ -210,25 +214,29 @@ describe("extractMetadata (RAW)", () => {
 
 describe("extractMetadata (video)", () => {
   const clip = () => new File([new Uint8Array(20)], "clip.mp4")
-
-  it("reads the tracks reported by mediainfo", async () => {
-    mediaResult = {
-      media: {
-        track: [
-          {
-            "@type": "General",
-            Duration: "12.5",
-            OverallBitRate: 8_000_000,
-            Encoded_Date: "UTC 2023-01-02 13:04:05",
-            Encoded_Hardware_CompanyName: "Sony",
-            Model: "A7",
-            extra: {}
-          },
-          { "@type": "Video", Width: 1920, Height: 1080, FrameRate: "29.97", Format: "AVC" },
-          { "@type": "Audio", Format: "AAC" }
-        ]
+  const unknown = { fileSize: 20, megapixels: 0, dimensions: { width: 0, height: 0 }, isVideo: true }
+  const facts: VideoFacts = { duration: 0, width: 0, height: 0, fps: 0, bitrate: 0, tags: {} }
+  const answer = (videoInfo?: DecoderPort["videoInfo"]) =>
+    configureCore({
+      decoder: {
+        videoInfo,
+        rawDimensions: async () => null,
+        decodeRaw: async () => null,
+        rawThumbnail: async () => null
       }
-    }
+    })
+
+  it("reads what the headers say", async () => {
+    answer(async () => ({
+      duration: 12.5,
+      width: 1920,
+      height: 1080,
+      fps: 29.97002997,
+      videoCodec: "h264",
+      audioCodec: "aac",
+      bitrate: 8_000_000,
+      tags: { creation_time: "2023-01-02T13:04:05.000000Z", make: "Sony", model: "A7" }
+    }))
     expect(await service.extractMetadata(clip())).toEqual({
       fileSize: 20,
       isVideo: true,
@@ -239,109 +247,51 @@ describe("extractMetadata (video)", () => {
       bitrate: 8_000_000,
       videoCodec: "AVC",
       audioCodec: "AAC",
-      dateTaken: "UTC 2023-01-02 13:04:05",
+      dateTaken: "2023-01-02T13:04:05.000000Z",
       cameraMake: "Sony",
       cameraModel: "A7"
     })
   })
 
-  it("prefers the QuickTime make, model and creation date from the extra tags", async () => {
-    mediaResult = {
-      media: {
-        track: [
-          {
-            "@type": "General",
-            Encoded_Date: "ignored",
-            extra: {
-              "com.apple.quicktime.creationdate": "2023-05-05T10:00:00+0700",
-              "com.apple.quicktime.make": "Apple",
-              "com.apple.quicktime.model": "iPhone 15"
-            }
-          }
-        ]
+  it("prefers the QuickTime tags", async () => {
+    answer(async () => ({
+      ...facts,
+      tags: {
+        "com.apple.quicktime.make": "Apple",
+        "com.apple.quicktime.model": "iPhone",
+        "com.apple.quicktime.creationdate": "2024-05-06T07:08:09+0700",
+        creation_time: "x",
+        make: "y"
       }
-    }
+    }))
     expect(await service.extractMetadata(clip())).toMatchObject({
-      dateTaken: "2023-05-05T10:00:00+0700",
       cameraMake: "Apple",
-      cameraModel: "iPhone 15"
+      cameraModel: "iPhone",
+      dateTaken: "2024-05-06T07:08:09+0700"
     })
   })
 
-  it("also understands the underscore spelling of the QuickTime keys", async () => {
-    mediaResult = {
-      media: {
-        track: [
-          {
-            "@type": "General",
-            extra: {
-              com_apple_quicktime_creationdate: "2023-06-06",
-              com_apple_quicktime_make: "Apple",
-              com_apple_quicktime_model: "iPhone 14"
-            }
-          }
-        ]
-      }
-    }
-    expect(await service.extractMetadata(clip())).toMatchObject({
-      dateTaken: "2023-06-06",
-      cameraMake: "Apple",
-      cameraModel: "iPhone 14"
-    })
+  it.each([
+    ["mpeg2video", "MPEG Video"],
+    ["pcm_s16le", "PCM"],
+    ["cinepak", "CINEPAK"]
+  ])("names the codec %s", async (videoCodec, shown) => {
+    answer(async () => ({ ...facts, videoCodec }))
+    expect((await service.extractMetadata(clip())).videoCodec).toBe(shown)
   })
 
-  it("walks down the list of date and model fallbacks", async () => {
-    const make = (general: object) => ({ media: { track: [{ "@type": "General", ...general }] } })
-    mediaResult = make({ Recorded_Date: "r", Encoded_Hardware_Name: "hw" })
-    expect(await service.extractMetadata(clip())).toMatchObject({ dateTaken: "r", cameraModel: "hw" })
-    mediaResult = make({ Tagged_Date: "t", Encoded_Application: "app" })
-    expect(await service.extractMetadata(clip())).toMatchObject({ dateTaken: "t", cameraModel: "app" })
-    mediaResult = make({ File_Modified_Date: "f", Writing_Application: "writer" })
-    expect(await service.extractMetadata(clip())).toMatchObject({ dateTaken: "f", cameraModel: "writer" })
+  it("keeps the defaults and warns when reading fails", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+    answer(() => Promise.reject(new Error("worker gone")))
+    expect(await service.extractMetadata(clip())).toEqual(unknown)
+    expect(warn).toHaveBeenCalled()
   })
 
-  it("takes duration and bitrate from the video track when the general track has none", async () => {
-    mediaResult = { media: { track: [{ "@type": "Video", Duration: 3, BitRate: 500, Width: 10 }] } }
-    expect(await service.extractMetadata(clip())).toMatchObject({
-      duration: 3,
-      bitrate: 500,
-      dimensions: { width: 10, height: 0 },
-      videoCodec: undefined,
-      audioCodec: undefined
-    })
-  })
-
-  it("leaves the duration out when it is not positive", async () => {
-    mediaResult = { media: { track: [{ "@type": "General", Duration: 0 }] } }
-    expect((await service.extractMetadata(clip())).duration).toBeUndefined()
-  })
-
-  it("copes with a result without tracks", async () => {
-    mediaResult = undefined
-    expect(await service.extractMetadata(clip())).toMatchObject({ isVideo: true, megapixels: 0 })
-  })
-
-  it("feeds mediainfo the size and chunks of the file", async () => {
-    const file = new File([new Uint8Array([1, 2, 3, 4, 5, 6])], "clip.mov")
-    analyze = vi.fn(async (getSize: () => number, readChunk: (n: number, o: number) => Promise<Uint8Array>) => {
-      expect(getSize()).toBe(6)
-      expect(Array.from(await readChunk(2, 3))).toEqual([4, 5])
-      return {}
-    })
-    await service.extractMetadata(file)
-    expect(analyze).toHaveBeenCalledTimes(1)
-  })
-
-  it("returns the defaults when mediainfo fails", async () => {
-    vi.spyOn(console, "warn").mockImplementation(() => {})
-    analyze = vi.fn(async () => {
-      throw new Error("wasm")
-    })
-    expect(await service.extractMetadata(clip())).toEqual({
-      fileSize: 20,
-      megapixels: 0,
-      dimensions: { width: 0, height: 0 },
-      isVideo: true
-    })
+  it.each([
+    ["cannot open the file", async () => null],
+    ["cannot read videos", undefined]
+  ])("keeps the defaults when the platform %s", async (_, videoInfo) => {
+    answer(videoInfo)
+    expect(await service.extractMetadata(clip())).toEqual(unknown)
   })
 })

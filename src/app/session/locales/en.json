@@ -48,6 +48,8 @@
   "toast.recentPermissionDenied": "Access to the folder was not granted.",
   "toast.noSupportedPhotos": "No supported photos found in \"{name}\". Choose a folder that contains photos or videos.",
   "toast.filesUnreadable": "{count} files could not be read and were skipped",
+  "toast.filesNotShown_one": "{count} file is not shown: {extensions}",
+  "toast.filesNotShown_other": "{count} files are not shown: {extensions}",
   "toast.undoFailed": "Could not undo the last action",
   "toast.catalogReadonly": "The shared catalog is from a newer version, so NATA only reads it.",
   "toast.catalogWriteFailed": "Could not update the shared catalog. Your files are fine.",

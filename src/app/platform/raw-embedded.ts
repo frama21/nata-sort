@@ -5,9 +5,36 @@
 // this big, so a longer span means the boundary scan ran into RAW sensor data.
 const MAX_CANDIDATE_BYTES = 40 * 1024 * 1024 // 40 MB
 
+// A real preview declares its frame size within the first few header segments.
+const HEADER_SCAN_BYTES = 64 * 1024
+
+/**
+ * The marker segments that follow a SOI, up to the first thing that is not a segment with a length.
+ * @param data The whole file.
+ * @param start Offset of the SOI marker.
+ * @param limit Offset to stop at.
+ * @yields {{ marker: number; pos: number; next: number }} Each segment's marker, its offset and the offset after it.
+ */
+function* headerSegments(data: Uint8Array, start: number, limit: number) {
+  let pos = start + 2
+  while (pos + 4 <= limit && data[pos] === 0xff) {
+    const marker = data[pos + 1]
+    if (marker === 0xff) {
+      pos++ // fill byte
+      continue
+    }
+    // Only segments with a length can precede the SOF (not RST/EOI/SOS/TEM/stuffing).
+    if (marker < 0xc0 || (marker >= 0xd0 && marker <= 0xda)) return
+    const next = pos + 2 + ((data[pos + 2] << 8) | data[pos + 3])
+    yield { marker, pos, next }
+    pos = next
+  }
+}
+
 /**
  * The places in a file where a JPEG may start (FF D8 FF), found with native jumps between the 0xFF bytes. Each
- * candidate spans from its SOI to the next SOI (or the end of the file), capped at `MAX_CANDIDATE_BYTES`.
+ * candidate spans from its SOI to the next SOI outside its own header segments (an EXIF thumbnail sits inside one),
+ * or the end of the file, capped at `MAX_CANDIDATE_BYTES`.
  * @param data The whole file.
  * @returns The candidates in file order (none when the file holds no JPEG).
  */
@@ -17,7 +44,13 @@ export const jpegSpans = (data: Uint8Array): { start: number; end: number }[] =>
     if (data[i + 1] === 0xd8 && data[i + 2] === 0xff) sois.push(i)
   }
   return sois.map((start, idx) => {
-    const next = idx + 1 < sois.length ? sois[idx + 1] : data.length
+    let headerEnd = start
+    for (const segment of headerSegments(data, start, Math.min(data.length, start + HEADER_SCAN_BYTES))) {
+      headerEnd = segment.next
+    }
+    let after = idx + 1
+    while (after < sois.length && sois[after] < headerEnd) after++
+    const next = after < sois.length ? sois[after] : data.length
     return { start, end: Math.min(next, start + MAX_CANDIDATE_BYTES) }
   })
 }
@@ -25,9 +58,6 @@ export const jpegSpans = (data: Uint8Array): { start: number; end: number }[] =>
 // JPEG frame headers (SOF) hold the size; C4 (DHT), C8 (JPG) and CC (DAC) share the range but are not frames.
 const isSof = (marker: number): boolean =>
   marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc
-
-// A real preview declares its frame size within the first few header segments.
-const HEADER_SCAN_BYTES = 64 * 1024
 
 // The size a SOF segment at `pos` declares, or `null` when it is cut off or empty.
 const readSofSize = (data: Uint8Array, pos: number, limit: number): { width: number; height: number } | null => {
@@ -51,17 +81,8 @@ export const readJpegSize = (
   end: number
 ): { width: number; height: number } | null => {
   const limit = Math.min(end, start + HEADER_SCAN_BYTES)
-  let pos = start + 2
-  while (pos + 4 <= limit && data[pos] === 0xff) {
-    const marker = data[pos + 1]
-    if (marker === 0xff) {
-      pos++ // fill byte
-      continue
-    }
+  for (const { marker, pos } of headerSegments(data, start, limit)) {
     if (isSof(marker)) return readSofSize(data, pos, limit)
-    // Only segments with a length can precede the SOF (not RST/EOI/SOS/TEM/stuffing).
-    if (marker < 0xc0 || (marker >= 0xd0 && marker <= 0xda)) return null
-    pos += 2 + ((data[pos + 2] << 8) | data[pos + 3])
   }
   return null
 }
@@ -93,15 +114,15 @@ export const readTiffOrientation = (data: Uint8Array): number => {
  * Whether the JPEG at `start` carries its own EXIF block; then the browser rotates it by that and we must not rotate twice.
  * @param data The whole file.
  * @param start Offset of the JPEG's SOI marker.
- * @returns True when an Exif APP1 segment comes first.
+ * @returns True when an Exif APP1 segment is among its header segments.
  */
-export const hasOwnExif = (data: Uint8Array, start: number): boolean =>
-  data[start + 2] === 0xff &&
-  data[start + 3] === 0xe1 &&
-  data[start + 6] === 0x45 &&
-  data[start + 7] === 0x78 &&
-  data[start + 8] === 0x69 &&
-  data[start + 9] === 0x66
+export const hasOwnExif = (data: Uint8Array, start: number): boolean => {
+  // The APP1 is not always first: Apple writes a JFIF APP0 before it.
+  for (const { marker, pos } of headerSegments(data, start, Math.min(data.length, start + HEADER_SCAN_BYTES))) {
+    if (marker === 0xe1 && String.fromCharCode(...data.subarray(pos + 4, pos + 8)) === "Exif") return true
+  }
+  return false
+}
 
 // Canvas transforms (a, b, c, d, e, f) that stand each EXIF orientation 2-8 upright, as functions of the bitmap's w and h.
 const ORIENT_MATRIX: Record<number, (w: number, h: number) => [number, number, number, number, number, number]> = {
@@ -186,14 +207,16 @@ const decodeScaledBlob = async (
       blob,
       landscape ? { resizeWidth: side, resizeQuality: "low" } : { resizeHeight: side, resizeQuality: "low" }
     )
+    // The resize above goes by the header, but the browser has already turned a JPEG with its own EXIF, so the side
+    // it bounded may be the short one (or the picture even scaled up): bound the longest side of what came out.
+    const scale = Math.min(1, maxDim / Math.max(bitmap.width, bitmap.height))
+    const w = Math.round(bitmap.width * scale)
+    const h = Math.round(bitmap.height * scale)
     const turned = swapsSides(orientation)
-    const canvas = new OffscreenCanvas(
-      turned ? bitmap.height : bitmap.width,
-      turned ? bitmap.width : bitmap.height
-    )
+    const canvas = new OffscreenCanvas(turned ? h : w, turned ? w : h)
     const ctx = canvas.getContext("2d")
     if (!ctx) return null
-    drawOriented(ctx, bitmap, orientation)
+    drawOriented(ctx, bitmap, orientation, w, h)
     return await canvas.convertToBlob({ type: "image/jpeg", quality: 0.85 })
   } catch {
     return null // Not a decodable JPEG at this offset.

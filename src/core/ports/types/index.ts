@@ -1,5 +1,5 @@
 export type { CoreConfig } from "./config.types.ts"
-export type { DecoderPort } from "./decoder.types.ts"
+export type { DecoderPort, VideoFacts, VideoPlayerPort, VideoPlayerState } from "./decoder.types.ts"
 export type { FileHandlePort, FileWriter, FolderPort, PermissionMode, PermissionResult } from "./folder.types.ts"
 export type { KeyValuePort } from "./key-value.types.ts"
 export type { Notice, NoticeIcon, NoticeKind, NoticeParams } from "./notice.types.ts"
