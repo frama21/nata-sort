@@ -14,5 +14,8 @@ export type {
   NoticeParams,
   PermissionMode,
   PermissionResult,
-  RecordStorePort
+  RecordStorePort,
+  VideoFacts,
+  VideoPlayerPort,
+  VideoPlayerState
 } from "./types/index.ts"

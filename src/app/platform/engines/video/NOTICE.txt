@@ -1,0 +1,7 @@
+nata-video.wasm contains the FFmpeg 9.1 libraries (libavformat, libavcodec, libswscale, libswresample, libavutil),
+(c) the FFmpeg developers, licensed under the GNU Lesser General Public License 2.1 or later (COPYING.LGPLv2.1).
+Source: https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz, with one change made by the recipe before compiling:
+libavutil/tx.c no longer lists its double and int32 transforms (two lines removed, to save room).
+Build recipe (rebuild and replace the library): scripts/engines/video/
+No decoder is included for H.264, H.265, AAC, DTS, TrueHD/MLP, QCELP, VC-1/WMV9, WMA Pro/Lossless/Voice, DNxHD,
+CineForm, VP8, VP9, AV1 or Opus: the user's device decodes those (where it can).

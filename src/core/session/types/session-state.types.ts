@@ -70,6 +70,8 @@ export interface SessionState {
   rawRetryTick: number
   /** RAW photos whose preview could not be decoded (offered a retry). */
   rawFailedKeys: ReadonlySet<string>
+  /** Failed because this device has no decoder for the picture. */
+  rawUnsupportedKeys: ReadonlySet<string>
   metadataByKey: Map<string, PhotoMetadata>
   selectedKeys: Set<string>
   /** The project database was changed outside NATA while NATA had unsaved changes. */

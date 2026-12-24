@@ -16,6 +16,8 @@ export interface GalleryListProps {
   rawPreviewUrls: Map<string, string>
   catalogMarks?: ReadonlyMap<string, Marks>
   getFolderMeta: (folderId: string | undefined) => FolderMeta | null
+  /** Told the keys of the photos on screen, after every render (scrolling included). */
+  onInView: (keys: string[]) => void
   onOpen: (index: number) => void
   onSelect: (index: number, mode: "toggle" | "range") => void
 }

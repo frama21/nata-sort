@@ -2,6 +2,7 @@
 
 The photo overview: `GridView` (virtualized grid for bulk selection) and `Filmstrip` (the strip under the viewer),
 both built from `Thumbnail` (image, selection check, sort-status chip, catalog marks, long press on touch).
+Both report the photos on screen (`onInView`) so their thumbnails are made first.
 
 ## Public API (`index.ts`)
 
@@ -10,7 +11,7 @@ both built from `Thumbnail` (image, selection check, sort-status chip, catalog m
 ## Layout
 
 - `components/GridView/` (with `useColumns`), `components/Filmstrip.tsx`, `components/Thumbnail/` (private to the
-  module; parts `ThumbImage`, `FolderChip` = the sort-status chip, `ThumbMarks` = the catalog marks, hook
+  module; parts `ThumbImage`, `FolderChip` = the sort-status chip, `ThumbMarks` = the catalog marks, `VideoChip` = the film chip, hook
   `useLongPress`, constant `LONG_PRESS_MS`).
 - `types/` - the props shared by the grid and the strip (`GalleryListProps`), `FolderMeta`, `FilmstripProps`.
 - `locales/` - `filmstrip.aria` and `thumb.*` keys.

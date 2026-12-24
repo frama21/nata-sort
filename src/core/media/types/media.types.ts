@@ -1,4 +1,4 @@
-/** Metadata extracted from an image (EXIF) or a video (mediainfo.js). */
+/** Metadata extracted from an image (EXIF) or a video (its headers). */
 export interface PhotoMetadata {
   cameraMake?: string
   cameraModel?: string

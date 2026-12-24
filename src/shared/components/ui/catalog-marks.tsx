@@ -124,7 +124,7 @@ export const CatalogMarks = ({ rating = 0, label, flag, onRating, disabled }: Ca
 }
 
 /** Chip on a thumbnail: dark and fixed so it reads on any photo (`brand-ink` at 72 %). */
-const ThumbChip = ({ children, className }: { children: React.ReactNode; className?: string }) => (
+export const ThumbChip = ({ children, className }: { children: React.ReactNode; className?: string }) => (
   <span
     className={cn(
       "inline-flex h-5 shrink-0 items-center gap-1 rounded-md bg-brand-ink/72 px-1.5 text-xs text-brand-paper tabular-nums",

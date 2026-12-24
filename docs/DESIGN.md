@@ -4,7 +4,7 @@ The design decisions and rationale behind NATA, a 100% client-side photo
 & video sorter that runs entirely in a Chromium browser. This document explains
 *why* the code is shaped the way it is, not just what it does.
 
-Version 2.11.1 · Last updated 2026-12-20 · Status: Living document
+Version 2.12.0 · Last updated 2026-12-24 · Status: Living document
 
 > **Guiding principles.** This document and the codebase follow six code principles — **Clean Code**, **YAGNI**, **DRY**, **KISS**, **Semantic** naming/HTML, and **A11y** (accessibility). Every design decision here is weighed against them: the simplest workable mechanism (KISS), no speculative abstraction (YAGNI), and shared helpers over duplication (DRY). Full definitions: **[PRINCIPLES.md](PRINCIPLES.md)**.
 
@@ -45,7 +45,7 @@ any file ever leaving the machine.
 | G3 | **Chronological review.** | Files are ordered by capture date (EXIF / QuickTime), not by name or filesystem order. |
 | G4 | **Safe file operations.** | Copy is the default; collisions never overwrite; every sort is undoable. |
 | G5 | **Resilient sessions.** | Work survives a reload: state is auto-persisted to a JSON DB *inside* the opened folder. |
-| G6 | **Broad format support.** | Standard raster, RAW (10 vendor groups), SVG, video, ICO, HEIC — see [`file-formats.constants.ts`](../src/core/media/constants/file-formats.constants.ts) (lookups in [`file-formats.helpers.ts`](../src/core/media/helpers/file-formats.helpers.ts)). |
+| G6 | **Broad format support.** | Standard raster, RAW, HEIC, TIFF, JPEG 2000, SVG, video, ICO — see [`core/media/constants/`](../src/core/media/constants) (lookups in [`file-formats.helpers.ts`](../src/core/media/helpers/file-formats.helpers.ts)). |
 | G7 | **Installable & offline.** | PWA with a Workbox service worker precaching JS, CSS, HTML, WASM, SVG, PNG, ICO and fonts; updates wait for the user to press Reload (a slim bar under the top bar, no Later); install lives in Settings → About. |
 
 ### 1.2 Constraints
@@ -328,8 +328,8 @@ faster than a human can sort. See [§6](#6-concurrency--race-condition-handling)
 ### ADR-6 — Embedded-JPEG-first RAW strategy, libraw as fallback
 
 **Context.** RAW files (CR2/CR3, NEF, ARW, RAF, …) can't render in an `<img>`.
-Full sensor decoding via `libraw-wasm` is slow, memory-hungry, and — in the
-shipped version — flaky (see [ADR-9](#adr-9--the-libraw-worker-patch)). But
+Full sensor decoding via LibRaw is slow, memory-hungry, and — in the
+shipped version — flaky (see [ADR-9](#adr-9--the-libraw-worker-patch--superseded-by-adr-13)). But
 almost every camera embeds a full- or near-full-resolution JPEG preview inside
 the RAW.
 
@@ -344,8 +344,8 @@ preview that is not sharp and has stayed put for `FULL_RAW_DELAY_MS` (250 ms), o
 ```ts
 const embedded = await extractEmbeddedPreview(file);
 const sharp = embedded !== null && embedded.width >= SHARP_PREVIEW_MIN_WIDTH;
-if (opts?.full && file.size <= MAX_FULL_DECODE_BYTES) {
-  const full = await decodeWithLibRaw(file);
+if (opts?.full) {
+  const full = await decodeFull(file, embedded?.width ?? 0); // a wide JPEG re-read bigger, else libraw (≤ 80 MB)
   if (full) { if (embedded) URL.revokeObjectURL(embedded.url); return { url: full, sharp: true }; }
 }
 return embedded ? { url: embedded.url, sharp } : null; // whatever validated preview we found
@@ -355,11 +355,11 @@ return embedded ? { url: embedded.url, sharp } : null; // whatever validated pre
 - The embedded preview is both *faster* and usually *sharper* than a half-size
   sensor decode — best quality *and* best latency for the common case, and it needs no libraw worker.
 - The full decode is deliberately configured half-size / AHD / sRGB and guarded
-  by a 20 s timeout, an all-white-output check, and worker termination — it is a
+  by a 20 s timeout, an all-white-output check, and worker disposal — it is a
   reliability liability, so it runs as rarely as possible.
 - The preview is re-encoded to a bounded JPEG (≤ `MAX_PREVIEW_DIM` = 2048 px; 512 px for filmstrip and grid
   thumbnails), so the RAW preview cache stays small even though the source slice can run to EOF. The scan, decode
-  and encode run in a small worker pool ([`raw-preview-pool.ts`](../src/app/platform/raw-preview-pool.ts), 3 workers
+  and encode run in a small worker pool ([`worker-pool.ts`](../src/app/platform/worker-pool.ts), 3 workers
   for previews and 2 for thumbnails) so the main thread stays free; without workers or `OffscreenCanvas` the same
   work runs on the main thread.
 
@@ -387,7 +387,7 @@ slow and memory-heavy.
 **Decision.** Extract metadata in three tiers (RAW files get one more, on-demand `deep` pass for their true dimensions):
 1. **Header-only reads.** [`metadata.service.ts`](../src/core/media/services/metadata.service.ts) reads
    only the first `MAX_HEADER_BYTES` (2 MB) of images before parsing with
-   ExifReader; video uses a chunked reader.
+   ExifReader; the video engine reads a video in slices.
 2. **On-open capture-date pass, bounded-concurrency.** the session's project scan
    ([`project-scan.service.ts`](../src/core/session/services/project-scan.service.ts)) runs up to
    `METADATA_CONCURRENCY` = 8 concurrent workers to fill capture dates *only for files not already cached*,
@@ -447,7 +447,7 @@ export const revokeAllPhotoUrls = (): void => {
   thousands of URLs, and nothing outlives a reload.
 - A fresh URL forces the browser to re-fetch/re-decode, which handles the real-world
   case where a large image fails its first decode.
-- Non-previewable formats (RAW, HEIC) get no URL (`photoUrl()` returns `null`), so no
+- Non-previewable formats (RAW, HEIC, TIFF, JPEG 2000) get no URL (`photoUrl()` returns `null`), so no
   URL is minted for something that can't render in `<img>`.
 
 **Alternatives considered.**
@@ -464,7 +464,9 @@ maps) adds code; the payoff is a flat memory profile.
 
 ---
 
-### ADR-9 — The libraw worker patch
+### ADR-9 — The libraw worker patch — SUPERSEDED by [ADR-13](#adr-13--platform-decoders-in-workers-and-libraw-without-new-function)
+
+> **SUPERSEDED.** Kept for history. `patchLibRawWorker()` is gone: libraw-wasm 1.6.0 settles its own replies, and `raw-decoder.ts` disposes the instance when its worker fails. The 20 s timeout and the all-white check stay.
 
 **Context.** `libraw-wasm` (through at least 1.4.0; the project now depends on `^1.6.0`, which
 reworked its worker handling, while the patch is still applied) ships a broken worker message
@@ -612,6 +614,84 @@ HTTPS. `TRUST_PROXY`, `PORT`, `HOST` and `STATIC_DIR` no longer exist.
 
 ---
 
+### ADR-13 — Platform decoders in workers, and libraw without `new Function`
+
+> **SUPERSEDED in part** by [ADR-14](#adr-14--natas-own-decoding-engines). Still true: decoders sit behind `DecoderPort`, run in workers and load only when needed, and the CSP is unchanged. No longer true: libheif-js, OpenJPEG, `libraw-wasm` and `scripts/libraw-no-eval.ts` are gone, and videos are no longer limited to what the browser plays.
+
+**Context.** Chromium shows no HEIC, TIFF or JPEG 2000 in `<img>`. And libraw-wasm's worker runs JavaScript
+built from text (`new Function`), which the CSP forbids, so libraw failed in the production build.
+
+**Decision.** libheif-js, geotiff and OpenJPEG run behind the existing `DecoderPort` in at most two workers, each
+loaded only when a file needs it; a video's thumbnail is a frame the browser draws itself. The Vite plugin
+[`scripts/libraw-no-eval.ts`](../scripts/libraw-no-eval.ts) replaces the `new Function` calls with closures and
+stops the build if libraw-wasm changes shape.
+
+**Alternatives considered.** Allowing `'unsafe-eval'` in the CSP: rejected, it weakens the policy for the whole app.
+
+**Trade-offs.** A larger precache (about 5.1 MB) and a rewrite tied to the libraw-wasm version.
+
+---
+
+### ADR-14 — NATA's own decoding engines
+
+> **SUPERSEDED in part** by [ADR-15](#adr-15--no-decoder-for-paid-codecs-the-device-decodes): libheif and libde265 are
+> gone, the FFmpeg build has free codecs only and no threaded variant, and what needs a patent license is decoded by the
+> device. The rest of this decision holds.
+
+**Context.** The decoders came as npm packages built by others. The libraw package needed a build-time rewrite to run
+under the CSP, the video metadata package's WASM was not even shipped, HEIC decoding was slow, GoPro RAW and DNG
+with JPEG XL data had no preview, and many videos could only be sorted blind.
+
+**Decision.** NATA compiles the open-source libraries itself, in Docker, from pinned versions
+([`scripts/engines/`](../scripts/engines)), and commits the output to `src/app/platform/engines/`: LibRaw 0.22.1,
+libheif 1.23.7 with libde265 1.1.3 (SIMD, a C API of our own, large grids decoded in helper workers),
+hayro-jpeg2000, jxl-rs (used only when the browser cannot show JPEG XL), GoPro's VC-5 decoder, and FFmpeg 9.1
+(LGPL parts only) for videos. All are built without `eval`. TIFF stays on geotiff, a plain JavaScript package.
+Videos go to the browser first; its own player takes over only where the browser cannot (WebCodecs first, then
+FFmpeg). Nothing is converted.
+
+**Alternatives considered.**
+- *Keep the npm packages and patch them* — rejected: versions, build flags and fixes stay in other hands.
+- *Allow `'unsafe-eval'`* — rejected, it weakens the policy for the whole app.
+- *Convert unplayable videos (for example with ffmpeg.wasm) and play the result* — rejected: slow, memory-hungry
+  and it needs the whole file converted before the first picture.
+- *A server that transcodes* — rejected by [ADR-1](#adr-1--local-first-no-backend-for-user-content).
+
+**Consequences.**
+- We update the libraries: a security release upstream means a new pin, a rebuild and a commit. `bun audit` does
+  not cover them.
+- LibRaw, FFmpeg, libheif and libde265 are LGPL: they stay separate, replaceable files with their recipes, and
+  `NOTICE` and `THIRD-PARTY-LICENSES.md` carry their licenses.
+- The repository holds the WASM files, and the precache grows to about 8.6 MB (precache limit 10 MB per file). The
+  engines download in the background after the first load and then work offline.
+- Software decoding of large videos can be slower than real time; the player then drops pictures.
+  than real time; the player then drops pictures.
+
+---
+
+### ADR-15 — No decoder for paid codecs, the device decodes
+
+**Context.** An app that ships a decoder distributes it. H.264, HEVC, AAC and others are under patent licenses, and for
+some codecs the status is unclear. The user's browser and device usually have these decoders already.
+
+**Decision.** NATA ships no decoder for H.264, HEVC, AAC, VC-1/WMV9, DNxHD/HR, DTS, TrueHD, WMA Pro/Voice/Lossless,
+QCELP, CineForm, VP8, VP9, AV1 or Opus. The device decodes them (the `<video>` element, then WebCodecs). The FFmpeg
+engine opens every container, reads the facts and decodes the free formats; it is one build without threads (3.3 MB).
+HEIC is shown by the browser, or NATA reads the file and the device's HEVC decoder decodes it.
+`scripts/engines/codecs.test.ts`, part of `bun run check`, fails when a listed decoder gets into the build.
+
+**Alternatives considered.**
+- *Ship all decoders* — rejected: NATA would distribute decoders that need patent licenses.
+- *Write our own decoders* — rejected: it removes the LGPL but not the patents, which cover the method and not the code.
+
+**Consequences.**
+- What plays depends on the device. The viewer says "This device does not support this format" and names the codec;
+  with only the sound unsupported, the picture plays with a note. Such files can still be sorted and show their details.
+- A smaller download: the precache is about 8.6 MB.
+- The video engine needs no cross-origin isolation.
+
+---
+
 ## 4. Design patterns used
 
 | Pattern | Where | Purpose |
@@ -626,7 +706,7 @@ HTTPS. `TRUST_PROXY`, `PORT`, `HOST` and `STATIC_DIR` no longer exist.
 | **Guard / Sanitizer** | `sanitizeState`, `safeRecord`, `validateFolderName` | Normalize untrusted input at the boundary; see [SECURITY.md](SECURITY.md). |
 | **Adapter (fallback)** | `moveFileHandle` | Uses native `handle.move()` when present, else copy-then-delete. |
 | **Debounce** | `persistMetadata` in the session's metadata service (lodash.debounce, 1500 ms) | Coalesce metadata-cache writes during navigation. |
-| **Bounded concurrency (worker pool)** | capture-date pass in the session's project scan; RAW preview workers ([`raw-preview-pool.ts`](../src/app/platform/raw-preview-pool.ts)) | Up to 8 cooperating async workers sharing a cursor; a pool of Web Workers for RAW previews. |
+| **Bounded concurrency (worker pool)** | capture-date pass in the session's project scan; RAW preview and image decode workers ([`worker-pool.ts`](../src/app/platform/worker-pool.ts)) | Up to 8 cooperating async workers sharing a cursor; pools of Web Workers for decoding. |
 | **Observer store** | [`status.store.ts`](../src/shared/stores/status.store.ts) (Zustand); the session's own `subscribe` | Transient toasts triggerable from outside React; session state change notifications. |
 | **Error Boundary** | `GlobalErrorBoundary` ([`src/app/errors`](../src/app/errors)), mounted in [`AppProviders.tsx`](../src/app/providers/AppProviders.tsx) | Contain render-time crashes below the theme provider. |
 
@@ -785,11 +865,11 @@ image size.
 
 ### 5.6 Flexible date parsing
 
-**Goal.** Turn the many date shapes EXIF and mediainfo emit into a single
+**Goal.** Turn the many date shapes EXIF and video containers emit into a single
 comparable timestamp for chronological sort.
 
 **Handled forms.** EXIF `"2023:01:02 13:04:05"`, `"2023-01-02 13:04:05"`,
-mediainfo `"UTC 2023-01-02 13:04:05"`, ISO 8601 with `T`, and date-only.
+`"UTC 2023-01-02 13:04:05"`, ISO 8601 with `T`, and date-only.
 
 **Steps.**
 1. Trim; strip a leading timezone token like `"UTC "` (`/^[A-Z]{2,4}\s+/`).
@@ -850,10 +930,10 @@ the app or block the user:
   On success it runs `sanitizeState` ([SECURITY.md](SECURITY.md)) so nothing downstream
   must re-validate.
 - **Metadata extraction fails soft.** `extractMetadata` returns a default
-  metadata object on any error; ordering then falls back to mtime. Video metadata
-  degrades gracefully when the mediainfo WASM module isn't emitted at build time
-  (a documented functional limitation — see [§9](#9-trade-offs--known-limitations)).
-- **RAW decode is quadruple-guarded.** worker patch + 20 s timeout + all-white
+  metadata object on any error; ordering then falls back to mtime.
+- **A video that cannot be read fails soft.** It keeps the default metadata and a plain tile, and the player says it
+  cannot be played.
+- **RAW decode is guarded.** 20 s timeout + worker disposal + all-white
   check + `failedRawDecodes`; on total failure the viewer shows a
   "preview unavailable" state rather than a hang or crash.
 - **File operations report and persist failure.** A failed copy/move logs a
@@ -882,7 +962,7 @@ the app or block the user:
 ## 8. Extensibility: adding a new format
 
 Format support is **table-driven** — the registry
-[`file-formats.constants.ts`](../src/core/media/constants/file-formats.constants.ts) is the single place to extend (the helpers in
+[`core/media/constants/`](../src/core/media/constants) is the single place to extend (the helpers in
 [`file-formats.helpers.ts`](../src/core/media/helpers/file-formats.helpers.ts) read from it).
 
 **To add a format:**
@@ -891,12 +971,12 @@ Format support is **table-driven** — the registry
    `previewable` flag.
 
    ```ts
-   jpegXl: {
-     extensions: [".jxl"],
-     mimeTypes: ["image/jxl"],
-     label: "JPEG XL",
+   qoi: {
+     extensions: [".qoi"],
+     mimeTypes: ["image/qoi"],
+     label: "QOI",
      category: "standard",
-     previewable: true, // only if the target browser can render it in <img>
+     previewable: false, // true only if the target browser can render it in <img>
    },
    ```
 
@@ -907,14 +987,14 @@ Format support is **table-driven** — the registry
 
 **Behavior by category, no extra wiring needed:**
 - `standard` / `vector` / `other` (previewable) → rendered via `<img src=blob:>`.
-- `video` → rendered via `<video>`, metadata via mediainfo.js.
+- `video` → rendered via `<video>` or NATA's player; facts and thumbnail from the video engine when needed ([ADR-15](#adr-15--no-decoder-for-paid-codecs-the-device-decodes)).
 - `raw` → routed to the RAW decode pipeline ([ADR-6](#adr-6--embedded-jpeg-first-raw-strategy-libraw-as-fallback)); set `previewable: false`.
-- Non-`<img>`-decodable formats (like HEIC) → set `previewable: false` so the app
-  shows a "preview unavailable" state instead of a broken image.
+- Formats `<img>` cannot show but NATA can decode (HEIC, TIFF, JPEG 2000) → set `previewable: false` and a
+  `decoder` ([ADR-14](#adr-14--natas-own-decoding-engines)).
 
-**When extra code is warranted:** a genuinely new *decode path* (e.g. a new RAW
-engine or a client-side HEIC decoder) is a new decoder module in the adapter plus a branch in the
-session's decode watcher (plus a `DecoderPort` method) — but the *registry entry above is still the entry point*.
+**When extra code is warranted:** a genuinely new *decode path* (another `decoder` value or a new RAW
+engine) is a new decoder module in the adapter, chosen in `app/platform/decoder.ts` behind the existing
+`DecoderPort` — but the *registry entry above is still the entry point*.
 Set `previewable` honestly to match what the browser can actually render.
 
 **Security note.** SVGs are deliberately rendered via `<img src=blob:>` so any
@@ -929,10 +1009,10 @@ markup-bearing format. See [SECURITY.md](SECURITY.md).
 |------|-----------|------------------------|
 | **Browser support** | Chromium-only (needs the File System Access API). | Core premise; the app detects and explains the requirement rather than degrading silently. |
 | **Scope** | Top-level, non-recursive scan; no nested traversal. | Keeps the model simple and the destination folders unambiguous; matches the target workflow. |
-| **HEIC/HEIF** | Marked non-previewable; shown as "preview unavailable". | Chromium cannot decode HEIC in `<img>`; a broken image is worse than an honest placeholder. |
-| **RAW previews** | A RAW with only a *small* embedded preview **and** size > 80 MB gets just the small preview (or none). | Full decode is skipped above `MAX_FULL_DECODE_BYTES` to protect memory; rare in practice. |
-| **libraw reliability** | Depends on a runtime monkey-patch of a third-party worker bug ([ADR-9](#adr-9--the-libraw-worker-patch)). | Isolated to one function; the 20 s timeout + all-white check keep the app safe if it regresses. |
-| **Video metadata** | `mediainfo.js`'s `MediaInfoModule.wasm` isn't emitted at build time (Vite can't resolve its runtime `new URL()`), so video metadata may be unavailable. | The extractor catches the failure and returns default metadata — a functional, **non-security** degradation. |
+| **HEIC, TIFF, JPEG 2000, JPEG XL** | No preview over 1 GB, over 200 megapixels or after 30 s, for a damaged file, or for rare TIFF layouts ([ARCHITECTURE §12.2](ARCHITECTURE.md#122-heic-tiff-jpeg-2000-and-jpeg-xl)). CMYK colours are approximate without a profile. | Bounds memory and time; a placeholder is better than wrong colours. |
+| **RAW previews** | A RAW with only a *small* embedded preview **and** size > 80 MB gets just the small preview (or none). GoPro `.gpr` is read only with an RGGB or GBRG filter. | Full decode is skipped above `MAX_FULL_DECODE_BYTES` to protect memory. |
+| **Own engines** | The WASM libraries are ours to update and rebuild ([ADR-14](#adr-14--natas-own-decoding-engines)). | Pinned versions and reproducible recipes in `scripts/engines/`. |
+| **Video playback** | A codec that needs a patent license plays only where the device decodes it; a large video decoded in software may drop pictures. | It can still be sorted, and the codec is named; NATA does not convert video ([ADR-15](#adr-15--no-decoder-for-paid-codecs-the-device-decodes)). |
 | **DB durability** | The DB lives *inside* the sorted folder; deleting/moving the folder loses session state. | Intentional: the DB is a decision cache, not the source of truth — the sorted files themselves persist. |
 | **Undo depth** | In-memory undo stack capped at 20; cleared on reload. | Undo is a fast-workflow safety net, not full history; the persisted operation log (max 50) is the durable audit trail. |
 | **Concurrency vs. throughput** | DB writes are strictly serialized ([ADR-5](#adr-5--single-writer-db-promise-chain)). | Correctness over throughput; writes are small and drain faster than a human sorts. |

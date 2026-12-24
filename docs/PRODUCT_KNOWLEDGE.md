@@ -4,8 +4,8 @@
 
 |                    |                                                                                                                                  |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| **Versi produk**   | 2.11.0 (rilis 2026-12-20); perubahan sesudahnya dicatat di bagian `[Unreleased]` `CHANGELOG.md` (bagian itu hanya ada selama ada perubahan yang belum dirilis) (lihat [Bagian 19](#19-riwayat-versi)) |
-| **Snapshot kode**  | Branch `develop`, 2026-12-20, HEAD `d8e957a`, `package.json` 2.11.1                                                            |
+| **Versi produk**   | 2.12.0 (rilis 2026-12-24); perubahan sesudahnya dicatat di bagian `[Unreleased]` `CHANGELOG.md` (bagian itu hanya ada selama ada perubahan yang belum dirilis) (lihat [Bagian 19](#19-riwayat-versi)) |
+| **Snapshot kode**  | Branch `develop`, 2026-12-24, HEAD `e11ca51`, `package.json` 2.12.0                                                            |
 | **Sumber utama**   | Kode di `src/` (`core/`, `app/`, `features/`, `shared/`), `package.json`, `bunfig.toml`, `vite.config.ts`, `Dockerfile`, `docker-compose.yml`, `firebase.json`, `mcp/`, `scripts/`, `sonarqube/` |
 | **Sumber sekunder**| [`../README.md`](../README.md), [`../CHANGELOG.md`](../CHANGELOG.md), dan dokumen di folder ini (`PRD.md`, `SPEC.md`, dst.; sebagian masih berlabel v2.0.1 dan usang, lihat [Bagian 21](#21-ketidakkonsistenan-dokumen-vs-kode)) |
 | **Pembaca**        | Tim produk, engineer baru, QA, support, dan stakeholder non-teknis                                                               |
@@ -62,8 +62,8 @@
 
 - Privasi absolut — tanpa upload, tanpa telemetri, CSP mengunci egress.
 - Satu ketukan per file, otomatis maju ke file berikutnya.
-- Urutan kronologis dari metadata (EXIF / mediainfo), bukan nama file.
-- Preview RAW dari 10 vendor kamera langsung di browser (JPEG tertanam + fallback `libraw-wasm`).
+- Urutan kronologis dari metadata (EXIF / header video), bukan nama file.
+- Preview RAW dari banyak vendor kamera langsung di browser (JPEG tertanam + fallback LibRaw), serta HEIC, TIFF, JPEG 2000, dan JPEG XL (bila browser tidak bisa) yang didekode di perangkat. Video yang tidak bisa diputar browser diputar oleh pemutar NATA sendiri. Mesin bangunan sendiri (`scripts/engines/`) hanya berisi dekoder format bebas; codec berpaten didekode perangkat.
 - Aman untuk data: default Copy, tidak pernah menimpa file, undo, progres tersimpan otomatis.
 
 ---
@@ -78,9 +78,9 @@
 | --- | ----------------------------- | ------------------------------------------------------------------------------------- |
 | 1   | Local-first dan privat        | File dibaca/ditulis langsung di disk pengguna lewat File System Access API            |
 | 2   | Cepat dengan keyboard         | `1`–`9` memilah dan maju otomatis; navigasi `←` `→` `Space`; `U` ke file belum disortir |
-| 3   | Fasih berbagai format         | Raster, SVG, ICO, RAW (10 vendor), dan video                                          |
+| 3   | Fasih berbagai format         | Raster, SVG, ICO, HEIC, TIFF, JPEG 2000, RAW, dan video                              |
 | 4   | Tangguh dan dapat dipulihkan  | Undo, nama file anti-tabrakan, DB auto-save, reset aman bila DB rusak                 |
-| 5   | Dapat dipasang dan offline    | PWA; WASM `libraw` ikut di-precache                                                   |
+| 5   | Dapat dipasang dan offline    | PWA; mesin dekode WASM ikut di-precache                                               |
 | 6   | Dikeraskan secara default     | CSP ketat, cross-origin isolation, container read-only, audit dependensi              |
 
 **Positioning:** alat triase **ringan** antara _file manager_ OS (privat tapi lambat dan tanpa urutan kronologis/preview RAW) dan _DAM/katalog_ desktop (kuat tapi berat, berbayar, dan memaksa import). NATA bukan editor, bukan katalog, dan bukan layanan cloud.
@@ -171,10 +171,10 @@
 - Penulisan DB hanya lewat store project-db (`src/core/db/stores/project-db.store.ts`, yang mengantre semua tulis lewat `enqueue`/`writeChain` di `src/core/db/stores/db-session.store.ts`); DB dan log operasi tidak boleh memuat handle atau objek `File`.
 - Input dianggap bermusuhan: validasi dan batasi file, field DB, nama folder. Tanpa `dangerouslySetInnerHTML` untuk data tak tepercaya; SVG hanya via `<img>`.
 - Layout satu arah: `app → features → shared`, dengan mesin tanpa UI di `src/core` (impor dari luar hanya lewat pintu `@/core/<mesin>`: `ports`, `project`, `catalog`, `collections`, `db`, `files`, `folders`, `recent`, `media`, `session`); impor lewat `index.ts` tiap slice (ditegakkan `bun run check:architecture` dan oxlint). Struktur folder (satu folder per jenis isi: `constants/`, `types/`, `helpers/`, `services/`, `stores/`; satu berkas bersufiks per topik; barrel di tiap folder; berkas ≤ 300 baris; halaman ≤ 120 baris dan hanya merangkai) di `src/core` dan `src/features/*` ditegakkan `bun run check:structure` dan aturan oxlint `nata/structure`. Pembaruan katalog bersama hanya lewat `src/core/catalog/services/catalog.service.ts`.
-- Format baru hanya ditambahkan di registri `src/core/media/constants/file-formats.constants.ts` (pencarian dan `isPreviewable` ada di `src/core/media/helpers/file-formats.helpers.ts`).
+- Format baru hanya ditambahkan di registri `src/core/media/constants/` (pencarian dan `isPreviewable` ada di `src/core/media/helpers/file-formats.helpers.ts`).
 - Cabut blob URL, hentikan worker WASM; async yang tampil ke pengguna dibungkus try/catch/finally dan menampilkan toast.
 - Dependensi produksi seminimal mungkin; `bun audit` harus bersih.
-- Jangan ubah tanpa alasan kuat: CSP/header di konfigurasi nginx dalam `Dockerfile` dan `firebase.json`, patch worker libraw dan timeout 20 detik, versi skema DB `"2.0"`.
+- Jangan ubah tanpa alasan kuat: CSP/header di konfigurasi nginx dalam `Dockerfile` dan `firebase.json`, timeout 20 detik libraw, versi skema DB `"2.0"`.
 
 ---
 
@@ -185,11 +185,11 @@
 | #   | Fitur                                              | Status       | Catatan                                                              |
 | --- | -------------------------------------------------- | ------------ | -------------------------------------------------------------------- |
 | F1  | Buka folder lokal & scan level atas                | Shipped      | Tidak rekursif                                                       |
-| F2  | Urutan kronologis                                  | Shipped      | EXIF/mediainfo → fallback `lastModified`                             |
+| F2  | Urutan kronologis                                  | Shipped      | EXIF/header video → fallback `lastModified`                             |
 | F3  | Preview raster, SVG, ICO                           | Shipped      | Via `<img>` blob URL                                                 |
-| F4  | Preview RAW                                        | Shipped      | JPEG tertanam lebih dulu (didekode di worker, orientasi EXIF diterapkan); dekode `libraw-wasm` hanya bila preview kecil bertahan sebentar atau foto di-zoom |
-| F5  | Preview video                                      | Shipped      | Pemutar native; tergantung codec browser                             |
-| F6  | HEIC/HEIF                                          | Partial      | Bisa disortir, **tidak bisa di-preview**                             |
+| F4  | Preview RAW                                        | Shipped      | JPEG tertanam lebih dulu (didekode di worker, orientasi EXIF diterapkan); dekode LibRaw hanya bila preview kecil bertahan sebentar atau foto di-zoom |
+| F5  | Preview video                                      | Shipped      | Pemutar native bila browser bisa, selain itu pemutar NATA; codec berpaten didekode perangkat; tanpa konversi |
+| F6  | HEIC/HEIF, TIFF, JPEG 2000, JPEG XL                | Shipped      | Didekode di worker pada perangkat; ada batas ukuran (lihat 6.4)      |
 | F7  | Panel metadata                                     | Shipped      | Foto dan video; lazy dan ter-cache                                   |
 | F8  | Sortir `1`–`9` + auto-advance                      | Shipped      |                                                                      |
 | F9  | Mode Copy / Cut                                    | Shipped      | Default Copy                                                         |
@@ -235,32 +235,32 @@
 
 - Terlama lebih dulu. Prioritas kunci urut:
   - **Gambar:** EXIF `DateTimeOriginal` → `DateTimeDigitized` → `DateTime`.
-  - **Video:** tanggal QuickTime / mediainfo (Encoded → Recorded → Tagged → File_Modified).
+  - **Video:** tag kontainer (`com.apple.quicktime.creationdate` → `creation_time` → `modification_date` → `date`).
   - **Lainnya / gagal:** `File.lastModified`.
 - Seri sama diurut `name.localeCompare`.
 - Tanggal diekstrak oleh **8 worker** paralel, hanya untuk file yang belum punya cache metadata; membuka ulang folder yang sudah ter-cache nyaris instan. Progres toast: "Membaca tanggal foto n/total…" (diperbarui tiap 8 file).
-- Format tanggal yang diterima: `"2023:01:02 13:04:05"`, ISO 8601 dengan `T`, `"2023-01-02 13:04:05"`, dan `"UTC 2023-01-02 13:04:05"` (mediainfo). String tak terurai → `null` → pakai `lastModified`.
+- Format tanggal yang diterima: `"2023:01:02 13:04:05"`, ISO 8601 dengan `T`, `"2023-01-02 13:04:05"`, dan `"UTC 2023-01-02 13:04:05"`. String tak terurai → `null` → pakai `lastModified`.
 
 ### 6.4 Preview (F3–F6)
 
 | Jenis             | Perilaku                                                                                                                                                   |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Raster/SVG/ICO    | `<img>` dari blob URL. Gagal decode → blob URL dibuat ulang dan dicoba hingga 2 kali, lalu spinner disembunyikan. SVG **hanya** lewat `<img>` sehingga skrip tak jalan. |
-| Video             | `<video controls>` native dari blob URL. Tanpa transcode; AVI/WMV/MKV/FLV bergantung codec OS. Tanpa zoom/loupe.                                             |
-| HEIC/HEIF         | Tidak ada preview. Tampil ikon dan label format ("Preview tidak tersedia"); tetap bisa disortir.                                                           |
+| Video             | `<video controls>` native dari blob URL bila browser bisa. Kontainer yang tidak dibuka browser (AVI, WMV, FLV, MPEG/VOB, TS/MTS/M2TS, MXF) langsung ke pemutar NATA; video lain pindah ke sana bila `<video>` gagal atau tanpa gambar. Mesin FFmpeg membuka kontainer, membaca info, dan mendekode format bebas (MPEG-1/2, MPEG-4, WMV 7/8, DV, ProRes, MP3, AC-3, dst.). Tidak ada dekoder NATA untuk H.264, HEVC, AAC, VC-1/WMV9, DNxHD, DTS, TrueHD, WMA Pro/Voice/Lossless, QCELP, CineForm, VP8, VP9, AV1, Opus: perangkat yang mendekode; bila tidak bisa, viewer menulis "This device does not support this format" beserta nama codec (hanya suara yang gagal: gambar tetap diputar dengan catatan). Interlaced di-deinterlace mesin, atau dicampur bila perangkat yang mendekode. Tanpa transcode. Thumbnail: satu frame (browser, batas 10 detik; selain itu mesin atau perangkat, 20 detik) dengan chip film. Tanpa zoom/loupe. |
+| HEIC/HEIF, TIFF, JPEG 2000, JPEG XL | Didekode di paling banyak dua worker (HEIC, geotiff, hayro-jpeg2000, jxl-rs, dimuat saat dibutuhkan): 2048 px, 4096 px saat zoom, thumbnail 512 px; warna Display P3 iPhone dipertahankan; HEIC ditampilkan browser, atau NATA membaca berkasnya dan perangkat mendekode gambar HEVC-nya. TIFF termasuk 1-bit dan fax G3/G4, palet, abu-abu 2/4-bit, float, signed, CIELab/ICCLab, dan CMYK lewat profil warnanya (tanpa profil hanya perkiraan); JPEG 2000 termasuk CMYK, palet, alpha, dan signed. Tanpa preview bila file > 1 GB, > 200 megapiksel, dekode > 30 detik, file rusak, atau tata letak TIFF yang langka (lihat `ARCHITECTURE.md` 12.2). JPEG XL memakai mesin hanya bila browser tidak bisa. GoPro `.gpr` dan DNG berdata JPEG XL dikembangkan dulu ke DNG tak terkompresi (worker, 30 detik) sebelum LibRaw. |
 | RAW               | Preview JPEG tertanam didekode untuk foto saat ini dan tetangga di jendela persiapan (lihat di bawah); dekode sensor `libraw` hanya sesuai syarat di bawah. Status: "Mendecode RAW…" / "Ini mungkin memerlukan waktu beberapa detik". Foto sebelumnya bertahan di layar sampai preview baru siap. |
 
-**Pipeline RAW** (`src/app/platform/raw-decoder.ts` dengan `raw-embedded.ts`, `raw-preview-pool.ts`, `raw-preview.worker.ts`; adaptor `DecoderPort`; mesin hanya memanggilnya lewat port, dan jadwalnya ada di `core/session/services/raw-preview.service.ts`, `raw-queue.service.ts`, `raw-thumbnails.service.ts`):
+**Pipeline RAW** (`src/app/platform/raw-decoder.ts` dengan `raw-embedded.ts`, `worker-pool.ts`, `raw-preview.worker.ts`; adaptor `DecoderPort`; mesin hanya memanggilnya lewat port, dan jadwalnya ada di `core/session/services/raw-preview.service.ts`, `raw-queue.service.ts`, `raw-thumbnails.service.ts`):
 
-1. Pindai byte file untuk penanda JPEG `FF D8 FF` (SOI). Tiap kandidat membentang dari SOI ke SOI berikutnya (atau EOF), maks 40 MB.
-2. Baca ukuran frame dari header tiap kandidat (tanpa dekode), urutkan menurut lebar, lalu hanya yang **terlebar** didekode terskala dengan `createImageBitmap` (`resizeQuality: "low"`) dan di-encode ulang ke JPEG (kualitas 0,85) dengan sisi terpanjang ≤ 2048 px. Orientasi EXIF file RAW (atau EXIF milik JPEG itu sendiri) diterapkan, sehingga foto potret CR2/TIFF tidak tampil miring; ukuran yang ditampilkan di panel info juga ikut tegak. Pekerjaan ini (baca file, dekode, encode) berjalan di **worker** (`raw-preview.worker.ts`, kolam di `raw-preview-pool.ts`: 3 worker untuk preview, 2 untuk thumbnail) supaya thread utama tidak terblokir; tanpa worker atau `OffscreenCanvas` jalur yang sama berjalan di thread utama. File tanpa header terbaca memakai jalur lama: validasi hingga 6 kandidat terbesar dengan dekode penuh.
+1. Pindai byte file untuk penanda JPEG `FF D8 FF` (SOI). Tiap kandidat membentang dari SOI ke SOI berikutnya di luar segmen headernya (atau EOF), maks 40 MB.
+2. Baca ukuran frame dari header tiap kandidat (tanpa dekode), urutkan menurut lebar, lalu hanya yang **terlebar** didekode terskala dengan `createImageBitmap` (`resizeQuality: "low"`) dan di-encode ulang ke JPEG (kualitas 0,85) dengan sisi terpanjang ≤ 2048 px. Orientasi EXIF file RAW (atau EXIF milik JPEG itu sendiri) diterapkan, sehingga foto potret CR2/TIFF/DNG Apple tidak tampil miring; ukuran yang ditampilkan di panel info juga ikut tegak. Pekerjaan ini (baca file, dekode, encode) berjalan di **worker** (`raw-preview.worker.ts`, kolam di `worker-pool.ts`: 3 worker untuk preview, 2 untuk thumbnail) supaya thread utama tidak terblokir; tanpa worker atau `OffscreenCanvas` jalur yang sama berjalan di thread utama. File tanpa header terbaca memakai jalur lama: validasi hingga 6 kandidat terbesar dengan dekode penuh.
 3. Hasilnya langsung dipakai, sekecil apa pun, dan ditandai **tajam** bila lebarnya asli ≥ 800 px. Preview tertanam kecil (tidak tajam) ditandai "lembut".
-4. Dekode sensor `libraw-wasm` (embedded thumbnail dulu, lalu `halfSize`, AHD `userQual: 3`, sRGB, 8-bit, white balance kamera; dijaga **timeout 20 detik**; hanya bila file ≤ 80 MB) berjalan **hanya** untuk foto yang saat ini ditampilkan dan berpreview lembut: setelah foto bertahan 250 ms di layar (`FULL_RAW_DELAY_MS`), atau segera ketika pengguna men-zoom melewati 1× (satu kali per foto). Bila libraw gagal, preview tertanam tetap dipakai.
+4. Gambar yang lebih besar (**hanya** untuk foto yang sedang ditampilkan: preview lembut yang bertahan 250 ms di layar, `FULL_RAW_DELAY_MS`, atau saat pengguna men-zoom melewati 1×, satu kali per foto): JPEG tertanam yang lebih lebar dari 2048 px dibaca ulang hingga 4096 px; selain itu dekode sensor LibRaw (`halfSize`, AHD `userQual: 3`, sRGB, 8-bit, white balance kamera, thumbnail LibRaw bila sensor gagal; **timeout 20 detik**; hanya bila file ≤ 80 MB). Bila gagal, preview tertanam tetap dipakai.
 5. Hasil libraw serba putih (≥ 95% sampel byte = 255) dianggap gagal.
 6. Pilihan terakhir: preview tertanam kecil, atau `null` ("Preview tidak tersedia").
-7. Worker libraw di-`terminate()` setelah setiap dekode. Worker libraw ditambal (`patchLibRawWorker`) karena bug hulu yang membuat promise menggantung saat error.
+7. Worker LibRaw dibuang (`dispose()`) setelah setiap dekode atau saat worker-nya gagal. LibRaw adalah bangunan NATA sendiri tanpa `eval`/`new Function`.
 8. Dekode gagal dicatat dalam set gagal dan **tidak diulang** selama folder terbuka, kecuali pengguna menekan coba lagi.
-9. Thumbnail filmstrip/grid untuk semua RAW didekode di latar belakang dengan **3 antrean** (`RAW_THUMB_CONCURRENCY`), hanya jalur JPEG tertanam, 512 px, masing-masing sekali coba.
+9. Thumbnail filmstrip/grid untuk semua file yang membutuhkannya (RAW, HEIC, TIFF, JPEG 2000, video) dibuat di latar belakang dengan **3 antrean** (`RAW_THUMB_CONCURRENCY`), foto di layar dulu lalu yang terdekat dengan foto saat ini, 512 px, masing-masing sekali coba. RAW tanpa JPEG tertanam didekode lewat libraw, satu per satu (≤ 80 MB).
 10. **Jendela persiapan:** foto di sekitar foto saat ini disiapkan searah langkah pengguna: `[saat ini, +1, -1, +2, +3]` bila maju, berbalik menjadi `[saat ini, -1, +1, -2, -3]` setelah dua langkah mundur berturut-turut (jeda ≤ 600 ms); mengikuti filter. Pemanasan gambar (2 decode sekaligus), pembaca metadata, dan pramuat RAW memakainya, yang paling mendesak dulu, dan melewati pekerjaan untuk foto yang sudah ditinggalkan. Foto ≥ 12 MP hanya melihat satu langkah ke depan. Blob URL di luar jendela (dan sel filmstrip di dekatnya, ±16) dilepas segera kecuali saat grid terbuka; preview RAW lebih dari 12 tempat dari foto saat ini juga dilepas. Foto yang sedang ditampilkan punya jalur dekode RAW sendiri; setelah lompatan jauh ke RAW, thumbnail kecilnya (buram) menggantikan foto sebelumnya sampai preview siap. Angka sebelum/sesudah ada di `PERFORMANCE_REPORT_2026-12.md`.
 
 ### 6.5 Panel metadata (F7)
@@ -270,7 +270,7 @@
 - Dua grup baris: File (ukuran, dimensi, megapiksel, tanggal; untuk video juga durasi dan bitrate) dan Kamera (kamera; foto: lensa, ISO, shutter, aperture, focal length; video: fps, codec video dan audio). Nilai kosong ditampilkan "Tidak ada" (EN: "None"). Dimensi dan megapiksel RAW tampil sebagai kerangka "Menghitung…" sampai dihitung dari header JPEG tertanam. Tanggal diformat mengikuti bahasa UI (sejak 2.8.2; sebelumnya selalu `id-ID`). Grup katalog (rating, label, flag) ada di panel kiri (`CatalogPanel`), bukan di panel info.
 - Ekstraksi **malas**: hanya foto di jendela persiapan (foto saat ini dan tetangga searah langkah, lihat 6.4), yang paling mendesak dulu dan dilewati bila pengguna sudah pindah; hanya 2 MB pertama untuk gambar (`MAX_HEADER_BYTES`); RAW mendapat satu putaran tambahan untuk dimensi sebenarnya; ter-cache di memori dan DB (debounce 1,5 detik, di-flush saat unmount).
 - Ekstraksi gagal → objek default (ukuran file saja) + `console.warn`.
-- **Keterbatasan diketahui:** `MediaInfoModule.wasm` tidak ikut dibuild, sehingga metadata video turun ke nilai default (tanpa crash).
+- Metadata video dibaca mesin video dari header: durasi, dimensi, fps, codec, bitrate, tanggal, dan kamera.
 
 ### 6.6 Sortir 1–9 (F8)
 
@@ -338,7 +338,7 @@ Mode disimpan di DB dan dipilih lewat tab di `FolderManager`.
 | Tombol      | Satu pil `CanvasToolbar` di pojok kanan bawah: persen zoom, −/+ (langkah 0,5), dan Fit; di ponsel hanya muncul saat foto di-zoom |
 | Loupe       | Lingkaran 176 px, 2,5×, mengikuti kursor, **desktop saja** (`md:block`), hilang saat zoom transform |
 
-Zoom melewati 1× pada foto RAW meminta dekode penuh `libraw` satu kali (lihat 6.4). Foto non-RAW tidak punya langkah ini.
+Zoom melewati 1× pada foto RAW, HEIC, TIFF, JPEG 2000, atau JPEG XL (bila didekode mesin) meminta versi yang lebih detail satu kali (lihat 6.4). Format lain tidak punya langkah ini.
 
 ### 6.14 Log operasi, statistik, tema, bantuan, PWA
 
@@ -346,13 +346,13 @@ Zoom melewati 1× pada foto RAW meminta dekode penuh `libraw` satu kali (lihat 6
 - **Progres dan statistik:** `ProgressBar` di atas kanvas berisi dua bar berlabel dan berpersen: "Foto n/total" (posisi saat ini) dan jumlah tersortir. Panel Statistik berisi bar progres sortir, lalu baris Total, Disortir, Sisa, sukses, dan gagal (gagal hanya muncul bila > 0).
 - **Tema:** `dark | light`, **default dark**; disimpan di `localStorage["nata-sort-theme"]`; atribut `data-theme` pada `<html>` (bersama `data-accent` dan `data-reduce-motion`) dipasang sebelum cat pertama oleh `src/app/theme-init.ts` (disajikan same-origin sebagai `/theme-init.js`, CSP tidak dilonggarkan; nilai tersimpan divalidasi, jatuh ke default gelap) yang juga menyetel `<meta name="theme-color">` (`#232323` gelap, `#FAFAFA` terang = `--surface-1`). Suite hanya punya dua tema: `ThemeProvider` bertipe `dark | light`, nilai lama "system" dianggap default gelap, dan tidak ada opsi mengikuti OS. Aksen (`nata` teal, `rona`, `kala`) dan "Kurangi animasi" (`data-reduce-motion`, menolkan `--motion`) juga disimpan di localStorage (`nata-sort-accent`, `nata-sort-reduce-motion`).
 - **Tombol bantuan dan Pengaturan** (dua tombol ikon di kanan top bar): tombol `?` bernama "Keyboard shortcuts" bila membuka Pintasan; di bawah 1080 px dengan proyek terbuka dan layout papan ketik ia menjadi menu "Shortcuts and help" (Show/Hide details, Keyboard shortcuts); di layout ponsel (< 720 px atau tanpa mouse/trackpad) menjadi tombol Show/Hide details langsung (ikon `?`), dan tanpa proyek tidak ada. Pintasan global: `?` membuka Pengaturan di tab **Pintasan**, `Ctrl/Cmd+,` membuka Pengaturan (di **Tentang**); keduanya diabaikan saat mengetik atau di dalam dialog. Tombol Pengaturan selalu mendarat di **Tentang** (sejak 2.10.0 tidak lagi mewarisi tab sebelumnya).
-- **Dialog Pengaturan** (`SettingsPanel.tsx`): tab **Tentang** (app, versi, versi DB, proyek, ringkasan dan privasi, tombol Suite workflow, **Install NATA**, tautan GitHub), **Tampilan** (Bahasa EN/ID, Tema Terang/Gelap, Aksen NATA/RONA/KALA, Kurangi animasi, dan sakelar "Tampilkan petunjuk pintasan" untuk legenda pintasan, yang hanya ditawarkan pada layout papan ketik), **Pintasan** dan **MCP** (keduanya hanya bila `(min-width: 720px) and (pointer: fine)`; di layout ponsel kedua tab tidak ditawarkan dan tab yang diminta jatuh ke Tentang; lihat di bawah) dan **Changelog** (timeline dari `CHANGELOG.md`, virtual scroll via `@tanstack/react-virtual`, dimuat lazy; bila chunk gagal diunduh jatuh ke pesan "tidak tersedia" tanpa menutup proyek). Dialog dimuat malas saat pertama dibuka. Tersedia juga dialog **Suite workflow** (4 langkah: Sortir, Edit, Video, agen AI opsional; judul langkah NATA dan RONA menaut ke aplikasinya, KALA berlabel "Coming soon"); tombolnya ada di Tentang. Lebar ≥ 640 px: daftar tab vertikal di kiri; lebih sempit: baris tab horizontal di atas; di bawah 640 px dialog tampil sebagai sheet bawah yang ditutup dengan menarik kepalanya ke bawah. Rute `/help` sudah dihapus; navigasi utama otomatis tersembunyi selama hanya ada satu rute.
+- **Dialog Pengaturan** (`SettingsPanel.tsx`): tab **Tentang** (app, versi, versi DB, proyek, ringkasan dan privasi, tombol Suite workflow, **Install NATA**, tautan GitHub, keterangan lisensi yang menyebut FFmpeg, LibRaw, dan DNG), **Tampilan** (Bahasa EN/ID, Tema Terang/Gelap, Aksen NATA/RONA/KALA, Kurangi animasi, dan sakelar "Tampilkan petunjuk pintasan" untuk legenda pintasan, yang hanya ditawarkan pada layout papan ketik), **Pintasan** dan **MCP** (keduanya hanya bila `(min-width: 720px) and (pointer: fine)`; di layout ponsel kedua tab tidak ditawarkan dan tab yang diminta jatuh ke Tentang; lihat di bawah) dan **Changelog** (timeline dari `CHANGELOG.md`, virtual scroll via `@tanstack/react-virtual`, dimuat lazy; bila chunk gagal diunduh jatuh ke pesan "tidak tersedia" tanpa menutup proyek). Dialog dimuat malas saat pertama dibuka. Tersedia juga dialog **Suite workflow** (4 langkah: Sortir, Edit, Video, agen AI opsional; judul langkah NATA dan RONA menaut ke aplikasinya, KALA berlabel "Coming soon"); tombolnya ada di Tentang. Lebar ≥ 640 px: daftar tab vertikal di kiri; lebih sempit: baris tab horizontal di atas; di bawah 640 px dialog tampil sebagai sheet bawah yang ditutup dengan menarik kepalanya ke bawah. Rute `/help` sudah dihapus; navigasi utama otomatis tersembunyi selama hanya ada satu rute.
 - **Katalog bersama dan MCP (2.8.0):** rating (`Shift+1`…`5`, `Shift+0` menghapus), label warna (`Shift+6`…`9` = merah, kuning, hijau, biru; ungu dipilih dari panel) dan flag pick/reject (`P`/`X`) disimpan di `.creative-suite.json` (cadangan `.creative-suite.json.bak`, ditulis hanya lewat `src/core/catalog/services/catalog.service.ts`; `schemaVersion` 2: file v1 masih dibaca dan ditulis ulang sebagai v2, build yang hanya mengenal v1 membukanya read-only, versi di atas 2 read-only) sehingga RONA dan KALA melihatnya; menekan rating, label, atau flag yang sama lagi menghapusnya. Tiap folder tujuan adalah koleksi di katalog. Ada banner kerusakan katalog (dengan pemulihan), dialog "file mana ini?" untuk entri ambigu, dialog perubahan koleksi dari app lain, dan banner "proyek berubah di luar NATA" (Muat ulang / Pertahankan punyaku; selama banner tampil tidak ada simpan otomatis). Server MCP (`mcp/server.ts`, nama server `nata`, `bun run mcp`; paket disajikan di `<origin>/mcp`, dengan `ws` sebagai satu-satunya dependensi runtime dan Node >= 24) terhubung ke tab terbuka lewat WebSocket loopback `41174` (default; Pengaturan > MCP punya sakelar, status, dan kolom port 1024–65535; mati secara default, hanya desktop; satu tab sekaligus, satu panggilan sekaligus). Alat: lihat [Bagian 6.16](#616-server-mcp-f32).
 - **Toast:** `StatusIndicator` (kanan-bawah desktop, tengah-bawah di atas bar aksi di ponsel); dua live region (polite, dan assertive untuk error); tidak mengambil fokus; jeda saat hover/fokus; sukses hilang dalam 3 detik, **error bertahan sampai ditutup**, loading sampai dibersihkan; maks 3; toast kembar hanya tampil sekali; tombol tutup. Error yang menghentikan aksi (mis. sortir gagal) tampil sebagai banner error sesi di atas halaman (`ErrorBanner`, dari `SessionLayout`).
 - **Indikator aktivitas:** spinner (memuat / menyimpan), centang hijau (tersimpan), silang merah (gagal) + pesan ("Memindahkan x…", "x selesai", diam = "Tersimpan"). Di ≥ 720 px ia ada di kiri **status bar**; di bawah itu ia pindah ke top bar (kiri tombol Filter), dan di sana pesan hanya muncul saat ada aktivitas (sukses hilang dalam 3 detik). Gagal menetap sampai diklik atau operasi berikutnya dimulai. Dipakai oleh pesan berikon `file`/`db` (sortir, undo, simpan DB, baca project); toast untuk sisanya.
 - **Status bar (≥ 720 px, 24 px, elemen `footer`):** indikator aktivitas di kiri; jumlah foto, sisa belum disortir, jumlah terpilih di kanan.
 - **Tab Pintasan:** `ShortcutsList` (daftar yang dibangun `buildShortcutGroups`, dikelompokkan: Sortir, Rating dan label, Navigasi, Pilih foto, Umum; memuat `Esc`, `Ctrl/Cmd+,` dan `?`), diekspor dari modul `shortcuts-help` dan dirender oleh `SettingsPanel` (modul `settings`). **Legenda** `ShortcutHelp` di bawah kanvas (hanya layout papan ketik ≥ 1080 px) menampilkan tiga entri: sortir ke folder (1–9), sebelumnya/berikutnya (panah), Undo; bisa disembunyikan (tombol X) dan dihidupkan lagi di Pengaturan > Tampilan (`nata-sort-shortcut-hints`).
-- **PWA:** `registerType: "prompt"` (service worker baru menunggu sampai pengguna menerima banner pembaruan; tanpa `skipWaiting`); banner pembaruan hanya menawarkan **Muat ulang** (tanpa "Nanti"; dinonaktifkan selama ada simpan berjalan) dan router mengembalikan pengguna ke halaman yang sama; manifest standalone (`id: /`, `launch_handler: navigate-existing`, kategori photo/utilities), `theme_color`/`background_color` `#1C1C1C`, ikon 192/512 + maskable 512 (ubin ink `#111111` dengan mark NATA), 4 tangkapan layar WebP untuk dialog pasang (`public/screenshots/`: sort dan grid, desktop 1280x800 dan ponsel 780x1688; di luar precache); Workbox precache `js, css, html, wasm, svg, png, ico, woff2` dengan batas 4 MB per file (agar WASM libraw ≈ 1,3 MB masuk); `navigateFallback: /index.html` dengan denylist `/assets/`, `/mcp`, dan path ber-ekstensi; service worker didaftarkan lewat `virtual:pwa-register` di `src/shared/stores/pwa.store.ts` (tanpa skrip inline, menjaga CSP); `/mcp` dikecualikan dari precache dan fallback navigasi. PWA nonaktif saat dev. `public/robots.txt` melarang semua crawler.
+- **PWA:** `registerType: "prompt"` (service worker baru menunggu sampai pengguna menerima banner pembaruan; tanpa `skipWaiting`); banner pembaruan hanya menawarkan **Muat ulang** (tanpa "Nanti"; dinonaktifkan selama ada simpan berjalan) dan router mengembalikan pengguna ke halaman yang sama; manifest standalone (`id: /`, `launch_handler: navigate-existing`, kategori photo/utilities), `theme_color`/`background_color` `#1C1C1C`, ikon 192/512 + maskable 512 (ubin ink `#111111` dengan mark NATA), 4 tangkapan layar WebP untuk dialog pasang (`public/screenshots/`: sort dan grid, desktop 1280x800 dan ponsel 780x1688; di luar precache); Workbox precache `js, css, html, wasm, svg, png, ico, woff2` dengan batas 10 MB per file (mesin video 3,3 MB masuk; total ≈ 8,6 MB); `navigateFallback: /index.html` dengan denylist `/assets/`, `/mcp`, dan path ber-ekstensi; service worker didaftarkan lewat `virtual:pwa-register` di `src/shared/stores/pwa.store.ts` (tanpa skrip inline, menjaga CSP); `/mcp` dikecualikan dari precache dan fallback navigasi. PWA nonaktif saat dev. `public/robots.txt` melarang semua crawler.
 - **Mobile / tablet:** tata letak mengikuti lebar: ≥ 1080 px tiga kolom; 720–1079 px panel folder + kanvas dengan panel detail melayang dari kanan; < 720 px layout ponsel dengan panel sebagai sheet (dilepas dengan menarik kepalanya ke bawah; sheet folder menempel di atas bar aksi dan tidak modal, jadi foto dan pintasan tetap bekerja). `MobileActionBar`: di single view Previous, Sort, pengalih Single/Grid, Next; di grid hanya Sort dan pengalih (dengan seleksi: "N dipilih", Sort, Batal). Detail foto dibuka dari tombol `?`.
 
 ### 6.15 Persistensi dan resume (F18)
@@ -450,26 +450,31 @@ Grid → centang / Shift+klik / tekan lama (sentuh) / `Ctrl+A` → pilih folder 
 
 ## 9. Format yang didukung
 
-Pencocokan berdasarkan ekstensi terakhir, tidak peka huruf besar/kecil. Hanya ekstensi terdaftar yang dipindai. Format baru **hanya** ditambah di registri `src/core/media/constants/file-formats.constants.ts` (pencarian ekstensi dan `isPreviewable` di `src/core/media/helpers/file-formats.helpers.ts`).
+Pencocokan berdasarkan ekstensi terakhir, tidak peka huruf besar/kecil. Hanya ekstensi terdaftar yang dipindai. Format baru **hanya** ditambah di registri `src/core/media/constants/` (pencarian ekstensi dan `isPreviewable` di `src/core/media/helpers/file-formats.helpers.ts`).
 
 | Kategori          | Ekstensi                                                                                      | Preview                              |
 | ----------------- | --------------------------------------------------------------------------------------------- | ------------------------------------ |
-| JPEG              | `.jpg .jpeg .jpe`                                                                             | Ya                                   |
+| JPEG              | `.jpg .jpeg .jpe .jfif`                                                                       | Ya                                   |
 | PNG / GIF / WebP / AVIF | `.png` `.gif` `.webp` `.avif`                                                           | Ya (GIF beranimasi diputar)          |
-| BMP / TIFF        | `.bmp .dib` / `.tiff .tif`                                                                    | Ya                                   |
+| BMP               | `.bmp .dib`                                                                                   | Ya                                   |
+| JPEG XL           | `.jxl`                                                                                        | Ya (browser, selain itu mesin NATA)  |
+| TIFF              | `.tiff .tif`                                                                                  | Ya, didekode di perangkat            |
+| JPEG 2000         | `.jp2 .j2k .j2c`                                                                              | Ya, didekode di perangkat            |
 | Vektor / ikon     | `.svg` `.ico`                                                                                 | Ya (SVG via `<img>` blob)            |
-| HEIC / HEIF       | `.heic .heif`                                                                                 | **Tidak** (bisa disortir)            |
+| HEIC / HEIF       | `.heic .heif .hif`                                                                            | Ya, didekode di perangkat            |
 | RAW Canon         | `.cr2 .cr3 .crw`                                                                              | Dekoder RAW                          |
 | RAW Nikon         | `.nef .nrw`                                                                                   | Dekoder RAW                          |
-| RAW Sony          | `.arw .srf .sr2`                                                                              | Dekoder RAW                          |
+| RAW Sony          | `.arw .arq .srf .sr2`                                                                         | Dekoder RAW                          |
 | RAW Fuji          | `.raf`                                                                                        | Dekoder RAW                          |
 | RAW Panasonic     | `.rw2 .raw`                                                                                   | Dekoder RAW                          |
 | RAW Olympus       | `.orf`                                                                                        | Dekoder RAW                          |
 | RAW Pentax        | `.pef .ptx`                                                                                   | Dekoder RAW                          |
 | RAW Leica / DNG   | `.dng .rwl`                                                                                   | Dekoder RAW                          |
-| RAW Hasselblad    | `.3fr`                                                                                        | Dekoder RAW                          |
+| RAW Hasselblad    | `.3fr .fff`                                                                                   | Dekoder RAW                          |
 | RAW Sigma         | `.x3f`                                                                                        | Dekoder RAW                          |
-| Video             | `.mp4 .m4v .webm .ogv .mov .qt .avi .wmv .mkv .flv .mpeg .mpg .mpe .ts .3gp .3g2`             | Ya, **bila browser bisa memutar codec-nya** |
+| RAW Samsung, Phase One, Leaf, Mamiya, Minolta, Epson, Kodak | `.srw .iiq .mos .mef .mrw .mdc .erf .dcr .kdc .sti`                                           | Dekoder RAW                          |
+| RAW GoPro         | `.gpr`                                                                                        | Dekoder RAW (VC-5 RGGB/GBRG)         |
+| Video             | `.mp4 .m4v .webm .ogv .mov .qt .avi .wmv .mkv .flv .mpeg .mpg .mpe .vob .ts .mts .m2ts .3gp .3g2 .mxf .360 .insv .lrv` | Ya: browser atau pemutar NATA         |
 
 Catatan:
 
@@ -496,7 +501,7 @@ Catatan:
 | Worker ekstraksi tanggal (`METADATA_CONCURRENCY`) | 8 | Paralel saat scan                                 | `core/project/constants/project.constants.ts`       |
 | `RAW_THUMB_CONCURRENCY`             | 3               | Antrean thumbnail RAW di latar belakang             | `core/session/constants/raw.constants.ts`           |
 | `RAW_KEPT_AROUND`                   | 12              | Preview RAW yang dipertahankan di sekitar foto saat ini | `core/session/constants/raw.constants.ts`       |
-| `FULL_RAW_DELAY_MS`                 | 250 ms          | Lama preview lembut bertahan sebelum dekode penuh libraw | `core/session/constants/raw.constants.ts`      |
+| `FULL_RAW_DELAY_MS`                 | 250 ms          | Lama preview lembut bertahan sebelum dekode penuh LibRaw | `core/session/constants/raw.constants.ts`      |
 | `AHEAD` / `BACK_RUN` / `RUN_GAP_MS` | 3 / 2 / 600 ms  | Jendela persiapan: langkah ke depan, langkah mundur berturut-turut sebelum berbalik, jeda maksimum antarlangkah | `core/session/constants/window.constants.ts` |
 | `BIG_PHOTO_MP` / `FILMSTRIP_KEPT`   | 12 MP / 16      | Foto besar hanya melihat satu langkah ke depan; sel filmstrip yang URL-nya dipertahankan | `features/editor/components/EditorView/constants/photo-window.constants.ts` |
 | `WARM_PARALLEL` / `WARMED_KEPT`     | 2 / 12          | Decode pemanasan paralel / gambar hangat yang dipertahankan | `features/viewer/components/ContentViewer/constants/warm.constants.ts` |
@@ -519,7 +524,7 @@ Catatan:
 | `MAX_MESSAGE_BYTES` (WebSocket MCP) | 2 MiB           | Batas satu pesan jembatan                           | `mcp/bridge.ts`                                     |
 | Toast tersimpan / kedaluwarsa       | 3 / 3 detik     | Hanya sukses; error menetap sampai ditutup; loading menetap | `shared/stores/status.store.ts`            |
 | Port jembatan MCP (loopback WebSocket) | 41174 (bawaan; bisa diubah 1024–65535 di Pengaturan > MCP) | Hanya 41174 tercantum di `connect-src` CSP | `Dockerfile`, `firebase.json`, `mcp/`   |
-| Batas file precache PWA             | 4 MB            |                                                     | `vite.config.ts`                                    |
+| Batas file precache PWA             | 10 MB           | Mesin video 3,3 MB; total ≈ 8,6 MB              | `vite.config.ts`                                    |
 | Port server / healthcheck           | 8080 / `/healthz`|                                                    | `Dockerfile`                                        |
 
 ---
@@ -542,7 +547,7 @@ src/
     files/      @/core/files: operasi file pada handle (nama unik, tulis, pindah, assign)
     folders/    @/core/folders: validasi nama dan pintasan folder
     recent/     @/core/recent: proyek terbaru untuk layar awal
-    media/      @/core/media: registry format (constants/file-formats.constants.ts, helpers/file-formats.helpers.ts), services/metadata.service.ts (ExifReader, mediainfo.js), types
+    media/      @/core/media: registry format (constants/file-formats.constants.ts, helpers/file-formats.helpers.ts), services/metadata.service.ts (ExifReader, fakta video), types
     session/    @/core/session: createSession() menyusun seluruh sesi sortir (state, subscribe, actions, events) dari 19 service (`*.service.ts`: project-open, project-scan, project-lifecycle, navigation, assign, undo, folders, selection, filter, marks, metadata, raw-preview, raw-queue, raw-thumbnails, catalog-sync, catalog-moves, collection-sync, collection-apply, notice); helpers (filter, selectors, window = jendela persiapan, memo, raw), constants, types
   app/        adaptor dan composition root: App.tsx, main.tsx, theme-init.ts, config/i18n.config.ts,
               binding/useSessionFacade.ts (sesi → hook React), routes/{routes.tsx,SessionLayout.tsx,session-context.ts,with-session.tsx,feature-routes.ts,
@@ -622,9 +627,10 @@ Mesin melaporkan hasil lewat `events` dan `Notice` (kode, bukan teks); `app/sess
 | `core/files/services/file-ops.service.ts`              | `getUniqueFileName`, `writeFileTo`, `applyAssign` (copy/cut), `clearSortFolder`           |
 | `core/folders/helpers/folder-name.helpers.ts`         | `validateFolderName` → `{ok, name}` atau `{ok:false, code, params?}` (kode i18n yang diterjemahkan UI)   |
 | `core/media/constants/file-formats.constants.ts`, `core/media/helpers/file-formats.helpers.ts` | Registry format dan pencarinya (`getFileFormatInfo`, `isPreviewable`, `isSupportedImage`) |
-| `core/media/services/metadata.service.ts`                      | ExifReader untuk gambar, mediainfo.js untuk video, `parseCaptureDate`                     |
+| `core/media/services/metadata.service.ts`                      | ExifReader untuk gambar, `DecoderPort.videoInfo` untuk video, `parseCaptureDate`                     |
 | `features/media/helpers/metadata-format.helpers.ts` | Pemformat tampilan metadata (UI saja)                                                     |
-| `app/platform/raw-decoder.ts`, `raw-embedded.ts`, `raw-preview-pool.ts`, `raw-preview.worker.ts` | `decodeRawImage`, `decodeRawThumbnail`, `patchLibRawWorker`; pemindai JPEG tertanam, orientasi EXIF, kolam worker preview (adaptor `DecoderPort`) |
+| `app/platform/raw-decoder.ts`, `raw-embedded.ts`, `worker-pool.ts`, `raw-preview.worker.ts` | `decodeRawImage`, `decodeRawThumbnail`; pemindai JPEG tertanam, orientasi EXIF, kolam worker (adaptor `DecoderPort`) |
+| `app/platform/image-decoder.ts`, `image-decode.worker.ts`, `video-*.ts`, `engines/` | Preview HEIC, TIFF, JPEG 2000, JPEG XL; thumbnail, fakta, dan pemutar video; mesin WASM vendored |
 | `shared/stores/status.store.ts`               | Toast; helper biasa untuk kode non-React                                                  |
 | `shared/lib/useMediaQuery.ts`                 | Hook media query; panel desktop/sheet dirender di satu tempat saja                        |
 | `core/catalog/services/catalog.service.ts`     | Satu-satunya jalur tulis katalog bersama `.creative-suite.json` (+ `.bak`); tanda di `marks.service.ts`, pelacakan pindah di `track.service.ts`, log audit di `core/project/services/audit.service.ts` |
@@ -773,7 +779,7 @@ curl -i http://localhost:8080/assets/x.js           # → 404
 | Gejala                                   | Penyebab / tindakan                                                                          |
 | ---------------------------------------- | -------------------------------------------------------------------------------------------- |
 | "SharedArrayBuffer is not defined"       | COOP/COEP hilang atau dibuang proxy. Pastikan `self.crossOriginIsolated === true`.            |
-| Metadata video kosong                    | Keterbatasan diketahui: WASM mediainfo tidak ter-emit saat build.                            |
+| Video tidak bisa diputar atau tanpa detail | File rusak, atau codec yang harus didekode perangkat dan perangkat tidak bisa (nama codec ditampilkan). |
 | Folder tak bisa dibuka                   | Bukan Chromium, atau bukan secure context (butuh HTTPS atau localhost).                      |
 | Progres hilang setelah rename ke NATA    | Tidak perlu tindakan: `nata-sort-db.json`, `nata-photo-db.json`, dan `photo-sorter-db.json` dibaca otomatis lalu disimpan ulang sebagai `.nata-sort-db.json`. |
 
@@ -879,7 +885,7 @@ Satu toolchain: **bun**. Skrip berjalan di bun (`[run] bun = true` di `bunfig.to
 - Tes diletakkan di samping fitur: `src/**/tests/{unit-test,integration-test,e2e-test}/`.
 - **`bun test`** (bun 1.5.0, `--parallel`, timeout 15 s; DOM dari happy-dom): `bunfig.toml` memuat tiga preload (`src/test/vite-syntax.ts` untuk `import.meta.glob`, `src/test/dom-setup.ts` yang memasang happy-dom, `src/test/setup.ts` untuk katalog i18n Inggris dan `cleanup`/`restoreAllMocks`); `pathIgnorePatterns` mengecualikan spec Playwright dan `design-system/`; tes tanpa DOM mengimpor `@/test/node-env` lebih dulu (tes `mcp/tests` memakai `../../src/test/node-env.ts`). `bun fmt` memakai opsi di `[fmt]` pada `bunfig.toml` (tanpa titik koma, lebar 115, tanda kutip ganda); file `*.md` dan `design-system/` tidak diformat. Pembantu ada di `src/test/` (`globals.ts`, `modules.ts`, `mock-module.ts`, `wait.ts`). Mock File System Access ada di `src/test/global-mocks/file-system.ts`.
 - **Playwright:** project `chromium` (Desktop Chrome) untuk semua spec dan project `webkit` (iPhone 14) hanya untuk `*.webkit.spec.ts` (uji bahwa app menyatakan browser tak didukung dengan rapi; butuh `playwright install webkit`); `testDir: src`, `fullyParallel`; `webServer` menjalankan `bun run build && bun run preview --port ${E2E_PORT:-4175} --strictPort` (timeout 180 s); di CI `forbidOnly` dan `retries: 1`; trace dipertahankan saat gagal.
-- **Cakupan saat ini:** proses lengkap terakhir mencatat **1.475 tes** `bun test` dan **90 spec Playwright**, keduanya lulus, dengan cakupan 100% di delapan area; angka itu diambil dari laporan eksekusi, tidak dijalankan ulang saat dokumen ini diperbarui. Hitungan statis di repo: 154 berkas tes unit/integrasi (`src`, `mcp`, `scripts`) dan 20 berkas spec Playwright (hitungan `test(` di berkas spec tidak sama dengan angka 90 dari laporan eksekusi; angka eksekusi yang dipakai).
+- **Cakupan saat ini:** proses lengkap terakhir mencatat **1.766 tes** `bun test` dan **90 spec Playwright**, keduanya lulus, dengan cakupan 100% di delapan area; angka itu diambil dari laporan eksekusi, tidak dijalankan ulang saat dokumen ini diperbarui. Hitungan statis di repo: 20 berkas spec Playwright (hitungan `test(` di berkas spec tidak sama dengan angka 90 dari laporan eksekusi; angka eksekusi yang dipakai).
 
 | Jenis       | Lokasi                                                                                                                                                  |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -901,7 +907,7 @@ Satu toolchain: **bun**. Skrip berjalan di bun (`[run] bun = true` di `bunfig.to
 
 ## 16. Tech stack dan dependensi
 
-Versi dari `package.json` aktual (2.11.1). Satu toolchain, **bun** (`packageManager: bun@1.5.0`); `engines`: bun `>=1.5.0`, node `>=22.23.4`. Paket `nata-sort` v2.11.1, ESM, `private: true`.
+Versi dari `package.json` aktual (2.12.0). Satu toolchain, **bun** (`packageManager: bun@1.5.0`); `engines`: bun `>=1.5.0`, node `>=22.23.4`. Paket `nata-sort` v2.12.0, ESM, `private: true`.
 
 **Runtime**
 
@@ -914,12 +920,13 @@ Versi dari `package.json` aktual (2.11.1). Satu toolchain, **bun** (`packageMana
 | zustand                          | ^5.1.0   | Store (toast, simpan, proyek, PWA, MCP, dst.) |
 | i18next, react-i18next, i18next-browser-languagedetector | ^27.2.10 / ^18.0.3 / ^8.3.1 | Dua bahasa (EN/ID) |
 | exifreader                       | ^4.56.0  | EXIF gambar                             |
-| libraw-wasm                      | ^1.6.0   | Dekode RAW (WASM ≈ 1,3 MB)              |
-| mediainfo.js                     | ^0.3.9   | Metadata video                          |
+| geotiff                          | ^3.0.5   | Preview TIFF                            |
 | lucide-react                     | ^1.82.0  | Ikon                                    |
 | tailwind-merge, clsx, class-variance-authority | ^3.7.1 / ^2.1.1 / ^0.7.1 | Utilitas kelas |
 | @fontsource-variable/inter       | ^5.3.0   | Font Inter Variable (self-hosted)       |
 | lodash.debounce                  | ^4.0.8   | Debounce                                |
+
+Mesin dekode bangunan sendiri (bukan paket npm): LibRaw 0.22.1, FFmpeg 9.1, hayro-jpeg2000 0.6.0, jxl-rs 0.8.0, GoPro VC-5.
 
 **Build, kualitas, test (dev):** vite ^8.4.0 (rolldown), @vitejs/plugin-react ^6.3.0, tailwindcss + @tailwindcss/vite ^4.3.5, vite-plugin-pwa ^2.0.0, typescript ~7.0.2, `bun test` + `@happy-dom/global-registrator` ^21.0.4 (menggantikan Vitest dan jsdom), @types/bun, @playwright/test ~1.65.1, @testing-library/react ^16.3.3 · user-event ^14.6.13 · jest-dom ^8.0.0, oxlint ~1.95.0 (ESLint sudah dihapus, 2026-11-28), `bun fmt` (menggantikan Prettier), zod ^4.6.7. **Server MCP (dev):** @modelcontextprotocol/sdk ~1.32.2, ws ^8.23.1; paket `dist/mcp` hasil build membundel semuanya kecuali `ws`, yang dideklarasikan sebagai satu-satunya dependensi runtime, dan meminta Node >= 24 (`scripts/build-mcp.ts`).
 
@@ -927,7 +934,7 @@ Versi dari `package.json` aktual (2.11.1). Satu toolchain, **bun** (`packageMana
 
 **`package.json`:** `trustedDependencies: exifreader`; `overrides`: `@babel/core@<7.29.6 → >=7.29.6 <8`, `vite@<8.0.16 → >=8.0.16`, `brace-expansion@>=5.0.0 <5.0.6 → >=5.0.6`, `glob@>=9.0.0 <14.0.2 → >=14.0.2 <15`, `minimatch@>=7.0.0 <11.0.10 → >=11.0.10 <12`, `cross-spawn@<7.1.0 → >=7.1.0 <8`.
 
-**Vite:** plugin react, tailwindcss, VitePWA, rute dev `/mcp` (`design-system/lib/mcp-dev-route.ts`, menyajikan paket yang sama dengan produksi), `preloadPages` (modulepreload chunk WelcomePage/ProjectPage), `classicScript` untuk `theme-init.js`, `licenseFiles` (menyalin `LICENSE`, `NOTICE` dan menulis `THIRD-PARTY-LICENSES.md` dari `build.license`); chunk terpisah untuk react, router, i18n; alias `@ → src`; `optimizeDeps.exclude: ["mediainfo.js"]`; dev server mengirim COOP `same-origin` dan COEP `require-corp`.
+**Vite:** plugin react, tailwindcss, VitePWA, rute dev `/mcp` (`design-system/lib/mcp-dev-route.ts`, menyajikan paket yang sama dengan produksi), `preloadPages` (modulepreload chunk WelcomePage/ProjectPage), `classicScript` untuk `theme-init.js`, `licenseFiles` (menyalin `LICENSE`, `NOTICE` dan menulis `THIRD-PARTY-LICENSES.md` dari `build.license`); chunk terpisah untuk react, router, i18n; alias `@ → src`; `optimizeDeps.include: ["geotiff"]`; dev server mengirim COOP `same-origin` dan COEP `require-corp`.
 
 ---
 
@@ -973,7 +980,7 @@ Sengaja **tanpa telemetri**. Metrik berasal dari studi usability opt-in, benchma
 Semua item wajib mempertahankan "tanpa upload, tanpa telemetri, local-first".
 
 - **Dekat:** redo; ekspor laporan sortir.
-- **Menengah:** skema pintasan > 9 folder; preview HEIC bila ada dekoder in-browser yang layak.
+- **Menengah:** skema pintasan > 9 folder.
 - **Nanti:** scan rekursif di balik toggle; tag ringan (flag, rating, dan label sudah ada).
 - **Backlog:** jendela riwayat reversibel diperluas; aksesibilitas lanjutan (alur screen-reader, tema kontras tinggi); lokalisasi di luar Indonesia.
 
@@ -1008,6 +1015,7 @@ Semua item wajib mempertahankan "tanpa upload, tanpa telemetri, local-first".
 | **2.10.0**     | 2026-12-14             | Ganti nama project di daftar terbaru (nama tampilan, folder tetap); tautan GitHub di Welcome dan Tentang; tombol Bantuan "Keyboard shortcuts"; Pengaturan selalu dibuka di Tentang (perbaikan: tidak lagi tetap di Pintasan setelah Bantuan); tata letak HP tanpa Pintasan dan MCP |
 | **2.11.0**     | 2026-12-20             | **Mesin headless dan toolchain bun saja:** `src/core` (TypeScript murni tanpa React/DOM/i18n; satu folder datar per mesin `{ports,project,catalog,collections,db,files,folders,recent,media,session}` dengan `constants/types/helpers/services/stores` dan pintu `@/core/<mesin>`) menampung DB proyek, katalog bersama, file-ops, proyek terbaru, metadata, dan sesi sortir (`createSession`, disusun dari 19 service); `src/app` jadi adaptor (`useSessionFacade`, `SessionLayout`, port browser di `app/platform`); `useFileSystem` (1.970 baris) dihapus. Fitur dipecah jadi modul (`features/{welcome,project,editor,viewer,gallery,catalog,folders,inspector,mcp-bridge,shortcuts-help,settings,suite-workflow,media}`) dengan `check:structure` dan aturan oxlint `nata/structure`. Halaman `/` (sambutan) dan `/project/:projectId?`. Server MCP tanpa tab memakai kode mesin yang sama lewat `FolderPort` Node. `bun test` (happy-dom) menggantikan Vitest/jsdom, `bun check` menggantikan `tsc`, `bun fmt` menggantikan Prettier; cakupan 100% di 8 area, 1.475 tes + 90 spec Playwright pada proses lengkap terakhir. **UI dan alur:** warna folder dan label kustom (pemilih warna; chip "Custom" di filter; label hex lewat MCP), filter per folder, tombol Filter di top bar (titik + Reset di menu) dan menu proyek (ganti nama, ganti proyek, tutup), hitungan "N dari M" di bawah foto dihapus, log operasi per baris dengan "ke <folder>", legenda pintasan diringkas dan bisa disembunyikan, pintasan `Ctrl/Cmd+,`; ponsel: tanda katalog melayang di atas foto, dock folder tak-modal, `OneTapSort`, Prev/Next hanya di single view, sheet ditutup dengan menarik ke bawah, banner pembaruan tanpa "Nanti"; grid dan filmstrip lebih besar dan seragam. **Performa:** jendela persiapan foto searah langkah, pelepasan memori di luar jendela, worker preview RAW dengan orientasi EXIF, dekode penuh libraw hanya saat dibutuhkan (langkah RAW 304 → 50 ms di desktop, 1.385 → 650 ms di ponsel; `PERFORMANCE_REPORT_2026-12.md`). **Lainnya:** skema katalog `schemaVersion` 2; tangkapan layar instal PWA; MCP "AI agent" (`AgentBridge`, `McpTab`, `mcp/tools/register.ts`); perkakas SonarQube lokal; pembersihan ekspor tak terpakai (knip, sekali jalan) dan elemen semantik (`output`, `fieldset`, `section`). Perbaikan: pesan gagal simpan warna folder; paket MCP kini mendeklarasikan `ws` |
 | **2.11.1**     | 2026-12-20             | Toolchain: bun 1.5.0 dan TypeScript 7.1 (`package.json`, build stage `Dockerfile`); tanpa perubahan perilaku app. |
+| **2.12.0**     | 2026-12-24             | Engine dekoder milik NATA (RAW, JPEG 2000, JPEG XL, GoPro RAW, video format bebas); preview HEIC dan TIFF; pemutar untuk video yang tidak dibuka browser; thumbnail dan detail video; format tambahan; pemberitahuan berkas yang tidak ditampilkan. |
 
 Sumber riwayat rilis adalah `../CHANGELOG.md`; tabel ini meringkasnya (CHANGELOG tidak memuat 2.4 sampai 2.6). Skema DB tetap `"2.0"` sepanjang 2.0 → 2.11 (skema katalog bersama `.creative-suite.json` naik ke `schemaVersion` 2). Tag git `v2.8.1`/`v2.8.2`/`v2.8.3`/`v2.9.0`/`v2.10.0` belum ada di `.git/refs/tags` (tag terakhir: `v2.8.0`).
 
@@ -1022,9 +1030,8 @@ Sumber riwayat rilis adalah `../CHANGELOG.md`; tabel ini meringkasnya (CHANGELOG
 | R3  | Undo hanya untuk sesi berjalan (20 entri, memori)                                                                                                       | Setelah reload sortir lama tak bisa dibalik                                              | Sedang    |
 | R4  | Sortir ulang foto yang sudah tersortir meninggalkan salinan lama                                                                                        | Duplikat di folder sebelumnya                                                            | Rendah    |
 | R5  | Hanya Chromium; butuh secure context                                                                                                                    | Firefox/Safari tak bisa memakai app                                                      | Diterima  |
-| R6  | HEIC/HEIF tidak bisa di-preview                                                                                                                         | Tetap bisa disortir                                                                      | Diterima  |
-| R7  | Preview video bergantung codec browser/OS                                                                                                               | AVI/WMV/MKV/FLV bisa tidak terputar                                                      | Diterima  |
-| R8  | WASM mediainfo tidak ter-emit saat build                                                                                                                | Metadata video default (durasi, codec kosong)                                            | Sedang    |
+| R6  | File di luar batas dekoder atau rusak tidak punya preview                                                                                              | Tetap bisa disortir                                                                      | Diterima  |
+| R7  | Video atau HEIC dengan codec berpaten tidak tampil bila perangkat tidak punya dekodernya; video besar yang didekode perangkat lunak bisa lambat           | Nama codec ditampilkan; berkas tetap bisa disortir; pemutar melewati gambar              | Diterima  |
 | R9  | Dekode RAW membaca **seluruh file** via `arrayBuffer()`; jalur JPEG tertanam tanpa batas byte                                                           | RAW sangat besar dapat memakai banyak memori                                             | Sedang    |
 | R10 | Tidak ada batas ukuran file / jumlah item saat scan; setiap file di-`getFile()`                                                                         | Folder sangat besar bisa lambat                                                          | Rendah    |
 | R11 | `.ts` dianggap video                                                                                                                                    | File TypeScript di folder ikut terdaftar                                                 | Rendah    |
@@ -1091,9 +1098,9 @@ Sumber riwayat rilis adalah `../CHANGELOG.md`; tabel ini meringkasnya (CHANGELOG
 
 **Mengapa tombol angka tidak bekerja?** Pastikan Anda di tampilan tunggal (bukan grid), fokus tidak di kolom input atau dialog, dan folder dengan tombol itu ada. Di grid, pilih foto lalu pakai menu "Salin/Pindahkan ke folder". Folder ke-10 dan seterusnya tidak punya pintasan otomatis (bisa diatur manual).
 
-**Mengapa foto HEIC tidak tampil?** Tidak ada dekoder HEIC in-browser; file tetap bisa disortir.
+**Mengapa foto HEIC, TIFF, JPEG 2000, atau JPEG XL tidak tampil?** File-nya melebihi batas (1 GB, 200 megapiksel, 30 detik) rusak, atau memakai tata letak yang tidak didukung; file tetap bisa disortir.
 
-**Mengapa preview RAW lama atau buram?** Aplikasi mengambil JPEG tertanam terbesar dan menampilkannya lebih dulu; bila kecil (< 800 px) dan foto bertahan di layar sebentar, atau saat kamu men-zoom melewati 1×, dicoba dekode libraw (hanya file ≤ 80 MB, maks 20 detik). Bila gagal, preview kecil tetap dipakai dan tombol coba lagi tersedia.
+**Mengapa preview RAW lama atau buram?** Aplikasi mengambil JPEG tertanam terbesar dan menampilkannya lebih dulu; bila kecil (< 800 px) dan foto bertahan di layar sebentar, atau saat kamu men-zoom melewati 1×, dicoba dekode LibRaw (hanya file ≤ 80 MB, maks 20 detik). Bila gagal, preview kecil tetap dipakai dan tombol coba lagi tersedia.
 
 **Apa yang terjadi bila saya menghapus folder tujuan?** Setelah konfirmasi, salinan yang dibuat NATA dihapus, file hasil Cut dikembalikan ke folder akar, dan folder dihapus bila kosong; bila ada file lain di dalamnya folder tetap ada. Tidak bisa dibatalkan.
 
@@ -1103,17 +1110,16 @@ Sumber riwayat rilis adalah `../CHANGELOG.md`; tabel ini meringkasnya (CHANGELOG
 
 **Apakah ada versi bahasa Inggris?** Ya. Pilih bahasa (EN/ID) di Pengaturan > Tampilan; pilihanmu diingat. Default Inggris.
 
-**Mengapa metadata video kosong?** Keterbatasan diketahui: modul WASM mediainfo tidak ikut dibuild.
+**Mengapa video tidak bisa diputar atau detailnya kosong?** File-nya rusak, atau codec-nya berpaten (mis. H.264, HEVC, AAC) dan perangkat tidak punya dekodernya; NATA tidak membawa dekoder untuk itu. File tetap bisa disortir.
 
 ### 22.2 Pertanyaan terbuka untuk Product Owner
 
 1. Apakah penghapusan folder tujuan (kini hanya membersihkan file NATA, dengan konfirmasi) perlu diganti perilaku "lepas dari daftar"? (R1)
 2. Bagaimana semantik undo batch relatif terhadap batas 20 entri bila batch sangat besar?
 3. Apakah ada skema untuk > 9 tujuan (mis. `Shift+angka`, palet perintah)?
-4. Apa kebijakan HEIC bila dekoder in-browser yang layak muncul?
-5. Apakah redo, scan rekursif, atau tagging benar-benar diinginkan, atau tetap non-goal?
-6. Bagaimana metrik dikumpulkan tanpa telemetri (siapa, kapan, dengan protokol apa)?
-7. Apakah ada bahasa tambahan di luar EN/ID? (Format tanggal sudah mengikuti bahasa UI sejak 2.8.2.)
+4. Apakah redo, scan rekursif, atau tagging benar-benar diinginkan, atau tetap non-goal?
+5. Bagaimana metrik dikumpulkan tanpa telemetri (siapa, kapan, dengan protokol apa)?
+6. Apakah ada bahasa tambahan di luar EN/ID? (Format tanggal sudah mengikuti bahasa UI sejak 2.8.2.)
 8. Apakah dukungan mobile akan ditingkatkan dari "sekunder", mengingat ketergantungan pada API browser?
 9. Apakah nama proyek/site Firebase serta URL repo perlu disesuaikan dengan brand NATA?
 10. Apakah pintasan sortir perlu bekerja juga di grid view?

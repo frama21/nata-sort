@@ -1,6 +1,7 @@
 export type { ContentViewerProps } from "./content-viewer.types"
 export type { Loupe, LoupeState } from "./loupe.types"
-export type { PhotoLoad, ShownPhoto, UsePhotoLoadOptions } from "./photo-load.types"
+export type { PhotoLoad, ShownPhoto, UsePhotoLoadOptions, VideoFailure } from "./photo-load.types"
+export type { VideoControls, VideoPlayerProps } from "./video-player.types"
 export type { UseViewerKeysOptions } from "./viewer-keys.types"
 export type {
   LoupeLensProps,

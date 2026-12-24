@@ -26,6 +26,7 @@ export const initialState = (): SessionState => ({
   isDecodingRaw: false,
   rawRetryTick: 0,
   rawFailedKeys: new Set(),
+  rawUnsupportedKeys: new Set(),
   metadataByKey: new Map(),
   selectedKeys: new Set(),
   externalChange: false,

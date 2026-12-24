@@ -29,6 +29,7 @@ export const GridArea = ({ fs, layout, model }: EditorPartProps) => {
             sortedPhotos={fs.sortedPhotos}
             rawPreviewUrls={fs.rawThumbUrls}
             getFolderMeta={fs.getFolderMeta}
+            onInView={fs.setPhotosInView}
             catalogMarks={fs.catalogMarks}
             onOpen={index => {
               fs.goToIndex(visible[index])

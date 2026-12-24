@@ -4,21 +4,21 @@ import { Check, FileImage, Video } from "lucide-react"
 import { SelectionMark } from "@/shared/components/ui/selection-mark"
 import { cn } from "@/shared/lib/utils"
 import { WithTooltip } from "@/shared/components/ui/tooltip"
+import { needsThumbnail } from "@/core/media"
 import { photoUrl } from "@/shared/lib/photo-url"
 import type { ThumbnailProps } from "./types"
-import { FolderChip, ThumbImage, ThumbMarks } from "./components"
+import { FolderChip, ThumbImage, ThumbMarks, VideoChip } from "./components"
 import { useLongPress } from "./hooks"
 
-/** The picture of a thumbnail: none for a video, the decoded preview for a RAW, the file itself otherwise. */
+/** The picture of a thumbnail: the platform's for what needs one (a video's frame included), the file otherwise. */
 const thumbSrcOf = (photo: ThumbnailProps["photo"], rawPreviewUrl: string | null | undefined) => {
-  if (photo.format.category === "video") return null
-  if (photo.format.category === "raw") return rawPreviewUrl ?? null
+  if (needsThumbnail(photo.format)) return rawPreviewUrl ?? null
   return photoUrl(photo)
 }
 
 /**
  * A single photo thumbnail used by both the filmstrip and the grid. Renders the
- * image (or a format placeholder for video / RAW / non-previewable), plus
+ * picture (or a format placeholder while there is none), plus
  * selection and sort-status overlays. Two sibling buttons keep the DOM valid
  * and accessible: one opens the photo, one toggles selection.
  */
@@ -41,7 +41,10 @@ export const Thumbnail = ({
   const placeholder = (
     <span className="flex h-full w-full flex-col items-center justify-center gap-1 text-muted-foreground">
       {isVideo ? <Video className="size-5" /> : <FileImage className="size-5" />}
-      <span className="text-xs leading-none">{photo.format.label}</span>
+      {/* The phone's filmstrip has no room for both this and the length chip. */}
+      <span className={cn("text-xs leading-none", isVideo && size === "sm" && "max-sm:hidden")}>
+        {photo.format.label}
+      </span>
     </span>
   )
 
@@ -100,8 +103,14 @@ export const Thumbnail = ({
           </button>
         </WithTooltip>
 
-        {/* The sort status chip at the bottom left (the folder's colour, its name inside). */}
-        {folderMeta && <FolderChip folderMeta={folderMeta} />}
+        {/* The bottom row: the sort status chip at the left (the folder's colour, its name inside), the video chip at
+            the right. It lets clicks through to the picture. */}
+        {(folderMeta || isVideo) && (
+          <span className="pointer-events-none absolute inset-x-1.5 bottom-1.5 z-10 flex flex-wrap-reverse items-center gap-1">
+            {folderMeta && <FolderChip folderMeta={folderMeta} />}
+            {isVideo && <VideoChip duration={photo.metadata.duration} />}
+          </span>
+        )}
         {/* The catalog marks at the top right, level with the check button. */}
         {marks && <ThumbMarks marks={marks} />}
       </div>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 
+import { needsDecoder } from "@/core/media"
 import { AHEAD, navWindow } from "@/core/session"
 import { photoUrl, retainPhotoUrls } from "@/shared/lib/photo-url"
 import type { ViewMode } from "@/shared/stores/view-mode.store"
@@ -18,7 +19,7 @@ import type { EditorModel, PhotoWindow } from "../types"
  */
 export const usePhotoWindow = (fs: FileSystemHook, model: EditorModel, viewMode: ViewMode): PhotoWindow => {
   const { currentPhoto, visible } = model
-  // Images are worth decoding ahead; video is not, and RAW has no URL until it is decoded.
+  // Images are worth decoding ahead; video is not, and a decoded format has no URL until it is decoded.
   const previewUrlAt = (index: number | null) => {
     const p = index === null ? undefined : fs.photos[index]
     return p && p.format.category !== "video" ? photoUrl(p) : null
@@ -64,7 +65,9 @@ export const usePhotoWindow = (fs: FileSystemHook, model: EditorModel, viewMode:
     setFarJump(position < 0 || lastPosition < 0 || Math.abs(position - lastPosition) > 1)
   }
   const placeholderUrl =
-    farJump && currentPhoto?.format.category === "raw" ? (fs.rawThumbUrls.get(currentPhoto.key) ?? null) : null
+    farJump && currentPhoto && needsDecoder(currentPhoto.format)
+      ? (fs.rawThumbUrls.get(currentPhoto.key) ?? null)
+      : null
 
   return { warmUrls, warmOnce: lookahead > 1, placeholderUrl }
 }

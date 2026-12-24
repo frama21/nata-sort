@@ -2,7 +2,7 @@
 
 The deep engineering reference for NATA: every module, data structure, control flow, concurrency guarantee, performance limit, and deployment detail, grounded in the actual source.
 
-Version 2.11.1 · Last updated 2026-12-20 · Status: Living document
+Version 2.12.0 · Last updated 2026-12-24 · Status: Living document
 
 > **Guiding principles.** This document and the codebase follow six code principles — **Clean Code**, **YAGNI**, **DRY**, **KISS**, **Semantic** naming/HTML, and **A11y** (accessibility). The technical design keeps modules small and single-purpose (Clean Code/KISS), shares logic through one helper per concern (DRY), and models the domain with meaningful types (Semantic). Full definitions: **[PRINCIPLES.md](PRINCIPLES.md)**.
 
@@ -36,7 +36,7 @@ flowchart LR
   subgraph Browser["Chromium browser (Chrome / Edge / Opera)"]
     App["NATA SPA<br/>React 19 + TS"]
     FSAA["File System Access API"]
-    WASM["WASM workers<br/>libraw-wasm · mediainfo.js"]
+    WASM["WASM workers<br/>NATA engines: LibRaw · FFmpeg · JPEG 2000 · JPEG XL · VC-5"]
     SW["Service Worker<br/>(Workbox precache)"]
     App --> FSAA
     App --> WASM
@@ -89,8 +89,8 @@ flowchart LR
 | Icons | `lucide-react` | `^1.82.0` | Icon set |
 | State | `zustand` | `^5.1.0` | UI stores in `src/shared/stores` (status, project, MCP, PWA, settings dialog, shortcut hints, view mode). The sorter session itself is a framework-free store in `src/core/session/helpers/store.helpers.ts`. |
 | Image EXIF | `exifreader` | `^4.56.0` | Image metadata (patched, see [SECURITY.md](SECURITY.md)) |
-| Video metadata | `mediainfo.js` | `^0.3.9` | Video metadata (WASM) |
-| RAW decode | `libraw-wasm` | `^1.6.0` | Sensor decode (WASM worker) |
+| Decoding engines | NATA's builds in `app/platform/engines` (`scripts/engines`) | LibRaw 0.22.1, FFmpeg 9.1, hayro-jpeg2000 0.6.0, jxl-rs 0.8.0, GoPro VC-5 | RAW, video (free codecs), JPEG 2000, JPEG XL, GoPro RAW (WASM, in workers) |
+| TIFF decode | `geotiff` | `^3.0.5` | TIFF previews (JavaScript, in a worker) |
 | PWA | `vite-plugin-pwa` (Workbox) | `^2.0.0` | Service worker, offline |
 | Virtualization | `@tanstack/react-virtual` | `^3.14.28` | Virtual grid and filmstrip |
 | Utilities | `lodash.debounce` | `^4.0.8` | Debounce |
@@ -184,7 +184,7 @@ Key fields (full list in `session.types.ts`):
 |---|---|
 | `rootHandle`, `folderDirHandles` | The opened root folder and live handles of the sort folders (handles are not serialized to the DB). |
 | `rawDecodeQueue`, `rawInFlight`, `rawPreviewKeys`, `rawEmbeddedDone`, `rawSoft`, `rawFullKeys`, `failedRawDecodes` | RAW decodes in flight (dedup), the previews already decoded (skip), the ones that stayed soft, the ones decoded in full, and the failures (no automatic retry). |
-| `rawThumbQueue`, `rawThumbKeys` | The same for the small RAW thumbnails decoded in the background (3 at a time, each key tried once). |
+| `rawThumbQueue`, `rawThumbKeys`, `rawThumbEpoch`, `rawThumbsInView` | The small thumbnails decoded in the background (3 at a time, each key tried once), the count of clears that makes older decodes stale, and the photos on screen. |
 | `metaQueue`, `rawDimsDone`, `metadataCache` | Metadata extractions in flight, RAW files whose real dimensions were read, and the cache mirrored to the DB. |
 | `sortingSet`, `undoing`, `selectionAnchor`, `keepView` | Copies in flight, an undo running, the shift-click anchor, the photos kept in view after a mark. |
 | `snapshots`, `collectionsReady`, `collectionRunning`, `collectionTimer`, `removedCollections`, `dropPaths`, `catalogMoves`, `catalogNoticeShown` | Folder-collection sync and catalog-move bookkeeping. |
@@ -195,10 +195,10 @@ Handles and `File` objects are **deliberately kept out of the state's serializab
 
 Where the pre-2.9 hook wired React effects, the services register `watch(...)`ers on the store, all keyed on the move counter so stale work is dropped:
 
-1. **Lazy metadata extraction** (`metadata.service.ts`). Keyed on `[currentIndex, photos, metadataByKey, navEpoch]`. For the photos of `navWindow(...)` (the photo in view, the next one in the direction of travel, the one behind, then up to `AHEAD` = 3 ahead; photos the filter hides are skipped), if metadata is not present or in flight it runs `extractMetadata`, writes `metadataByKey` and the cache, and schedules a debounced DB persist (`persistMetadata`, `lodash.debounce`, `METADATA_PERSIST_DEBOUNCE_MS` = 1500). RAW files get a second, deeper pass for the real sensor dimensions (`rawDimsDone`). A cancelled flag in the cleanup guards stale results.
-2. **RAW embedded previews** (`raw-queue.service.ts`). Keyed on `[currentIndex, photos, rawRetryTick, navEpoch, navDirection]`. The photo in view has a lane of its own; the rest of the window is decoded one at a time, most urgent first, and no neighbour starts while the photo in view still waits. Each decode calls `coreConfig().decoder?.decodeRaw(file)` (the `DecoderPort`) and stores the URL, or marks the key failed. A second watcher revokes RAW preview URLs further than `RAW_KEPT_AROUND` (12) photos from the one in view (the key is forgotten, so the photo decodes again when the user comes back).
-3. **Full RAW decode** (`raw-preview.service.ts`). A photo that stayed in view for `FULL_RAW_DELAY_MS` (250 ms) with a preview that is not sharp (narrower than 800 px), or one the viewer asks for (`requestFullRaw`, when the user zooms in), is decoded fully with libraw (`decodeRaw(file, { full: true })`).
-4. **RAW thumbnails** (`raw-thumbnails.service.ts`). Keyed on `[photos]`: small embedded previews of all RAW files in the background, `RAW_THUMB_CONCURRENCY` = 3 at a time, each key attempted at most once.
+1. **Lazy metadata extraction** (`metadata.service.ts`). Keyed on `[currentIndex, photos, metadataByKey, navEpoch]`. For the photos of `navWindow(...)` (the photo in view, the next one in the direction of travel, the one behind, then up to `AHEAD` = 3 ahead; photos the filter hides are skipped), if metadata is not present or in flight it runs `extractMetadata`, writes `metadataByKey` and the cache, and schedules a debounced DB persist (`persistMetadata`, `lodash.debounce`, `METADATA_PERSIST_DEBOUNCE_MS` = 1500). Files the decoder reads and videos get a second pass when their size is not known yet (`rawDimsDone`). A cancelled flag in the cleanup guards stale results.
+2. **Quick previews** (`raw-queue.service.ts`; RAW, HEIC, TIFF, JPEG 2000, and JPEG XL where the browser lacks it). Keyed on `[currentIndex, photos, rawRetryTick, navEpoch, navDirection]`. The photo in view has a lane of its own; the rest of the window is decoded one at a time, most urgent first, and no neighbour starts while the photo in view still waits. Each decode calls `coreConfig().decoder?.decodeRaw(file)` (the `DecoderPort`) and stores the URL, or marks the key failed. A second watcher revokes preview URLs further than `RAW_KEPT_AROUND` (12) photos from the one in view (the key is forgotten, so the photo decodes again when the user comes back).
+3. **Full decode** (`raw-preview.service.ts`). A photo that stayed in view for `FULL_RAW_DELAY_MS` (250 ms) with a preview that is not sharp (a RAW preview narrower than 800 px, or none), or one the viewer asks for (`requestFullRaw`, when the user zooms in), is decoded in full (`decodeRaw(file, { full: true })`).
+4. **Thumbnails** (`raw-thumbnails.service.ts`). Keyed on `[photos]`: thumbnails of every file that needs one (`needsThumbnail`: the decoded formats and video) in the background, `RAW_THUMB_CONCURRENCY` = 3 at a time, photos on screen first, then those nearest the current one, each key attempted once. A decode outlives a new photo list and is dropped only if its photo is gone.
 5. **Folder collections** (`collection-sync.service.ts`): two watchers keep each sort folder's collection in the shared catalog in step with its directory; quick sorts in a row are written once after `COLLECTION_SYNC_DELAY_MS` (400).
 
 `dispose()` revokes all URLs (through the `photoUrlsCleared` event), flushes the pending metadata write, cancels the collection-sync timer and the watchers. The same URL revocation runs when a project is closed or another folder is opened.
@@ -296,13 +296,11 @@ See [SECURITY.md](SECURITY.md) for the rationale and threat model behind these c
 
 Two small helpers do the heavy lifting: `toNum` (first positive number from number/string/array), `str`/`desc` (first non-empty trimmed string / tag `description`, ignoring `"Undefined"`).
 
-**Video path (`extractVideoMetadata`).** Instantiates `mediaInfoFactory()` and calls `analyzeData(getSize, readChunk)` with a chunked reader (`file.slice(offset, offset+chunkSize)`). It locates the `General`, `Video`, and `Audio` tracks by `@type` and reads duration, dimensions/megapixels, `FrameRate`, codecs (`Video.Format`, `Audio.Format`), and bitrate (`OverallBitRate` → `BitRate`). Phone-recorded videos store camera/date in QuickTime "extra" tags whose key naming varies by mediainfo version, so `xtra(...)` checks both dotted and underscored forms (`com.apple.quicktime.creationdate` / `com_apple_quicktime_creationdate`, etc.), falling back to `Encoded_Date` / `Recorded_Date` / `Tagged_Date` / `File_Modified_Date`.
+**Video path.** `extractMetadata` asks `DecoderPort.videoInfo(file)` (the video engine in a worker, §4.4.2) and maps the answer with `videoMetadata` (`helpers/video.helpers.ts`): duration, dimensions and megapixels, frame rate, codec names, bitrate, and camera and date from the container's tags (`com.apple.quicktime.*`, `make`/`model`, `com.android.*`, `creation_time`, `date`). A video that cannot be opened keeps the default metadata. A video cached without a size is read again.
 
-> Known limitation: `mediainfo.js`'s `MediaInfoModule.wasm` is not emitted at build time (Vite can't resolve its runtime `new URL()`), so video metadata **degrades gracefully** — the extractor catches the failure and returns the default metadata. This is a functional, non-security note (see [§16](#16-known-limitations--future-work) and [SECURITY.md](SECURITY.md)).
+**Date parsing (`parseFlexibleDate` → `parseCaptureDate`).** `parseCaptureDate` is the chronological sort key. `parseFlexibleDate` normalizes the many shapes EXIF and video containers emit:
 
-**Date parsing (`parseFlexibleDate` → `parseCaptureDate`).** `parseCaptureDate` is the chronological sort key. `parseFlexibleDate` normalizes the many shapes EXIF and mediainfo emit:
-
-- strips a leading timezone token like `"UTC "` (mediainfo prepends it);
+- strips a leading timezone token like `"UTC "`;
 - if the string contains `T`, tries ISO parsing directly;
 - otherwise splits into date/time, converts EXIF colon dates (`"2023:01:02"`) to dashes, and builds `"YYYY-MM-DDThh:mm:ss"`;
 - last resort: hands the raw string to `new Date(...)`.
@@ -311,34 +309,34 @@ Returns `null` when unparseable — the caller then falls back to `File.lastModi
 
 ### 4.4 `rawDecoder` — the RAW preview pipeline
 
-[`src/app/platform/raw-decoder.ts`](../src/app/platform/raw-decoder.ts) is the browser adapter behind the engine's `DecoderPort` (`app/platform/decoder.ts`, installed by `installBrowserPlatform`, which maps `rawDimensions`, `decodeRaw` and `rawThumbnail` to the three exports below). It works with [`raw-embedded.ts`](../src/app/platform/raw-embedded.ts) (JPEG scanning, header sizes, EXIF orientation, the scaled decode), [`raw-preview-pool.ts`](../src/app/platform/raw-preview-pool.ts) and [`raw-preview.worker.ts`](../src/app/platform/raw-preview.worker.ts). The pipeline is bounded and **embedded-first**: the camera's embedded JPEG is the normal result, and the slow libraw sensor decode runs only when asked for.
+[`src/app/platform/raw-decoder.ts`](../src/app/platform/raw-decoder.ts) is the RAW part of the browser adapter behind the engine's `DecoderPort` (`app/platform/decoder.ts`, installed by `installBrowserPlatform`, which sends each file by format to this module, to `image-decoder.ts` or to the video modules, see §4.4.1 and §4.4.2). It works with [`raw-embedded.ts`](../src/app/platform/raw-embedded.ts) (JPEG scanning, header sizes, EXIF orientation, the scaled decode), [`worker-pool.ts`](../src/app/platform/worker-pool.ts) and [`raw-preview.worker.ts`](../src/app/platform/raw-preview.worker.ts). The pipeline is bounded and **embedded-first**: the camera's embedded JPEG is the normal result, and the slow libraw sensor decode runs only when asked for.
 
-Constants: `MAX_FULL_DECODE_BYTES = 80 MB`, `SHARP_PREVIEW_MIN_WIDTH = 800`, `MAX_CANDIDATE_BYTES = 40 MB` (in `raw-embedded.ts`), `MAX_PREVIEW_DIM = 2048`, `RAW_THUMB_DIM = 512`, `LIBRAW_TIMEOUT_MS = 20000`.
+Constants: `MAX_FULL_DECODE_BYTES = 80 MB`, `SHARP_PREVIEW_MIN_WIDTH = 800`, `MAX_CANDIDATE_BYTES = 40 MB` (in `raw-embedded.ts`), `MAX_PREVIEW_DIM = 2048`, `MAX_FULL_DIM = 4096`, `RAW_THUMB_DIM = 512`, `LIBRAW_TIMEOUT_MS = 20000`.
 
 **Exports**
 
 - `decodeRawImage(file, opts?: { full?: boolean }): Promise<{ url: string; sharp: boolean } | null>` — `sharp` is true when the embedded preview was at least 800 px wide.
-- `decodeRawThumbnail(file): Promise<string | null>` — the filmstrip/grid thumbnail: the same embedded preview re-encoded to 512 px, with no libraw at all, so many can run in the background.
-- `getRawDimensions(file)` — the real pixel size, read from the largest embedded JPEG (EXIF only gives the tiny thumbnail's size), turned on its side when the EXIF orientation is 5–8. No libraw worker, so it never races a decode.
+- `decodeRawThumbnail(file): Promise<string | null>` — the filmstrip/grid thumbnail: the same embedded preview re-encoded to 512 px. A RAW without one is decoded by libraw, one at a time, up to 80 MB.
+- `getRawDimensions(file)` — the real pixel size, read from the largest embedded JPEG (EXIF only gives the tiny thumbnail's size), turned on its side when the EXIF orientation is 5–8. When a file has no embedded JPEG, or one much smaller than the sensor image, LibRaw reads the sensor size from the metadata (files up to 256 MB).
 
 **Pipeline (`decodeRawImage`):**
 
-1. `extractEmbeddedPreview(file)` scans the file bytes for JPEG **SOI markers** (`FF D8 FF`). Each SOI-to-next-SOI (or EOF) span, capped at `MAX_CANDIDATE_BYTES` (40 MB), is a candidate. Candidates are **ranked by the size named in their own JPEG header** (`readJpegSize`), so sensor data that merely starts with `FF D8 FF` is never decoded, and only the winner is decoded, scaled to at most `MAX_PREVIEW_DIM` (2048 px) and re-encoded to a JPEG blob so the cache never holds tens of MB of source slice. The EXIF orientation of the RAW is applied to a preview that carries none of its own. The decode runs in a **worker pool** (`createPreviewPool`: up to 3 workers for the photo in view and its neighbours, up to 2 for thumbnails), so the main thread stays free for the viewer. Fallbacks, in order: the same decode on the main thread (`scaledPreviewBlob`) when workers are unavailable, then `extractEmbeddedPreviewSlow` (the 6 largest spans validated with `createImageBitmap`, the widest wins; with no `createImageBitmap` the largest candidate is trusted blindly).
+1. `extractEmbeddedPreview(file)` scans the file bytes for JPEG **SOI markers** (`FF D8 FF`). Each span from an SOI to the next SOI outside its own header segments (or EOF), capped at `MAX_CANDIDATE_BYTES` (40 MB), is a candidate. Candidates are **ranked by the size named in their own JPEG header** (`readJpegSize`), so sensor data that merely starts with `FF D8 FF` is never decoded, and only the winner is decoded, scaled to at most `MAX_PREVIEW_DIM` (2048 px) and re-encoded to a JPEG blob so the cache never holds tens of MB of source slice. The EXIF orientation of the RAW is applied to a preview that carries none of its own. The decode runs in a **worker pool** (`createPreviewPool`: up to 3 workers for the photo in view and its neighbours, up to 2 for thumbnails), so the main thread stays free for the viewer. Fallbacks, in order: the same decode on the main thread (`scaledPreviewBlob`) when workers are unavailable, then `extractEmbeddedPreviewSlow` (the 6 largest spans validated with `createImageBitmap`, the widest wins; with no `createImageBitmap` the largest candidate is trusted blindly).
 2. By default that embedded preview is the result, however small (`sharp` says whether it is at least `SHARP_PREVIEW_MIN_WIDTH` = 800 px wide). The session decides what to do with a soft one (§4.1.4: decode fully after `FULL_RAW_DELAY_MS`, or when the viewer asks).
-3. With `opts.full` and `file.size <= MAX_FULL_DECODE_BYTES` (80 MB) → `decodeWithLibRaw(file)` is tried first, and the embedded preview is the fallback (and is revoked when the full decode wins).
-4. Anything bigger than 80 MB never gets the full decode and keeps the embedded preview (or `null`).
+3. With `opts.full`, `decodeFull` looks for more pixels: an embedded JPEG wider than 2048 px is re-read at up to 4096 px; otherwise, for files up to 80 MB, libraw decodes the file. The embedded preview is the fallback (and is revoked when the bigger picture wins).
+4. Above 80 MB libraw is never used.
 
 **Full decode (`decodeWithLibRaw`):**
 
-- `new LibRaw()`, then **`patchLibRawWorker(raw)`** immediately.
+- `new LibRaw()`; its worker's `error` event disposes the instance.
 - `raw.open(bytes, { useCameraWb:true, userQual:3 /* AHD */, halfSize:true, outputColor:1 /* sRGB */, outputBps:8, noAutoBright:false })` under a 20 s timeout.
-- Try `libRawThumbnail(raw)` first (fast, reliable across formats): a JPEG thumbnail becomes a blob URL; an RGB bitmap goes through `rgbToDataUrl`.
-- Else decode the sensor: `raw.metadata()` + `raw.imageData()` (each under timeout), guarded by an **all-white-output check** (`checkIfAllWhite` samples ~2000 points; >95% pure-white = failed decode → `null`), then `rgbToDataUrl` (1/3/4-channel aware, quality 0.92).
-- **`finally`**: `raw.worker?.terminate?.()` — libraw spawns one worker per instance, so it's terminated after every decode to prevent worker accumulation.
+- Decode the sensor first (`raw.imageData()`, under timeout), guarded by an **all-white-output check** (`checkIfAllWhite` samples ~2000 points; >95% pure-white = failed decode), then `rgbToDataUrl` (1/3/4-channel aware, quality 0.92).
+- When the sensor cannot be decoded, `libRawThumbnail` takes LibRaw's thumbnail (a JPEG becomes a blob URL; an RGB bitmap goes through `rgbToDataUrl`).
+- **`finally`**: `raw.dispose()` ends the worker after every decode.
 
 **Robustness guards.**
 
-- `patchLibRawWorker` works around an **upstream libraw-wasm bug** (through ≥1.4.0): the worker message handler read the promise rejecter from `.throw` while `runFn` stored it under `.error`, so any worker error threw `"n is not a function"` and left the decode promise **pending forever** (the RAW spinner hung). The patch re-binds `worker.onmessage`/`worker.onerror` to the correct keys and always settles the promise.
+- LibRaw is NATA's own build (`scripts/engines/libraw`), without `eval` or `new Function`, which the CSP forbids.
 - `withTimeout(promise, ms)` rejects any libraw call that doesn't settle within `LIBRAW_TIMEOUT_MS`, so a dead/stuck worker can never hang the UI.
 - Files over 80 MB skip the full decode entirely.
 - The preview pool marks itself `broken` when a worker cannot start (no `Worker`, or a policy forbids it), and every later job stays on the main thread.
@@ -347,9 +345,23 @@ See [§8 sequence diagrams](#8-sequence-diagrams) for the decode flow.
 
 ### 4.5 `fileFormats` — the format registry
 
-[`src/core/media/helpers/file-formats.helpers.ts`](../src/core/media/helpers/file-formats.helpers.ts) is the single registry of supported formats. `PHOTO_FORMATS` maps a format key to `{ extensions, mimeTypes?, label, category, previewable }`, with `category ∈ { standard | raw | vector | video | other }`. Derived lookups (`ALL_EXTENSIONS`, `PREVIEWABLE_EXTENSIONS`, `EXTENSION_TO_FORMAT`) power the helpers `isSupportedImage`, `isPreviewable`, and `getFileFormatInfo`, all keyed on the lowercased extension.
+[`src/core/media/constants/`](../src/core/media/constants) is the single registry of supported formats (`file-formats.constants.ts`, with `raw-formats.constants.ts` and `video-formats.constants.ts`). `PHOTO_FORMATS` maps a format key to `{ extensions, mimeTypes?, label, category, previewable, decoder? }`, with `category ∈ { standard | raw | vector | video | other }` and `decoder ∈ { heic | tiff | jp2 | jxl }`. The helpers in [`file-formats.helpers.ts`](../src/core/media/helpers/file-formats.helpers.ts) (`isSupportedImage`, `isPreviewable`, `getFileFormatInfo`, `needsDecoder`, `needsThumbnail`) are keyed on the lowercased extension.
 
-Coverage: standard raster (JPEG/JPE, PNG, GIF, WebP, AVIF, BMP/DIB, TIFF/TIF), **RAW** (Canon CR2/CR3/CRW, Nikon NEF/NRW, Sony ARW/SRF/SR2, Fuji RAF, Panasonic RW2/RAW, Olympus ORF, Pentax PEF/PTX, Leica/DNG + RWL, Hasselblad 3FR, Sigma X3F — all `previewable:false`, handled by `rawDecoder`), **vector** SVG, **other** ICO (previewable) and HEIC/HEIF (`previewable:false` — Chromium can't decode it in `<img>`), and **video** (MP4/M4V, WebM, OGV, MOV/QT, AVI, WMV, MKV, FLV, MPEG/MPG/MPE, TS, 3GP/3G2).
+Coverage: standard raster (JPEG/JPE/JFIF, PNG, GIF, WebP, AVIF, JPEG XL (decoded only where the browser cannot show it), BMP/DIB; TIFF and JPEG 2000 JP2/J2K/J2C are decoded), **RAW** (Canon CR2/CR3/CRW, Nikon NEF/NRW, Sony ARW/ARQ/SRF/SR2, Fuji RAF, Panasonic RW2/RAW, Olympus ORF/ORI, Pentax PEF/PTX, Leica/DNG + RWL, Hasselblad 3FR/FFF, Sigma X3F, Samsung SRW, Phase One IIQ, Leaf MOS, Mamiya MEF, Minolta MRW/MDC, Epson ERF, Kodak DCR/KDC, Sinar STI, GoPro GPR — all `previewable:false`), **vector** SVG, **other** ICO (previewable) and HEIC/HEIF/HIF (decoded), and **video** (MP4/M4V, WebM, OGV, MOV/QT, AVI, WMV, MKV, FLV, MPEG/MPG/MPE/VOB, TS/MTS/M2TS, 3GP/3G2, MXF, 360/INSV/LRV).
+
+#### 4.4.1 HEIC, TIFF, JPEG 2000 and JPEG XL
+
+`image-decoder.ts` runs `image-decode.worker.ts` in at most two workers; each decoder is loaded when first needed: `heic-decoder.ts` (the browser, else `heif-*.ts` and the device's HEVC decoder), `tiff-decoder.ts` (geotiff with `tiff-ccitt.ts`, `tiff-pixels.ts`, `tiff-color.ts`), `jp2-decoder.ts` (engine `jp2`, at the smallest resolution level that is large enough) and `jxl-decoder.ts` (engine `jxl`). Output is a JPEG of 2048 px (4096 px on zoom, 512 px for thumbnails), with an RGB ICC profile copied into it. Files over 1 GB, over 200 megapixels or taking more than 30 s get no preview. What is refused: see [ARCHITECTURE §12.2](ARCHITECTURE.md#122-heic-tiff-jpeg-2000-and-jpeg-xl).
+
+A DNG with JPEG XL data, or a GoPro `.gpr` (VC-5), is expanded to an uncompressed DNG before LibRaw reads it (`dng-expand.ts` in `dng-expand.worker.ts`, engines `jxl` and `vc5`, 30 s, at most 1 GB of raw samples).
+
+#### 4.4.2 Video
+
+The video engine (`engines/video`, FFmpeg, free codecs only) runs in module workers (`video.worker.ts`, `video-worker-handler.ts`). `scripts/engines/codecs.test.ts` (in `test:guards`) fails when it gets a decoder for a paid codec.
+
+- **Facts and thumbnails**: `video-info.ts`, a pool of up to two workers with a 20 s limit, ended after 5 s without work. `video-thumbnail.ts` first lets the browser draw one frame (one video at a time, 10 s), then asks a worker, which uses the engine or the device's decoder.
+- **Player**: `video-player.ts` (main thread: canvas, Web Audio, clock) and `video-stream.ts` (worker: packets to pictures with WebCodecs, else the engine; sound through `video-sound.ts` with the engine, mixed to at most stereo, else WebCodecs). `video-webcodecs.ts` asks what the device can decode. Up to 8 pictures and 1.5 s of sound are decoded ahead, pictures are at most 1920 px on the long side, and 30 s of silence from the worker ends playback.
+- **UI**: `VideoPlayer.tsx` shows it for containers in `NEEDS_VIDEO_ENGINE`, and for other videos after `<video>` fails or shows no picture.
 
 ### 4.6 `statusStore` — transient toasts
 
@@ -627,7 +639,7 @@ sequenceDiagram
   participant Hook as Session (watcher)
   participant RD as rawDecoder
   participant BM as createImageBitmap (preview worker)
-  participant LR as libraw-wasm worker
+  participant LR as LibRaw engine worker
 
   Hook->>RD: decodeRawImage(file)  %% current photo is category "raw"
   RD->>RD: scan bytes for SOI (FF D8 FF), candidates (cap 40MB), rank by JPEG header size
@@ -661,8 +673,8 @@ NATA has several independent asynchronous flows; each has an explicit guard agai
 | **Metadata extraction** | Neighbor prefetch double-extracts the same file. | `rt.metaQueue` in-flight set + `metadataByKey` check; a `cancelled` flag and the `navEpoch` check drop stale results. |
 | **Capture-date scan** | Reading hundreds of headers serially is slow; unbounded parallelism thrashes memory. | Fixed pool of **≤ 8** workers over a shared cursor. |
 | **Metadata persistence** | Every navigation would write the DB. | `lodash.debounce(1500ms)`, flushed on unmount. |
-| **libraw worker** | A worker error leaves the decode promise pending forever; workers accumulate. | `patchLibRawWorker` (settle on error), `withTimeout(20s)`, `worker.terminate()` in `finally`. |
-| **Preview workers** | Many embedded-preview decodes at once exhaust the machine; a worker that cannot start breaks decoding. | `createPreviewPool(3)` for previews and `createPreviewPool(2)` for thumbnails (callers wait for a free worker); a worker that fails to start or errors marks the pool broken and the work moves to the main thread. |
+| **libraw worker** | A worker that fails to start or crashes; workers accumulate. | `dispose()` on its `error` event, `withTimeout(20s)`, `dispose()` in `finally`. |
+| **Preview workers** | Many embedded-preview decodes at once exhaust the machine; a worker that cannot start breaks decoding. | `createWorkerPool` with 3 workers for RAW previews, 2 for RAW thumbnails and 2 for image decodes (callers wait for a free worker). For RAW, a failed worker marks the pool broken and the work moves to the main thread; an image worker that fails or times out is replaced. |
 | **Blob URLs** | Leak across reloads/unmount. | `revokeAllUrls()` (the session emits `photoUrlsCleared`/`photoUrlDropped`/`urlRevoked`, the app revokes) on `dispose()`, on close and at the top of `openProject`; `recreatePreviewUrl` drops before recreating. |
 
 The design principle throughout: **serialize the one shared mutable resource** (the DB file) and **dedup/bound everything else** with small queues and worker pools. Handles are re-acquired by name after any move so a stale handle is never used.
@@ -692,7 +704,7 @@ The design principle throughout: **serialize the one shared mutable resource** (
 | Folder cap | **1 000** (`MAX_FOLDERS`) | `dbService` | Same. |
 | Metadata persist debounce | **1500 ms** (`METADATA_PERSIST_DEBOUNCE_MS`) | `metadata.service` | Coalesce DB writes during navigation. |
 | Status toasts kept | **3**; success activity messages auto-expire after **3 s** (errors stay until dismissed) | `statusStore` | Non-intrusive UI. |
-| Precache file-size limit | **4 MB** | `vite.config.ts` (Workbox) | Covers the ~1.3 MB libraw WASM. |
+| Precache file-size limit | **10 MB** | `vite.config.ts` (Workbox) | Covers the largest engine (video, 3.3 MB). |
 
 ---
 
@@ -766,7 +778,7 @@ The same file also defines three **development-only** services under the Compose
 
 The runtime container reads **no environment variables**: nginx listens on `8080` and serves `/usr/share/nginx/html`; everything else is in the `Dockerfile`.
 
-Frontend build-time configuration lives in [`vite.config.ts`](../vite.config.ts): the `@` → `src` alias, `optimizeDeps.exclude: ["mediainfo.js"]`, dev-server COOP/COEP headers (to match production isolation), chunk groups for react, router and i18n, the PWA manifest + Workbox options, `/theme-init.js` compiled as a classic script (no inline script under the CSP), the LICENSE/NOTICE files copied into `dist`, and `mcpDevRoute`, which serves `/mcp` in dev as in production. Test configuration lives in [`bunfig.toml`](../bunfig.toml) (§14); `bun` runs every script (`[run] bun = true`).
+Frontend build-time configuration lives in [`vite.config.ts`](../vite.config.ts): the `@` → `src` alias, `optimizeDeps.include: ["geotiff"]`, dev-server COOP/COEP headers (to match production isolation), chunk groups for react, router and i18n, the PWA manifest + Workbox options, `/theme-init.js` compiled as a classic script (no inline script under the CSP), the LICENSE/NOTICE files copied into `dist`, the engines' license texts added to `THIRD-PARTY-LICENSES.md`, and `mcpDevRoute`, which serves `/mcp` in dev as in production. Test configuration lives in [`bunfig.toml`](../bunfig.toml) (§14); `bun` runs every script (`[run] bun = true`).
 
 ---
 
@@ -783,7 +795,7 @@ flowchart LR
 ```
 
 - `bun run build` = `bun check --no-script -b && vite build && bun scripts/build-mcp.ts` (the last step packages the MCP server served at `<origin>/mcp`: one bundled `server.mjs` plus the shared launcher, with `ws` as the package's only runtime dependency and `engines.node >= 24`, packed with `bun pm pack` into the file `dist/mcp`). Type errors fail the build.
-- **PWA**: `registerType: "prompt"` with `injectRegister: false` — `src/shared/stores/pwa.store.ts` registers `/sw.js` with the native `navigator.serviceWorker` API after page load (no inline `<script>`, no `workbox-window`). A new SW waits (no `skipWaiting`/`clientsClaim`) until the user presses **Reload** in `UpdateBanner`. Workbox precaches `**/*.{js,css,html,wasm,svg,png,ico,woff2}` (not `screenshots/**` or `mcp`) with `maximumFileSizeToCacheInBytes: 4 MB` (to cover the ~1.3 MB libraw WASM), `cleanupOutdatedCaches`, and `navigateFallback: /index.html` (denied for `/assets/*`, `/mcp` and file-like paths).
+- **PWA**: `registerType: "prompt"` with `injectRegister: false` — `src/shared/stores/pwa.store.ts` registers `/sw.js` with the native `navigator.serviceWorker` API after page load (no inline `<script>`, no `workbox-window`). A new SW waits (no `skipWaiting`/`clientsClaim`) until the user presses **Reload** in `UpdateBanner`. Workbox precaches `**/*.{js,css,html,wasm,svg,png,ico,woff2}` (not `screenshots/**` or `mcp`) with `maximumFileSizeToCacheInBytes: 10 MB` (to cover the engines, about 8.6 MB precached in total, downloaded in the background after the first load), `cleanupOutdatedCaches`, and `navigateFallback: /index.html` (denied for `/assets/*`, `/mcp` and file-like paths).
 - **Manifest**: standalone display, theme/background `#1C1C1C`, 192 & 512 + maskable icons, four screenshots (two wide, two narrow), `launch_handler: navigate-existing`, English name `"NATA — Local Photo & Video Sorter"`, `lang: "en"`.
 - **Entry** (`src/app/main.tsx`): `registerPwa()`, `installApp()` (gives the engine its ports, notice handler, locale and app version via `configureCore`), then `StrictMode → App` (`AppProviders` wraps `GlobalErrorBoundary → ThemeProvider (defaultTheme dark, storageKey "nata-sort-theme") → TooltipProvider`).
 
@@ -803,7 +815,7 @@ NATA is a browser app whose core capability (`showDirectoryPicker`) requires a r
 
 **Automated tests**
 
-- `bun run test` (`bun test --parallel --timeout=15000 src mcp`) — all unit, integration and MCP tests (`test:unit`, `test:integration`, `test:mcp` run one group; `test:watch` watches). The tree holds 154 `*.test.ts(x)` files (135 unit and 8 integration under `src`, 8 in `mcp/tests`, 3 in `scripts`). The last full run passed 1,475 tests; that count changes with every commit, so treat it as a snapshot, not a contract.
+- `bun run test` (`bun test --parallel --timeout=15000 src mcp`) — all unit, integration and MCP tests (`test:unit`, `test:integration`, `test:mcp` run one group; `test:watch` watches). The last full run passed 1,766 tests; that count changes with every commit, so treat it as a snapshot, not a contract.
 - **Coverage gate.** `bun run test:coverage` writes `coverage/lcov.info`; `bun run check:coverage` (`scripts/check-coverage.ts`) fails when the line coverage of an area (`core`, `hooks`, `stores`, `ui`, `shared-lib`, `feature-logic`, `app`, `mcp`; the first matching pattern wins) drops below `scripts/coverage-baseline.json` (100 for every area, so every counted line is covered; the last full run was at 100% in all 8). Entry point `src/app/main.tsx`, tests and their helpers, `*.d.ts`, `index.ts` barrels and type-only modules (`*.type(s).ts`) are left out of the count, and a file no test loads is still counted with an estimate of its executable lines. `bun run test:guards` (`bun test ./scripts/check-coverage.test.ts ./scripts/check-structure.test.ts ./scripts/source-scan.test.ts`) tests those scripts themselves and is part of `bun run check`.
 - `bun run test:e2e` (Playwright `~1.65.1`, config `playwright.config.ts`) — 20 spec files (about 90 tests in the last full run), `src/**/tests/e2e-test/*.spec.ts`: in `src/app` `navigation`, `pwa` and `ios.webkit`; in the feature modules, next to the code they cover: `catalog` (`catalog`, `catalog-follow`, `filter`), `editor` (`large-folder`, `motion`, `sorting-flow`, `ux-feedback`), `folders` (`custom-color`, `folder-collections`, `folder-color`, `folder-safety`), `mcp-bridge` (`mcp`), `project` (`close-motion`, `project-url`), `viewer` (`viewer-context`) and `welcome` (`recent-projects`, `welcome`). It builds the app and serves it with `vite preview` on port 4175 (`E2E_PORT` overrides). Chromium runs everything; WebKit (iPhone 14) runs only `*.webkit.spec.ts` (needs `playwright install webkit`). Specs poll for the state they expect (`expect.poll`, auto-waiting locators) instead of fixed `waitForTimeout` sleeps (none remain in the specs). `bun run test:all` runs the bun tests, then Playwright. When `CI` is set, Playwright retries once and forbids `test.only`.
 - `bun run check` — `lint`, `typecheck`, `check:architecture`, `check:structure`, `check:contrast`, `check:tokens`, `test:guards`, in that order. `check:architecture` (`scripts/check-architecture.ts`) enforces the layer rules and the core doors and reports runtime import cycles; `check:structure` (`scripts/check-structure.ts`) enforces the folder and file layout, barrels, size limits and the test pyramid described under Layout, for `src/core` and every module under `src/features` (no module is exempt any more); `check:contrast` and `check:tokens` guard the design tokens (`scripts/check-contrast.ts`, `scripts/check-tokens.ts`).
@@ -857,9 +869,9 @@ There is no server-side request/response logging of user content because the ser
 
 - **Chromium-only.** Firefox/Safari lack `showDirectoryPicker`; the app cannot run there (clear error shown).
 - **Top-level scan only.** Sub-folders are not recursed; only the opened folder's direct children are scanned.
-- **HEIC/HEIF is non-previewable.** Chromium cannot decode it in `<img>`, so it is marked `previewable:false` (still sortable, just no preview).
-- **Video metadata may be absent.** `mediainfo.js`'s `MediaInfoModule.wasm` is not emitted at build time (Vite can't resolve its runtime `new URL()`), so video metadata **degrades gracefully** to defaults. Functional, not a security issue.
-- **libraw-wasm is flaky.** The upstream hang-on-error bug is patched (`patchLibRawWorker`) and every decode is timeout- and worker-termination-guarded, but the full sensor decode remains the fallback of last resort; the embedded-preview path is the reliable route for almost every RAW.
+- **Some files have no preview.** HEIC, TIFF and JPEG 2000 beyond the limits of §4.4.1, a damaged file, and HEIC or a video whose codec needs the device's decoder where the device has none. They can still be sorted.
+- **Software decoding can be slow.** A large video that WebCodecs does not take is decoded on the CPU; the player then drops pictures to keep up. NATA does not convert video.
+- **The full RAW decode is limited to files up to 80 MB.** The embedded-preview path is the usual route for almost every RAW.
 - **No schema migration.** A `DB_VERSION` bump is a hard reset by design.
 - **Undo depth 20; operation log 50.** History beyond those bounds is dropped.
 - **HSTS only matters over HTTPS** behind a TLS terminator; `style-src 'unsafe-inline'` is required by Tailwind.
@@ -867,10 +879,8 @@ There is no server-side request/response logging of user content because the ser
 **Future work**
 
 - Optional recursive scan with a depth cap.
-- Bundle `MediaInfoModule.wasm` explicitly so video metadata is always available.
 - A configurable undo depth / operation-log size.
 - A migration path (rather than reset) for future DB schema bumps.
-- Client-side HEIC decode via a dedicated WASM decoder to lift the preview limitation.
 
 ---
 
@@ -889,8 +899,9 @@ There is no server-side request/response logging of user content because the ser
 | Ports | [`src/core/ports`](../src/core/ports/index.ts) |
 | DB | [`project-db.store.ts`](../src/core/db/stores/project-db.store.ts) · [`db-session.store.ts`](../src/core/db/stores/db-session.store.ts) · [`db-file.service.ts`](../src/core/db/services/db-file.service.ts) · [`db-state.helpers.ts`](../src/core/db/helpers/db-state.helpers.ts) |
 | Metadata | [`src/core/media/services/metadata.service.ts`](../src/core/media/services/metadata.service.ts) |
-| RAW decode | [`src/app/platform/raw-decoder.ts`](../src/app/platform/raw-decoder.ts) · [`raw-embedded.ts`](../src/app/platform/raw-embedded.ts) · [`raw-preview-pool.ts`](../src/app/platform/raw-preview-pool.ts) · [`raw-preview.worker.ts`](../src/app/platform/raw-preview.worker.ts) |
-| Format registry | [`src/core/media/helpers/file-formats.helpers.ts`](../src/core/media/helpers/file-formats.helpers.ts) |
+| RAW decode | [`src/app/platform/raw-decoder.ts`](../src/app/platform/raw-decoder.ts) · [`raw-embedded.ts`](../src/app/platform/raw-embedded.ts) · [`worker-pool.ts`](../src/app/platform/worker-pool.ts) · [`raw-preview.worker.ts`](../src/app/platform/raw-preview.worker.ts) |
+| Image and video decode | [`image-decoder.ts`](../src/app/platform/image-decoder.ts) · [`image-decode.worker.ts`](../src/app/platform/image-decode.worker.ts) · [`video-player.ts`](../src/app/platform/video-player.ts) · [`video-info.ts`](../src/app/platform/video-info.ts) · [`engines/`](../src/app/platform/engines) · [`scripts/engines/`](../scripts/engines) |
+| Format registry | [`src/core/media/constants/`](../src/core/media/constants) · [`file-formats.helpers.ts`](../src/core/media/helpers/file-formats.helpers.ts) |
 | Status store | [`src/shared/stores/status.store.ts`](../src/shared/stores/status.store.ts) |
 | Name safety | [`src/core/folders/helpers/folder-name.helpers.ts`](../src/core/folders/helpers/folder-name.helpers.ts) |
 | Types | [`src/core/project/types/project.types.ts`](../src/core/project/types/project.types.ts) · [`src/core/media/types/media.types.ts`](../src/core/media/types/media.types.ts) |

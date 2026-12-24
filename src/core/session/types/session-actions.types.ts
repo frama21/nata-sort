@@ -59,6 +59,8 @@ export interface SessionActions {
   retryRawDecode: (photoKey: string) => void
   /** Decodes a RAW photo's full-quality preview once (the user zoomed in); needs its embedded preview first. */
   requestFullRaw: (photoKey: string) => void
+  /** The gallery tells which photos it shows: their thumbnails are made first. */
+  setPhotosInView: (keys: readonly string[]) => void
   setMoveMode: (mode: MoveMode) => Promise<void>
   toggleSelect: (photoIndex: number) => void
   selectOnly: (photoIndex: number) => void

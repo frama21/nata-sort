@@ -2,7 +2,7 @@
 
 The authoritative functional specification for NATA: a 100% client-side, browser-based photo and video sorter. This document defines *what* the application does — its scope, behaviours, limits, edge cases, and acceptance criteria — independent of implementation detail.
 
-Version 2.11.1 · Last updated 2026-12-20 · Status: Living document
+Version 2.12.0 · Last updated 2026-12-24 · Status: Living document
 
 > **Guiding principles.** This document and the codebase follow six code principles — **Clean Code**, **YAGNI**, **DRY**, **KISS**, **Semantic** naming/HTML, and **A11y** (accessibility). In this spec they appear as precise, bounded, testable requirements that specify only what the product needs (YAGNI) and call out accessible behavior (A11y). Full definitions and verification: **[PRINCIPLES.md](PRINCIPLES.md)**.
 
@@ -69,7 +69,7 @@ See [§13 Non-goals](#13-non-goals). Broadly: no uploading, no recursion into su
 | **Operation** | A fully serializable, handle-free record of one sort action (`SortOperation`) shown in the operation log. |
 | **Undo stack** | An in-memory (non-persisted) stack of up to 20 reversible sort actions (one entry per single or batch sort). |
 | **Project database** | A single JSON file, `.nata-sort-db.json`, written inside the opened folder. Schema version `2.0`. Older names (`nata-sort-db.json`, `nata-photo-db.json`, `photo-sorter-db.json`) are still read. |
-| **Previewable** | A format flag indicating the browser can render the file directly in an `<img>`/`<video>` element. RAW and HEIC/HEIF are non-previewable (RAW is handled by a decoder; HEIC has no in-browser decode). |
+| **Previewable** | A format flag indicating the browser can render the file directly in an `<img>`/`<video>` element. RAW, HEIC/HEIF, TIFF and JPEG 2000 are non-previewable (NATA decodes a preview for them). |
 | **Embedded preview** | A JPEG image stored inside a RAW file by the camera, used as the fast/sharp preview source. |
 | **Preparation window** | The photos around the one in view that NATA prepares ahead (metadata, image decode, RAW preview), most urgent first, following the filter and the direction of travel (FR-NAV-7). |
 | **PWA** | Progressive Web App: the installable, offline-capable packaging of the app. |
@@ -85,7 +85,7 @@ See [§13 Non-goals](#13-non-goals). Broadly: no uploading, no recursion into su
 | **Unsupported** | Firefox and Safari do **not** implement `showDirectoryPicker`; the app cannot open a folder there. |
 | **Secure context** | Must be served over HTTPS (or `http://localhost`). The File System Access API and the service worker require a secure context. Cross-origin isolation (COOP/COEP) is also enabled by the host — see [SECURITY.md](SECURITY.md). |
 | **Native move optimization** | When `FileSystemFileHandle.move()` is available, Cut uses it; otherwise the app falls back to copy-then-delete (functionally identical, slightly slower). |
-| **RAW decode** | Uses WebAssembly (`libraw-wasm`) and Web Workers; requires `wasm-unsafe-eval` in the CSP (granted by the host) and worker support. |
+| **RAW decode** | Uses WebAssembly (NATA's LibRaw engine) and Web Workers; requires `wasm-unsafe-eval` in the CSP (granted by the host) and worker support. |
 | **Language** | The user interface is English by default (`lang="en"`) with an Indonesian option (Settings → Appearance); strings live in `locales/{en,id}.json` next to the code that uses them. Code, comments, README, and this document are English. |
 
 **FR-PLATFORM-1.** On a browser without `showDirectoryPicker`, opening a folder MUST fail gracefully with a visible error toast and message (localized; English: *"Your browser does not support the File System Access API"*). No exception may reach the user unhandled.
@@ -98,17 +98,19 @@ The format registry lives in [src/core/media/helpers/file-formats.helpers.ts](..
 
 ### 4.1 Standard raster images
 
-All previewable via `<img>`.
+Previewable via `<img>`, except TIFF and JPEG 2000, which NATA decodes, and JPEG XL where the browser cannot show it ([§8](#8-raw--video-preview)).
 
 | Format | Extensions | MIME | Previewable | Notes |
 | --- | --- | --- | --- | --- |
-| JPEG | `.jpg` `.jpeg` `.jpe` | image/jpeg | Yes | Most common; EXIF-rich. |
+| JPEG | `.jpg` `.jpeg` `.jpe` `.jfif` | image/jpeg | Yes | Most common; EXIF-rich. |
+| JPEG XL | `.jxl` | image/jxl | Yes | Shown by the browser (Chrome and Edge 155+); a browser that cannot gets NATA's decoder. |
 | PNG | `.png` | image/png | Yes | |
 | GIF | `.gif` | image/gif | Yes | Animated GIFs play in `<img>`. |
 | WebP | `.webp` | image/webp | Yes | |
 | AVIF | `.avif` | image/avif | Yes | |
 | BMP | `.bmp` `.dib` | image/bmp | Yes | |
-| TIFF | `.tiff` `.tif` | image/tiff | Yes | Rendered natively by Chromium. |
+| TIFF | `.tiff` `.tif` | image/tiff | **No** | Decoded on the device (only Safari shows TIFF in `<img>`). |
+| JPEG 2000 | `.jp2` `.j2k` `.j2c` | image/jp2 | **No** | Decoded on the device. |
 
 ### 4.2 RAW formats
 
@@ -118,14 +120,22 @@ None are previewable directly; each is handled by the RAW decoder ([§8](#8-raw-
 | --- | --- | --- | --- |
 | Canon RAW | `.cr2` `.cr3` `.crw` | No | Decoder path. |
 | Nikon RAW | `.nef` `.nrw` | No | |
-| Sony RAW | `.arw` `.srf` `.sr2` | No | |
+| Sony RAW | `.arw` `.arq` `.srf` `.sr2` | No | |
 | Fuji RAW | `.raf` | No | |
 | Panasonic RAW | `.rw2` `.raw` | No | `.raw` is a generic extension owned by Panasonic here. |
-| Olympus RAW | `.orf` | No | |
+| Olympus RAW | `.orf` `.ori` | No | |
 | Pentax RAW | `.pef` `.ptx` | No | |
 | Leica / DNG RAW | `.dng` `.rwl` | No | Adobe DNG and Leica raw. |
-| Hasselblad RAW | `.3fr` | No | |
+| Hasselblad RAW | `.3fr` `.fff` | No | |
 | Sigma RAW | `.x3f` | No | |
+| Samsung RAW | `.srw` | No | |
+| Phase One RAW | `.iiq` | No | |
+| Leaf RAW | `.mos` | No | |
+| Mamiya RAW | `.mef` | No | |
+| Minolta RAW | `.mrw` `.mdc` | No | |
+| Epson RAW | `.erf` | No | |
+| Kodak RAW | `.dcr` `.kdc` | No | |
+| GoPro RAW | `.gpr` | No | VC-5 (RGGB or GBRG), expanded before LibRaw reads it ([§8](#8-raw--video-preview)). |
 
 ### 4.3 Vector
 
@@ -135,7 +145,7 @@ None are previewable directly; each is handled by the RAW decoder ([§8](#8-raw-
 
 ### 4.4 Video
 
-All previewable via the native `<video>` element with controls.
+All have details, and a thumbnail and playback when something can decode them: in a native `<video>` element when the browser can play the file, else in NATA's own player ([§8](#8-raw--video-preview)).
 
 | Format | Extensions | MIME | Previewable | Notes |
 | --- | --- | --- | --- | --- |
@@ -143,25 +153,27 @@ All previewable via the native `<video>` element with controls.
 | WebM | `.webm` | video/webm | Yes | |
 | Ogg Video | `.ogv` | video/ogg | Yes | |
 | QuickTime | `.mov` `.qt` | video/quicktime | Yes | |
-| AVI | `.avi` | video/x-msvideo | Yes | Playback depends on the OS codec. |
-| WMV | `.wmv` | video/x-ms-wmv | Yes | Playback depends on the OS codec. |
-| Matroska | `.mkv` | video/x-matroska | Yes | Playback depends on the OS codec. |
-| Flash Video | `.flv` | video/x-flv | Yes | Playback depends on the OS codec. |
-| MPEG | `.mpeg` `.mpg` `.mpe` | video/mpeg | Yes | |
-| MPEG Transport Stream | `.ts` | video/mp2t | Yes | |
+| AVI | `.avi` | video/x-msvideo | Yes | NATA's player. |
+| WMV | `.wmv` | video/x-ms-wmv | Yes | NATA's player. |
+| Matroska | `.mkv` | video/x-matroska | Yes | The browser, else NATA's player. |
+| Flash Video | `.flv` | video/x-flv | Yes | NATA's player. |
+| MPEG | `.mpeg` `.mpg` `.mpe` `.vob` | video/mpeg | Yes | NATA's player. |
+| MPEG Transport Stream | `.ts` `.mts` `.m2ts` | video/mp2t | Yes | NATA's player. |
 | 3GP | `.3gp` `.3g2` | video/3gpp, video/3gpp2 | Yes | |
+| MXF | `.mxf` | application/mxf | Yes | Does not play in Chrome. |
+| Action camera | `.360` `.insv` `.lrv` | video/mp4 | Yes | MP4 under the camera maker's extension. |
 
-> Note: `previewable: true` means NATA *offers* a native `<video>` player. Actual playback of container/codec combinations (AVI, WMV, MKV, FLV) is subject to the browser/OS decoders and may not play everywhere. This does not affect sorting.
+> Note: `previewable: true` means NATA offers a `<video>` element first (except for the containers no browser opens). NATA ships decoders for free codecs only ([§8](#8-raw--video-preview)); a file nothing here can decode says so and can still be sorted. NATA does not convert video.
 
 ### 4.5 Other
 
 | Format | Extensions | MIME | Previewable | Notes |
 | --- | --- | --- | --- | --- |
 | ICO | `.ico` | image/x-icon | Yes | Windows icon. |
-| HEIC/HEIF | `.heic` `.heif` | image/heic | **No** | Chromium cannot decode HEIC/HEIF in an `<img>`, so it is marked non-previewable rather than showing a permanently broken image. The file can still be sorted; the viewer shows a "Preview unavailable" placeholder. |
+| HEIC/HEIF | `.heic` `.heif` `.hif` | image/heic | **No** | Decoded on the device; see [§8](#8-raw--video-preview). |
 
-**FR-FORMAT-1.** Only files whose extension is in the registry are scanned; all other entries are ignored.
-**FR-FORMAT-2.** A non-previewable file (RAW handled separately; HEIC/HEIF) MUST still be fully sortable, with its format label shown and a preview-unavailable placeholder where applicable.
+**FR-FORMAT-1.** Only files whose extension is in the registry are scanned. On opening, a toast says how many other files are not shown and names up to three of their most common extensions; sidecar, system, hidden and extensionless files are not counted.
+**FR-FORMAT-2.** A file with no preview (damaged, beyond the decoder limits, or in a codec this device cannot decode) MUST still be fully sortable.
 
 ---
 
@@ -184,11 +196,11 @@ Requirements are grouped by feature area. Each area lists behaviour, limits, and
 
 ### 5.2 Chronological ordering
 
-- **FR-ORDER-1.** Items are ordered by **capture date/time, oldest first**. The sort key is the parsed capture date (`EXIF DateTimeOriginal` → `DateTimeDigitized` → `DateTime` for images; the QuickTime creation date, then mediainfo `Encoded/Recorded/Tagged/File-Modified` dates for video).
+- **FR-ORDER-1.** Items are ordered by **capture date/time, oldest first**. The sort key is the parsed capture date (`EXIF DateTimeOriginal` → `DateTimeDigitized` → `DateTime` for images; the container's tags for video: `com.apple.quicktime.creationdate` → `creation_time` → `modification_date` → `date`).
 - **FR-ORDER-2.** When no capture date can be parsed, the key falls back to the file's `lastModified` (filesystem mtime).
 - **FR-ORDER-3.** Ties are broken by file name (`localeCompare`) for a stable, deterministic order.
 - **FR-ORDER-4.** To build the ordering, capture dates are extracted **concurrently** (up to 8 workers) over files lacking cached metadata; progress is shown as *"Reading photo dates N/total…"*. Files already in the metadata cache are not re-read, making subsequent opens of the same folder effectively instant.
-- **FR-ORDER-5.** Date parsing is tolerant of multiple shapes: EXIF `"2023:01:02 13:04:05"`, ISO 8601 with `T`, `"2023-01-02 13:04:05"`, and mediainfo's `"UTC 2023-01-02 13:04:05"`. Unparseable strings yield `null` and trigger the mtime fallback.
+- **FR-ORDER-5.** Date parsing is tolerant of multiple shapes: EXIF `"2023:01:02 13:04:05"`, ISO 8601 with `T`, `"2023-01-02 13:04:05"`, and `"UTC 2023-01-02 13:04:05"`. Unparseable strings yield `null` and trigger the mtime fallback.
 
 ### 5.3 Sorting — Copy vs Cut mode
 
@@ -236,11 +248,11 @@ Requirements are grouped by feature area. Each area lists behaviour, limits, and
 
 - **FR-META-1.** Full metadata is extracted **lazily on demand** for the photos in the preparation window (FR-NAV-7: the current file and a few neighbours, in the direction of travel), never for the whole list up front.
 - **FR-META-2.** For images, only the **first 2 MB** (`MAX_HEADER_BYTES`) of the file is read and parsed with ExifReader, so huge RAW/TIFF files are never fully loaded into memory for metadata.
-- **FR-META-3.** For video, `mediainfo.js` analyses the file via a chunked reader; General/Video/Audio tracks yield duration, fps, codecs, bitrate, and dimensions. Phone-recorded QuickTime `extra` tags are consulted for make/model/date.
+- **FR-META-3.** For video, the video engine reads the headers (the file in slices): duration, dimensions, frame rate, video and audio codec, bitrate, and date, camera make and model from the container's tags.
 - **FR-META-4.** Extracted metadata is cached in memory (`metadataByKey`) and persisted to the database metadata cache (debounced, 1.5 s, flushed when the project closes) so future opens are instant.
-- **FR-META-5.** The metadata panel displays, when available: camera make/model, lens, ISO, shutter speed, aperture, focal length, date taken, dimensions, and megapixels (images); duration, fps, video/audio codec, bitrate, and dimensions (video). Missing values render as *None* (localized). For a RAW file the true sensor dimensions come from a second, on-demand `libraw` pass (EXIF only holds the embedded thumbnail's size); *calculating* is shown until it finishes.
+- **FR-META-5.** The metadata panel displays, when available: camera make/model, lens, ISO, shutter speed, aperture, focal length, date taken, dimensions, and megapixels (images); duration, fps, video/audio codec, bitrate, and dimensions (video). Missing values render as *None* (localized). For a RAW file the true sensor dimensions come from a second, on-demand pass (the embedded JPEG, or LibRaw reading the sensor size) (EXIF only holds the embedded thumbnail's size); *calculating* is shown until it finishes.
 - **FR-META-6.** All metadata and file-name text is auto-escaped by React on render; no metadata is ever interpreted as HTML.
-- **Degradation:** if metadata extraction throws, a default/placeholder metadata object (`fileSize`, `megapixels: 0`, `dimensions {0,0}`, `isVideo`) is used and ordering falls back to mtime. `mediainfo.js`'s WASM module is not emitted at build time, so **video metadata degrades gracefully** — the extractor catches the failure and returns defaults (functional, non-security note; see [SECURITY.md](SECURITY.md)).
+- **Degradation:** if metadata extraction throws or a video cannot be opened, a default/placeholder metadata object (`fileSize`, `megapixels: 0`, `dimensions {0,0}`, `isVideo`) is used and ordering falls back to mtime.
 
 ### 5.8 RAW & video preview
 
@@ -248,16 +260,20 @@ Requirements are grouped by feature area. Each area lists behaviour, limits, and
 
 1. **Extract the largest embedded JPEG preview.** Scan for JPEG SOI markers (`FF D8 FF`) and slice each candidate from its SOI to the next SOI (or EOF), capped at 40 MB (`MAX_CANDIDATE_BYTES`). Candidates are ranked by the frame size in their JPEG header (read from the first 64 KB), so sensor data that merely starts with `FF D8 FF` is never decoded; only the winner is decoded, scaled down by the browser, in a small pool of Web Workers (3 at once; the main thread is the fallback). A file with no readable header falls back to decoding up to the 6 largest candidates and keeping the widest. The result is re-encoded to a bounded JPEG (longest side ≤ **2048 px**, `MAX_PREVIEW_DIM`) so the cache stays small, and the file's EXIF orientation is applied (a portrait CR2 shows upright) unless the embedded JPEG carries its own.
 2. If a **sharp** embedded preview (width ≥ **800 px**, `SHARP_PREVIEW_MIN_WIDTH`) is found, use it directly. Whatever embedded preview is found is shown at once, however small.
-3. A preview that is not sharp is replaced by a full `libraw-wasm` sensor decode only when the photo stays in view for **250 ms** (`FULL_RAW_DELAY_MS`) or the user zooms past 100%, and only if the file is ≤ **80 MB** (`MAX_FULL_DECODE_BYTES`): half-size, AHD interpolation (`userQual: 3`), sRGB, camera white balance. Guarded by a **20 s** timeout (`LIBRAW_TIMEOUT_MS`), an upstream worker-hang patch (`patchLibRawWorker`), an all-white-output check, and worker termination after each decode.
+3. A preview that is not sharp is replaced by a bigger one only when the photo stays in view for **250 ms** (`FULL_RAW_DELAY_MS`) or the user zooms past 100%: an embedded JPEG wider than 2048 px is re-read at up to 4096 px; otherwise a LibRaw decode, only if the file is ≤ **80 MB** (`MAX_FULL_DECODE_BYTES`): half-size, AHD interpolation (`userQual: 3`), sRGB, camera white balance, the sensor data first and LibRaw's thumbnail if that fails. Guarded by a **20 s** timeout (`LIBRAW_TIMEOUT_MS`), an all-white-output check, and worker disposal after each decode.
 4. If nothing decodes, the viewer shows "Preview unavailable" (with a manual retry after a failure).
 
 - **FR-RAW-1.** The viewer decodes the embedded preview of the RAW in view and, ahead of time, of the RAW photos in the preparation window (FR-NAV-7), one neighbour at a time, never starting a neighbour while the photo in view still waits for its own preview (it has a decode lane of its own, so a neighbour still running never delays it). Decoding is queued per key and never runs twice concurrently for the same file. The slow sensor decode (step 3) is never run ahead.
 - **FR-RAW-2.** A RAW that fails to decode is recorded in a failed-decode set and is **not** retried automatically while the folder stays open (the viewer offers a manual retry).
 - **FR-RAW-3.** Full sensor decode is **skipped** for files larger than 80 MB (embedded preview only).
 - **FR-RAW-4.** While decoding, the viewer shows a spinner with *"Decoding RAW…"*. After a far jump (more than one place, or to or from a photo out of view) to a RAW, its small thumbnail stands in while the preview is made; a plain step keeps the previous photo on screen instead.
-- **FR-RAW-5.** RAW thumbnails for the grid and filmstrip are decoded separately from the embedded JPEG (longest side 512 px, 3 at a time; `thumbnailData()` of libraw for a RAW without an embedded JPEG) and never use the slow sensor decode.
+- **FR-RAW-5.** Thumbnails for the grid and filmstrip are made separately (longest side 512 px, 3 at a time, photos on screen first, then those nearest the current one). A RAW uses its embedded JPEG; one without it is decoded by LibRaw, one at a time, within the 80 MB and 20 s limits.
 
-**Video** — previewable formats render in a native `<video controls>` element sourced from a blob URL. No transcoding is performed.
+**HEIC, TIFF, JPEG 2000 and (where the browser cannot show it) JPEG XL** are decoded in at most two background workers (HEIC, geotiff, hayro-jpeg2000, jxl-rs, each loaded when first needed): 2048 px, 4096 px on zoom, 512 px thumbnails; iPhone Display P3 colours are kept through the ICC profile. HEIC is shown by the browser, or NATA reads the file and the device decodes its HEVC pictures; with neither, the viewer says the device does not support the format. TIFF includes 1-bit and fax (G3/G4), palette, 2/4-bit grey, signed and floating-point samples, CIELab/ICCLab and CMYK (through its ICC profile; approximate without one); JPEG 2000 includes CMYK, palette, alpha and signed data. No preview over 1 GB, over 200 megapixels or after 30 s, nor for a damaged file or the rare TIFF layouts listed in [ARCHITECTURE §12.2](ARCHITECTURE.md#122-heic-tiff-jpeg-2000-and-jpeg-xl).
+
+**GoPro `.gpr` and DNG with JPEG XL data** are expanded to an uncompressed DNG in a worker (30 s limit) before LibRaw decodes them.
+
+**Video** — the browser plays the file in a native `<video controls>` element when it can; otherwise NATA's player takes it, with seek, frame step, sound, volume and full screen. The FFmpeg engine opens the container and decodes the free formats: MPEG-1/2, MPEG-4 (DivX, Xvid), MS-MPEG4, WMV 7/8, H.263, FLV1, VP3 to VP6, Theora, MJPEG, DV, ProRes and others; MP3, MP2, AC-3, E-AC-3, AMR, WMA 1/2, Vorbis, FLAC, ALAC, PCM and ADPCM. NATA ships no decoder for H.264, HEVC, AAC, VC-1/WMV9, DNxHD/HR, DTS, TrueHD, WMA Pro/Voice/Lossless, QCELP, CineForm, VP8, VP9, AV1 or Opus: the device decodes them (the `<video>` element, then WebCodecs). Interlaced video is deinterlaced by the engine, or its fields are blended when the device decodes it. No file is converted. The thumbnail is one frame (browser first, 10 s limit; else the engine or the device, 20 s) with a film chip.
 
 **Standard images** — rendered in `<img>` from a blob URL. On a decode error, the object URL is recreated and the load retried up to **2** times (some large images fail the first decode); after that the viewer shows *"This file could not be displayed"* with a *Try again* button, and the original file is untouched.
 
@@ -274,7 +290,7 @@ See [§6](#6-state--persistence-model) for the full state & persistence model. S
 ### 5.10 PWA & offline
 
 - **FR-PWA-1.** The app is an installable PWA (standalone display, English manifest name *"NATA — Local Photo & Video Sorter"*, theme/background colour `#1C1C1C`, 192 & 512 px and maskable icons, install-dialog screenshots under `public/screenshots/`, `launch_handler: navigate-existing`).
-- **FR-PWA-2.** A Workbox service worker precaches JS/CSS/HTML/WASM and other assets for offline use, with `maximumFileSizeToCacheInBytes` of 4 MB to cover the ~1.3 MB `libraw` WASM.
+- **FR-PWA-2.** A Workbox service worker precaches JS/CSS/HTML/WASM and other assets for offline use (about 8.6 MB), with `maximumFileSizeToCacheInBytes` of 10 MB, which covers the video engine of 3.3 MB.
 - **FR-PWA-3.** Update strategy is `prompt`: a new SW waits, an update bar offers **Reload** only (no "Later": a new version is always taken, and the router brings the user back to the same page), and nothing reloads without the user pressing it. Reload is disabled while a save is running; only the clicked tab reloads, once.
 - **FR-PWA-4.** The service worker is registered by `registerPwa()` in [pwa.store.ts](../src/shared/stores/pwa.store.ts) (called from `main.tsx`; production only), with the native `navigator.serviceWorker.register("/sw.js")` — no inline registration script is injected, preserving the strict CSP. An open tab checks for a new version hourly.
 - **FR-PWA-5.** Settings → About shows an **Install NATA** button until the app is installed; it opens the browser's install prompt when the browser fired `beforeinstallprompt`, and otherwise says where the browser's own install option is. The first-time "ready to work offline" message is shown once.
@@ -433,9 +449,9 @@ Additional (non-keyboard) input methods: click folder buttons in the sidebar/mob
 | Item type | Preview source | Fallbacks / limits |
 | --- | --- | --- |
 | Standard raster / vector / ICO | Blob URL in `<img>` | Object URL recreated + retried up to 2× on decode error. |
-| Video (previewable) | Blob URL in `<video controls>` | Playback subject to OS/browser codecs; no transcoding. |
-| RAW | Largest embedded JPEG preview (≥ 800 px = "sharp"), re-encoded ≤ 2048 px | Else `libraw-wasm` half-size AHD sRGB decode (≤ 80 MB), 20 s timeout, all-white check, worker terminated. Else smaller embedded preview. Else "Preview unavailable". Failures are not retried while the folder is open. |
-| HEIC/HEIF | None (non-previewable) | "Preview unavailable" placeholder; still sortable. |
+| Video | `<video controls>` when the browser can play it, else NATA's player | "This device does not support this format" (codec named) or "This video could not be played"; still sortable. No conversion. |
+| RAW | Largest embedded JPEG preview (≥ 800 px = "sharp"), re-encoded ≤ 2048 px | Else LibRaw half-size AHD sRGB decode (≤ 80 MB), 20 s timeout, all-white check, worker disposed. Else smaller embedded preview. Else "Preview unavailable". Failures are not retried while the folder is open. |
+| HEIC/HEIF, TIFF, JPEG 2000, JPEG XL (no browser support) | JPEG made in a worker (≤ 2048 px, 4096 px on zoom) | "Preview unavailable" with a manual retry, or the unsupported-format message; still sortable. |
 
 ---
 
@@ -447,10 +463,11 @@ Additional (non-keyboard) input methods: click folder buttons in the sidebar/mob
 | **Resume** | A reload or bookmark at `/project/<id>` with nothing open | A prompt that the browser needs permission again (*"Allow access and resume"*, *"Back to projects"*). |
 | **Loading** | Directory scan / date extraction in progress | Button shows a loading label; status messages show *"Loading project folder…"* and *"Reading photo dates N/total…"*. |
 | **Viewer — image** | Current item is a previewable image | `<img>` with a spinner until loaded; badge shows format label and the folder or unsorted status. |
-| **Viewer — video** | Current item is a video | Native `<video controls>`. |
-| **Viewer — RAW decoding** | Current RAW being decoded | Spinner + *"Decoding RAW…"* / *"Reading the camera sensor, please wait"*. |
-| **Viewer — load failed** | An image or video that cannot be displayed (after the automatic retries) | *"This file could not be displayed"*, a hint that the original file is untouched, and *Try again*. |
-| **Viewer — preview unavailable** | Non-previewable (HEIC, RAW with no preview) | File icon + format label + *"Preview unavailable"*. |
+| **Viewer — video** | Current item is a video | Native `<video controls>`, or NATA's player. |
+| **Viewer — decoding** | Current RAW, HEIC, TIFF or JPEG 2000 being decoded | Spinner + *"Decoding RAW…"* / *"Reading the camera sensor, please wait"*, or for the others *"Preparing the preview…"* / *"Converting the file, please wait"*. |
+| **Viewer — load failed** | An image that cannot be displayed (after the automatic retries), or a damaged video | *"This file could not be displayed"* with a hint that the original is untouched, or *"This video could not be played"* / *"It may be damaged. The file can still be sorted."*; both offer *Try again*. |
+| **Viewer — unsupported** | A codec this device cannot decode | *"This device does not support this format"* with the codec's name; no retry. With only the sound unsupported, the picture plays under *"No sound: …"*. |
+| **Viewer — preview unavailable** | A decoded format with no preview | File icon + format label + *"Preview unavailable"*. |
 | **Update ready** | A new service worker waits | A banner under the top bar with **Reload** only (disabled while a save runs). |
 | **All sorted** | `totalPhotos > 0 && unsortedCount === 0` | Success banner: *"All N photos are sorted"*. |
 | **Error** | Recoverable error | Error message; toasts via the status store. |
@@ -525,7 +542,7 @@ NATA deliberately does **not**:
 4. **Delete source files** except as the removal side of a Cut move, or the copies NATA itself put in a sort folder the user explicitly removes (a Cut file is moved back to the opened folder; other files in that folder are left alone).
 5. **Support non-Chromium browsers.** Firefox/Safari lack `showDirectoryPicker` and are unsupported.
 6. **Provide multi-folder, multi-tab, or cloud sync** sessions. One opened folder at a time; state lives only in that folder's database.
-7. **Guarantee playback** of every video container/codec — that depends on the OS/browser decoders.
+7. **Guarantee playback** of every codec — codecs that need a patent license play only where the device decodes them; no file is converted.
 8. **Persist the undo stack** across reloads — undo is a within-session convenience only.
 9. **Act as a general file manager** (no search, keywords or tags; rating, colour label and pick/reject flag were added in 2.8.0, so "no ratings" was removed then).
 10. **Impersonate** any device or produce authoritative records; the operation log is a convenience audit trail, not a tamper-proof ledger.
@@ -538,7 +555,7 @@ Each feature is accepted when its criteria hold. IDs cross-reference [§5](#5-fu
 
 ### Folder opening & scanning (5.1)
 
-- [ ] Opening a folder with mixed content lists **only** top-level supported images/videos; sub-folders, unsupported files, and `.nata-sort-db.json` are excluded.
+- [ ] Opening a folder with mixed content lists **only** top-level supported images/videos; sub-folders, unsupported files, and `.nata-sort-db.json` are excluded, and a toast counts the unsupported files.
 - [ ] Cancelling the picker returns to the empty state with **no** error shown.
 - [ ] Opening a second folder revokes prior blob URLs and clears the undo stack and queues.
 - [ ] An empty or all-unsupported folder keeps the pick-folder empty state.
@@ -577,14 +594,15 @@ Each feature is accepted when its criteria hold. IDs cross-reference [§5](#5-fu
 
 - [ ] Metadata is extracted for the current file and its neighbours only, reading ≤ 2 MB for images.
 - [ ] The panel shows available EXIF/video fields; missing fields show *None*.
-- [ ] Extraction failure yields default metadata without crashing; video metadata degrades gracefully if the mediainfo WASM is unavailable.
+- [ ] Extraction failure yields default metadata without crashing.
 
 ### RAW & video preview (5.8)
 
 - [ ] A RAW with an embedded preview ≥ 800 px shows a sharp preview quickly; the cached preview's longest side is ≤ 2048 px.
 - [ ] A RAW without a sharp preview and ≤ 80 MB attempts a `libraw` decode bounded by a 20 s timeout; failures show "Preview unavailable" and are not retried automatically.
 - [ ] Files > 80 MB never trigger a full sensor decode.
-- [ ] Videos play in a native controls player; HEIC shows the preview-unavailable placeholder yet remains sortable.
+- [ ] Videos the browser can play run in a native controls player, others in NATA's player; a codec nothing here decodes is named in a message, and the file remains sortable.
+- [ ] HEIC, TIFF and JPEG 2000 files within the limits show a preview and a thumbnail.
 
 ### Persistence (5.9 / §6)
 
@@ -646,7 +664,9 @@ Each feature is accepted when its criteria hold. IDs cross-reference [§5](#5-fu
 | Folder name max length | 200 | [folder-name.constants.ts](../src/core/folders/constants/folder-name.constants.ts) | Max folder-name characters. |
 | Status toasts kept | 3 | [status.store.ts](../src/shared/stores/status.store.ts) | Max concurrent toasts. |
 | `SUCCESS_MS` | 3 s | [status.store.ts](../src/shared/stores/status.store.ts) | Activity-message success auto-dismiss. |
-| PWA cache file cap | 4 MB | vite PWA config | Covers ~1.3 MB libraw WASM. |
+| PWA cache file cap | 10 MB | vite PWA config | Covers the video engine of 3.3 MB. |
+| Decoder limits | 1 GB, 200 MP, 30 s | [decoded-image.ts](../src/app/platform/decoded-image.ts), [image-decoder.ts](../src/app/platform/image-decoder.ts) | HEIC, TIFF, JPEG 2000, JPEG XL. |
+| Video limits | 100 MP; 20 s facts and thumbnail; 30 s silent player | `nata_video.c`, [video-info.ts](../src/app/platform/video-info.ts), [video-player.ts](../src/app/platform/video-player.ts) | Video engine. |
 | `MAX_RECENT` | 30 | [recent.constants.ts](../src/core/recent/constants/recent.constants.ts) | Recent projects kept. |
 | `AHEAD` | 3 | [window.constants.ts](../src/core/session/constants/window.constants.ts) | Photos prepared in the direction of travel. |
 | `BACK_RUN` / `RUN_GAP_MS` | 2 / 600 ms | [window.constants.ts](../src/core/session/constants/window.constants.ts) | Steps back in a row (each within the gap) that flip the window backwards. |

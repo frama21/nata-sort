@@ -1,7 +1,9 @@
 import { useState, type SyntheticEvent } from "react"
 
+import { needsDecoder, needsVideoEngine } from "@/core/media"
+import { coreConfig } from "@/core/ports"
 import { photoUrl } from "@/shared/lib/photo-url"
-import type { PhotoLoad, ShownPhoto, UsePhotoLoadOptions } from "../types"
+import type { PhotoLoad, ShownPhoto, UsePhotoLoadOptions, VideoFailure } from "../types"
 
 /**
  * The load state of the photo in view: the automatic retries, the failure, the photo held under the next one while it
@@ -19,6 +21,9 @@ export const usePhotoLoad = ({
   const [imgRetries, setImgRetries] = useState(0)
   // Set once the automatic retries are used up (or a video cannot play); shows the error with a manual retry.
   const [loadFailed, setLoadFailed] = useState(false)
+  // The browser gave the video up: the platform's player takes over.
+  const [browserGaveUp, setBrowserGaveUp] = useState(false)
+  const [videoFailure, setVideoFailure] = useState<VideoFailure | null>(null)
   // The last photo that finished showing. It stays on screen, under a loading chip, while the next one
   // loads or decodes, and the new photo replaces it at once (no blank or skeleton flash between photos).
   const [shown, setShown] = useState<ShownPhoto | null>(null)
@@ -33,22 +38,34 @@ export const usePhotoLoad = ({
     setImgLoaded(false)
     setImgRetries(0)
     setLoadFailed(false)
+    setBrowserGaveUp(false)
+    setVideoFailure(null)
     if (photo?.format.category === "video") setShown(null) // nothing to hold under a video
   }
 
-  const isRaw = photo?.format.category === "raw"
+  // The browser cannot show the file, so its preview comes from the platform's decoder.
+  const isDecoded = photo ? needsDecoder(photo.format) : false
   const photoSrc = photo ? photoUrl(photo) : null
   const hasPreview = Boolean(photoSrc) || rawPreviewUrl !== null
   const displayUrl = photoSrc || rawPreviewUrl
   const isVideo = photo?.format.category === "video"
-  // A RAW with no preview yet that has not failed is still being decoded.
-  const rawPending = isRaw && !hasPreview && !rawFailed
+  const hasPlayer = Boolean(coreConfig().decoder?.openVideo)
+  const ownPlayer = isVideo && hasPlayer && (browserGaveUp || needsVideoEngine(photo!.name))
+  const failVideo = (failure: VideoFailure) => {
+    setVideoFailure(failure)
+    setLoadFailed(true)
+  }
+  // Without a player of its own the app only knows that this device's browser cannot.
+  const onVideoError = () => (hasPlayer ? setBrowserGaveUp(true) : failVideo({ reason: "unsupported" }))
+  // A file to decode with no preview yet that has not failed is still being decoded.
+  const rawPending = isDecoded && !hasPreview && !rawFailed
   const held = !isVideo && shown && shown.key !== photo?.key ? shown : null
   const placeholder = imgLoaded ? null : placeholderUrl
 
   const retryLoad = () => {
     if (!photo) return
     setLoadFailed(false)
+    setVideoFailure(null)
     setImgLoaded(false)
     setImgRetries(0)
     onPreviewError(photo.key) // fresh object URL forces a re-decode
@@ -71,7 +88,7 @@ export const usePhotoLoad = ({
 
   // Some large images fail the first decode; recreate the object URL and retry instead of needing a manual reload.
   const onImgError = () => {
-    if (!isRaw && imgRetries < 2) {
+    if (!isDecoded && imgRetries < 2) {
       setImgRetries(r => r + 1)
       onPreviewError(photo!.key)
     } else {
@@ -81,8 +98,9 @@ export const usePhotoLoad = ({
   }
 
   return {
-    isRaw,
+    isDecoded,
     isVideo,
+    ownPlayer,
     hasPreview,
     displayUrl,
     rawPending,
@@ -94,7 +112,13 @@ export const usePhotoLoad = ({
     retryLoad,
     onImgLoad,
     onImgError,
-    onVideoError: () => setLoadFailed(true),
+    onVideoError,
+    // A picture codec the browser lacks: it "plays" without a picture.
+    onVideoMeta: (e: SyntheticEvent<HTMLVideoElement>) => {
+      if (!e.currentTarget.videoWidth && hasPlayer) setBrowserGaveUp(true)
+    },
+    onPlayerFail: failVideo,
+    videoFailure,
     onHeldError: () => setShown(null) // its blob URL was revoked
   }
 }

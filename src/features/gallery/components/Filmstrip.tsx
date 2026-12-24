@@ -24,6 +24,7 @@ export const Filmstrip = ({
   rawPreviewUrls,
   getFolderMeta,
   catalogMarks,
+  onInView,
   onOpen,
   onSelect,
   className
@@ -53,6 +54,12 @@ export const Filmstrip = ({
       virtualizer.scrollToIndex(currentIndex, { align: "center", behavior: "auto" })
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- the virtualizer object changes every render
   }, [currentIndex, item])
+
+  // The virtualizer's range is what is on screen, without the overscan items.
+  useEffect(() => {
+    const { range } = virtualizer
+    if (range) onInView(photos.slice(range.startIndex, range.endIndex + 1).map(p => p.key))
+  })
 
   if (photos.length === 0) return null
 

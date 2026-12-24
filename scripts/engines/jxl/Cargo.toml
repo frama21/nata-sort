@@ -1,0 +1,22 @@
+[package]
+name = "nata-jxl"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[features]
+# Only for reading brotli-compressed metadata boxes; NATA reads pixels and ICC, neither needs it.
+brotli = ["jxl/brotli"]
+
+[dependencies]
+jxl = { version = "=0.8.0", default-features = false, features = ["simd128"] }
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true

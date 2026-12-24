@@ -11,6 +11,7 @@ import { releaseCatalogShortcuts } from "../../folders/index.ts"
 import { getRecentProject, saveRecentProject } from "../../recent/index.ts"
 import { NO_FILTER, NO_PINNED } from "../constants/index.ts"
 import type { SessionContext } from "../types/index.ts"
+import { summarizeLeftOut } from "../helpers/index.ts"
 import { loadFilter } from "./filter.service.ts"
 import type { createCatalogSyncService } from "./catalog-sync.service.ts"
 import type { createCollectionSyncService } from "./collection-sync.service.ts"
@@ -71,7 +72,7 @@ export const createProjectOpenService = (
     revokeAllUrls()
     rt.rawDecodeQueue.clear()
     rt.failedRawDecodes.clear()
-    set({ rawFailedKeys: new Set() })
+    set({ rawFailedKeys: new Set(), rawUnsupportedKeys: new Set() })
     rt.metaQueue.clear()
     rt.rawDimsDone.clear()
     set({ undoStack: [], selectedKeys: new Set() })
@@ -143,13 +144,22 @@ export const createProjectOpenService = (
   }
 
   // The toast that ends a successful open.
-  const reportOpened = (dirHandle: FolderPort, count: number, unreadable: number, quiet?: boolean) => {
+  const reportOpened = (
+    dirHandle: FolderPort,
+    { imageFiles, unreadable, unsupported }: Awaited<ReturnType<typeof scanPhotos>>,
+    quiet?: boolean
+  ) => {
+    const count = imageFiles.length
     if (count === 0) {
       // Nothing to sort: say why instead of announcing success and silently returning to the start screen.
       setError({ code: "toast.noSupportedPhotos", params: { name: dirHandle.name } })
       return
     }
-    if (!quiet) tell("success", "toast.projectLoaded", "file")
+    if (!quiet) {
+      tell("success", "toast.projectLoaded", "file")
+      const leftOut = summarizeLeftOut(unsupported)
+      if (leftOut) tell("info", "toast.filesNotShown", "folder", leftOut)
+    }
     if (unreadable > 0) tell("error", "toast.filesUnreadable", "file", { count: unreadable })
   }
 
@@ -180,7 +190,8 @@ export const createProjectOpenService = (
       const cachedMeta = dbState.metadataCache ?? {}
       rt.metadataCache = { ...cachedMeta }
 
-      const { imageFiles, unreadable } = await scanPhotos(dirHandle, cachedMeta)
+      const scanned = await scanPhotos(dirHandle, cachedMeta)
+      const { imageFiles } = scanned
       const cache = rt.metadataCache
       const nextMetaMap = await orderByCaptureDate(imageFiles, cache)
 
@@ -207,7 +218,7 @@ export const createProjectOpenService = (
 
       set({ isLoading: false })
 
-      reportOpened(dirHandle, imageFiles.length, unreadable, opts?.quiet)
+      reportOpened(dirHandle, scanned, opts?.quiet)
     } catch (err) {
       reportOpenFailure(err)
       set({ isLoading: false })

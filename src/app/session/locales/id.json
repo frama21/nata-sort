@@ -48,6 +48,8 @@
   "toast.recentPermissionDenied": "Akses ke folder tidak diberikan.",
   "toast.noSupportedPhotos": "Tidak ada foto yang didukung di \"{name}\". Pilih folder yang berisi foto atau video.",
   "toast.filesUnreadable": "{count} berkas tidak dapat dibaca dan dilewati",
+  "toast.filesNotShown_one": "{count} berkas tidak ditampilkan: {extensions}",
+  "toast.filesNotShown_other": "{count} berkas tidak ditampilkan: {extensions}",
   "toast.undoFailed": "Tidak dapat mengurungkan aksi terakhir",
   "toast.catalogReadonly": "Katalog bersama berasal dari versi yang lebih baru, jadi NATA hanya membacanya.",
   "toast.catalogWriteFailed": "Katalog bersama tidak bisa diperbarui. File Anda aman.",

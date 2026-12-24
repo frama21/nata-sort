@@ -1,5 +1,6 @@
-// The RAW work queue: the embedded previews of the photos in the window, most urgent first, and the eviction of the
-// previews that are too far away.
+// The work queue of the decoded previews (RAW, HEIC, TIFF, JPEG 2000): the quick previews of the photos in the window,
+// most urgent first, and the eviction of the previews that are too far away.
+import { needsDecoder } from "../../media/index.ts"
 import { navWindow, keptRawKeys, selectVisible } from "../helpers/index.ts"
 import type { SessionContext } from "../types/index.ts"
 import type { createRawPreviewService } from "./raw-preview.service.ts"
@@ -34,7 +35,8 @@ export const createRawQueueService = (
         // be cancelled, but this re-read after it keeps the old position's next items from starting.
         const current = s.photos[s.currentIndex]
         if (
-          current?.format.category === "raw" &&
+          current &&
+          needsDecoder(current.format) &&
           !rt.rawEmbeddedDone.has(current.key) &&
           !rt.failedRawDecodes.has(current.key)
         )
@@ -43,7 +45,8 @@ export const createRawQueueService = (
           .map(i => s.photos[i])
           .find(
             p =>
-              p?.format.category === "raw" &&
+              p &&
+              needsDecoder(p.format) &&
               !rt.rawEmbeddedDone.has(p.key) &&
               !rt.failedRawDecodes.has(p.key) &&
               !rt.rawInFlight.has(p.key)
@@ -69,7 +72,8 @@ export const createRawQueueService = (
     const s = get()
     const photo = s.photos[s.currentIndex]
     if (
-      photo?.format.category !== "raw" ||
+      !photo ||
+      !needsDecoder(photo.format) ||
       rt.rawEmbeddedDone.has(photo.key) ||
       rt.failedRawDecodes.has(photo.key) ||
       rt.rawInFlight.has(photo.key)

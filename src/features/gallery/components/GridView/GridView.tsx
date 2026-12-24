@@ -20,6 +20,7 @@ export const GridView = ({
   rawPreviewUrls,
   getFolderMeta,
   catalogMarks,
+  onInView,
   onOpen,
   onSelect
 }: GalleryListProps) => {
@@ -49,6 +50,12 @@ export const GridView = ({
       virtualizer.scrollToIndex(Math.floor(currentIndex / cols), { align: "center", behavior: "auto" })
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // The virtualizer's range is what is on screen, without the overscan rows.
+  useEffect(() => {
+    const { range } = virtualizer
+    if (range) onInView(photos.slice(range.startIndex * cols, (range.endIndex + 1) * cols).map(p => p.key))
+  })
 
   if (total === 0) return null
 

@@ -11,7 +11,7 @@
 
 Open a local folder, preview each file, and copy or move it into sort folders with single-key shortcuts. 100% client-side: no uploads, no cloud, no account.
 
-`v2.11.1` · `React 19` · `TypeScript 7` · `Vite 8` · `Tailwind CSS 4` · `Zustand 5` · `File System Access API` · `libraw-wasm` · `PWA`
+`v2.12.0` · `React 19` · `TypeScript 7` · `Vite 8` · `Tailwind CSS 4` · `Zustand 5` · `File System Access API` · `WebAssembly` · `PWA`
 
 </div>
 
@@ -47,7 +47,7 @@ NATA runs entirely in the browser, on desktop, tablet and phone. It scans the to
   next to the code that uses them.
 - **Copy or Cut mode** — duplicate into the target folder, or move it there.
 - **Filmstrip & grid view** — a thumbnail strip under the viewer and a
-  toggleable responsive grid (with RAW previews), both showing sort status.
+  toggleable responsive grid (with thumbnails), both showing sort status.
 - **Zoom & pan** — a desktop hover **loupe** magnifier, plus pinch-to-zoom /
   drag-to-pan and double-tap (or double-click) to toggle between 1× and 2×, for pixel-peeping.
 - **Multi-select + batch sort** — select many photos (the selection mark on a thumbnail,
@@ -56,13 +56,19 @@ NATA runs entirely in the browser, on desktop, tablet and phone. It scans the to
 - **Undo** the last action (`Ctrl/Cmd+Z`), covering single and batch sorts.
 - **Jump to next unsorted** (`U`) to skip already-sorted files, plus an
   "all sorted" completion state.
-- **Wide format support** — JPEG/PNG/WebP/AVIF/GIF/BMP/TIFF, SVG, plus RAW
-  (Canon, Nikon, Sony, Fuji, Panasonic, Olympus, Pentax, DNG, …) and video
-  (MP4, MOV, MKV, WebM, AVI, …).
-- **RAW preview** — extracts the largest embedded JPEG preview (sharp & fast),
-  with a full-resolution `libraw-wasm` decode as fallback.
+- **Wide format support** — JPEG/PNG/WebP/AVIF/GIF/BMP, JPEG XL (Chrome and Edge
+  155+), SVG, ICO, HEIC/HEIF, TIFF, JPEG 2000, RAW (Canon, Nikon, Sony, Fuji,
+  Panasonic, Olympus, Pentax, GoPro, DNG, …) and video (MP4, MOV, MKV, WebM, AVI, WMV, MPEG, MTS, MXF, …).
+- **Previews made on your device** — RAW shows its largest embedded JPEG (sharp
+  & fast), with LibRaw as fallback; HEIC, TIFF, JPEG 2000 and (where the browser cannot) JPEG XL previews are made
+  in background workers; a video's thumbnail is one of its frames. The decoders are NATA's own builds of
+  open-source libraries ([`scripts/engines/`](scripts/engines)).
+- **Video playback** — the browser plays what it can. Other containers (AVI, WMV, FLV, MPEG, transport streams, MXF,
+  …) play in NATA's own player with seek, frame step, sound and full screen. NATA ships decoders for free codecs only:
+  H.264, HEVC, AAC and other codecs that need a patent license are decoded by your device, or the viewer says it cannot.
+  NATA does not convert files.
 - **Metadata panel** — EXIF for images (camera, lens, ISO, shutter, aperture,
-  date) and `mediainfo.js` for video (duration, fps, codecs, bitrate). Metadata
+  date) and the file's headers for video (duration, size, frame rate, codecs, bitrate, date, camera). Metadata
   is extracted lazily on demand and cached.
 - **Auto-persisted project state** — folders, sort mappings, mode, and the
   recent operation log are saved to `.nata-sort-db.json` inside the chosen
@@ -241,7 +247,7 @@ reloads the project in place when the window comes back and says so; if it has u
 ## Tech stack
 
 React 19 · TypeScript (strict) · Vite · React Router · Tailwind CSS v4 · Zustand · i18next ·
-ExifReader · mediainfo.js · libraw-wasm · vite-plugin-pwa. The sorting logic is a headless engine in `src/core`
+ExifReader · geotiff · own WebAssembly engines (LibRaw, FFmpeg, hayro-jpeg2000, jxl-rs, GoPro VC-5) · vite-plugin-pwa. The sorting logic is a headless engine in `src/core`
 (plain TypeScript, no React or DOM; see [Architecture](#architecture)). UI primitives live in
 `src/shared/components/ui`: Dialog, Tooltip, Menu, Select, Tabs, Switch, Radio and Popover are built on
 [Base UI](https://base-ui.com) (`@base-ui/react`), styled to the suite guide in
@@ -298,7 +304,7 @@ src/
 │   ├── files/  # file operations on handles: unique names, write, move, assign
 │   ├── folders/# sort-folder name and shortcut validation
 │   ├── recent/ # recent projects for the start screen
-│   ├── media/  # format registry (constants/file-formats.constants.ts, lookups in helpers/) and metadata extraction
+│   ├── media/  # format registry (constants/*-formats.constants.ts, lookups in helpers/) and metadata extraction
 │   └── session/# createSession(): the whole sorter session (state, subscribe, actions, events)
 ├── app/        # the adapter and composition: providers, router + route discovery, layout, i18n setup,
 │   │           # browser ports (platform/), session wiring (binding/, session/, routes/SessionLayout.tsx)
@@ -314,7 +320,7 @@ src/
 └── test/       # global test setup (bunfig.toml preload) and test doubles (in-memory File System Access handles)
 mcp/            # the MCP server (Node) and its tests; packaged into dist/mcp by the build
 oxlint/         # custom oxlint rules (plugin.ts)
-scripts/        # build and check scripts (architecture, structure, contrast, tokens, coverage, MCP package), bench/
+scripts/        # build and check scripts (engine recipes in engines/, architecture, structure, contrast, tokens, coverage, MCP package), bench/
 design-system/  # suite guide copied by the sync script; reference only (see Documentation)
 ```
 

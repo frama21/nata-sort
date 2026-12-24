@@ -7,6 +7,7 @@ import { waitUntil } from "@/test/wait"
 
 import { ContentViewer } from "../../../components"
 import { LOUPE_SIZE } from "../../../constants"
+import { resetCore } from "@/core/ports"
 import type { PhotoFile } from "@/core/project"
 
 stubGlobal(
@@ -54,6 +55,7 @@ const finishLoad = async (img: HTMLImageElement) => {
 const press = (key: string, init: KeyboardEventInit = {}) => fireEvent.keyDown(window, { key, ...init })
 
 beforeEach(() => {
+  resetCore() // a platform player another test file left in place would take the videos over
   vi.spyOn(HTMLImageElement.prototype, "decode").mockImplementation(() => Promise.resolve())
 })
 
@@ -233,13 +235,33 @@ describe("ContentViewer: what is shown", () => {
     expect(document.querySelector("img[aria-hidden]")).toBeNull()
   })
 
-  it("plays a video, and offers no retry when it cannot play", () => {
+  it("plays a video, and says so with a retry when this browser cannot play its format", () => {
     setup({ photo: makePhoto("m.mp4", "video") })
     const video = document.querySelector("video")!
     expect(video.getAttribute("src")).toBe("blob:m.mp4")
     fireEvent.error(video)
-    expect(screen.getByRole("alert")).toHaveTextContent("This file could not be displayed")
-    expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument()
+    expect(screen.getByRole("alert")).toHaveTextContent("This device does not support this format")
+    expect(screen.getByRole("alert")).toHaveTextContent("The file can still be sorted")
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull()
+  })
+
+  it("says a HEIC this device cannot decode is not supported", () => {
+    const nef = makePhoto("a.heic")
+    const heic = { ...nef, format: { ...nef.format, previewable: false, decoder: "heic" as const } }
+    setup({ photo: heic, rawFailed: true, rawUnsupported: true })
+    expect(screen.getByRole("alert")).toHaveTextContent("This device does not support this format")
+    expect(screen.getByRole("alert")).toHaveTextContent("The file can still be sorted.")
+  })
+
+  it("handles a HEIC like a RAW, without calling it one", () => {
+    const nef = makePhoto("a.heic")
+    const heic = { ...nef, format: { ...nef.format, previewable: false, decoder: "heic" as const } }
+    const { again, props } = setup({ photo: heic })
+    expect(screen.getByText("Preparing the preview…")).toBeInTheDocument()
+    expect(screen.queryByText("Decoding RAW…")).toBeNull()
+    again({ photo: heic, rawFailed: true })
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }))
+    expect(props.onRetryRaw).toHaveBeenCalledWith("a.heic")
   })
 })
 

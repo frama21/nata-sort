@@ -8,6 +8,7 @@ Pilihan warna dalam grup radio: warna teks, garis, cahaya, bayangan, latar teks 
 - Terpilih: cincin dua lapis 2 px `bg` lalu 2 px `fg` (bukan aksen: warna milik materi user tidak boleh bersaing dengan aksen). Tanpa ikon centang di dalam lingkaran. Fokus: cincin fokus suite.
 - "Tanpa warna": lingkaran `surface-3` dengan garis miring 1,5 px `danger`. Pipet: lingkaran `surface-3` berikon, `aria-pressed` saat aktif, lalu loupe di pratinjau (lihat CanvasGizmo, Loupe).
 - **Sel warna custom** (`custom`, selalu sel terakhir): cincin pelangi (conic) tebal 5 px dengan plus kecil di tengah, 32 px (target 44 px). Setelah user memilih warna custom, lingkarannya **berisi** warna itu, cincin pelanginya menipis menjadi 2 px, dan sel mendapat cincin terpilih (2 px `bg` lalu 2 px `fg`) seperti preset. Preset yang kebetulan sama dengan hex itu yang tampil terpilih, bukan sel custom. Pemilih sistem (`<input type="color">`) tidak dipakai lagi.
+- **Ringkas** (`compact`, baris Label katalog di panel info dan bilah penanda): lingkaran 22 px, jarak 8 px, selalu satu baris yang tersebar rata selebar kolom (tidak membungkus; tujuh sel muat di panel 240 px), cincin pelangi 4 px; target sentuh tidak membesar.
 - Pemisah 1 px `border` setinggi 24 px boleh memisahkan alat (pipet, warna custom) dari palet.
 
 ## Warna custom

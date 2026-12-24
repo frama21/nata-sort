@@ -9,7 +9,14 @@
     "browser": true,
     "es2024": true
   },
-  "ignorePatterns": ["dist", "playwright-report", "test-results", "design-system", "graphify-out"],
+  "ignorePatterns": [
+    "dist",
+    "playwright-report",
+    "test-results",
+    "design-system",
+    "graphify-out",
+    "src/app/platform/engines"
+  ],
   "rules": {
     "typescript/ban-ts-comment": "error",
     "no-array-constructor": "error",

@@ -1,9 +1,11 @@
 import type { FileFormatConfig } from "../types/index.ts"
+import { RAW_FORMATS } from "./raw-formats.constants.ts"
+import { VIDEO_FORMATS } from "./video-formats.constants.ts"
 
 const PHOTO_FORMATS: Record<string, FileFormatConfig> = {
   // non raw format
   jpeg: {
-    extensions: [".jpg", ".jpeg", ".jpe"],
+    extensions: [".jpg", ".jpeg", ".jpe", ".jfif"],
     mimeTypes: ["image/jpeg"],
     label: "JPEG",
     category: "standard",
@@ -37,6 +39,15 @@ const PHOTO_FORMATS: Record<string, FileFormatConfig> = {
     category: "standard",
     previewable: true
   },
+  jxl: {
+    // Chrome and Edge show JPEG XL by themselves since version 155; a browser that cannot gets NATA's decoder
+    // (decodeJxlInPlatform).
+    extensions: [".jxl"],
+    mimeTypes: ["image/jxl"],
+    label: "JPEG XL",
+    category: "standard",
+    previewable: true
+  },
   bmp: {
     extensions: [".bmp", ".dib"],
     mimeTypes: ["image/bmp"],
@@ -49,70 +60,19 @@ const PHOTO_FORMATS: Record<string, FileFormatConfig> = {
     mimeTypes: ["image/tiff"],
     label: "TIFF",
     category: "standard",
-    previewable: true
+    previewable: false, // only Safari shows TIFF in an <img>
+    decoder: "tiff"
+  },
+  jpeg2000: {
+    extensions: [".jp2", ".j2k", ".j2c"],
+    mimeTypes: ["image/jp2"],
+    label: "JPEG 2000",
+    category: "standard",
+    previewable: false,
+    decoder: "jp2"
   },
 
-  // RAW Format
-  canonRaw: {
-    extensions: [".cr2", ".cr3", ".crw"],
-    label: "Canon RAW",
-    category: "raw",
-    previewable: false
-  },
-  nikonRaw: {
-    extensions: [".nef", ".nrw"],
-    label: "Nikon RAW",
-    category: "raw",
-    previewable: false
-  },
-  sonyRaw: {
-    extensions: [".arw", ".srf", ".sr2"],
-    label: "Sony RAW",
-    category: "raw",
-    previewable: false
-  },
-  fujiRaw: {
-    extensions: [".raf"],
-    label: "Fuji RAW",
-    category: "raw",
-    previewable: false
-  },
-  panasonicRaw: {
-    extensions: [".rw2", ".raw"],
-    label: "Panasonic RAW",
-    category: "raw",
-    previewable: false
-  },
-  olympusRaw: {
-    extensions: [".orf"],
-    label: "Olympus RAW",
-    category: "raw",
-    previewable: false
-  },
-  pentaxRaw: {
-    extensions: [".pef", ".ptx"],
-    label: "Pentax RAW",
-    category: "raw",
-    previewable: false
-  },
-  leicaRaw: {
-    extensions: [".dng", ".rwl"],
-    label: "Leica/DNG RAW",
-    category: "raw",
-    previewable: false
-  },
-  hasselbladRaw: {
-    extensions: [".3fr"],
-    label: "Hasselblad RAW",
-    category: "raw",
-    previewable: false
-  },
-  sigmaRaw: {
-    extensions: [".x3f"],
-    label: "Sigma RAW",
-    category: "raw",
-    previewable: false
-  },
+  ...RAW_FORMATS,
 
   // file asset image
   svg: {
@@ -130,93 +90,16 @@ const PHOTO_FORMATS: Record<string, FileFormatConfig> = {
     previewable: true
   },
   heic: {
-    // Chrome/Edge/Firefox cannot decode HEIC/HEIF in an <img>, so mark it
-    // non-previewable instead of rendering a permanently broken image.
-    extensions: [".heic", ".heif"],
+    // Chrome/Edge/Firefox cannot decode HEIC/HEIF in an <img>; the platform decoder makes the preview.
+    extensions: [".heic", ".heif", ".hif"],
     mimeTypes: ["image/heic"],
     label: "HEIC/HEIF",
     category: "other",
-    previewable: false
+    previewable: false,
+    decoder: "heic"
   },
 
-  // video assets
-  mp4: {
-    extensions: [".mp4", ".m4v"],
-    mimeTypes: ["video/mp4", "video/x-m4v"],
-    label: "MP4",
-    category: "video",
-    previewable: true
-  },
-  webm: {
-    extensions: [".webm"],
-    mimeTypes: ["video/webm"],
-    label: "WebM",
-    category: "video",
-    previewable: true
-  },
-  ogg: {
-    extensions: [".ogv"],
-    mimeTypes: ["video/ogg"],
-    label: "Ogg Video",
-    category: "video",
-    previewable: true
-  },
-  mov: {
-    extensions: [".mov", ".qt"],
-    mimeTypes: ["video/quicktime"],
-    label: "QuickTime",
-    category: "video",
-    previewable: true
-  },
-  avi: {
-    extensions: [".avi"],
-    mimeTypes: ["video/x-msvideo"],
-    label: "AVI",
-    category: "video",
-    previewable: true
-  },
-  wmv: {
-    extensions: [".wmv"],
-    mimeTypes: ["video/x-ms-wmv"],
-    label: "WMV",
-    category: "video",
-    previewable: true
-  },
-  mkv: {
-    extensions: [".mkv"],
-    mimeTypes: ["video/x-matroska"],
-    label: "Matroska",
-    category: "video",
-    previewable: true
-  },
-  flv: {
-    extensions: [".flv"],
-    mimeTypes: ["video/x-flv"],
-    label: "Flash Video",
-    category: "video",
-    previewable: true
-  },
-  mpeg: {
-    extensions: [".mpeg", ".mpg", ".mpe"],
-    mimeTypes: ["video/mpeg"],
-    label: "MPEG",
-    category: "video",
-    previewable: true
-  },
-  ts: {
-    extensions: [".ts"],
-    mimeTypes: ["video/mp2t"],
-    label: "MPEG Transport Stream",
-    category: "video",
-    previewable: true
-  },
-  "3gp": {
-    extensions: [".3gp", ".3g2"],
-    mimeTypes: ["video/3gpp", "video/3gpp2"],
-    label: "3GP",
-    category: "video",
-    previewable: true
-  }
+  ...VIDEO_FORMATS
 }
 
 // Derived lookups, used by the format helpers.

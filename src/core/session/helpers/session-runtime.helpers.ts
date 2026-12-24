@@ -30,6 +30,8 @@ export const createRuntime = (): SessionRuntime => ({
   rawInFlight: new Set(),
   rawThumbKeys: new Set(),
   rawThumbQueue: new Set(),
+  rawThumbEpoch: 0,
+  rawThumbsInView: new Set(),
   metaQueue: new Set(),
   rawDimsDone: new Set(),
   metadataCache: {}

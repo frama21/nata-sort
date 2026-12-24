@@ -138,9 +138,63 @@ describe("Thumbnail (click opens, a check button selects)", () => {
     expect(marks.className).toContain("top-1")
     expect(marks.className).toContain("right-1")
     expect(marks.className).toContain("h-6")
-    const chip = screen.getByTitle("Keep")
-    expect(chip.className).toContain("bottom-1.5")
-    expect(chip.className).toContain("left-1.5")
+    const row = screen.getByTitle("Keep").parentElement!
+    expect(row.className).toContain("bottom-1.5")
+    expect(row.className).toContain("inset-x-1.5")
+  })
+
+  it("shows the decoder's picture for a video, still marked as a video with its duration", () => {
+    const clip = {
+      ...photo,
+      format: { category: "video", label: "MP4", previewable: true },
+      metadata: { duration: 42 }
+    } as unknown as PhotoFile
+    const { rerender } = render(
+      <Thumbnail
+        photo={clip}
+        index={0}
+        isCurrent={false}
+        isSelected={false}
+        folderMeta={null}
+        onOpen={() => {}}
+        onSelect={() => {}}
+      />
+    )
+    expect(document.querySelector("img")).toBeNull()
+    rerender(
+      <Thumbnail
+        photo={clip}
+        index={0}
+        isCurrent={false}
+        isSelected={false}
+        folderMeta={null}
+        rawPreviewUrl="blob:frame"
+        onOpen={() => {}}
+        onSelect={() => {}}
+      />
+    )
+    expect(document.querySelector("img")).toHaveAttribute("src", "blob:frame")
+    expect(screen.getByText("0:42")).toBeInTheDocument()
+  })
+
+  it("shows the decoder's picture for a HEIC", () => {
+    const heic = {
+      ...photo,
+      format: { category: "other", label: "HEIC", previewable: false, decoder: "heic" }
+    } as unknown as PhotoFile
+    render(
+      <Thumbnail
+        photo={heic}
+        index={0}
+        isCurrent={false}
+        isSelected={false}
+        folderMeta={null}
+        rawPreviewUrl="blob:heic"
+        onOpen={() => {}}
+        onSelect={() => {}}
+      />
+    )
+    expect(document.querySelector("img")).toHaveAttribute("src", "blob:heic")
   })
 
   it("shows no chips for a photo without data", () => {

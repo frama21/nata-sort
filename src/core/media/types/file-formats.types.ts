@@ -5,4 +5,6 @@ export interface FileFormatConfig {
   label: string
   category: "standard" | "raw" | "vector" | "video" | "other"
   previewable: boolean
+  /** The browser cannot show the file itself: the platform's decoder makes its preview and thumbnail (as for RAW). */
+  decoder?: "heic" | "tiff" | "jp2" | "jxl"
 }

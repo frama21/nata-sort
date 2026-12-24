@@ -59,6 +59,14 @@ describe("MetadataPanel", () => {
     expect(value("Camera")).toBe("A7")
   })
 
+  it("marks the dimensions of a HEIC as being calculated too", () => {
+    const photo = makePhoto("a.heic")
+    render(
+      <MetadataPanel photo={{ ...photo, format: { ...photo.format, decoder: "heic", previewable: false } }} />
+    )
+    expect(screen.getAllByRole("status", { name: "Calculating…" })).toHaveLength(2)
+  })
+
   it("marks the dimensions of a RAW as being calculated until they resolve", () => {
     render(<MetadataPanel photo={makePhoto("r.nef", "raw")} />)
     expect(screen.getAllByRole("status", { name: "Calculating…" })).toHaveLength(2)

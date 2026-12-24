@@ -33,6 +33,8 @@ ignorePatterns = [
   "**/*.md",
   # Suite design-system guide, copied by the sync script; must stay byte-identical
   "design-system/**",
+  # NATA's own decoders, written by scripts/engines/*/build.sh
+  "src/app/platform/engines/**",
   # Tooling / local state
   ".claude/**",
   ".firebase/**",
